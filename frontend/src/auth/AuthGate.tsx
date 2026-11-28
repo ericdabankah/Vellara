@@ -87,8 +87,20 @@ export default function AuthGate({ children }: Props) {
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const interval = window.setInterval(() => setGuestCount((value) => value + 1), 120);
-    return () => window.clearInterval(interval);
+    let count = 0;
+    let steadyInterval: number | undefined;
+    const introInterval = window.setInterval(() => {
+      count += 1;
+      setGuestCount(count);
+      if (count >= 12) {
+        window.clearInterval(introInterval);
+        steadyInterval = window.setInterval(() => setGuestCount((value) => value + 1), 6500);
+      }
+    }, 120);
+    return () => {
+      window.clearInterval(introInterval);
+      if (steadyInterval) window.clearInterval(steadyInterval);
+    };
   }, []);
 
   useEffect(() => {
@@ -301,6 +313,27 @@ export default function AuthGate({ children }: Props) {
     setWorkspace(nextWorkspace);
   }
 
+  function celebrateAccess() {
+    setAccessGranted(true);
+    window.setTimeout(() => setAccessGranted(false), 1800);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const colors = ["#E8582C", "#F3E9DC", "#ffffff"];
+    for (let index = 0; index < 36; index += 1) {
+      const particle = document.createElement("i");
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 90 + Math.random() * 190;
+      particle.className = "auth-confetti";
+      particle.style.left = "50%";
+      particle.style.top = "50%";
+      particle.style.background = colors[index % colors.length];
+      particle.style.setProperty("--confetti-x", Math.cos(angle) * distance + "px");
+      particle.style.setProperty("--confetti-y", Math.sin(angle) * distance - 50 + "px");
+      particle.style.setProperty("--confetti-r", Math.random() * 720 - 360 + "deg");
+      document.body.appendChild(particle);
+      window.setTimeout(() => particle.remove(), 1500);
+    }
+  }
+
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
@@ -324,13 +357,11 @@ export default function AuthGate({ children }: Props) {
     if (result.error) {
       setErrorMessage(result.error.message);
     } else if (mode === "signup" && !result.data.session) {
-      setAccessGranted(true);
-      window.setTimeout(() => setAccessGranted(false), 1800);
+      celebrateAccess();
       setNotice("Your account has been created. Check your email to confirm your address, then sign in.");
     } else {
       setNotice(mode === "signup" ? "Account created. Let's set up your property." : "Signed in successfully.");
-      setAccessGranted(true);
-      window.setTimeout(() => setAccessGranted(false), 1800);
+      celebrateAccess();
       if (result.data.session) setSession(result.data.session);
     }
     setSubmitting(false);
@@ -463,7 +494,6 @@ export default function AuthGate({ children }: Props) {
   }
 
   if (!session) {
-    const isSignup = mode === "signup";
     const selectedPlan = signupPlans.find((plan) => plan.id === selectedPlanId);
     const selectedPrice = signupPrices.find((price) => price.plan_id === selectedPlanId && price.billing_interval === "month")
       ?? signupPrices.find((price) => price.plan_id === selectedPlanId);
