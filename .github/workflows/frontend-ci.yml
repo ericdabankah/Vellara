@@ -10,6 +10,7 @@ on:
       - main
       - staging
       - feat/owner-desk-frontend-foundation
+      - feat/owner-desk-premium-auth-experience
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-ci.yml"
