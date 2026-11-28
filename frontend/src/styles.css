@@ -531,7 +531,7 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 @keyframes auth-key-shell-in{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:none}}
 .auth-key-visual{min-height:600px;gap:25px;padding:42px 44px;background:linear-gradient(160deg,#ee6a3e 0%,#e8582c 45%,#d24a1f 100%);color:#14110f}
 .auth-key-visual::before{background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(20,17,15,.05) 22px 23px)}
-.auth-key-visual::after{inset:0;background:radial-gradient(420px circle at var(--auth-mx,70%) var(--auth-my,20%),rgba(255,255,255,.28),transparent 60%);pointer-events:none}
+.auth-key-visual::after{inset:0;width:auto;height:auto;right:0;top:0;bottom:0;left:0;border:0;border-radius:0;box-shadow:none;background:radial-gradient(420px circle at var(--auth-mx,70%) var(--auth-my,20%),rgba(255,255,255,.28),transparent 60%);pointer-events:none}
 .auth-key-logo{position:relative;z-index:2;gap:12px;font-size:14px;letter-spacing:.3em;color:#14110f}
 .auth-key-logo>b{width:36px;height:36px;border-radius:50%;background:#14110f;color:#e8582c;font:600 19px Fraunces,Georgia,serif}
 .auth-key-logo small{display:none}
@@ -546,8 +546,10 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 @keyframes auth-key-sheen{0%{background-position:130% 0}60%,100%{background-position:-60% 0}}
 .auth-key-card::after{content:"";position:absolute;left:0;right:0;top:46%;height:34px;background:#2d2522}
 .auth-key-top,.auth-key-bottom{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;letter-spacing:.22em;color:rgba(243,233,220,.6)}
-.auth-key-top svg{width:26px;height:26px;color:#e8582c;stroke-width:1.8;animation:auth-nfc-wave 2s ease-in-out infinite}
-@keyframes auth-nfc-wave{0%,100%{opacity:.25;transform:scale(.92)}40%{opacity:1;transform:scale(1.08)}}
+.auth-key-top svg{width:26px;height:26px;color:#e8582c;stroke-width:1.8}
+.auth-key-top svg path{fill:none;stroke:#e8582c;stroke-width:2.2;stroke-linecap:round;animation:auth-nfc-wave 2s ease-in-out infinite;opacity:.2}
+.auth-key-top svg path:nth-child(2){animation-delay:.25s}.auth-key-top svg path:nth-child(3){animation-delay:.5s}
+@keyframes auth-nfc-wave{0%,100%{opacity:.2}40%{opacity:1}}
 .auth-key-room{position:relative;z-index:2;display:flex;flex-direction:column;gap:6px}
 .auth-key-room small{font-size:10px;letter-spacing:.22em;color:#e8582c}
 .auth-key-room strong{font:400 clamp(30px,3.5vw,46px)/1 Fraunces,Georgia,serif;color:#f3e9dc}
@@ -559,7 +561,7 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 .auth-key-card.is-granted{box-shadow:0 0 0 3px #f3e9dc,0 0 60px 8px rgba(243,233,220,.45)}
 .auth-key-card.is-granted .auth-key-burst{animation:auth-key-burst 1.1s ease-out}
 @keyframes auth-key-burst{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(14)}}
-.auth-float-toast{position:absolute;z-index:5;display:flex;flex-direction:column;gap:3px;padding:10px 14px;border-radius:14px;background:#f3e9dc;color:#14110f;font-size:11px;box-shadow:0 14px 30px -10px rgba(0,0,0,.45);white-space:nowrap;opacity:0;animation:auth-toast-cycle 9s infinite}
+.auth-float-toast{position:absolute;z-index:5;display:block;padding:10px 14px;border-radius:14px;background:#f3e9dc;color:#14110f;font-size:11px;box-shadow:0 14px 30px -10px rgba(0,0,0,.45);white-space:nowrap;opacity:0;animation:auth-toast-cycle 9s infinite}
 .auth-float-toast b{font-size:11px;color:#e8582c}
 .auth-float-toast span{font-size:9px;color:#8a7d70}
 .auth-toast-one{right:-14px;top:-8px}
@@ -607,7 +609,7 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 .auth-plan-option input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .auth-plan-option:focus-within{outline:2px solid #e8582c;outline-offset:3px}
 .auth-plan-name{font:400 22px/1 Fraunces,Georgia,serif}
-.auth-plan-popular{align-self:flex-start;margin-top:1px;padding:4px 7px;border-radius:999px;background:#e8582c;color:#fff;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.auth-plan-popular{align-self:flex-start;margin-top:1px;padding:4px 7px;border-radius:999px;background:#e8582c;color:#14110f;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .auth-plan-price{font-size:11px;color:#8a7d70}
 .auth-plan-price b{font:700 16px "DM Sans",sans-serif;color:#14110f}
 .auth-plan-option.selected .auth-plan-price{color:rgba(243,233,220,.65)}
