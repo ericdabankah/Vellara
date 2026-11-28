@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowUpRight, Building2, LockKeyhole, Mail, ShieldCheck, Wifi } from "lucide-react";
+import { ArrowUpRight, Building2, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 type Workspace = {
