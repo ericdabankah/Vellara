@@ -51,6 +51,25 @@ Status: required before frontend integration or public deployment.
 | Supabase Auth outage | Stable 502 response; no raw upstream body |
 | PostgREST/RLS denial | Stable safe error; no SQL details |
 
+## Authentication-specific verification cases
+
+| Scenario | Expected result |
+|---|---|
+| Missing Authorization header | 401; Auth endpoint is not called |
+| Wrong authorization scheme or malformed bearer header | 401; Auth endpoint is not called |
+| Empty or overlong bearer token | 401; Auth endpoint is not called |
+| Supabase Auth returns 401 or 403 | 401 UNAUTHORIZED |
+| Supabase Auth returns 5xx or network failure | 502 UPSTREAM_ERROR |
+| Supabase Auth exceeds the 8-second timeout | 504 UPSTREAM_ERROR |
+| Supabase Auth returns malformed JSON | 502 UPSTREAM_ERROR |
+| Supabase Auth returns a missing/invalid UUID user ID | 502 UPSTREAM_ERROR |
+| Supabase Auth returns incorrectly typed optional identity fields | 502 UPSTREAM_ERROR |
+| PostgREST returns 401 after identity verification | 401 UNAUTHORIZED |
+| PostgREST returns 403 due to RLS/permissions | 403 FORBIDDEN |
+| Successful Auth response | Verified user ID only is used as identity; caller token is forwarded to PostgREST |
+
+Tests must also assert that bearer tokens and raw upstream response bodies never appear in API responses or logs.
+
 ## Required automated checks
 
 - TypeScript typecheck using generated Cloudflare Worker binding types.
