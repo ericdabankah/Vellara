@@ -700,7 +700,8 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 .auth-key-form{gap:0}
 .auth-key-field{margin-bottom:22px}
 .auth-key-field input{height:auto;min-height:52px;padding:22px 52px 10px 0;border:0;border-bottom:1.5px solid #d9cbb9;border-radius:0;background:transparent;font:500 17px "DM Sans",sans-serif;color:#14110f}
-.auth-key-field>span{top:22px;font-size:16px;color:#8a7d70}
+.auth-key-field>span{top:22px;font-size:16px;font-weight:400;color:#8a7d70}
+.auth-key-form .auth-key-submit{margin-top:0}
 .auth-key-field input:focus+span,.auth-key-field input:not(:placeholder-shown)+span{top:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:#e8582c}
 .auth-key-eye{bottom:8px;font:600 12px "DM Sans",sans-serif;letter-spacing:.08em;color:#14110f}
 .auth-key-submit{min-height:62px;height:62px;margin-top:8px;padding:0 8px 0 30px;border-radius:999px;background:#14110f;color:#f3e9dc;font:600 16px "DM Sans",sans-serif}
