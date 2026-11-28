@@ -67,6 +67,7 @@ export default function AuthGate({ children }: Props) {
   const [accessGranted, setAccessGranted] = useState(false);
   const [pointerGlow, setPointerGlow] = useState({ x: 70, y: 20 });
   const [cardTilt, setCardTilt] = useState({ x: 0, y: 0 });
+  const [ghostOffset, setGhostOffset] = useState({ x: 0, y: 0 });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -504,9 +505,12 @@ export default function AuthGate({ children }: Props) {
     const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 2 }).format(amountMinor / 100);
     const billingLabel = (interval: string) => interval === "year" || interval === "annual" ? "year" : interval === "week" ? "week" : interval === "day" ? "day" : "month";
     return (
-      <div className="auth-screen auth-screen-branded auth-keycard-experience">
+      <div className="auth-screen auth-screen-branded auth-keycard-experience" onPointerMove={(event) => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        setGhostOffset({ x: (event.clientX / window.innerWidth - 0.5) * -30, y: (event.clientY / window.innerHeight - 0.5) * -20 });
+      }}>
         <div className="auth-noise" aria-hidden="true" />
-        <div className="auth-ghost" aria-hidden="true">VELLARA</div>
+        <div className="auth-ghost" aria-hidden="true" style={{ transform: "translate(calc(-50% + " + ghostOffset.x + "px), calc(-50% + " + ghostOffset.y + "px))" }}>VELLARA</div>
         <div className="auth-orb auth-orb-one" aria-hidden="true" />
         <div className="auth-orb auth-orb-two" aria-hidden="true" />
         <section className="auth-shell auth-key-shell">
@@ -549,7 +553,7 @@ export default function AuthGate({ children }: Props) {
                 <label className="auth-key-field"><input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" minLength={8} required placeholder=" " /><span>Password</span><button type="button" className="auth-key-eye" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "HIDE" : "SHOW"}</button></label>
                 {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
                 {notice && <div className="auth-notice" role="status" aria-live="polite">{notice}</div>}
-                <button className="auth-key-submit" type="submit" disabled={submitting}><span>{submitting ? "Turning your key…" : "Sign in"}</span><i><ArrowUpRight /></i></button>
+                <button className="auth-key-submit" type="submit" disabled={submitting} onPointerMove={(event) => { const bounds = event.currentTarget.getBoundingClientRect(); event.currentTarget.style.transform = "translate(" + ((event.clientX - bounds.left - bounds.width / 2) * 0.04) + "px," + ((event.clientY - bounds.top - bounds.height / 2) * 0.12 - 2) + "px)"; }} onPointerLeave={(event) => { event.currentTarget.style.transform = ""; }}><span>{submitting ? "Turning your key…" : "Sign in"}</span><i><ArrowUpRight /></i></button>
               </form>
               <button className="auth-key-magic" type="button" onClick={() => void requestMagicLink()} disabled={submitting}><Mail /> Skip the password. Email me a magic key</button>
               <div className="auth-key-links"><button type="button" onClick={() => void requestPasswordReset()} disabled={submitting}>Forgot password?</button><span>New here? <button type="button" onClick={() => { setMode("plans"); setErrorMessage(""); setNotice(""); }}>Create an account</button></span></div>
