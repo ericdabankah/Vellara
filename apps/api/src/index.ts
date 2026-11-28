@@ -120,7 +120,7 @@ async function authenticate(token: string, env: Env): Promise<AuthenticatedUser>
         authorization: "Bearer " + token,
         accept: "application/json",
       },
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(IDENTITY_REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
