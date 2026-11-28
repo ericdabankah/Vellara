@@ -249,22 +249,38 @@ function pageDescription(section: Section, name: string) {
   const descriptions: Record<Section, string> = { Overview: "A live view of " + name + " and its guest experience.", Properties: "Manage each location, its operating vertical, and inherited business settings.", Calls: "Review conversations handled by VELLARA.", Reservations: "Track enquiries, upcoming stays, and reservation status.", Guests: "Keep guest contact details and notes in one secure place.", Rooms: "Manage room operations and operational status.", Activity: "Review recent events recorded across this workspace.", Numbers: "Manage the phone identities and channels connected to your workspace.", "AI Receptionists": "Configure independent receptionist instances and routing.", Plans: "Understand your subscription, included capacity, and billing status.", Settings: "Keep your business details accurate across the Owner Desk." };
   return descriptions[section];
 }
+function LiveCallHero({ data, activeCall }: { data: DeskData; activeCall?: CallRow }) {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!activeCall) { setElapsed(0); return; }
+    const update = () => setElapsed(Math.max(0, Math.floor((Date.now() - new Date(activeCall.started_at).getTime()) / 1000)));
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [activeCall?.id, activeCall?.started_at]);
+  const duration = String(Math.floor(elapsed / 60)).padStart(2, "0") + ":" + String(elapsed % 60).padStart(2, "0");
+  const liveCalls = data.calls.filter((call) => call.status === "ringing" || call.status === "in_progress");
+  const needsReview = data.reservations.filter((reservation) => reservation.status === "inquiry" || reservation.status === "pending");
+  const caller = activeCall?.guest_name || activeCall?.caller_e164 || "Unknown caller";
+  return <section className={"vdesk-light-hero" + (activeCall ? " vdesk-light-hero-call" : "")} data-call-state={activeCall ? activeCall.status === "ringing" ? "incoming" : "live" : "idle"}>
+    <div className="vdesk-light-orb vdesk-light-orb-one"/><div className="vdesk-light-orb vdesk-light-orb-two"/><div className="vdesk-light-sweep"/>
+    {!activeCall ? <div className="vdesk-light-hero-top">
+      <div className="vdesk-light-headline">The desk is live.<br/><em>You decide what matters.</em></div>
+      <div className="vdesk-light-kpis"><div><b>{liveCalls.length}</b><span>live calls</span></div><div><b>{needsReview.length}</b><span>bookings to review</span></div><div><b className="gold">{data.metrics.rooms}</b><span>rooms recorded</span></div></div>
+    </div> : <div className="vdesk-live-call-hero-content">
+      <div className="vdesk-live-caller"><span className="vdesk-live-call-avatar">{initials(caller)}</span><div><span className="vdesk-live-call-kicker"><i/>{activeCall.status === "ringing" ? "INCOMING CALL" : "LIVE CALL"}</span><h1>{caller}</h1><p>{activeCall.direction === "inbound" ? "Incoming voice call" : "Outgoing voice call"} · {timeText(activeCall.started_at)}</p><small>{activeCall.summary || "Call details update as verified voice events arrive."}</small></div></div>
+      <div className="vdesk-live-call-clock"><b>{duration}</b><span>{activeCall.status.replaceAll("_", " ")}</span></div>
+    </div>}
+    <div className="vdesk-live-wave" aria-hidden="true">{Array.from({ length: 96 }, (_, i) => <i key={i} style={{ height: (8 + ((i * 19 + 11) % 34)) + "px", animationDelay: ((i % 17) * -0.11) + "s" }}/>)}</div>
+    <div className="vdesk-live-wave-line" aria-hidden="true"><i/><i/><i/></div>
+  </section>;
+}
 function Overview({ data, activeCall, occupancy, onNavigate }: { data: DeskData; activeCall?: CallRow; occupancy: number; onNavigate: (section: Section) => void }) {
   const liveCalls = data.calls.filter((call) => call.status === "ringing" || call.status === "in_progress");
   const needsReview = data.reservations.filter((reservation) => reservation.status === "inquiry" || reservation.status === "pending");
   const recentCalls = data.calls.slice(0, 3);
   return <>
-    <section className="vdesk-light-hero">
-      <div className="vdesk-light-wave" aria-hidden="true">{Array.from({ length: 52 }, (_, i) => <i key={i} style={{ height: (12 + (i * 17) % 39) + "px" }} />)}</div>
-      <div className="vdesk-light-hero-top">
-        <div className="vdesk-light-headline">The desk is live.<br/><em>You decide what matters.</em></div>
-        <div className="vdesk-light-kpis">
-          <div><b>{liveCalls.length}</b><span>live calls</span></div>
-          <div><b>{needsReview.length}</b><span>bookings to review</span></div>
-          <div><b className="gold">{data.metrics.rooms}</b><span>rooms recorded</span></div>
-        </div>
-      </div>
-    </section>
+    <LiveCallHero data={data} activeCall={activeCall}/>
     <main className="vdesk-light-content">
       <section className="vdesk-light-needs">
         <div className="vdesk-light-section-title"><h2>Needs you</h2><span>Only real workspace records appear here.</span></div>
