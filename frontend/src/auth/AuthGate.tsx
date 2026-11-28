@@ -126,7 +126,7 @@ export default function AuthGate({ children }: Props) {
           const availablePlans = ((plansResult.data ?? []) as SignupPlan[]).filter((plan) => plan.is_available_for_purchase && pricePlanIds.has(plan.id));
           setSignupPlans(availablePlans);
           setSignupPrices(prices);
-          setSelectedPlanId((selected) => availablePlans.some((plan) => plan.id === selected) ? selected : availablePlans[0]?.id ?? "");
+          setSelectedPlanId((selected) => availablePlans.some((plan) => plan.id === selected) ? selected : (availablePlans.find((plan) => plan.code === "growth") ?? availablePlans[0])?.id ?? "");
         }
       } catch {
         if (active) setPlansError("We couldn't load current plans and pricing. Please try again.");
@@ -503,7 +503,7 @@ export default function AuthGate({ children }: Props) {
     const selectedPrice = signupPrices.find((price) => price.plan_id === selectedPlanId && price.billing_interval === "month")
       ?? signupPrices.find((price) => price.plan_id === selectedPlanId);
     const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 2 }).format(amountMinor / 100);
-    const billingLabel = (interval: string) => interval === "year" || interval === "annual" ? "year" : interval === "week" ? "week" : interval === "day" ? "day" : "month";
+    const billingLabel = (interval: string) => interval === "year" || interval === "yearly" || interval === "annual" ? "year" : interval === "week" ? "week" : interval === "day" ? "day" : "month";
     return (
       <div className="auth-screen auth-screen-branded auth-keycard-experience" onPointerMove={(event) => {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -575,7 +575,7 @@ export default function AuthGate({ children }: Props) {
                     event.currentTarget.style.setProperty("--plan-y", event.clientY - bounds.top + "px");
                   }}>
                     <input type="radio" name="vellara-plan" value={plan.id} checked={selectedPlanId === plan.id} onChange={() => setSelectedPlanId(plan.id)} />
-                    <span className="auth-plan-name">{plan.name}</span>
+                    <span className="auth-plan-name">{plan.name}</span>{plan.code === "growth" && <span className="auth-plan-popular">Most popular</span>}
                     <span className="auth-plan-price">{price ? <><b>{currencyLabel(price.currency, price.amount_minor)}</b> / {billingLabel(price.billing_interval)}</> : "Pricing not configured"}</span>
                     <span className="auth-plan-description">{plan.description || "A VELLARA workspace plan."}</span>
                   </label>;
