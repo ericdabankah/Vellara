@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowUpRight, Building2, LockKeyhole, ShieldCheck } from "lucide-react";
+import { Building2, LockKeyhole } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 type Workspace = {
@@ -578,9 +578,9 @@ export default function AuthGate({ children }: Props) {
                   </label>;
                 })}
               </div> : <div className="auth-plans-message"><strong>Plans are being prepared.</strong><span>Current plan options and prices will appear here as soon as they are published. You can create your account and choose a plan later.</span></div>}
-              <button className="auth-key-submit" type="button" disabled={plansLoading || Boolean(plansError)} onClick={() => { setMode("signup"); setErrorMessage(""); setNotice(""); }}><span>{signupPlans.length ? "Continue with this key" : "Continue without a plan"}</span><i><ArrowUpRight /></i></button>
+              <button className="auth-key-submit" type="button" disabled={plansLoading || Boolean(plansError)} onClick={() => { setMode("signup"); setErrorMessage(""); setNotice(""); }}><span>{signupPlans.length ? "Continue with this key" : "Continue without a plan"}</span><i>→</i></button>
               <div className="auth-key-links auth-plan-links"><span>Already have a key? <button type="button" onClick={() => setMode("signin")}>Sign in</button></span></div>
-              <p className="auth-key-security"><ShieldCheck /> Secure access powered by Supabase</p>
+              <p className="auth-key-security">🔒 Secure access powered by Supabase</p>
             </>}
 
             {mode === "signup" && <>
@@ -596,10 +596,10 @@ export default function AuthGate({ children }: Props) {
                 <label className="auth-key-field"><input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder=" " /><span>Password (at least 8 characters)</span><button type="button" className="auth-key-eye" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "HIDE" : "SHOW"}</button></label>
                 {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
                 {notice && <div className="auth-notice" role="status" aria-live="polite">{notice}</div>}
-                <button className="auth-key-submit" type="submit" disabled={submitting}><span>{submitting ? "Cutting your key…" : "Open my desk"}</span><i><ArrowUpRight /></i></button>
+                <button className="auth-key-submit" type="submit" disabled={submitting}><span>{submitting ? "Cutting your key…" : "Open my desk"}</span><i>→</i></button>
               </form>
               <div className="auth-key-links auth-plan-links"><span>Already have a key? <button type="button" onClick={() => setMode("signin")}>Sign in</button></span></div>
-              <p className="auth-key-security"><ShieldCheck /> Secure access powered by Supabase</p>
+              <p className="auth-key-security">🔒 Secure access powered by Supabase</p>
             </>}
           </div>
         </section>
