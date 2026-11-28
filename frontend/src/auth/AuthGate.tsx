@@ -3,13 +3,8 @@ import type { CSSProperties, FormEvent, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Building2, LockKeyhole } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
-import DeveloperDeskPreview from "../components/DeveloperDeskPreview";
 
 const DEVELOPER_TEST_EMAIL = "kquayet@gmail.com";
-
-function isDeveloperTestSession(session: Session | null) {
-  return session?.user.email?.trim().toLowerCase() === DEVELOPER_TEST_EMAIL;
-}
 
 type Workspace = {
   id: string;
@@ -293,14 +288,6 @@ export default function AuthGate({ children }: Props) {
       setWorkspaceLoading(false);
       return;
     }
-    if (isDeveloperTestSession(session)) {
-      // Developer preview is a frontend-only path. It must not create or query a workspace.
-      setWorkspace(null);
-      setWorkspaces([]);
-      selectedWorkspaceId.current = null;
-      setWorkspaceLoading(false);
-      return;
-    }
     void loadWorkspace();
   }, [session, loadWorkspace]);
 
@@ -383,7 +370,7 @@ export default function AuthGate({ children }: Props) {
     } else if (mode === "signup" && !result.data.session) {
       celebrateAccess();
       setNotice(email.trim().toLowerCase() === DEVELOPER_TEST_EMAIL
-        ? "Developer test account created. Confirm your email, then sign in. No plan or subscription is required."
+        ? "Developer account created. Confirm your email, sign in, and create its VELLARA workspace. No paid plan is required for this setup."
         : "Your account has been created. Check your email to confirm your address, then sign in.");
     } else {
       setNotice(mode === "signup" ? "Account created. Let's set up your property." : "Signed in successfully.");
@@ -495,7 +482,7 @@ export default function AuthGate({ children }: Props) {
     );
   }
 
-  if (authLoading || (session && !isDeveloperTestSession(session) && workspaceLoading)) {
+  if (authLoading || (session && workspaceLoading)) {
     return <div className="auth-screen"><div className="auth-loading"><span />Preparing your secure workspace…</div></div>;
   }
 
@@ -517,10 +504,6 @@ export default function AuthGate({ children }: Props) {
         </section>
       </div>
     );
-  }
-
-  if (session && isDeveloperTestSession(session)) {
-    return <DeveloperDeskPreview onSignOut={signOut} />;
   }
 
   if (!session) {
@@ -614,7 +597,7 @@ export default function AuthGate({ children }: Props) {
               <div className="auth-step">{developerSignup ? "DEVELOPER TEST ACCESS" : "STEP 2 OF 2"}</div>
               <div className="auth-form-heading auth-key-heading">
                 <h1>{developerSignup ? <>Create your <em>test key.</em></> : <>Let’s open your <em>desk.</em></>}</h1>
-                <p>{developerSignup ? "This approved developer account skips plan selection and workspace setup. Email verification is still required." : "Three details, and Vellara starts greeting your guests tonight."}</p>
+                <p>{developerSignup ? "This developer account skips plan selection. After email verification, sign in and create its real VELLARA workspace." : "Three details, and Vellara starts greeting your guests tonight."}</p>
               </div>
               {!developerSignup && <div className="auth-selected-plan"><span><b>{selectedPlan?.name ?? "Choose a plan later"}</b>{selectedPrice ? " · " + currencyLabel(selectedPrice.currency, selectedPrice.amount_minor) + "/" + billingLabel(selectedPrice.billing_interval) : " · Pricing to be confirmed"}</span><button type="button" onClick={() => setMode("plans")}>Change</button></div>}
               <form onSubmit={handleAuth} className="auth-form auth-key-form">
