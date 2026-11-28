@@ -58,28 +58,78 @@ function requestId(request: Request): string {
   return supplied && /^[A-Za-z0-9._-]{8,80}$/.test(supplied) ? supplied : crypto.randomUUID();
 }
 
+const MAX_BEARER_TOKEN_LENGTH = 8_192;
+const IDENTITY_REQUEST_TIMEOUT_MS = 8_000;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 function bearerToken(request: Request): string {
-  const match = request.headers.get("Authorization")?.match(/^Bearer ([^\s]+)$/i);
-  if (!match) throw new ApiError(401, "UNAUTHORIZED", "A valid bearer token is required.");
-  return match[1];
+  const authorization = request.headers.get("Authorization");
+  const match = authorization?.match(/^Bearer\\s+([^\\s]+)$/i);
+  const token = match?.[1];
+
+  if (!token || token.length > MAX_BEARER_TOKEN_LENGTH) {
+    throw new ApiError(401, "UNAUTHORIZED", "A valid bearer token is required.");
+  }
+
+  return token;
 }
 
 function supabaseUrl(env: Env, path: string): string {
-  return new URL(path, env.SUPABASE_URL).toString();
+  let baseUrl: URL;
+  try {
+    baseUrl = new URL(env.SUPABASE_URL);
+  } catch {
+    throw new ApiError(500, "INTERNAL_ERROR", "Identity service configuration is invalid.");
+  }
+
+  const isLocalHttp =
+    baseUrl.protocol === "http:" &&
+    (baseUrl.hostname === "localhost" ||
+      baseUrl.hostname === "127.0.0.1" ||
+      baseUrl.hostname === "[::1]");
+
+  if (
+    (baseUrl.protocol !== "https:" && !isLocalHttp) ||
+    baseUrl.username ||
+    baseUrl.password ||
+    baseUrl.search ||
+    baseUrl.hash
+  ) {
+    throw new ApiError(500, "INTERNAL_ERROR", "Identity service configuration is invalid.");
+  }
+
+  return new URL(path, baseUrl).toString();
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 async function authenticate(token: string, env: Env): Promise<AuthenticatedUser> {
+  if (!env.SUPABASE_PUBLISHABLE_KEY?.trim()) {
+    throw new ApiError(500, "INTERNAL_ERROR", "Identity service configuration is invalid.");
+  }
+
+  const endpoint = supabaseUrl(env, "/auth/v1/user");
   let response: Response;
   try {
-    response = await fetch(supabaseUrl(env, "/auth/v1/user"), {
+    response = await fetch(endpoint, {
       method: "GET",
       headers: {
         apikey: env.SUPABASE_PUBLISHABLE_KEY,
         authorization: "Bearer " + token,
         accept: "application/json",
       },
+      redirect: "error",
+      signal: AbortSignal.timeout(IDENTITY_REQUEST_TIMEOUT_MS),
     });
-  } catch {
+  } catch (error) {
+    if (
+      error instanceof DOMException &&
+      (error.name === "TimeoutError" || error.name === "AbortError")
+    ) {
+      throw new ApiError(504, "UPSTREAM_ERROR", "Identity verification timed out.");
+    }
     throw new ApiError(502, "UPSTREAM_ERROR", "Identity verification is temporarily unavailable.");
   }
 
@@ -90,9 +140,28 @@ async function authenticate(token: string, env: Env): Promise<AuthenticatedUser>
     throw new ApiError(502, "UPSTREAM_ERROR", "Identity verification is temporarily unavailable.");
   }
 
-  const user = (await response.json()) as AuthenticatedUser;
-  if (!user?.id) throw new ApiError(401, "UNAUTHORIZED", "Your session could not be verified.");
-  return user;
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError(502, "UPSTREAM_ERROR", "Identity service returned an invalid response.");
+  }
+
+  if (
+    !isRecord(payload) ||
+    typeof payload.id !== "string" ||
+    !UUID_PATTERN.test(payload.id) ||
+    (payload.email !== undefined && payload.email !== null && typeof payload.email !== "string") ||
+    (payload.phone !== undefined && payload.phone !== null && typeof payload.phone !== "string")
+  ) {
+    throw new ApiError(502, "UPSTREAM_ERROR", "Identity service returned an invalid response.");
+  }
+
+  return {
+    id: payload.id,
+    ...(typeof payload.email === "string" ? { email: payload.email } : {}),
+    ...(typeof payload.phone === "string" ? { phone: payload.phone } : {}),
+  };
 }
 
 async function supabaseUserRequest<T>(
@@ -114,7 +183,10 @@ async function supabaseUserRequest<T>(
     throw new ApiError(502, "UPSTREAM_ERROR", "The data service is temporarily unavailable.");
   }
 
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 401) {
+    throw new ApiError(401, "UNAUTHORIZED", "Your session is invalid or has expired.");
+  }
+  if (response.status === 403) {
     throw new ApiError(403, "FORBIDDEN", "You are not permitted to access this resource.");
   }
   if (!response.ok) {
@@ -122,7 +194,11 @@ async function supabaseUserRequest<T>(
     throw new ApiError(502, "UPSTREAM_ERROR", "The data service could not complete the request.");
   }
   if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new ApiError(502, "UPSTREAM_ERROR", "The data service returned an invalid response.");
+  }
 }
 
 async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
