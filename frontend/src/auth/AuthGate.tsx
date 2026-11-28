@@ -570,20 +570,27 @@ export default function AuthGate({ children }: Props) {
 
   if (!workspace) {
     return (
-      <div className="auth-screen">
-        <section className="auth-card">
-          <div className="auth-brand"><b>V</b><span>VELLARA<small>OWNER DESK</small></span></div>
-          <div className="auth-eyebrow">YOUR BUSINESS, ONE DESK</div>
-          <h1>Set up your workspace.</h1>
-          <p>Tell us about the business VELLARA will help you run. You can complete the finer details later.</p>
-          <form onSubmit={createWorkspace} className="auth-form">
-            <label><span>Business name</span><div><Building2/><input value={businessName} onChange={(event) => setBusinessName(event.target.value)} required minLength={2} maxLength={120} placeholder="e.g. The Garden Hotel" /></div></label>
-            <label><span>Starting business type</span><select value={businessType} onChange={(event) => setBusinessType(event.target.value)}><option value="hotel">Hotel / hospitality</option><option value="real_estate">Real estate</option><option value="other">Other</option></select></label><small className="auth-footnote">This sets your initial profile only. You can add hospitality and real-estate properties independently later.</small>
-            {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
-            <button className="auth-submit" disabled={submitting}>{submitting ? "Creating workspace…" : "Create workspace"}</button>
-          </form>
-          <div className="auth-switch"><button onClick={() => void signOut()}>Sign out</button></div>
-          <small className="auth-footnote">Your workspace is isolated from other businesses.</small>
+      <div className="vellara-auth-screen">
+        <section className="vellara-auth-shell">
+          <aside className="vellara-auth-brand-panel">
+            <div className="vellara-auth-brand"><span>V</span><b>VELLARA</b></div>
+            <div className="vellara-auth-brand-copy">
+              <span className="vellara-auth-kicker">ONE BUSINESS · ONE DESK</span>
+              <h2>Set up your<br/><em>workspace.</em></h2>
+              <p>Give your VELLARA workspace a name and choose its starting profile. You can configure properties and services as you go.</p>
+            </div>
+            <div className="vellara-auth-brand-footer"><i/> SECURE WORKSPACE ACCESS <span>·</span> VELLARA</div>
+          </aside>
+          <main className="vellara-auth-form-panel">
+            <div className="vellara-auth-heading"><span className="vellara-auth-kicker">WORKSPACE SETUP</span><h1>Let's get started.</h1><p>Your workspace is private to your business. You can add more locations and operating modules later.</p></div>
+            <form onSubmit={createWorkspace} className="vellara-auth-form">
+              <label className="vellara-auth-field"><span>Business name</span><input value={businessName} onChange={(event) => setBusinessName(event.target.value)} required minLength={2} maxLength={120} placeholder="e.g. The Garden Hotel"/></label>
+              <label className="vellara-auth-field"><span>Starting business type</span><select value={businessType} onChange={(event) => setBusinessType(event.target.value)}><option value="hotel">Hotel / hospitality</option><option value="real_estate">Real estate</option><option value="other">Other</option></select></label>
+              {errorMessage && <div className="vellara-auth-error" role="alert">{errorMessage}</div>}
+              <button className="vellara-auth-submit" disabled={submitting}>{submitting ? "Creating workspace…" : "Create workspace"}<span>→</span></button>
+            </form>
+            <div className="vellara-auth-switch"><button type="button" onClick={() => void signOut()}>Sign out</button></div>
+          </main>
         </section>
       </div>
     );
