@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Activity, ArrowDownLeft, ArrowUpRight, BedDouble, CalendarDays, Check, CircleHelp, CreditCard, Headphones, LayoutDashboard, LogOut, MessageSquare, Phone, Plus, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Users, X } from "lucide-react";
+import { Activity, ArrowDownLeft, ArrowUpRight, BedDouble, CalendarDays, Check, CircleHelp, CreditCard, Headphones, LayoutDashboard, LogOut, MessageSquare, Moon, Phone, Plus, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Sun, Users, X } from "lucide-react";
 import AuthGate from "./auth/AuthGate";
 import PropertyWorkspace from "./components/PropertyWorkspace";
 import { supabase } from "./lib/supabase";
@@ -57,6 +57,8 @@ export default function App() {
 
 function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () => Promise<void> }) {
   const [active, setActive] = useState<Section>("Overview");
+  const [theme, setTheme] = useState<"light" | "dark">(() => window.localStorage.getItem("vellara-owner-desk-theme") === "dark" ? "dark" : "light");
+  useEffect(() => { window.localStorage.setItem("vellara-owner-desk-theme", theme); }, [theme]);
   const [data, setData] = useState<DeskData>(blank);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -196,7 +198,7 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
 
   const primaryNav = nav.filter((item) => ["Overview", "Calls", "Guests", "Reservations", "Properties"].includes(item.name));
   const moreNav = nav.filter((item) => !["Overview", "Calls", "Guests", "Reservations", "Properties"].includes(item.name));
-  return <div className="vdesk-light vdesk-live-shell">
+  return <div className={"vdesk-light vdesk-live-shell" + (theme === "dark" ? " vdesk-theme-dark" : "")} data-theme={theme}>
     <header className="vdesk-light-header">
       <div className="vdesk-light-header-main">
         <div className="vdesk-light-brand"><span className="vdesk-light-mark"><i/><i/><i/><i/><i/></span><b>Vellara</b></div>
@@ -210,6 +212,7 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
       <div className="vdesk-light-header-actions">
         <span className="vdesk-light-workspace">{workspace.name}</span>
         <span className="vdesk-light-online"><i/>{data.receptionists.some((item) => item.status === "active") && data.phones.some((item) => item.status === "active") ? "Receptionist configured" : "Setup pending"}</span>
+        <button className="vdesk-theme-toggle" type="button" onClick={() => setTheme((current) => current === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"} title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}>{theme === "light" ? <><Moon size={15}/>Dark mode</> : <><Sun size={15}/>Light mode</>}</button>
         <button className="vdesk-signout" type="button" onClick={() => void signOut()}><LogOut size={14}/>Sign out</button>
         <button className="vdesk-header-icon" type="button" onClick={() => void reload(true)} title="Refresh workspace data" aria-label="Refresh workspace data"><RefreshCw className={refreshing ? "spin" : ""} size={16}/></button>
       </div>
