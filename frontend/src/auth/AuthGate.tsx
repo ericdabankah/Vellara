@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowUpRight, Building2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowUpRight, Building2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound, Wifi } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 type Workspace = {
@@ -46,6 +46,9 @@ type OrganizationModuleRow = {
   module_key: string;
 };
 
+type SignupPlan = { id: string; code: string; name: string; description: string; is_available_for_purchase: boolean; display_order: number };
+type SignupPrice = { id: string; plan_id: string; currency: string; billing_interval: string; amount_minor: number };
+
 export default function AuthGate({ children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -53,7 +56,17 @@ export default function AuthGate({ children }: Props) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const selectedWorkspaceId = useRef<string | null>(null);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "plans" | "signup">("signin");
+  const [signupPlans, setSignupPlans] = useState<SignupPlan[]>([]);
+  const [signupPrices, setSignupPrices] = useState<SignupPrice[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState("");
+  const [plansLoading, setPlansLoading] = useState(false);
+  const [plansError, setPlansError] = useState("");
+  const [headlineIndex, setHeadlineIndex] = useState(0);
+  const [guestCount, setGuestCount] = useState(0);
+  const [accessGranted, setAccessGranted] = useState(false);
+  const [pointerGlow, setPointerGlow] = useState({ x: 70, y: 20 });
+  const [cardTilt, setCardTilt] = useState({ x: 0, y: 0 });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -66,6 +79,48 @@ export default function AuthGate({ children }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setHeadlineIndex((value) => (value + 1) % 4), 2800);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const interval = window.setInterval(() => setGuestCount((value) => value + 1), 120);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || mode !== "plans") return;
+    let active = true;
+    setPlansLoading(true);
+    setPlansError("");
+    Promise.all([
+      supabase.from("subscription_plans").select("id,code,name,description,is_available_for_purchase,display_order").eq("is_listed", true).eq("is_available_for_purchase", true).order("display_order", { ascending: true }),
+      supabase.from("subscription_prices").select("id,plan_id,currency,billing_interval,amount_minor").eq("is_active", true),
+    ]).then(([plansResult, pricesResult]) => {
+      if (!active) return;
+      if (plansResult.error || pricesResult.error) {
+        setPlansError("We couldn't load current plans and pricing. Please try again.");
+        setSignupPlans([]);
+        setSignupPrices([]);
+      } else {
+        const prices = (pricesResult.data ?? []) as SignupPrice[];
+        const pricePlanIds = new Set(prices.map((price) => price.plan_id));
+        const availablePlans = ((plansResult.data ?? []) as SignupPlan[]).filter((plan) => plan.is_available_for_purchase && pricePlanIds.has(plan.id));
+        setSignupPlans(availablePlans);
+        setSignupPrices(prices);
+        setSelectedPlanId((selected) => availablePlans.some((plan) => plan.id === selected) ? selected : availablePlans[0]?.id ?? "");
+      }
+      setPlansLoading(false);
+    }).catch(() => {
+      if (!active) return;
+      setPlansError("We couldn't load current plans and pricing. Please try again.");
+      setPlansLoading(false);
+    });
+    return () => { active = false; };
+  }, [mode]);
 
   useEffect(() => {
     if (!supabase) {
@@ -249,20 +304,17 @@ export default function AuthGate({ children }: Props) {
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
-    if (mode === "signup" && password !== confirmPassword) {
-      setErrorMessage("Your passwords do not match.");
-      return;
-    }
     setSubmitting(true);
     setNotice("");
     setErrorMessage("");
+    if (mode === "signup" && fullName.trim()) setBusinessName((current) => current || fullName.trim());
 
     const result = mode === "signup"
       ? await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
-            data: { full_name: fullName.trim() },
+            data: { full_name: fullName.trim(), selected_plan_code: signupPlans.find((plan) => plan.id === selectedPlanId)?.code ?? null },
             // Return the owner to this deployed Owner Desk after email confirmation.
             emailRedirectTo: window.location.origin,
           },
@@ -409,108 +461,102 @@ export default function AuthGate({ children }: Props) {
   if (!session) {
     const isSignup = mode === "signup";
     return (
-      <div className="auth-screen auth-screen-branded">
-        <section className="auth-shell">
-          <aside className="auth-visual-panel">
-            <div className="auth-brand auth-brand-light">
-              <b>V</b>
-              <span>VELLARA<small>OWNER DESK</small></span>
-            </div>
-            <div className="auth-visual-copy">
-              <span className="auth-visual-kicker">A MORE THOUGHTFUL FRONT DESK</span>
-              <h2>{isSignup ? <>Make room for <em>better</em> business.</> : <>Your door is <em>always</em> open.</>}</h2>
-              <p>{isSignup
-                ? "Bring your team, guest conversations and daily operations into one beautifully clear workspace."
-                : "Stay close to every guest conversation, booking and important moment, wherever the day takes you."}</p>
-            </div>
-            <div className="auth-keycard" aria-hidden="true">
-              <div className="auth-keycard-top"><span>VELLARA · OWNER DESK</span><span>ACCESS / 01</span></div>
-              <div className="auth-keycard-middle">
-                <span>YOUR BUSINESS</span>
-                <strong>In clear view.</strong>
+      <div className="auth-screen auth-screen-branded auth-keycard-experience">
+        <div className="auth-noise" aria-hidden="true" />
+        <div className="auth-ghost" aria-hidden="true">VELLARA</div>
+        <div className="auth-orb auth-orb-one" aria-hidden="true" />
+        <div className="auth-orb auth-orb-two" aria-hidden="true" />
+        <section className="auth-shell auth-key-shell">
+          <aside className="auth-visual-panel auth-key-visual" onPointerMove={(event) => {
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            const bounds = event.currentTarget.getBoundingClientRect();
+            const x = event.clientX - bounds.left;
+            const y = event.clientY - bounds.top;
+            setPointerGlow({ x: x / bounds.width * 100, y: y / bounds.height * 100 });
+            setCardTilt({ y: (x / bounds.width - 0.5) * 18, x: -(y / bounds.height - 0.5) * 14 });
+          }} onPointerLeave={() => setCardTilt({ x: 0, y: 0 })} style={{ "--auth-mx": pointerGlow.x + "%", "--auth-my": pointerGlow.y + "%" } as React.CSSProperties}>
+            <div className="auth-brand auth-brand-light auth-key-logo"><b>V</b><span>VELLARA</span></div>
+            <h2 className="auth-rotating-headline">Your door is <em key={headlineIndex}>{["always open.", "never asleep.", "always answering.", "always yours."][headlineIndex]}</em></h2>
+            <div className="auth-key-stage">
+              <div className="auth-float">
+                <div className={"auth-key-card " + (accessGranted ? "is-granted" : "")} style={{ "--auth-rx": cardTilt.x + "deg", "--auth-ry": cardTilt.y + "deg" } as React.CSSProperties}>
+                  <span className="auth-key-burst" />
+                  <div className="auth-key-top"><span>OWNER DESK</span><Wifi /></div>
+                  <div className="auth-key-room"><small>{accessGranted ? "ACCESS GRANTED" : mode === "signin" ? "ACCESS" : "YOUR KEY"}</small><strong>{accessGranted ? "Welcome in" : selectedPlan?.name ?? "Suite 204"}</strong></div>
+                  <div className="auth-key-bottom"><i /><span>{accessGranted ? "Opening your desk…" : selectedPrice ? currencyLabel(selectedPrice.currency, selectedPrice.amount_minor) + " / " + billingLabel(selectedPrice.billing_interval) : "VELLARA IS ON THE LINE"}</span></div>
+                </div>
               </div>
-              <div className="auth-keycard-bottom"><span className="auth-live-dot" /> SECURE WORKSPACE ACCESS <span>V / 01</span></div>
+              <div className="auth-float-toast auth-toast-one"><b>New booking</b><span>Guest request received</span></div>
+              <div className="auth-float-toast auth-toast-two"><b>Guest message</b><span>How can I help you?</span></div>
+              <div className="auth-float-toast auth-toast-three"><b>Payment update</b><span>Ready for review</span></div>
             </div>
-            <div className="auth-visual-foot"><span className="auth-live-dot" /> A calmer way to run the details.</div>
+            <div className="auth-live-strip"><i /><span><b>{guestCount}</b> moments handled with a little more calm</span></div>
           </aside>
 
-          <div className="auth-form-panel">
-            <div className="auth-mobile-brand auth-brand">
-              <b>V</b><span>VELLARA<small>OWNER DESK</small></span>
-            </div>
-            <div className="auth-form-heading">
-              <div className="auth-eyebrow">{isSignup ? "YOUR NEXT CHAPTER STARTS HERE" : "THE FRONT DESK, REIMAGINED"}</div>
-              <h1>{isSignup ? <>Create your <em>account.</em></> : <>Welcome <em>back.</em></>}</h1>
-              <p>{isSignup
-                ? "Set up your owner account. Your business workspace comes next."
-                : "Sign in to your Owner Desk and pick up where your front desk left off."}</p>
-            </div>
-
-            <form onSubmit={handleAuth} className="auth-form auth-premium-form">
-              {isSignup && (
-                <label className="auth-field">
-                  <span>Full name</span>
-                  <div className="auth-input-wrap">
-                    <UserRound aria-hidden="true" />
-                    <input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required placeholder="Your full name" />
-                  </div>
-                </label>
-              )}
-              <label className="auth-field">
-                <span>Email address</span>
-                <div className="auth-input-wrap">
-                  <Mail aria-hidden="true" />
-                  <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" />
-                </div>
-              </label>
-              <label className="auth-field">
-                <span>Password</span>
-                <div className="auth-input-wrap">
-                  <LockKeyhole aria-hidden="true" />
-                  <input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={isSignup ? "new-password" : "current-password"} minLength={8} required placeholder={isSignup ? "At least 8 characters" : "Enter your password"} />
-                  <button className="auth-visibility" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff /> : <Eye />}</button>
-                </div>
-              </label>
-              {isSignup && (
-                <label className="auth-field">
-                  <span>Confirm password</span>
-                  <div className="auth-input-wrap">
-                    <LockKeyhole aria-hidden="true" />
-                    <input type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder="Enter your password again" />
-                    <button className="auth-visibility" type="button" onClick={() => setShowConfirmPassword((value) => !value)} aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}>{showConfirmPassword ? <EyeOff /> : <Eye />}</button>
-                  </div>
-                </label>
-              )}
-              {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
-              {notice && <div className="auth-notice" role="status" aria-live="polite">{notice}</div>}
-              <button className="auth-submit auth-premium-submit" disabled={submitting}>
-                <span>{submitting ? (isSignup ? "Creating your account…" : "Opening your desk…") : (isSignup ? "Create account" : "Sign in to Owner Desk")}</span>
-                <i><ArrowUpRight /></i>
-              </button>
-            </form>
-
-            {!isSignup && (
-              <div className="auth-secondary-actions">
-                <button className="auth-magic-link" type="button" onClick={() => void requestMagicLink()} disabled={submitting}>
-                  <Mail /> Email me a sign-in link
-                </button>
-                <button className="auth-forgot-link" type="button" onClick={() => void requestPasswordReset()} disabled={submitting}>Forgot password?</button>
+          <div className="auth-form-panel auth-key-form-panel">
+            <div className="auth-mobile-brand auth-brand"><b>V</b><span>VELLARA<small>OWNER DESK</small></span></div>
+            {mode === "signin" && <>
+              <div className="auth-form-heading auth-key-heading">
+                <div className="auth-eyebrow">THE FRONT DESK, REIMAGINED</div>
+                <h1>Welcome <em>back.</em></h1>
+                <p>Your front desk kept the lights on. Sign in to see who came knocking while you were away.</p>
               </div>
-            )}
+              <form onSubmit={handleAuth} className="auth-form auth-key-form">
+                <label className="auth-key-field"><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required placeholder=" " /><span>Email address</span></label>
+                <label className="auth-key-field"><input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" minLength={8} required placeholder=" " /><span>Password</span><button type="button" className="auth-key-eye" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "HIDE" : "SHOW"}</button></label>
+                {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
+                {notice && <div className="auth-notice" role="status" aria-live="polite">{notice}</div>}
+                <button className="auth-key-submit" type="submit" disabled={submitting}><span>{submitting ? "Turning your key…" : "Sign in"}</span><i><ArrowUpRight /></i></button>
+              </form>
+              <button className="auth-key-magic" type="button" onClick={() => void requestMagicLink()} disabled={submitting}><Mail /> Skip the password. Email me a magic key</button>
+              <div className="auth-key-links"><button type="button" onClick={() => void requestPasswordReset()} disabled={submitting}>Forgot password?</button><span>New here? <button type="button" onClick={() => { setMode("plans"); setErrorMessage(""); setNotice(""); }}>Create an account</button></span></div>
+              <p className="auth-key-security"><ShieldCheck /> Secure access powered by Supabase</p>
+            </>}
 
-            <div className="auth-switch">
-              {isSignup ? "Already have a VELLARA account?" : "New to VELLARA?"}
-              <button type="button" onClick={() => {
-                setMode(isSignup ? "signin" : "signup");
-                setNotice("");
-                setErrorMessage("");
-                setPassword("");
-                setConfirmPassword("");
-                setShowPassword(false);
-                setShowConfirmPassword(false);
-              }}>{isSignup ? "Sign in" : "Create an account"}</button>
-            </div>
-            <div className="auth-trust"><ShieldCheck /><span>Secure account access. Your workspace stays yours.</span></div>
+            {mode === "plans" && <>
+              <div className="auth-step">STEP 1 OF 2</div>
+              <div className="auth-form-heading auth-key-heading">
+                <h1>Choose your <em>key.</em></h1>
+                <p>Every plan opens the door. Pick the level of service that suits your business. You can change it later.</p>
+              </div>
+              {plansLoading ? <div className="auth-plans-loading"><span /> Loading current plans and prices…</div> : plansError ? <div className="auth-plans-message" role="alert">{plansError}<button type="button" onClick={() => { setMode("signin"); window.setTimeout(() => setMode("plans"), 0); }}>Try again</button></div> : signupPlans.length ? <div className="auth-plan-grid" role="radiogroup" aria-label="Choose a subscription plan">
+                {signupPlans.map((plan) => {
+                  const price = signupPrices.find((item) => item.plan_id === plan.id);
+                  return <label key={plan.id} className={"auth-plan-option " + (selectedPlanId === plan.id ? "selected" : "")} onPointerMove={(event) => {
+                    const bounds = event.currentTarget.getBoundingClientRect();
+                    event.currentTarget.style.setProperty("--plan-x", event.clientX - bounds.left + "px");
+                    event.currentTarget.style.setProperty("--plan-y", event.clientY - bounds.top + "px");
+                  }}>
+                    <input type="radio" name="vellara-plan" value={plan.id} checked={selectedPlanId === plan.id} onChange={() => setSelectedPlanId(plan.id)} />
+                    <span className="auth-plan-name">{plan.name}</span>
+                    <span className="auth-plan-price">{price ? <><b>{currencyLabel(price.currency, price.amount_minor)}</b> / {billingLabel(price.billing_interval)}</> : "Pricing not configured"}</span>
+                    <span className="auth-plan-description">{plan.description || "A VELLARA workspace plan."}</span>
+                  </label>;
+                })}
+              </div> : <div className="auth-plans-message"><strong>Plans are being prepared.</strong><span>Current plan options and prices will appear here as soon as they are published. You can create your account and choose a plan later.</span></div>}
+              <button className="auth-key-submit" type="button" disabled={plansLoading || Boolean(plansError)} onClick={() => { setMode("signup"); setErrorMessage(""); setNotice(""); }}><span>{signupPlans.length ? "Continue with this key" : "Continue without a plan"}</span><i><ArrowUpRight /></i></button>
+              <div className="auth-key-links auth-plan-links"><span>Already have a key? <button type="button" onClick={() => setMode("signin")}>Sign in</button></span></div>
+              <p className="auth-key-security"><ShieldCheck /> Plan prices are loaded live from VELLARA billing data</p>
+            </>}
+
+            {mode === "signup" && <>
+              <div className="auth-step">STEP 2 OF 2</div>
+              <div className="auth-form-heading auth-key-heading">
+                <h1>Let’s open your <em>desk.</em></h1>
+                <p>Three details, and VELLARA can start helping you welcome guests.</p>
+              </div>
+              <div className="auth-selected-plan"><span>{selectedPlan?.name ?? "Choose a plan later"}{selectedPrice ? " · " + currencyLabel(selectedPrice.currency, selectedPrice.amount_minor) + " / " + billingLabel(selectedPrice.billing_interval) : " · Pricing to be confirmed"}</span><button type="button" onClick={() => setMode("plans")}>Change</button></div>
+              <form onSubmit={handleAuth} className="auth-form auth-key-form">
+                <label className="auth-key-field"><input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required placeholder=" " /><span>Property or full name</span></label>
+                <label className="auth-key-field"><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required placeholder=" " /><span>Email address</span></label>
+                <label className="auth-key-field"><input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder=" " /><span>Password (at least 8 characters)</span><button type="button" className="auth-key-eye" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "HIDE" : "SHOW"}</button></label>
+                {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
+                {notice && <div className="auth-notice" role="status" aria-live="polite">{notice}</div>}
+                <button className="auth-key-submit" type="submit" disabled={submitting}><span>{submitting ? "Cutting your key…" : "Open my desk"}</span><i><ArrowUpRight /></i></button>
+              </form>
+              <div className="auth-key-links auth-plan-links"><span>Already have a key? <button type="button" onClick={() => setMode("signin")}>Sign in</button></span></div>
+              <p className="auth-key-security"><ShieldCheck /> Secure access powered by Supabase</p>
+            </>}
           </div>
         </section>
       </div>
