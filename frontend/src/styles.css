@@ -668,3 +668,66 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 .auth-key-form-panel>*:nth-child(7){animation-delay:.89s}
 .auth-key-form-panel>*:nth-child(8){animation-delay:.98s}
 @keyframes auth-stagger-reveal{to{opacity:1;transform:none}}
+
+
+/* Exact visual alignment with VELLARA Owner Desk – Key Card reference HTML */
+.auth-keycard-experience{display:grid;place-items:center;min-height:100vh;overflow-x:hidden;overflow-y:auto;padding:32px 20px;background:#14110f;color:#14110f}
+.auth-key-shell{position:relative;width:100%;max-width:1040px;min-height:600px;display:grid;grid-template-columns:1fr 1fr;border-radius:34px;overflow:hidden;background:#f3e9dc;box-shadow:0 60px 140px -30px rgba(0,0,0,.8),0 0 0 1px rgba(243,233,220,.12)}
+.auth-key-visual{min-height:600px;padding:44px;gap:26px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,#ee6a3e 0%,#e8582c 45%,#d24a1f 100%);color:#14110f}
+.auth-key-logo{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;letter-spacing:.3em;color:#14110f}
+.auth-key-logo>b{width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:#14110f;color:#e8582c;font:600 19px Fraunces,Georgia,serif}
+.auth-rotating-headline{font:400 clamp(36px,4.2vw,54px)/1.02 Fraunces,Georgia,serif;letter-spacing:-.025em;color:#14110f}
+.auth-key-stage{width:100%;max-width:340px;align-self:center;margin:auto 0;perspective:1000px}
+.auth-key-card{aspect-ratio:1.586;padding:22px;border-radius:22px;background:linear-gradient(145deg,#241d1a,#14110f);color:#f3e9dc}
+.auth-key-card::after{content:"";position:absolute;left:0;right:0;top:46%;height:34px;background:#2d2522}
+.auth-key-top{font-size:10px;letter-spacing:.22em;color:rgba(243,233,220,.6)}
+.auth-key-nfc{width:26px;height:26px;flex:0 0 26px}
+.auth-key-nfc path{fill:none;stroke:#e8582c;stroke-width:2.2;stroke-linecap:round;animation:auth-nfc-wave 2s infinite;opacity:.2}
+.auth-key-nfc path:nth-child(2){animation-delay:.25s}.auth-key-nfc path:nth-child(3){animation-delay:.5s}
+.auth-key-room{gap:6px}.auth-key-room small{font:500 10px "DM Sans",sans-serif;letter-spacing:.22em;color:#e8582c;margin:0}
+.auth-key-room strong{font:400 46px/1 Fraunces,Georgia,serif;color:#f3e9dc}
+.auth-key-bottom{font-size:11px;letter-spacing:0;color:rgba(243,233,220,.65)}
+.auth-live-strip{font-size:13px;font-weight:500;padding:13px 16px;border-radius:16px;background:rgba(20,17,15,.92);color:#f3e9dc}
+.auth-live-strip b{color:#e8582c}
+.auth-key-form-panel{padding:58px 54px;background:#f3e9dc;display:flex;flex-direction:column;justify-content:center}
+.auth-key-heading h1{font:400 42px/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;color:#14110f;margin:0}
+.auth-key-heading h1 em{font-style:italic;color:#e8582c}
+.auth-key-heading p{margin:12px 0 34px;color:#8a7d70;font-size:15px;line-height:1.5}
+.auth-key-field{margin-bottom:22px}
+.auth-key-field input{height:auto;min-height:57px;padding:22px 52px 10px 0;border:0;border-bottom:1.5px solid #d9cbb9;border-radius:0;background:transparent;font:500 17px "DM Sans",sans-serif;color:#14110f}
+.auth-key-field>span{top:22px;font-size:16px;color:#8a7d70}
+.auth-key-field input:focus+span,.auth-key-field input:not(:placeholder-shown)+span{top:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:#e8582c}
+.auth-key-eye{bottom:8px;font:600 12px "DM Sans",sans-serif;letter-spacing:.08em;color:#14110f}
+.auth-key-submit{min-height:62px;height:62px;margin-top:8px;padding:0 8px 0 30px;border-radius:999px;background:#14110f;color:#f3e9dc;font:600 16px "DM Sans",sans-serif}
+.auth-key-submit i{width:48px;height:48px;background:#e8582c;color:#14110f}
+.auth-key-submit:hover:not(:disabled){box-shadow:0 22px 40px -14px rgba(232,88,44,.7);transform:translateY(-1px)}
+.auth-key-magic{height:50px;margin-top:16px;border:1.5px solid #d9cbb9;border-radius:999px;background:transparent;font:500 14px "DM Sans",sans-serif;color:#14110f}
+.auth-key-links{margin-top:20px;font-size:13px;color:#8a7d70}
+.auth-key-links button{border-bottom:1.5px solid #e8582c;font-size:13px}
+.auth-key-security{margin:24px 0 0;font-size:12px;color:#8a7d70}
+.auth-step{margin-bottom:12px;font-size:11px;letter-spacing:.2em;font-weight:600;color:#e8582c}
+.auth-plan-grid{grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}
+.auth-plan-option{min-height:0;gap:4px;padding:18px 16px 16px;border:1.5px solid #d9cbb9;border-radius:18px;background:rgba(255,255,255,.35)}
+.auth-plan-name{font:400 22px/1 Fraunces,Georgia,serif}
+.auth-plan-price{margin-top:6px;font-size:12px;color:#8a7d70}
+.auth-plan-price b{font:600 18px "DM Sans",sans-serif;color:#14110f;letter-spacing:-.01em}
+.auth-plan-description{margin-top:6px;font-size:12px;line-height:1.35;color:#8a7d70}
+.auth-plan-option.selected .auth-plan-price{color:rgba(243,233,220,.65)}
+.auth-plan-option.selected .auth-plan-price b{color:#e8582c}
+.auth-plan-popular{position:absolute;top:-10px;right:12px;align-self:auto;margin:0;padding:4px 9px;border-radius:999px;background:#e8582c;color:#14110f;font-size:10px;font-weight:600;letter-spacing:.1em}
+.auth-selected-plan{padding:12px 16px;border-radius:14px;margin:0 0 26px;background:rgba(20,17,15,.06);font-size:14px}
+.auth-selected-plan button{font-size:13px}
+.auth-key-form .auth-error,.auth-key-form .auth-notice{margin:-8px 0 14px;font-size:13px}
+.auth-key-form-panel>*{opacity:1;transform:none;animation:none}
+@media(max-width:860px){
+.auth-keycard-experience{padding:32px 20px}.auth-key-shell{grid-template-columns:1fr;max-width:480px;min-height:0}
+.auth-key-visual{min-height:0;padding:28px;gap:16px}.auth-rotating-headline{font-size:34px}
+.auth-key-stage,.auth-live-strip{display:none}.auth-key-form-panel{padding:32px 28px 36px}.auth-key-heading h1{font-size:42px}
+}
+@media(max-width:420px){
+.auth-keycard-experience{padding:20px 12px}.auth-key-shell{border-radius:24px}.auth-key-visual{padding:24px}
+.auth-rotating-headline{font-size:32px}.auth-key-form-panel{padding:32px 24px 34px}
+.auth-plan-grid{grid-template-columns:1fr;gap:12px}.auth-plan-option{padding:18px 16px}
+.auth-key-links{align-items:flex-start;flex-direction:row}
+}
+@media(prefers-reduced-motion:reduce){.auth-keycard-experience *,.auth-keycard-experience *::before,.auth-keycard-experience *::after{animation:none!important;transition:none!important}}
