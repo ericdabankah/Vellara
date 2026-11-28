@@ -740,3 +740,64 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 @media(prefers-reduced-motion:reduce){.auth-keycard-experience *,.auth-keycard-experience *::before,.auth-keycard-experience *::after{animation:none!important;transition:none!important}}
 
 @media(max-width:560px){.topbar{padding:0 14px}.topbar-right{gap:7px}.signout-button{padding:0 9px;font-size:9px}.secure-label{display:none}}
+
+/* Live Owner Desk: the approved light command-centre direction, backed by workspace data. */
+.vdesk-live-shell{min-height:100vh;background:#F4F1EA;color:#14201C}
+.vdesk-live-shell .vdesk-light-header{position:sticky;top:0;z-index:30;min-height:70px;padding:0 2.2%;gap:18px;box-shadow:0 5px 18px rgba(8,28,21,.08)}
+.vdesk-live-shell .vdesk-light-header-main{flex:1;gap:34px;min-width:0}
+.vdesk-live-shell .vdesk-light-brand>b{font-size:27px}
+.vdesk-live-shell .vdesk-light-header nav{gap:17px;min-width:0;flex:1}
+.vdesk-live-shell .vdesk-light-header nav button{font-size:11px}
+.vdesk-live-shell .vdesk-light-header-actions{gap:9px}
+.vdesk-live-shell .vdesk-light-workspace{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.vdesk-more-nav{height:34px;max-width:104px;padding:0 9px;border:1px solid #3C6A5B;border-radius:8px;background:#173B30;color:#F4F1EA;font-size:10px;font-weight:700}
+.vdesk-signout{height:36px;display:inline-flex;align-items:center;gap:7px;padding:0 12px;border:1px solid #527263;border-radius:8px;background:transparent;color:#F4F1EA;font-size:10px;font-weight:700;white-space:nowrap}
+.vdesk-signout:hover,.vdesk-header-icon:hover{background:#ffffff16}
+.vdesk-header-icon{width:34px;height:34px;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:#D6E1D8}
+.vdesk-live-shell .vdesk-light-hero{height:238px;padding:34px 3.3% 24px}
+.vdesk-live-shell .vdesk-light-content{padding-top:25px;gap:25px}
+.vdesk-live-booking{min-height:124px;padding:17px 18px}
+.vdesk-live-booking .vdesk-light-card-actions{width:132px}
+.vdesk-live-booking .vdesk-light-card-actions button{min-height:38px}
+.vdesk-live-secondary-title{margin-top:10px}
+.vdesk-live-stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.vdesk-live-stat-row button{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:13px;border:1px solid #E2DCCD;border-radius:11px;background:#fff;color:#5E675F;text-align:left;font-size:10px}
+.vdesk-live-stat-row button:hover{border-color:#B9A77C}
+.vdesk-live-stat-row b{font:600 21px Fraunces,Georgia,serif;color:#14201C}
+.vdesk-light-empty{min-height:165px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:23px;border:1px solid #E2DCCD;border-radius:14px;background:#fff;text-align:center}
+.vdesk-light-empty-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:#E9EFE8;color:#1F5C4A}
+.vdesk-light-empty h3{margin:10px 0 4px;font-size:13px}
+.vdesk-light-empty p{max-width:350px;margin:0;color:#69746B;font-size:10px;line-height:1.6}
+.vdesk-live-recent-heading{display:flex;justify-content:space-between;align-items:center;margin:16px 0 4px;color:#263A2F;font-size:11px}
+.vdesk-live-recent-heading button{border:0;background:transparent;color:#1F5C4A;font-size:10px;font-weight:700}
+.vdesk-live-call-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #E8E4DA}
+.vdesk-live-call-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.vdesk-live-call-row b{font-size:10px;color:#304239}
+.vdesk-live-call-row small,.vdesk-live-no-records{font-size:9px;color:#87938A}
+.vdesk-live-call-row .status-pill{flex:none}
+.vdesk-live-shell .vdesk-light-page{min-height:calc(100vh - 70px)}
+.vdesk-live-shell .vdesk-light-page-heading{gap:16px}
+.vdesk-live-shell .vdesk-light-page-heading h1{font-size:36px}
+.vdesk-live-shell .page-footer{margin-top:20px}
+@media(max-width:1250px){
+ .vdesk-live-shell .vdesk-light-header{align-items:flex-start;flex-wrap:wrap;padding:11px 20px}
+ .vdesk-live-shell .vdesk-light-header-main{width:100%;flex:none;justify-content:space-between;gap:18px}
+ .vdesk-live-shell .vdesk-light-header nav{gap:14px}
+ .vdesk-live-shell .vdesk-light-header-actions{width:100%;justify-content:flex-end}
+}
+@media(max-width:760px){
+ .vdesk-live-shell .vdesk-light-header-main{align-items:flex-start;flex-direction:column}
+ .vdesk-live-shell .vdesk-light-header nav{width:100%;padding-bottom:2px}
+ .vdesk-live-shell .vdesk-light-header-actions{justify-content:space-between;flex-wrap:wrap}
+ .vdesk-live-shell .vdesk-light-workspace{display:none}
+ .vdesk-live-shell .vdesk-light-hero{height:auto;min-height:230px;padding:27px 20px}
+ .vdesk-live-shell .vdesk-light-hero-top{align-items:flex-start;flex-direction:column}
+ .vdesk-live-shell .vdesk-light-headline{font-size:34px}
+ .vdesk-live-shell .vdesk-light-kpis{width:100%;justify-content:space-between;gap:12px}
+ .vdesk-live-shell .vdesk-light-kpis b{font-size:38px}
+ .vdesk-live-shell .vdesk-light-content{padding:20px;grid-template-columns:1fr}
+ .vdesk-live-stat-row{grid-template-columns:1fr}
+ .vdesk-live-shell .vdesk-light-page{padding:24px 18px}
+ .vdesk-live-shell .vdesk-light-page-heading{align-items:flex-start;flex-direction:column}
+ .vdesk-more-nav{max-width:92px}
+}
