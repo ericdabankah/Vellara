@@ -309,24 +309,55 @@ function pageDescription(section: Section, name: string) {
   return descriptions[section];
 }
 function Overview({ data, activeCall, occupancy, onNavigate }: { data: DeskData; activeCall?: CallRow; occupancy: number; onNavigate: (section: Section) => void }) {
-  const metrics = [
-    { label: "Calls today", value: data.metrics.calls, hint: "Recorded call sessions", icon: <Phone /> },
-    { label: "Reservations today", value: data.metrics.reservations, hint: "Created in this workspace", icon: <CalendarDays /> },
-    { label: "Room occupancy", value: data.metrics.rooms ? occupancy + "%" : "—", hint: data.metrics.occupied + " of " + data.metrics.rooms + " rooms occupied", icon: <BedDouble /> },
-    { label: "New guests today", value: data.metrics.guests, hint: "Guest profiles created today", icon: <Users /> },
-  ];
+  const liveCalls = data.calls.filter((call) => call.status === "ringing" || call.status === "in_progress");
+  const needsReview = data.reservations.filter((reservation) => reservation.status === "inquiry" || reservation.status === "pending");
+  const recentCalls = data.calls.slice(0, 3);
   return <>
-    <section className="metric-grid">{metrics.map((item) => <article className="metric-card" key={item.label}><div className="metric-top"><span>{item.label}</span><i>{item.icon}</i></div><strong>{item.value}</strong><small>{item.hint}</small></article>)}</section>
-    <div className="overview-grid">
-      <section className="surface call-panel"><div className="surface-heading"><div><span className="eyebrow">LIVE RECEPTION</span><h2>{activeCall?.status === "ringing" ? "Incoming call" : activeCall ? "Call in progress" : "Incoming call"}</h2></div><span className={activeCall ? "connection-state connected" : "connection-state"}><i />{activeCall ? activeCall.status.replace("_", " ") : "VOICE CONNECTION PENDING"}</span></div>
-        <div className={activeCall ? activeCall.status === "ringing" ? "call-stage call-stage-active call-stage-ringing" : "call-stage call-stage-active" : "call-stage"}><div className="call-orbit" /><div className="call-stage-content"><div className="headset-icon"><Headphones /></div><span className="call-kicker">{activeCall?.status === "ringing" ? "INCOMING CALL · RINGING" : activeCall ? "LIVE CALL SESSION" : "RECEPTION IS READY"}</span><h3>{activeCall ? activeCall.guest_name || activeCall.caller_e164 || "Guest calling" : "Ready for your next guest"}</h3><p>{activeCall ? "Started " + timeText(activeCall.started_at) + ". " + (activeCall.summary || "The backend is reporting this live session.") : "When the voice provider is connected, live calls and AI activity will appear here. Call controls remain inactive until a verified call-control service is available."}</p><div className="call-actions"><button className="call-answer" disabled title="Call control is not connected yet">Answer</button><button className="call-decline" disabled title="Call control is not connected yet">Decline</button></div></div></div>
-        <div className="call-panel-footer"><span><i />AI receptionist</span><b>VELLARA AI</b></div>
+    <section className="vdesk-light-hero">
+      <div className="vdesk-light-wave" aria-hidden="true">{Array.from({ length: 52 }, (_, i) => <i key={i} style={{ height: (12 + (i * 17) % 39) + "px" }} />)}</div>
+      <div className="vdesk-light-hero-top">
+        <div className="vdesk-light-headline">The desk is live.<br/><em>You decide what matters.</em></div>
+        <div className="vdesk-light-kpis">
+          <div><b>{liveCalls.length}</b><span>live calls</span></div>
+          <div><b>{needsReview.length}</b><span>bookings to review</span></div>
+          <div><b className="gold">{data.metrics.rooms}</b><span>rooms recorded</span></div>
+        </div>
+      </div>
+    </section>
+    <main className="vdesk-light-content">
+      <section className="vdesk-light-needs">
+        <div className="vdesk-light-section-title"><h2>Needs you</h2><span>Only real workspace records appear here.</span></div>
+        {needsReview.length ? needsReview.slice(0, 4).map((reservation) => {
+          const guest = data.guests.find((item) => item.id === reservation.guest_id);
+          const room = data.rooms.find((item) => item.id === reservation.room_id);
+          return <article className="vdesk-light-booking-card vdesk-live-booking" key={reservation.id}>
+            <div className="vdesk-light-booking-copy">
+              <div className="vdesk-light-tag-row"><span className="vdesk-light-eyebrow">BOOKING REQUEST</span><span className={"vdesk-light-status " + (reservation.status === "inquiry" ? "" : "pending")}>{reservation.status.replaceAll("_", " ")}</span></div>
+              <h3>{guest?.full_name || "Guest enquiry"}{room ? " · Room " + room.room_number : ""}</h3>
+              <p>{dateText(reservation.arrival_date)} to {dateText(reservation.departure_date)} · {reservation.adults} adults{reservation.children ? ", " + reservation.children + " children" : ""}</p>
+            </div>
+            <div className="vdesk-light-card-actions"><button type="button" onClick={() => onNavigate("Reservations")}>Review booking</button></div>
+          </article>;
+        }) : <div className="vdesk-light-empty"><span className="vdesk-light-empty-mark"><Check size={18}/></span><h3>Nothing waiting for review</h3><p>New enquiries and pending bookings will appear here when they are recorded in this workspace.</p></div>}
+        <div className="vdesk-light-section-title vdesk-live-secondary-title"><h2>Workspace at a glance</h2></div>
+        <div className="vdesk-live-stat-row">
+          <button type="button" onClick={() => onNavigate("Guests")}><span>Guest profiles</span><b>{data.guests.length}</b></button>
+          <button type="button" onClick={() => onNavigate("Reservations")}><span>Reservations</span><b>{data.reservations.length}</b></button>
+          <button type="button" onClick={() => onNavigate("Rooms")}><span>Occupied rooms</span><b>{data.metrics.occupied} / {data.metrics.rooms}</b></button>
+        </div>
       </section>
-      <section className="surface activity-panel"><div className="surface-heading"><div><span className="eyebrow">WORKSPACE FEED</span><h2>Recent activity</h2></div><Activity size={18} /></div>
-        {data.activities.length ? <div className="activity-list">{data.activities.slice(0, 7).map((item) => <div className="activity-row" key={item.id}><div className="activity-symbol"><Zap size={15} /></div><div><b>{item.summary}</b><small>{item.event_type.replaceAll("_", " ")}</small></div><time>{timeText(item.created_at)}</time></div>)}</div> : <EmptyState title="No activity yet" description="Calls, reservations, and guest updates will appear here as your workspace receives real activity." />}
+      <section className="vdesk-light-happening">
+        <h2>Happening now</h2>
+        {activeCall ? <article className="vdesk-light-live-card">
+          <div className="vdesk-light-live-top"><div><b>{activeCall.status === "ringing" ? "Incoming call" : "Call in progress"}</b><span><i/>{activeCall.guest_name || activeCall.caller_e164 || "Unknown caller"} · {timeText(activeCall.started_at)}</span></div><button type="button" onClick={() => onNavigate("Calls")}>Open call record</button></div>
+          <div className="vdesk-light-waveform">{Array.from({ length: 28 }, (_, j) => <i key={j} style={{ height: (7 + (j * 13) % 25) + "px" }}/>)}</div>
+          <b className="vdesk-light-live-topic">{activeCall.summary || "Live call session"}</b><p>{activeCall.direction} · {activeCall.status.replaceAll("_", " ")}</p>
+        </article> : <div className="vdesk-light-empty"><span className="vdesk-light-empty-mark"><Phone size={18}/></span><h3>No live calls</h3><p>When the voice provider sends a live call event, it will appear here.</p></div>}
+        <div className="vdesk-live-recent-heading"><b>Recent call records</b><button type="button" onClick={() => onNavigate("Calls")}>View all</button></div>
+        {recentCalls.length ? recentCalls.map((call) => <article className="vdesk-live-call-row" key={call.id}><div><b>{call.guest_name || call.caller_e164 || "Unknown caller"}</b><small>{call.direction} · {dateText(call.started_at)} · {timeText(call.started_at)}</small></div><span className={pill(call.status)}>{call.status.replaceAll("_", " ")}</span></article>) : <p className="vdesk-live-no-records">No call records have been received yet.</p>}
+        <div className="vdesk-light-background-card"><div><b>Room occupancy</b><span>{data.metrics.occupied} of {data.metrics.rooms} rooms</span></div><div className="vdesk-light-progress"><i className={occupancy > 0 ? "busy" : ""} style={{ flex: Math.max(occupancy, 2) }}/><i style={{ flex: Math.max(100 - occupancy, 2) }}/></div><p>{data.metrics.rooms ? occupancy + "% currently marked occupied" : "Room inventory has not been added yet."}</p></div>
       </section>
-    </div>
-    <section className="quick-grid"><button className="quick-card" onClick={() => onNavigate("Calls")}><span className="quick-icon"><Phone /></span><span><b>Review calls</b><small>{data.calls.length} recent call records</small></span><ChevronRight /></button><button className="quick-card" onClick={() => onNavigate("Reservations")}><span className="quick-icon"><CalendarDays /></span><span><b>Manage reservations</b><small>{data.reservations.length} reservation records</small></span><ChevronRight /></button><button className="quick-card" onClick={() => onNavigate("AI Receptionists")}><span className="quick-icon"><Sparkles /></span><span><b>AI receptionists</b><small>{data.receptionists.length} configured instances</small></span><ChevronRight /></button></section>
+    </main>
   </>;
 }
 
