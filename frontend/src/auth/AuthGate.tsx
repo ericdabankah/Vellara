@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowUpRight, Building2, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import { Building2, LockKeyhole } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 type Workspace = {
@@ -551,11 +551,11 @@ export default function AuthGate({ children }: Props) {
                 <label className="auth-key-field"><input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" minLength={8} required placeholder=" " /><span>Password</span><button type="button" className="auth-key-eye" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "HIDE" : "SHOW"}</button></label>
                 {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
                 {notice && <div className="auth-notice" role="status" aria-live="polite">{notice}</div>}
-                <button className="auth-key-submit" type="submit" disabled={submitting} onPointerMove={(event) => { const bounds = event.currentTarget.getBoundingClientRect(); event.currentTarget.style.transform = "translate(" + ((event.clientX - bounds.left - bounds.width / 2) * 0.04) + "px," + ((event.clientY - bounds.top - bounds.height / 2) * 0.12 - 2) + "px)"; }} onPointerLeave={(event) => { event.currentTarget.style.transform = ""; }}><span>{submitting ? "Turning your key…" : "Sign in"}</span><i><ArrowUpRight /></i></button>
+                <button className="auth-key-submit" type="submit" disabled={submitting} onPointerMove={(event) => { const bounds = event.currentTarget.getBoundingClientRect(); event.currentTarget.style.transform = "translate(" + ((event.clientX - bounds.left - bounds.width / 2) * 0.04) + "px," + ((event.clientY - bounds.top - bounds.height / 2) * 0.12 - 2) + "px)"; }} onPointerLeave={(event) => { event.currentTarget.style.transform = ""; }}><span>{submitting ? "Turning your key…" : "Sign in"}</span><i>→</i></button>
               </form>
-              <button className="auth-key-magic" type="button" onClick={() => void requestMagicLink()} disabled={submitting}><Mail /> Skip the password. Email me a magic key</button>
+              <button className="auth-key-magic" type="button" onClick={() => void requestMagicLink()} disabled={submitting}>✉ Skip the password. Email me a magic key</button>
               <div className="auth-key-links"><button type="button" onClick={() => void requestPasswordReset()} disabled={submitting}>Forgot password?</button><span>New here? <button type="button" onClick={() => { setMode("plans"); setErrorMessage(""); setNotice(""); }}>Create an account</button></span></div>
-              <p className="auth-key-security"><ShieldCheck /> Secure access powered by Supabase</p>
+              <p className="auth-key-security">🔒 Secure access powered by Supabase</p>
             </>}
 
             {mode === "plans" && <>
