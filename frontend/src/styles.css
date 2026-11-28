@@ -653,3 +653,6 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
   .auth-keycard-experience *,.auth-keycard-experience *::before,.auth-keycard-experience *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .auth-key-shell{opacity:1;transform:none}
 }
+
+.auth-confetti{position:fixed;z-index:1000;width:8px;height:13px;border-radius:2px;pointer-events:none;animation:auth-confetti-burst 1.4s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes auth-confetti-burst{to{transform:translate(var(--confetti-x),var(--confetti-y)) rotate(var(--confetti-r));opacity:0}}
