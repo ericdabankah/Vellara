@@ -107,31 +107,35 @@ export default function AuthGate({ children }: Props) {
     if (!supabase || mode !== "plans") return;
     let active = true;
     setPlansLoading(true);
-    setPlansError("");
-    Promise.all([
-      supabase.from("subscription_plans").select("id,code,name,description,is_available_for_purchase,display_order").eq("is_listed", true).eq("is_available_for_purchase", true).order("display_order", { ascending: true }),
-      supabase.from("subscription_prices").select("id,plan_id,currency,billing_interval,amount_minor").eq("is_active", true),
-    ]).then(([plansResult, pricesResult]) => {
-      if (!active) return;
-      if (plansResult.error || pricesResult.error) {
-        setPlansError("We couldn't load current plans and pricing. Please try again.");
-        setSignupPlans([]);
-        setSignupPrices([]);
-      } else {
-        const prices = (pricesResult.data ?? []) as SignupPrice[];
-        const pricePlanIds = new Set(prices.map((price) => price.plan_id));
-        const availablePlans = ((plansResult.data ?? []) as SignupPlan[]).filter((plan) => plan.is_available_for_purchase && pricePlanIds.has(plan.id));
-        setSignupPlans(availablePlans);
-        setSignupPrices(prices);
-        setSelectedPlanId((selected) => availablePlans.some((plan) => plan.id === selected) ? selected : availablePlans[0]?.id ?? "");
+    const loadPlans = async (showLoading: boolean) => {
+      if (showLoading) setPlansLoading(true);
+      setPlansError("");
+      try {
+        const [plansResult, pricesResult] = await Promise.all([
+          supabase.from("subscription_plans").select("id,code,name,description,is_available_for_purchase,display_order").eq("is_listed", true).eq("is_available_for_purchase", true).order("display_order", { ascending: true }),
+          supabase.from("subscription_prices").select("id,plan_id,currency,billing_interval,amount_minor").eq("is_active", true),
+        ]);
+        if (!active) return;
+        if (plansResult.error || pricesResult.error) {
+          setPlansError("We couldn't load current plans and pricing. Please try again.");
+          if (showLoading) { setSignupPlans([]); setSignupPrices([]); }
+        } else {
+          const prices = (pricesResult.data ?? []) as SignupPrice[];
+          const pricePlanIds = new Set(prices.map((price) => price.plan_id));
+          const availablePlans = ((plansResult.data ?? []) as SignupPlan[]).filter((plan) => plan.is_available_for_purchase && pricePlanIds.has(plan.id));
+          setSignupPlans(availablePlans);
+          setSignupPrices(prices);
+          setSelectedPlanId((selected) => availablePlans.some((plan) => plan.id === selected) ? selected : availablePlans[0]?.id ?? "");
+        }
+      } catch {
+        if (active) setPlansError("We couldn't load current plans and pricing. Please try again.");
+      } finally {
+        if (active && showLoading) setPlansLoading(false);
       }
-      setPlansLoading(false);
-    }).catch(() => {
-      if (!active) return;
-      setPlansError("We couldn't load current plans and pricing. Please try again.");
-      setPlansLoading(false);
-    });
-    return () => { active = false; };
+    };
+    void loadPlans(true);
+    const refreshInterval = window.setInterval(() => void loadPlans(false), 60000);
+    return () => { active = false; window.clearInterval(refreshInterval); };
   }, [mode]);
 
   useEffect(() => {
