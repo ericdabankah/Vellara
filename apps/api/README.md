@@ -52,12 +52,12 @@ Allowed initial business types: `hotel`, `real_estate`, `other`.
 4. Apply an 8-second timeout to Auth identity verification; return a safe upstream error on timeout or network failure.
 5. Treat malformed successful Auth responses as upstream failures; require a valid UUID user ID and correctly typed optional identity fields.
 6. Map an Auth rejection to 401, a PostgREST authentication rejection to 401, and an RLS/permission denial to 403.
-2. Do not trust user IDs, organization IDs, roles, or tenant claims supplied by the browser.
-3. Use the caller's bearer token for PostgREST. Never use a service-role key in request handling.
-4. Do not add direct membership writes. Owner creation goes through the atomic database RPC.
-5. Never expose raw Postgres/PostgREST errors or access tokens in responses/logs.
-6. CORS is an origin boundary, not an authentication or authorization mechanism.
-7. Tenant isolation remains enforced by Postgres RLS, not by route filters alone.
+7. Do not trust user IDs, organization IDs, roles, or tenant claims supplied by the browser.
+8. Use the caller's bearer token for PostgREST. Never use a service-role key in request handling.
+9. Do not add direct membership writes. Owner creation goes through the atomic database RPC.
+10. Never expose raw Postgres/PostgREST errors or access tokens in responses/logs.
+11. CORS is an origin boundary, not an authentication or authorization mechanism.
+12. Tenant isolation remains enforced by Postgres RLS, not by route filters alone.
 
 ## Not production-complete yet
 
