@@ -5,6 +5,7 @@ import AuthGate from "./auth/AuthGate";
 import PreviewDemo from "./components/PreviewDemo";
 import PropertyWorkspace from "./components/PropertyWorkspace";
 import { supabase } from "./lib/supabase";
+import "./components/owner-desk-previews.css";
 
 type Workspace = { id: string; name: string; businessType: string; role: string };
 type Section = "Overview" | "Properties" | "Calls" | "Reservations" | "Guests" | "Rooms" | "Activity" | "Numbers" | "AI Receptionists" | "Plans" | "Settings";
@@ -252,39 +253,50 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut, refreshW
     setSaving(false);
   }
 
-  return <div className="app-shell">
-    <aside className={mobileMenu ? "sidebar sidebar-open" : "sidebar"}>
-      <div className="brand-lockup"><div className="brand-mark">V</div><div><strong>VELLARA</strong><span>OWNER DESK</span></div><button className="icon-button sidebar-close" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X /></button></div>
-      <div className="workspace-switcher"><div className="workspace-avatar">{initials(workspace.name)}</div><div className="workspace-copy"><strong>{workspace.name}</strong><span>{workspace.businessType.replace("_", " ")}</span></div>{workspaces.length > 1 ? <select className="workspace-select" aria-label="Switch workspace" value={workspace.id} onChange={(event) => onWorkspaceChange(event.target.value)}>{workspaces.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.businessType.replace("_", " ")}</option>)}</select> : <ChevronDown size={15} />}</div>
-      <div className="nav-section"><span>WORKSPACE</span>{nav.filter((item) => item.group === "workspace").map((item) => <button key={item.name} className={active === item.name ? "nav-link nav-active" : "nav-link"} onClick={() => { setActive(item.name); setMobileMenu(false); }}>{item.icon}{item.name}</button>)}</div>
-      <div className="nav-section"><span>CONFIGURATION</span>{nav.filter((item) => item.group === "manage").map((item) => <button key={item.name} className={active === item.name ? "nav-link nav-active" : "nav-link"} onClick={() => { setActive(item.name); setMobileMenu(false); }}>{item.icon}{item.name}</button>)}</div>
-      <div className="sidebar-bottom"><div className="security-note"><ShieldCheck size={16} /><span><b>Workspace protected</b><small>Tenant-isolated access</small></span></div><button className={active === "Settings" ? "nav-link nav-active" : "nav-link"} onClick={() => { setActive("Settings"); setMobileMenu(false); }}><Settings />Settings</button><div className="profile-strip"><div className="profile-avatar">{initials(workspace.name)}</div><div><b>{workspace.name}</b><small>{workspace.role}</small></div></div></div>
-    </aside>
-    {mobileMenu && <button className="mobile-scrim" onClick={() => setMobileMenu(false)} aria-label="Close navigation" />}
-    <main className="main-area">
-      <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu-button" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu /></button><span>Owner Desk</span><ChevronRight size={14} /><b>{active}</b></div><div className="topbar-right"><span className="secure-label"><i /> Secure workspace</span><button className="signout-button" onClick={() => void signOut()}><LogOut size={15} />Sign out</button><button className="icon-button" onClick={() => void reload(true)} title="Refresh data" aria-label="Refresh data"><RefreshCw className={refreshing ? "spin" : ""} size={17} /></button><span className="icon-button" aria-hidden="true"><Bell size={18} /></span><div className="topbar-avatar">{initials(workspace.name)}</div></div></header>
-      <div className="page-content">
-        <div className="page-heading"><div><div className="eyebrow">{active === "Overview" || active === "Properties" ? "PROPERTY OPERATIONS" : "OWNER WORKSPACE"}</div><h1>{pageTitle(active)}</h1><p>{pageDescription(active, workspace.name)}</p></div><div className="heading-actions"><span className="today-label"><CalendarDays size={15} />{new Intl.DateTimeFormat("en-GH", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Accra" }).format(new Date())}</span>{active === "Properties" && <button className="primary-button" disabled={!propertySchemaReady} onClick={() => setPropertyModal(true)}><Plus size={16} />Add property</button>}{active === "Guests" && <button className="primary-button" onClick={() => setModal("guest")}><Plus size={16} />Add guest</button>}{active === "Rooms" && <button className="primary-button" onClick={() => setModal("room")}><Plus size={16} />Add room</button>}{active === "Reservations" && <button className="primary-button" onClick={() => setModal("reservation")}><Plus size={16} />New reservation</button>}</div></div>
-        {error && <div className="inline-alert alert-error" role="alert"><CircleHelp size={16} />{error}<button onClick={() => setError("")} aria-label="Dismiss"><X size={14} /></button></div>}
-        {notice && <div className="inline-alert alert-success" role="status"><Check size={16} />{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={14} /></button></div>}
-        {loading ? <div className="loading-panel"><span className="loader" />Loading your workspace data…</div> : <>
-          {active === "Overview" && <Overview data={data} activeCall={activeCall} occupancy={occupancy} onNavigate={setActive} />}
-          {active === "Properties" && <PropertyWorkspace workspaceId={workspace.id} properties={properties} profile={data.profile} schemaReady={propertySchemaReady} schemaError={propertySchemaError} onRefresh={() => reload(true)} />}
-          {active === "Calls" && <CallsPage calls={data.calls} />}
-          {active === "Reservations" && <ReservationsPage reservations={data.reservations} guests={data.guests} rooms={data.rooms} onStatus={updateStatus} />}
-          {active === "Guests" && <GuestsPage guests={data.guests} reservations={data.reservations} rooms={data.rooms} properties={properties} /> }
-          {active === "Rooms" && <RoomsPage rooms={data.rooms} onStatus={updateStatus} />}
-          {active === "Activity" && <ActivityPage activities={data.activities} />}
-          {active === "Numbers" && <NumbersPage phones={data.phones} routes={data.routes} receptionists={data.receptionists} />}
-          {active === "AI Receptionists" && <ReceptionistsPage instances={data.receptionists} routes={data.routes} phones={data.phones} />}
-          {active === "Plans" && <PlansPage plans={data.plans} entitlements={data.entitlements} prices={data.prices} subscription={data.subscription} />}
-          {active === "Settings" && <SettingsPage profile={data.profile} saving={saving} onSubmit={saveSettings} />}
-        </>}
-        <footer className="page-footer"><span>VELLARA OWNER DESK</span><span>Thoughtful hospitality. Clear operations.</span></footer>
+  const primaryNav = nav.filter((item) => ["Overview", "Calls", "Guests", "Reservations", "Properties"].includes(item.name));
+  const moreNav = nav.filter((item) => !["Overview", "Calls", "Guests", "Reservations", "Properties"].includes(item.name));
+  return <div className="vdesk-light vdesk-live-shell">
+    <header className="vdesk-light-header">
+      <div className="vdesk-light-header-main">
+        <div className="vdesk-light-brand"><span className="vdesk-light-mark"><i/><i/><i/><i/><i/></span><b>Vellara</b></div>
+        <nav aria-label="Owner Desk sections">
+          {primaryNav.map((item) => <button type="button" key={item.name} className={active === item.name ? "active" : ""} onClick={() => setActive(item.name)}>{item.name === "Overview" ? "Command centre" : item.name === "Calls" ? "AI calls & records" : item.name === "Guests" ? "Guest inbox" : item.name === "Reservations" ? "Bookings" : item.name}</button>)}
+          <select className="vdesk-more-nav" aria-label="More Owner Desk sections" value={moreNav.some((item) => item.name === active) ? active : ""} onChange={(event) => { if (event.target.value) setActive(event.target.value as Section); }}>
+            <option value="">More</option>{moreNav.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+          </select>
+        </nav>
       </div>
-    </main>
-    {modal && <RecordModal kind={modal} guests={data.guests} rooms={data.rooms} profileCurrency={data.profile?.currency ?? "GHS"} saving={saving} onClose={() => setModal(null)} onSubmit={createRecord} />}
-    {propertyModal && <PropertyModal saving={saving} onClose={() => setPropertyModal(false)} onSubmit={createProperty} />}
+      <div className="vdesk-light-header-actions">
+        <span className="vdesk-light-workspace">{workspace.name}</span>
+        <span className="vdesk-light-online"><i/>{data.receptionists.some((item) => item.status === "active") && data.phones.some((item) => item.status === "active") ? "Receptionist configured" : "Setup pending"}</span>
+        <button className="vdesk-signout" type="button" onClick={() => void signOut()}><LogOut size={14}/>Sign out</button>
+        <button className="vdesk-header-icon" type="button" onClick={() => void reload(true)} title="Refresh workspace data" aria-label="Refresh workspace data"><RefreshCw className={refreshing ? "spin" : ""} size={16}/></button>
+      </div>
+    </header>
+    {active === "Overview" ? <Overview data={data} activeCall={activeCall} occupancy={occupancy} onNavigate={setActive}/> : <main className="vdesk-light-page">
+      <div className="vdesk-light-page-heading"><div><span className="vdesk-light-eyebrow">VELLARA OWNER DESK</span><h1>{pageTitle(active)}</h1><p>{pageDescription(active, workspace.name)}</p></div><div className="heading-actions"><span className="today-label"><CalendarDays size={15}/>{new Intl.DateTimeFormat("en-GH", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Accra" }).format(new Date())}</span>
+        {active === "Guests" && <button className="primary-button" onClick={() => setModal("guest")}><Plus size={16}/>Add guest</button>}
+        {active === "Rooms" && <button className="primary-button" onClick={() => setModal("room")}><Plus size={16}/>Add room</button>}
+        {active === "Reservations" && <button className="primary-button" onClick={() => setModal("reservation")}><Plus size={16}/>New booking</button>}
+      </div></div>
+      {error && <div className="inline-alert alert-error" role="alert"><CircleHelp size={16}/>{error}<button onClick={() => setError("")} aria-label="Dismiss"><X size={14}/></button></div>}
+      {notice && <div className="inline-alert alert-success" role="status"><Check size={16}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={14}/></button></div>}
+      {loading ? <div className="loading-panel"><span className="loader"/>Loading your workspace data…</div> : <>
+        {active === "Properties" && <PropertyWorkspace workspaceId={workspace.id} properties={properties} profile={data.profile} schemaReady={propertySchemaReady} schemaError={propertySchemaError} onRefresh={() => reload(true)}/>}
+        {active === "Calls" && <CallsPage calls={data.calls}/>}
+        {active === "Reservations" && <ReservationsPage reservations={data.reservations} guests={data.guests} rooms={data.rooms} onStatus={updateStatus}/>}
+        {active === "Guests" && <GuestsPage guests={data.guests} reservations={data.reservations} rooms={data.rooms} properties={properties}/>}
+        {active === "Rooms" && <RoomsPage rooms={data.rooms} onStatus={updateStatus}/>}
+        {active === "Activity" && <ActivityPage activities={data.activities}/>}
+        {active === "Numbers" && <NumbersPage phones={data.phones} routes={data.routes} receptionists={data.receptionists}/>}
+        {active === "AI Receptionists" && <ReceptionistsPage instances={data.receptionists} routes={data.routes} phones={data.phones}/>}
+        {active === "Plans" && <PlansPage plans={data.plans} entitlements={data.entitlements} prices={data.prices} subscription={data.subscription}/>}
+        {active === "Settings" && <SettingsPage profile={data.profile} saving={saving} onSubmit={saveSettings}/>}
+      </>}
+      <footer className="page-footer"><span>VELLARA OWNER DESK</span><span>Thoughtful hospitality. Clear operations.</span></footer>
+    </main>}
+    {modal && <RecordModal kind={modal} guests={data.guests} rooms={data.rooms} profileCurrency={data.profile?.currency ?? "GHS"} saving={saving} onClose={() => setModal(null)} onSubmit={createRecord}/>}
+    {propertyModal && <PropertyModal saving={saving} onClose={() => setPropertyModal(false)} onSubmit={createProperty}/>}
   </div>;
 }
 
