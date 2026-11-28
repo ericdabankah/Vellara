@@ -656,3 +656,14 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 
 .auth-confetti{position:fixed;z-index:1000;width:8px;height:13px;border-radius:2px;pointer-events:none;animation:auth-confetti-burst 1.4s cubic-bezier(.15,.7,.3,1) forwards}
 @keyframes auth-confetti-burst{to{transform:translate(var(--confetti-x),var(--confetti-y)) rotate(var(--confetti-r));opacity:0}}
+
+.auth-key-form-panel>*{opacity:0;transform:translateY(18px);animation:auth-stagger-reveal .8s cubic-bezier(.2,.8,.2,1) forwards}
+.auth-key-form-panel>*:nth-child(1){animation-delay:.35s}
+.auth-key-form-panel>*:nth-child(2){animation-delay:.44s}
+.auth-key-form-panel>*:nth-child(3){animation-delay:.53s}
+.auth-key-form-panel>*:nth-child(4){animation-delay:.62s}
+.auth-key-form-panel>*:nth-child(5){animation-delay:.71s}
+.auth-key-form-panel>*:nth-child(6){animation-delay:.80s}
+.auth-key-form-panel>*:nth-child(7){animation-delay:.89s}
+.auth-key-form-panel>*:nth-child(8){animation-delay:.98s}
+@keyframes auth-stagger-reveal{to{opacity:1;transform:none}}
