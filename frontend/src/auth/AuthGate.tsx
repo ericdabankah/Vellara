@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ArrowUpRight, Building2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound, Wifi } from "lucide-react";
+import { ArrowUpRight, Building2, LockKeyhole, Mail, ShieldCheck, Wifi } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 type Workspace = {
@@ -79,7 +79,6 @@ export default function AuthGate({ children }: Props) {
   const [errorMessage, setErrorMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     const interval = window.setInterval(() => setHeadlineIndex((value) => (value + 1) % 4), 2800);
@@ -106,6 +105,7 @@ export default function AuthGate({ children }: Props) {
 
   useEffect(() => {
     if (!supabase || mode !== "plans") return;
+    const client = supabase;
     let active = true;
     setPlansLoading(true);
     const loadPlans = async (showLoading: boolean) => {
@@ -113,8 +113,8 @@ export default function AuthGate({ children }: Props) {
       setPlansError("");
       try {
         const [plansResult, pricesResult] = await Promise.all([
-          supabase.from("subscription_plans").select("id,code,name,description,is_available_for_purchase,display_order").eq("is_listed", true).eq("is_available_for_purchase", true).order("display_order", { ascending: true }),
-          supabase.from("subscription_prices").select("id,plan_id,currency,billing_interval,amount_minor").eq("is_active", true),
+          client.from("subscription_plans").select("id,code,name,description,is_available_for_purchase,display_order").eq("is_listed", true).eq("is_available_for_purchase", true).order("display_order", { ascending: true }),
+          client.from("subscription_prices").select("id,plan_id,currency,billing_interval,amount_minor").eq("is_active", true),
         ]);
         if (!active) return;
         if (plansResult.error || pricesResult.error) {
