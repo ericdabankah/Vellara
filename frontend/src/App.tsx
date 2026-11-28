@@ -10,10 +10,10 @@ type Workspace = { id: string; name: string; businessType: string; role: string 
 type Section = "Overview" | "Properties" | "Calls" | "Reservations" | "Guests" | "Rooms" | "Activity" | "Numbers" | "AI Receptionists" | "Plans" | "Settings";
 type CallRow = { id: string; status: string; direction: string; caller_e164: string | null; guest_name: string | null; started_at: string; duration_seconds: number | null; outcome: string | null; summary: string };
 type GuestRow = { id: string; full_name: string; phone_e164: string | null; email: string | null; notes: string; source: string; created_at: string };
-type RoomRow = { id: string; property_id: string; room_type_id: string; room_number: string; room_type: string; room_types: { name: string } | null; capacity: number; status: string; nightly_rate_minor: number | null; currency: string; floor_label: string | null };
-type RoomTypeRow = { id: string; property_id: string; name: string; default_capacity: number; default_nightly_rate_minor: number | null; is_active: boolean; archived_at: string | null };
+type RoomRow = { id: string; room_number: string; room_type: string; capacity: number; status: string; nightly_rate_minor: number | null; currency: string; floor_label: string | null };
+type RoomTypeRow = never;
 type PropertyRow = { id: string; address_line_1?: string | null; vertical: "hospitality" | "real_estate"; name: string; slug: string; description: string; status: string; city: string | null; region: string | null; timezone_override: string | null; currency_override: string | null; created_at: string };
-type ReservationRow = { id: string; property_id: string; guest_id: string | null; room_id: string | null; confirmation_code: string | null; status: string; source: string; arrival_date: string; departure_date: string; adults: number; children: number; total_amount_minor: number | null; currency: string; special_requests: string; created_at: string };
+type ReservationRow = { id: string; guest_id: string | null; room_id: string | null; confirmation_code: string | null; status: string; source: string; arrival_date: string; departure_date: string; adults: number; children: number; total_amount_minor: number | null; currency: string; special_requests: string; created_at: string };
 type PhoneRow = { id: string; phone_e164: string; label: string; status: string; verification_status: string; phone_number_channels: { channel: string; status: string }[] };
 type ReceptionistRow = { id: string; display_name: string; description: string; status: string; language_code: string; timezone: string };
 type RouteRow = { id: string; phone_number_id: string; receptionist_instance_id: string; channel: string; priority: number; is_enabled: boolean };
@@ -50,7 +50,7 @@ function timeText(value: string | null | undefined) { return value ? new Intl.Da
 function cash(value: number | null | undefined, currency = "GHS") { return value == null ? "Not set" : new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 2 }).format(value / 100); }
 function initials(value: string) { return value.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "V"; }
 function pill(status: string) { return "status-pill status-" + status.toLowerCase().replace(/[^a-z]+/g, "-"); }
-function roomTypeName(room: RoomRow) { return room.room_types?.name || room.room_type; }
+function roomTypeName(room: RoomRow) { return room.room_type; }
 
 export default function App() {
   if (window.location.pathname === "/preview") return <PreviewDemo />;
@@ -68,7 +68,7 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut, refreshW
   const [notice, setNotice] = useState("");
   const [modal, setModal] = useState<ModalKind>(null);
   const [properties, setProperties] = useState<PropertyRow[]>([]);
-  const [roomTypes, setRoomTypes] = useState<RoomTypeRow[]>([]);
+  const roomTypes: RoomTypeRow[] = [];
   const [propertySchemaReady, setPropertySchemaReady] = useState(false);
   const [propertySchemaError, setPropertySchemaError] = useState("");
   const [propertyModal, setPropertyModal] = useState(false);
@@ -82,9 +82,9 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut, refreshW
     const today = startOfAccraDay();
         const [calls, reservations, guests, rooms, phones, routes, receptionists, plans, entitlements, prices, activities, subscription, profile, callCount, reservationCount, guestCount, roomCount, occupiedCount] = await Promise.all([
       supabase.from("calls").select("id,status,direction,caller_e164,guest_name,started_at,duration_seconds,outcome,summary").eq("organization_id", workspace.id).order("started_at", { ascending: false }).limit(100),
-      supabase.from("reservations").select("id,property_id,guest_id,room_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at").eq("organization_id", workspace.id).order("arrival_date", { ascending: true }).limit(200),
+      supabase.from("reservations").select("id,guest_id,room_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at").eq("organization_id", workspace.id).order("arrival_date", { ascending: true }).limit(200),
       supabase.from("guests").select("id,full_name,phone_e164,email,notes,source,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(200),
-      supabase.from("rooms").select("id,property_id,room_type_id,room_number,room_type,room_types(name),capacity,status,nightly_rate_minor,currency,floor_label").eq("organization_id", workspace.id).order("room_number", { ascending: true }).limit(500),
+      supabase.from("rooms").select("id,room_number,room_type,capacity,status,nightly_rate_minor,currency,floor_label").eq("organization_id", workspace.id).order("room_number", { ascending: true }).limit(500),
       supabase.from("organization_phone_numbers").select("id,phone_e164,label,status,verification_status,phone_number_channels(channel,status)").eq("organization_id", workspace.id).order("created_at", { ascending: false }),
       supabase.from("receptionist_number_routes").select("id,phone_number_id,receptionist_instance_id,channel,priority,is_enabled").eq("organization_id", workspace.id).order("priority", { ascending: true }),
       supabase.from("receptionist_instances").select("id,display_name,description,status,language_code,timezone").eq("organization_id", workspace.id).order("created_at", { ascending: true }),
@@ -100,25 +100,14 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut, refreshW
       supabase.from("rooms").select("id", { count: "exact", head: true }).eq("organization_id", workspace.id),
       supabase.from("rooms").select("id", { count: "exact", head: true }).eq("organization_id", workspace.id).eq("status", "occupied"),
     ]);
-    const [propertyRows, moduleRows, roomTypeRows] = await Promise.all([
-      supabase.from("properties").select("id,vertical,name,slug,description,status,address_line_1,city,region,timezone_override,currency_override,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }),
-      supabase.from("organization_modules").select("module_key,is_enabled").eq("organization_id", workspace.id),
-      supabase.from("room_types").select("id,property_id,name,default_capacity,default_nightly_rate_minor,is_active,archived_at").eq("organization_id", workspace.id).eq("is_active", true).is("archived_at", null).order("name", { ascending: true }),
-    ]);
     if (requestId !== requestVersion.current) return;
-    const propertySchemaFailure = propertyRows.error || moduleRows.error || roomTypeRows.error;
-    if (propertySchemaFailure) {
-      setPropertySchemaReady(false);
-      setPropertySchemaError(propertySchemaFailure.message || "One or more required property tables are unavailable.");
-      setProperties([]);
-      setRoomTypes([]);
-    } else {
-      setPropertySchemaReady(true);
-      setPropertySchemaError("");
-      setProperties((propertyRows.data ?? []) as PropertyRow[]);
-      setRoomTypes((roomTypeRows.data ?? []) as RoomTypeRow[]);
-    }
-    const failed = [calls.error, reservations.error, guests.error, rooms.error, phones.error, routes.error, receptionists.error, plans.error, entitlements.error, prices.error, activities.error, subscription.error, profile.error, callCount.error, reservationCount.error, guestCount.error, roomCount.error, occupiedCount.error, roomTypeRows.error].find(Boolean);
+    // The connected database is still on the pre-property foundation schema.
+    // Keep existing operational records readable without querying tables that
+    // have not yet passed the isolated property migration verification.
+    setPropertySchemaReady(false);
+    setPropertySchemaError("Property management is waiting for the verified property-foundation database migration.");
+    setProperties([]);
+    const failed = [calls.error, reservations.error, guests.error, rooms.error, phones.error, routes.error, receptionists.error, plans.error, entitlements.error, prices.error, activities.error, subscription.error, profile.error, callCount.error, reservationCount.error, guestCount.error, roomCount.error, occupiedCount.error].find(Boolean);
     if (failed) setError(failed.message);
     else setData({
       calls: (calls.data ?? []) as CallRow[], reservations: (reservations.data ?? []) as ReservationRow[],
@@ -175,41 +164,26 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut, refreshW
         email: String(form.get("email") ?? "").trim() || null, notes: String(form.get("notes") ?? "").trim(), source: "owner_desk",
       });
     } else if (modal === "room") {
-      const propertyId = String(form.get("property_id") ?? "");
-      const roomTypeId = String(form.get("room_type_id") ?? "");
-      const selectedType = roomTypes.find((item) => item.id === roomTypeId && item.property_id === propertyId);
-      const property = properties.find((item) => item.id === propertyId && item.vertical === "hospitality" && item.status === "active");
       const rate = String(form.get("nightly_rate") ?? "").trim();
-      if (!property || !selectedType) {
-        setError("Choose an active hospitality property and one of its active room types.");
-        setSaving(false);
-        return;
-      }
       result = await supabase.from("rooms").insert({
-        organization_id: workspace.id, property_id: property.id, room_type_id: selectedType.id,
-        room_number: String(form.get("room_number") ?? "").trim(), room_type: selectedType.name,
-        capacity: Number(form.get("capacity") ?? selectedType.default_capacity),
-        status: String(form.get("status") ?? "available"), nightly_rate_minor: rate ? Math.round(Number(rate) * 100) : selectedType.default_nightly_rate_minor,
-        currency: property.currency_override ?? data.profile?.currency ?? "GHS",
+        organization_id: workspace.id,
+        room_number: String(form.get("room_number") ?? "").trim(),
+        room_type: String(form.get("room_type") ?? "Standard").trim(),
+        capacity: Number(form.get("capacity") ?? 2),
+        status: String(form.get("status") ?? "available"),
+        nightly_rate_minor: rate ? Math.round(Number(rate) * 100) : null,
+        currency: data.profile?.currency ?? "GHS",
         floor_label: String(form.get("floor_label") ?? "").trim() || null,
       });
     } else {
       const roomId = String(form.get("room_id") ?? "") || null;
-      const selectedRoom = roomId ? data.rooms.find((item) => item.id === roomId) : null;
-      const propertyId = selectedRoom?.property_id || String(form.get("property_id") ?? "");
-      const property = properties.find((item) => item.id === propertyId && item.vertical === "hospitality" && item.status === "active");
-      if (!property || (selectedRoom && selectedRoom.property_id !== property.id)) {
-        setError("Choose an active hospitality property and a room belonging to that property, or leave the room unassigned.");
-        setSaving(false);
-        return;
-      }
       result = await supabase.from("reservations").insert({
-        organization_id: workspace.id, property_id: property.id, guest_id: String(form.get("guest_id") ?? "") || null,
+        organization_id: workspace.id, guest_id: String(form.get("guest_id") ?? "") || null,
         room_id: roomId, arrival_date: String(form.get("arrival_date") ?? ""),
         departure_date: String(form.get("departure_date") ?? ""), adults: Number(form.get("adults") ?? 1),
         children: Number(form.get("children") ?? 0), status: roomId ? "pending" : "inquiry", source: "owner_desk",
         special_requests: String(form.get("special_requests") ?? "").trim(),
-        currency: property.currency_override ?? data.profile?.currency ?? "GHS",
+        currency: data.profile?.currency ?? "GHS",
       });
     }
     if (result.error) setError(result.error.message);
