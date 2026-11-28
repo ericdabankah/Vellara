@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { Activity, ArrowDownLeft, ArrowUpRight, BedDouble, CalendarDays, Check, CircleHelp, CreditCard, Headphones, LayoutDashboard, LogOut, MessageSquare, Phone, Plus, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Users, X, Zap } from "lucide-react";
+import { Activity, ArrowDownLeft, ArrowUpRight, BedDouble, CalendarDays, Check, CircleHelp, CreditCard, Headphones, LayoutDashboard, LogOut, MessageSquare, Phone, Plus, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Users, X } from "lucide-react";
 import AuthGate from "./auth/AuthGate";
 import PropertyWorkspace from "./components/PropertyWorkspace";
 import { supabase } from "./lib/supabase";
@@ -22,7 +22,7 @@ type PriceRow = { id: string; plan_id: string; currency: string; billing_interva
 type ActivityRow = { id: string; event_type: string; summary: string; created_at: string };
 type BusinessProfile = { organization_id: string; display_name: string; legal_name: string | null; description: string | null; contact_email: string | null; contact_phone_e164: string | null; website_url: string | null; address_line_1: string | null; city: string | null; region: string | null; timezone: string; currency: string };
 type DeskData = { calls: CallRow[]; reservations: ReservationRow[]; guests: GuestRow[]; rooms: RoomRow[]; phones: PhoneRow[]; routes: RouteRow[]; receptionists: ReceptionistRow[]; plans: PlanRow[]; entitlements: EntitlementRow[]; prices: PriceRow[]; activities: ActivityRow[]; subscription: { id: string; status: string; plan_id: string; current_period_end: string | null } | null; profile: BusinessProfile | null; metrics: { calls: number; reservations: number; guests: number; occupied: number; rooms: number } };
-type ModalKind = "guest" | "room" | "reservation" | null;
+type ModalKind = "guest" | null;
 
 const nav: { name: Section; icon: ReactNode; group: string }[] = [
   { name: "Overview", icon: <LayoutDashboard />, group: "workspace" },
@@ -139,41 +139,19 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
 
   async function createRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !modal) return;
+    if (!supabase || modal !== "guest") return;
     const form = new FormData(event.currentTarget);
     setSaving(true); setError(""); setNotice("");
-    let result: { error: { message: string } | null };
-    if (modal === "guest") {
-      result = await supabase.from("guests").insert({
-        organization_id: workspace.id, full_name: String(form.get("full_name") ?? "").trim(),
-        phone_e164: String(form.get("phone_e164") ?? "").trim() || null,
-        email: String(form.get("email") ?? "").trim() || null, notes: String(form.get("notes") ?? "").trim(), source: "owner_desk",
-      });
-    } else if (modal === "room") {
-      const rate = String(form.get("nightly_rate") ?? "").trim();
-      result = await supabase.from("rooms").insert({
-        organization_id: workspace.id,
-        room_number: String(form.get("room_number") ?? "").trim(),
-        room_type: String(form.get("room_type") ?? "Standard").trim(),
-        capacity: Number(form.get("capacity") ?? 2),
-        status: String(form.get("status") ?? "available"),
-        nightly_rate_minor: rate ? Math.round(Number(rate) * 100) : null,
-        currency: data.profile?.currency ?? "GHS",
-        floor_label: String(form.get("floor_label") ?? "").trim() || null,
-      });
-    } else {
-      const roomId = String(form.get("room_id") ?? "") || null;
-      result = await supabase.from("reservations").insert({
-        organization_id: workspace.id, guest_id: String(form.get("guest_id") ?? "") || null,
-        room_id: roomId, arrival_date: String(form.get("arrival_date") ?? ""),
-        departure_date: String(form.get("departure_date") ?? ""), adults: Number(form.get("adults") ?? 1),
-        children: Number(form.get("children") ?? 0), status: roomId ? "pending" : "inquiry", source: "owner_desk",
-        special_requests: String(form.get("special_requests") ?? "").trim(),
-        currency: data.profile?.currency ?? "GHS",
-      });
-    }
+    const result = await supabase.from("guests").insert({
+      organization_id: workspace.id,
+      full_name: String(form.get("full_name") ?? "").trim(),
+      phone_e164: String(form.get("phone_e164") ?? "").trim() || null,
+      email: String(form.get("email") ?? "").trim() || null,
+      notes: String(form.get("notes") ?? "").trim(),
+      source: "owner_desk",
+    });
     if (result.error) setError(result.error.message);
-    else { setNotice(modal === "guest" ? "Guest added." : modal === "room" ? "Room added." : "Reservation created."); setModal(null); await reload(true); }
+    else { setNotice("Guest added."); setModal(null); await reload(true); }
     setSaving(false);
   }
 
@@ -239,8 +217,6 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
     {active === "Overview" ? <Overview data={data} activeCall={activeCall} occupancy={occupancy} onNavigate={setActive}/> : <main className="vdesk-light-page">
       <div className="vdesk-light-page-heading"><div><span className="vdesk-light-eyebrow">VELLARA OWNER DESK</span><h1>{pageTitle(active)}</h1><p>{pageDescription(active, workspace.name)}</p></div><div className="heading-actions"><span className="today-label"><CalendarDays size={15}/>{new Intl.DateTimeFormat("en-GH", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Accra" }).format(new Date())}</span>
         {active === "Guests" && <button className="primary-button" onClick={() => setModal("guest")}><Plus size={16}/>Add guest</button>}
-        {active === "Rooms" && <button className="primary-button" onClick={() => setModal("room")}><Plus size={16}/>Add room</button>}
-        {active === "Reservations" && <button className="primary-button" onClick={() => setModal("reservation")}><Plus size={16}/>New booking</button>}
       </div></div>
       {error && <div className="inline-alert alert-error" role="alert"><CircleHelp size={16}/>{error}<button onClick={() => setError("")} aria-label="Dismiss"><X size={14}/></button></div>}
       {notice && <div className="inline-alert alert-success" role="status"><Check size={16}/>{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={14}/></button></div>}
@@ -258,7 +234,7 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
       </>}
       <footer className="page-footer"><span>VELLARA OWNER DESK</span><span>Thoughtful hospitality. Clear operations.</span></footer>
     </main>}
-    {modal && <RecordModal kind={modal} guests={data.guests} rooms={data.rooms} profileCurrency={data.profile?.currency ?? "GHS"} saving={saving} onClose={() => setModal(null)} onSubmit={createRecord}/>}
+    {modal && <RecordModal guests={data.guests} saving={saving} onClose={() => setModal(null)} onSubmit={createRecord}/>}
   </div>;
 }
 
@@ -411,30 +387,11 @@ function SettingsPage({ profile, saving, onSubmit }: { profile: BusinessProfile 
   return <form className="surface settings-form" onSubmit={onSubmit}><div className="settings-section-heading"><div><h2>Business profile</h2><p>These details identify your property across the Owner Desk.</p></div><span className="settings-readonly"><ShieldCheck size={14} />Owner / manager access</span></div><div className="form-grid"><Field label="Business display name"><input name="display_name" defaultValue={profile.display_name} required minLength={2} maxLength={120} /></Field><p className="field-wide settings-module-note">Hospitality and real estate are enabled independently. Creating a property of either type enables that module for this workspace, so one business can manage both.</p><Field label="Legal business name"><input name="legal_name" defaultValue={profile.legal_name || ""} /></Field><Field label="Contact email"><input name="contact_email" type="email" defaultValue={profile.contact_email || ""} /></Field><Field label="Contact phone (E.164)"><input name="contact_phone_e164" defaultValue={profile.contact_phone_e164 || ""} placeholder="+233..." pattern="^\+[1-9][0-9]{7,14}$" /></Field><Field label="Website"><input name="website_url" type="url" defaultValue={profile.website_url || ""} placeholder="https://" /></Field><Field label="Address"><input name="address_line_1" defaultValue={profile.address_line_1 || ""} /></Field><Field label="City"><input name="city" defaultValue={profile.city || ""} /></Field><Field label="Region"><input name="region" defaultValue={profile.region || ""} /></Field><Field label="Business description" wide><textarea name="description" rows={4} defaultValue={profile.description || ""} /></Field></div><div className="settings-footer"><div><small>Timezone: {profile.timezone} · Currency: {profile.currency}</small><small>Managed by workspace configuration.</small></div><button className="primary-button" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button></div></form>;
 }
 function Field({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) { return <label className={wide ? "field field-wide" : "field"}><span>{label}</span>{children}</label>; }
-function RecordModal({ kind, guests, rooms, profileCurrency, saving, onClose, onSubmit }: { kind: Exclude<ModalKind, null>; guests: GuestRow[]; rooms: RoomRow[]; profileCurrency: string; saving: boolean; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
-  const title = kind === "guest" ? "Add a guest" : kind === "room" ? "Add a room" : "Create reservation";
-  const [selectedRoomId, setSelectedRoomId] = useState("");
-  const availableRooms = rooms.filter((room) => room.status === "available");
-  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><form className="modal-card" onSubmit={onSubmit}><div className="modal-heading"><div><span className="eyebrow">OWNER DESK</span><h2>{title}</h2></div><button type="button" className="icon-button" onClick={onClose} aria-label="Close dialog"><X /></button></div>
-    {kind === "guest" && <div className="form-grid"><Field label="Full name"><input name="full_name" required minLength={2} maxLength={160} autoFocus /></Field><Field label="Phone number (E.164)"><input name="phone_e164" placeholder="+233..." pattern="^\\+[1-9][0-9]{7,14}$" /></Field><Field label="Email address"><input name="email" type="email" /></Field><Field label="Notes" wide><textarea name="notes" rows={3} /></Field></div>}
-    {kind === "room" && <div className="form-grid">
-      <Field label="Room number"><input name="room_number" required maxLength={32} autoFocus /></Field>
-      <Field label="Room type"><input name="room_type" required maxLength={80} defaultValue="Standard" /></Field>
-      <Field label="Guest capacity"><input name="capacity" type="number" min="1" max="30" defaultValue="2" required /></Field>
-      <Field label={"Nightly rate (" + profileCurrency + ")"}><input name="nightly_rate" type="number" min="0" step="0.01" /></Field>
-      <Field label="Floor / wing"><input name="floor_label" /></Field>
-      <Field label="Initial status"><select name="status" defaultValue="available"><option value="available">Available</option><option value="maintenance">Maintenance</option><option value="out_of_service">Out of service</option></select></Field>
-    </div>}
-    {kind === "reservation" && <div className="form-grid">
-      <Field label="Guest"><select name="guest_id" defaultValue=""><option value="">Guest not assigned</option>{guests.map((guest) => <option key={guest.id} value={guest.id}>{guest.full_name}</option>)}</select></Field>
-      <Field label="Room"><select name="room_id" value={selectedRoomId} onChange={(event) => setSelectedRoomId(event.target.value)}><option value="">Unassigned enquiry / room pending</option>{availableRooms.map((room) => <option key={room.id} value={room.id}>{room.room_number} · {roomTypeName(room)}</option>)}</select></Field>
-      <Field label="Arrival date"><input name="arrival_date" type="date" required /></Field>
-      <Field label="Departure date"><input name="departure_date" type="date" required /></Field>
-      <Field label="Adults"><input name="adults" type="number" min="1" max="30" defaultValue="1" required /></Field>
-      <Field label="Children"><input name="children" type="number" min="0" max="30" defaultValue="0" /></Field>
-      <Field label="Special requests" wide><textarea name="special_requests" rows={3} /></Field>
-    </div>}
-    <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving…" : kind === "reservation" ? "Create reservation" : kind === "guest" ? "Add guest" : "Add room"}</button></div>
+function RecordModal({ guests, saving, onClose, onSubmit }: { guests: GuestRow[]; saving: boolean; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
+  void guests;
+  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><form className="modal-card" onSubmit={onSubmit}><div className="modal-heading"><div><span className="eyebrow">OWNER DESK</span><h2>Add a guest</h2></div><button type="button" className="icon-button" onClick={onClose} aria-label="Close dialog"><X /></button></div>
+    <div className="form-grid"><Field label="Full name"><input name="full_name" required minLength={2} maxLength={160} autoFocus /></Field><Field label="Phone number (E.164)"><input name="phone_e164" placeholder="+233..." pattern="^\\+[1-9][0-9]{7,14}$" /></Field><Field label="Email address"><input name="email" type="email" /></Field><Field label="Notes" wide><textarea name="notes" rows={3} /></Field></div>
+    <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving…" : "Add guest"}</button></div>
   </form></div>;
 }
 function EmptyState({ title, description }: { title: string; description: string }) { return <div className="empty-state table-empty"><div className="empty-icon"><CircleHelp /></div><h3>{title}</h3><p>{description}</p></div>; }
