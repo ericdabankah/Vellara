@@ -57,6 +57,7 @@ export default function AuthGate({ children }: Props) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const selectedWorkspaceId = useRef<string | null>(null);
+  const provisionedDeveloperUserId = useRef<string | null>(null);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [mode, setMode] = useState<"signin" | "plans" | "signup">("signin");
   const [signupPlans, setSignupPlans] = useState<SignupPlan[]>([]);
@@ -189,7 +190,39 @@ export default function AuthGate({ children }: Props) {
       return;
     }
 
-    const memberships = (membershipResult.data ?? []) as MembershipRow[];
+    let memberships = (membershipResult.data ?? []) as MembershipRow[];
+    if (
+      memberships.length === 0 &&
+      session.user.email?.trim().toLowerCase() === DEVELOPER_TEST_EMAIL &&
+      session.user.email_confirmed_at &&
+      provisionedDeveloperUserId.current !== session.user.id
+    ) {
+      // Give the verified developer account one real, empty tenant so it can
+      // enter the live Owner Desk without routing through the prototype.
+      provisionedDeveloperUserId.current = session.user.id;
+      const provisionResult = await supabase.rpc("create_organization", {
+        p_name: "VELLARA Developer Workspace",
+        p_business_type: "other",
+        p_timezone: "Africa/Accra",
+        p_currency: "GHS",
+      });
+      if (provisionResult.error) {
+        setErrorMessage(provisionResult.error.message);
+        setWorkspaceLoading(false);
+        return;
+      }
+      const refreshedMemberships = await supabase
+        .from("organization_memberships")
+        .select("organization_id, role, status")
+        .eq("user_id", session.user.id)
+        .eq("status", "active");
+      if (refreshedMemberships.error) {
+        setErrorMessage(refreshedMemberships.error.message);
+        setWorkspaceLoading(false);
+        return;
+      }
+      memberships = (refreshedMemberships.data ?? []) as MembershipRow[];
+    }
     if (memberships.length === 0) {
       setWorkspace(null);
       setWorkspaceLoading(false);
