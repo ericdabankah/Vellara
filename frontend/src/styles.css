@@ -730,7 +730,7 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 .auth-key-stage,.auth-live-strip{display:none}.auth-key-form-panel{padding:32px 28px 36px}.auth-key-heading h1{font-size:42px}
 }
 @media(max-width:420px){
-.auth-keycard-experience{padding:20px 12px}.auth-key-shell{border-radius:24px}.auth-key-visual{padding:24px}
+.auth-keycard-experience{padding:32px 20px}.auth-key-shell{border-radius:24px}.auth-key-visual{padding:24px}
 .auth-rotating-headline{font-size:32px}.auth-key-form-panel{padding:32px 24px 34px}
 .auth-plan-grid{grid-template-columns:1fr;gap:12px}.auth-plan-option{padding:18px 16px}
 .auth-key-links{align-items:flex-start;flex-direction:row}
