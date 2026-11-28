@@ -106,7 +106,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 async function authenticate(token: string, env: Env): Promise<AuthenticatedUser> {
-  if (!env.SUPABASE_PUBLISHABLE_KEY?.trim()) {
+  const publishableKey = env.SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!publishableKey) {
     throw new ApiError(500, "INTERNAL_ERROR", "Identity service configuration is invalid.");
   }
 
@@ -116,7 +117,7 @@ async function authenticate(token: string, env: Env): Promise<AuthenticatedUser>
     response = await fetch(endpoint, {
       method: "GET",
       headers: {
-        apikey: env.SUPABASE_PUBLISHABLE_KEY,
+        apikey: publishableKey,
         authorization: "Bearer " + token,
         accept: "application/json",
       },
