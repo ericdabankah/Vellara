@@ -64,7 +64,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 function bearerToken(request: Request): string {
   const authorization = request.headers.get("Authorization");
-  const match = authorization?.match(/^Bearer\\s+([^\\s]+)$/i);
+  const match = authorization?.match(/^Bearer\s+([^\s]+)$/i);
   const token = match?.[1];
 
   if (!token || token.length > MAX_BEARER_TOKEN_LENGTH) {
