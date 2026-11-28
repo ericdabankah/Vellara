@@ -86,7 +86,6 @@ export default function AuthGate({ children }: Props) {
   }, []);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let count = 0;
     let steadyInterval: number | undefined;
     const introInterval = window.setInterval(() => {
@@ -502,7 +501,7 @@ export default function AuthGate({ children }: Props) {
     const selectedPlan = signupPlans.find((plan) => plan.id === selectedPlanId);
     const selectedPrice = signupPrices.find((price) => price.plan_id === selectedPlanId && price.billing_interval === "month")
       ?? signupPrices.find((price) => price.plan_id === selectedPlanId);
-    const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 2 }).format(amountMinor / 100);
+    const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(amountMinor / 100);
     const billingLabel = (interval: string) => interval === "year" || interval === "yearly" || interval === "annual" ? "year" : interval === "week" ? "week" : interval === "day" ? "day" : "month";
     return (
       <div className="auth-screen auth-screen-branded auth-keycard-experience" onPointerMove={(event) => {
@@ -574,7 +573,7 @@ export default function AuthGate({ children }: Props) {
                   }}>
                     <input type="radio" name="vellara-plan" value={plan.id} checked={selectedPlanId === plan.id} onChange={() => setSelectedPlanId(plan.id)} />
                     <span className="auth-plan-name">{plan.name}</span>{plan.code === "growth" && <span className="auth-plan-popular">Most popular</span>}
-                    <span className="auth-plan-price">{price ? <><b>{currencyLabel(price.currency, price.amount_minor)}</b> / {billingLabel(price.billing_interval)}</> : "Pricing not configured"}</span>
+                    <span className="auth-plan-price">{price ? <><b>{currencyLabel(price.currency, price.amount_minor)}</b>/{billingLabel(price.billing_interval)}</> : "Pricing not configured"}</span>
                     <span className="auth-plan-description">{plan.code === "starter" ? "One property, one calm front desk" : plan.code === "growth" ? "More guests, more conversations" : plan.code === "premium" ? "Round-the-clock, full-service stays" : plan.code === "enterprise" ? "Many properties, one command centre" : plan.description || "A VELLARA workspace plan."}</span>
                   </label>;
                 })}
