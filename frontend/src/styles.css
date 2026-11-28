@@ -521,7 +521,7 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 /* VELLARA Key Card authentication experience. Motion is decorative; auth and billing data remain server-backed. */
 .auth-keycard-experience{position:relative;isolation:isolate;display:grid;place-items:center;min-height:100vh;overflow:hidden;padding:32px 20px;background:#14110f;color:#14110f}
 .auth-noise{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.065;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.auth-ghost{position:fixed;z-index:-1;left:50%;top:50%;transform:translate(-50%,-50%);font:600 clamp(120px,24vw,360px)/1 Fraunces,Georgia,serif;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1px rgba(243,233,220,.09);white-space:nowrap;pointer-events:none;animation:auth-ghost-drift 8s ease-in-out infinite}
+.auth-ghost{position:fixed;z-index:-1;left:50%;top:50%;transform:translate(-50%,-50%);font:600 clamp(120px,24vw,360px)/1 Fraunces,Georgia,serif;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1px rgba(243,233,220,.09);white-space:nowrap;pointer-events:none;transition:transform .4s ease-out}
 @keyframes auth-ghost-drift{50%{transform:translate(calc(-50% + 10px),calc(-50% - 8px))}}
 .auth-orb{position:fixed;z-index:-1;border-radius:50%;pointer-events:none;filter:blur(10px)}
 .auth-orb-one{width:700px;height:700px;left:-220px;bottom:-320px;background:radial-gradient(circle,rgba(232,88,44,.38),transparent 65%);animation:auth-orb-drift 14s ease-in-out infinite}
