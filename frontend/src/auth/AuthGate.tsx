@@ -362,7 +362,7 @@ export default function AuthGate({ children }: Props) {
       setErrorMessage(result.error.message);
     } else if (mode === "signup" && !result.data.session) {
       setNotice(email.trim().toLowerCase() === DEVELOPER_TEST_EMAIL
-        ? "Developer account created. Confirm your email, sign in, and create its VELLARA workspace. No paid plan is required for this setup."
+        ? "Developer account created. Confirm your email and sign in. Your empty VELLARA developer workspace will be prepared automatically."
         : "Your account has been created. Check your email to confirm your address, then sign in.");
     } else {
       setNotice(mode === "signup" ? "Account created. Let's set up your property." : "Signed in successfully.");
