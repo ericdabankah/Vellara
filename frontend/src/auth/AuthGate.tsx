@@ -528,23 +528,21 @@ export default function AuthGate({ children }: Props) {
               <div className="auth-float">
                 <div className={"auth-key-card " + (accessGranted ? "is-granted" : "")} style={{ "--auth-rx": cardTilt.x + "deg", "--auth-ry": cardTilt.y + "deg" } as CSSProperties}>
                   <span className="auth-key-burst" />
-                  <div className="auth-key-top"><span>OWNER DESK</span><Wifi /></div>
-                  <div className="auth-key-room"><small>{accessGranted ? "ACCESS GRANTED" : mode === "signin" ? "ACCESS" : "YOUR KEY"}</small><strong>{accessGranted ? "Welcome in" : selectedPlan?.name ?? "Suite 204"}</strong></div>
-                  <div className="auth-key-bottom"><i /><span>{accessGranted ? "Opening your desk…" : selectedPrice ? currencyLabel(selectedPrice.currency, selectedPrice.amount_minor) + " / " + billingLabel(selectedPrice.billing_interval) : "VELLARA IS ON THE LINE"}</span></div>
+                  <div className="auth-key-top"><span>OWNER DESK</span><svg className="auth-key-nfc" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a7 7 0 0 1 0 10" /><path d="M12 4a11 11 0 0 1 0 16" /><path d="M16 1a15 15 0 0 1 0 22" /></svg></div>
+                  <div className="auth-key-room"><small>{accessGranted ? "ACCESS GRANTED" : "ACCESS"}</small><strong>{accessGranted ? "Welcome in" : "Suite 204"}</strong></div>
+                  <div className="auth-key-bottom"><i /><span>{accessGranted ? "Opening your desk…" : "Vellara is on the line"}</span></div>
                 </div>
               </div>
-              <div className="auth-float-toast auth-toast-one"><b>New booking</b><span>Guest request received</span></div>
-              <div className="auth-float-toast auth-toast-two"><b>Guest message</b><span>How can I help you?</span></div>
-              <div className="auth-float-toast auth-toast-three"><b>Payment update</b><span>Ready for review</span></div>
+              <div className="auth-float-toast auth-toast-one">🛎 <b>New booking</b> · Room 3</div>
+              <div className="auth-float-toast auth-toast-two">💬 Guest: “Check-out time?”</div>
+              <div className="auth-float-toast auth-toast-three">✓ <b>Payment</b> confirmed</div>
             </div>
-            <div className="auth-live-strip"><i /><span><b>{guestCount}</b> moments handled with a little more calm</span></div>
+            <div className="auth-live-strip"><i /><span><b>{guestCount}</b> guests greeted while you slept</span></div>
           </aside>
 
           <div className="auth-form-panel auth-key-form-panel">
-            <div className="auth-mobile-brand auth-brand"><b>V</b><span>VELLARA<small>OWNER DESK</small></span></div>
             {mode === "signin" && <>
               <div className="auth-form-heading auth-key-heading">
-                <div className="auth-eyebrow">THE FRONT DESK, REIMAGINED</div>
                 <h1>Welcome <em>back.</em></h1>
                 <p>Your front desk kept the lights on. Sign in to see who came knocking while you were away.</p>
               </div>
@@ -564,7 +562,7 @@ export default function AuthGate({ children }: Props) {
               <div className="auth-step">STEP 1 OF 2</div>
               <div className="auth-form-heading auth-key-heading">
                 <h1>Choose your <em>key.</em></h1>
-                <p>Every plan opens the door. Pick the level of service that suits your business. You can change it later.</p>
+                <p>Every plan opens the door. Pick how wide you want it, and change it any time.</p>
               </div>
               {plansLoading ? <div className="auth-plans-loading"><span /> Loading current plans and prices…</div> : plansError ? <div className="auth-plans-message" role="alert">{plansError}<button type="button" onClick={() => { setMode("signin"); window.setTimeout(() => setMode("plans"), 0); }}>Try again</button></div> : signupPlans.length ? <div className="auth-plan-grid" role="radiogroup" aria-label="Choose a subscription plan">
                 {signupPlans.map((plan) => {
@@ -577,22 +575,22 @@ export default function AuthGate({ children }: Props) {
                     <input type="radio" name="vellara-plan" value={plan.id} checked={selectedPlanId === plan.id} onChange={() => setSelectedPlanId(plan.id)} />
                     <span className="auth-plan-name">{plan.name}</span>{plan.code === "growth" && <span className="auth-plan-popular">Most popular</span>}
                     <span className="auth-plan-price">{price ? <><b>{currencyLabel(price.currency, price.amount_minor)}</b> / {billingLabel(price.billing_interval)}</> : "Pricing not configured"}</span>
-                    <span className="auth-plan-description">{plan.description || "A VELLARA workspace plan."}</span>
+                    <span className="auth-plan-description">{plan.code === "starter" ? "One property, one calm front desk" : plan.code === "growth" ? "More guests, more conversations" : plan.code === "premium" ? "Round-the-clock, full-service stays" : plan.code === "enterprise" ? "Many properties, one command centre" : plan.description || "A VELLARA workspace plan."}</span>
                   </label>;
                 })}
               </div> : <div className="auth-plans-message"><strong>Plans are being prepared.</strong><span>Current plan options and prices will appear here as soon as they are published. You can create your account and choose a plan later.</span></div>}
               <button className="auth-key-submit" type="button" disabled={plansLoading || Boolean(plansError)} onClick={() => { setMode("signup"); setErrorMessage(""); setNotice(""); }}><span>{signupPlans.length ? "Continue with this key" : "Continue without a plan"}</span><i><ArrowUpRight /></i></button>
               <div className="auth-key-links auth-plan-links"><span>Already have a key? <button type="button" onClick={() => setMode("signin")}>Sign in</button></span></div>
-              <p className="auth-key-security"><ShieldCheck /> Live prices from VELLARA billing data. Selection does not charge or activate a subscription.</p>
+              <p className="auth-key-security"><ShieldCheck /> Secure access powered by Supabase</p>
             </>}
 
             {mode === "signup" && <>
               <div className="auth-step">STEP 2 OF 2</div>
               <div className="auth-form-heading auth-key-heading">
                 <h1>Let’s open your <em>desk.</em></h1>
-                <p>Three details, and VELLARA can start helping you welcome guests.</p>
+                <p>Three details, and Vellara starts greeting your guests tonight.</p>
               </div>
-              <div className="auth-selected-plan"><span>{selectedPlan?.name ?? "Choose a plan later"}{selectedPrice ? " · " + currencyLabel(selectedPrice.currency, selectedPrice.amount_minor) + " / " + billingLabel(selectedPrice.billing_interval) : " · Pricing to be confirmed"}</span><button type="button" onClick={() => setMode("plans")}>Change</button></div>
+              <div className="auth-selected-plan"><span><b>{selectedPlan?.name ?? "Choose a plan later"}</b>{selectedPrice ? " · " + currencyLabel(selectedPrice.currency, selectedPrice.amount_minor) + "/" + billingLabel(selectedPrice.billing_interval) : " · Pricing to be confirmed"}</span><button type="button" onClick={() => setMode("plans")}>Change</button></div>
               <form onSubmit={handleAuth} className="auth-form auth-key-form">
                 <label className="auth-key-field"><input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required placeholder=" " /><span>Property or full name</span></label>
                 <label className="auth-key-field"><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required placeholder=" " /><span>Email address</span></label>
