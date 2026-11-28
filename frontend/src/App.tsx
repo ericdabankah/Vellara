@@ -54,12 +54,11 @@ function roomTypeName(room: RoomRow) { return room.room_type; }
 
 export default function App() {
   if (window.location.pathname === "/preview") return <PreviewDemo />;
-  return <AuthGate>{({ workspace, workspaces, onWorkspaceChange, signOut, refreshWorkspaceModules }) => <OwnerDesk workspace={workspace} workspaces={workspaces} onWorkspaceChange={onWorkspaceChange} signOut={signOut} refreshWorkspaceModules={refreshWorkspaceModules} />}</AuthGate>;
+  return <AuthGate>{({ workspace, signOut, refreshWorkspaceModules }) => <OwnerDesk workspace={workspace} signOut={signOut} refreshWorkspaceModules={refreshWorkspaceModules} />}</AuthGate>;
 }
 
-function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut, refreshWorkspaceModules }: { workspace: Workspace; workspaces: Workspace[]; onWorkspaceChange: (workspaceId: string) => void; signOut: () => Promise<void>; refreshWorkspaceModules: () => Promise<void> }) {
+function OwnerDesk({ workspace, signOut, refreshWorkspaceModules }: { workspace: Workspace; signOut: () => Promise<void>; refreshWorkspaceModules: () => Promise<void> }) {
   const [active, setActive] = useState<Section>("Overview");
-  const [mobileMenu, setMobileMenu] = useState(false);
   const [data, setData] = useState<DeskData>(blank);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -123,7 +122,6 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut, refreshW
   useEffect(() => {
     setData(blank);
     setProperties([]);
-    setRoomTypes([]);
     setPropertySchemaReady(false);
     setPropertySchemaError("");
     setError("");
@@ -141,7 +139,6 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut, refreshW
       .on("postgres_changes", { event: "*", schema: "public", table: "reservations", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
       .on("postgres_changes", { event: "*", schema: "public", table: "guests", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
       .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
-      .on("postgres_changes", { event: "*", schema: "public", table: "properties", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
       .on("postgres_changes", { event: "*", schema: "public", table: "activity_events", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
       .subscribe();
     return () => { void supabase?.removeChannel(channel); };
