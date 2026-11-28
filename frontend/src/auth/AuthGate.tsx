@@ -57,7 +57,7 @@ export default function AuthGate({ children }: Props) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const selectedWorkspaceId = useRef<string | null>(null);
-  const provisionedDeveloperUserId = useRef<string | null>(null);
+  const developerProvisioning = useRef<{ userId: string; promise: Promise<void> } | null>(null);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [mode, setMode] = useState<"signin" | "plans" | "signup">("signin");
   const [signupPlans, setSignupPlans] = useState<SignupPlan[]>([]);
@@ -194,20 +194,29 @@ export default function AuthGate({ children }: Props) {
     if (
       memberships.length === 0 &&
       session.user.email?.trim().toLowerCase() === DEVELOPER_TEST_EMAIL &&
-      session.user.email_confirmed_at &&
-      provisionedDeveloperUserId.current !== session.user.id
+      session.user.email_confirmed_at
     ) {
       // Give the verified developer account one real, empty tenant so it can
       // enter the live Owner Desk without routing through the prototype.
-      provisionedDeveloperUserId.current = session.user.id;
-      const provisionResult = await supabase.rpc("create_organization", {
-        p_name: "VELLARA Developer Workspace",
-        p_business_type: "other",
-        p_timezone: "Africa/Accra",
-        p_currency: "GHS",
-      });
-      if (provisionResult.error) {
-        setErrorMessage(provisionResult.error.message);
+      let provisioning = developerProvisioning.current;
+      if (!provisioning || provisioning.userId !== session.user.id) {
+        const promise = (async () => {
+          const { error } = await supabase.rpc("create_organization", {
+            p_name: "VELLARA Developer Workspace",
+            p_business_type: "other",
+            p_timezone: "Africa/Accra",
+            p_currency: "GHS",
+          });
+          if (error) throw new Error(error.message);
+        })();
+        provisioning = { userId: session.user.id, promise };
+        developerProvisioning.current = provisioning;
+      }
+      try {
+        await provisioning.promise;
+      } catch (error) {
+        if (developerProvisioning.current?.userId === session.user.id) developerProvisioning.current = null;
+        setErrorMessage(error instanceof Error ? error.message : "We couldn't prepare your developer workspace.");
         setWorkspaceLoading(false);
         return;
       }
