@@ -297,6 +297,206 @@ export default function AuthGate({ children }: Props) {
 
   useEffect(() => {
     if (!session) {
+      setWorkspace(null);
+      setWorkspaces([]);
+      setWorkspaceLoading(false);
+      return;
+    }
+    void loadWorkspace();
+  }, [session, loadWorkspace]);
+
+  const refreshWorkspaceModules = useCallback(async () => {
+    if (!supabase || workspaces.length === 0) return;
+    const result = await supabase
+      .from("organization_modules")
+      .select("organization_id, module_key")
+      .in("organization_id", workspaces.map((item) => item.id))
+      .eq("is_enabled", true);
+    if (result.error) return;
+
+    const modulesByOrganization = new Map<string, string[]>();
+    for (const module of (result.data ?? []) as OrganizationModuleRow[]) {
+      const current = modulesByOrganization.get(module.organization_id) ?? [];
+      current.push(module.module_key);
+      modulesByOrganization.set(module.organization_id, current);
+    }
+    const updatedWorkspaces = workspaces.map((item) => ({
+      ...item,
+      businessType: (modulesByOrganization.get(item.id) ?? [])
+        .map((moduleKey) => moduleKey === "hospitality" ? "Hospitality" : moduleKey === "real_estate" ? "Real estate" : moduleKey)
+        .join(" + ") || "No modules enabled",
+    }));
+    setWorkspaces(updatedWorkspaces);
+    const selected = updatedWorkspaces.find((item) => item.id === selectedWorkspaceId.current);
+    if (selected) setWorkspace(selected);
+  }, [workspaces]);
+
+  function handleWorkspaceChange(workspaceId: string) {
+    const nextWorkspace = workspaces.find((item) => item.id === workspaceId);
+    if (!nextWorkspace) return;
+    selectedWorkspaceId.current = nextWorkspace.id;
+    setWorkspace(nextWorkspace);
+  }
+
+  async function handleAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setSubmitting(true);
+    setNotice("");
+    setErrorMessage("");
+    if (mode === "signup" && fullName.trim()) setBusinessName((current) => current || fullName.trim());
+
+    const result = mode === "signup"
+      ? await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { full_name: fullName.trim(), selected_plan_code: signupPlans.find((plan) => plan.id === selectedPlanId)?.code ?? null },
+            // Return the owner to this deployed Owner Desk after email confirmation.
+            emailRedirectTo: window.location.origin,
+          },
+        })
+      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
+
+    if (result.error) {
+      setErrorMessage(result.error.message);
+    } else if (mode === "signup" && !result.data.session) {
+      setNotice(email.trim().toLowerCase() === DEVELOPER_TEST_EMAIL
+        ? "Developer account created. Confirm your email, sign in, and create its VELLARA workspace. No paid plan is required for this setup."
+        : "Your account has been created. Check your email to confirm your address, then sign in.");
+    } else {
+      setNotice(mode === "signup" ? "Account created. Let's set up your property." : "Signed in successfully.");
+      if (result.data.session) setSession(result.data.session);
+    }
+    setSubmitting(false);
+  }
+
+
+  async function requestMagicLink() {
+    if (!supabase) return;
+    if (!email.trim()) {
+      setErrorMessage("Enter your email address first.");
+      setNotice("");
+      return;
+    }
+    setSubmitting(true);
+    setErrorMessage("");
+    setNotice("");
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: {
+        emailRedirectTo: window.location.origin,
+        shouldCreateUser: false,
+      },
+    });
+    if (error) setErrorMessage(error.message);
+    else setNotice("If that address belongs to an account, a secure sign-in link is on its way.");
+    setSubmitting(false);
+  }
+
+  async function requestPasswordReset() {
+    if (!supabase) return;
+    if (!email.trim()) {
+      setErrorMessage("Enter your email address first.");
+      return;
+    }
+    setSubmitting(true);
+    setErrorMessage("");
+    setNotice("");
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin,
+    });
+    if (error) setErrorMessage(error.message);
+    else setNotice("If an account exists for that address, a password reset link has been sent.");
+    setSubmitting(false);
+  }
+
+  async function updateRecoveredPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    if (password.length < 8 || password !== confirmPassword) {
+      setErrorMessage(password.length < 8 ? "Use at least 8 characters." : "Your passwords do not match.");
+      return;
+    }
+    setSubmitting(true);
+    setErrorMessage("");
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) setErrorMessage(error.message);
+    else {
+      setRecoveryMode(false);
+      setPassword("");
+      setConfirmPassword("");
+      setNotice("Your password has been updated. You can continue to your workspace.");
+    }
+    setSubmitting(false);
+  }
+
+  async function createWorkspace(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setSubmitting(true);
+    setErrorMessage("");
+    const { data, error } = await supabase.rpc("create_organization", {
+      p_name: businessName.trim(),
+      p_business_type: businessType,
+      p_timezone: "Africa/Accra",
+      p_currency: "GHS",
+    });
+
+    if (error) {
+      setErrorMessage(error.message);
+    } else if (!data) {
+      setErrorMessage("The workspace could not be created. Please try again.");
+    } else {
+      await loadWorkspace();
+    }
+    setSubmitting(false);
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) setErrorMessage(error.message);
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    return (
+      <div className="auth-screen">
+        <section className="auth-card">
+          <div className="auth-brand"><b>V</b><span>VELLARA<small>OWNER DESK</small></span></div>
+          <h1>Connect your workspace</h1>
+          <p>Add the Supabase project URL and publishable key to <code>frontend/.env.local</code> to enable secure sign-in.</p>
+          <small className="auth-footnote">No service-role key belongs in the browser.</small>
+        </section>
+      </div>
+    );
+  }
+
+  if (authLoading || (session && workspaceLoading)) {
+    return <div className="auth-screen"><div className="auth-loading"><span />Preparing your secure workspace…</div></div>;
+  }
+
+  if (session && recoveryMode) {
+    return (
+      <div className="auth-screen">
+        <section className="auth-card">
+          <div className="auth-brand"><b>V</b><span>VELLARA<small>OWNER DESK</small></span></div>
+          <div className="auth-eyebrow">ACCOUNT SECURITY</div>
+          <h1>Choose a new password.</h1>
+          <p>Set a new password for your VELLARA owner account.</p>
+          <form onSubmit={updateRecoveredPassword} className="auth-form">
+            <label><span>New password</span><div><LockKeyhole/><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" /></div></label>
+            <label><span>Confirm new password</span><div><LockKeyhole/><input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder="Repeat your password" /></div></label>
+            {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
+            {notice && <div className="auth-notice" role="status">{notice}</div>}
+            <button className="auth-submit" disabled={submitting}>{submitting ? "Updating…" : "Update password"}</button>
+          </form>
+        </section>
+      </div>
+    );
+  }
+
+  if (!session) {
     const developerSignup = email.trim().toLowerCase() === DEVELOPER_TEST_EMAIL;
     const selectedPlan = signupPlans.find((plan) => plan.id === selectedPlanId);
     const selectedPrice = signupPrices.find((price) => price.plan_id === selectedPlanId && price.billing_interval === "month")
