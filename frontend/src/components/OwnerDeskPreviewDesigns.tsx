@@ -1,9 +1,6 @@
 import { useState } from "react";
-import {
-  Activity, ArrowDownLeft, ArrowUpRight, BedDouble, Building2, CalendarDays,
-  Check, Clock3, Headphones, LayoutDashboard, MessageSquare, Phone, ShieldCheck,
-  Sparkles, Users, Wallet, X,
-} from "lucide-react";
+import type { ReactNode } from "react";
+import { Building2, CalendarDays, Check, LayoutDashboard, MessageSquare, Phone, ShieldCheck, Users } from "lucide-react";
 import "./owner-desk-previews.css";
 
 const calls = [
@@ -132,7 +129,7 @@ function LightProperties() {
   </LightPage>;
 }
 
-function LightPage({title,subtitle,icon,children}:{title:string;subtitle:string;icon:React.ReactNode;children:React.ReactNode}) {
+function LightPage({title,subtitle,icon,children}:{title:string;subtitle:string;icon:ReactNode;children:ReactNode}) {
   return <main className="vdesk-light-page"><div className="vdesk-light-page-heading"><div><span className="vdesk-light-eyebrow">VELLARA OWNER DESK</span><h1>{title}</h1><p>{subtitle}</p></div><span className="vdesk-light-page-icon">{icon}</span></div>{children}</main>;
 }
 
@@ -190,7 +187,7 @@ function DarkConsole({incoming,onToggle}:{incoming:boolean;onToggle:()=>void}) {
   </>;
 }
 
-function DarkPage({title,subtitle,children}:{title:string;subtitle:string;children:React.ReactNode}) {
+function DarkPage({title,subtitle,children}:{title:string;subtitle:string;children:ReactNode}) {
   return <section className="vdesk-dark-page"><div className="vdesk-dark-page-head"><div><span>VELLARA CONCIERGE</span><h1 className="serif">{title}</h1><p>{subtitle}</p></div><span className="vdesk-dark-live"><i/>DEMO DATA</span></div>{children}</section>;
 }
 function DarkRows({headers,rows}:{headers:string[];rows:string[][]}) {
