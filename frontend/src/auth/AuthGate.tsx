@@ -203,7 +203,7 @@ export default function AuthGate({ children }: Props) {
         const promise = (async () => {
           const { error } = await supabase.rpc("create_organization", {
             p_name: "VELLARA Developer Workspace",
-            p_business_type: "other",
+            p_business_type: "hotel",
             p_timezone: "Africa/Accra",
             p_currency: "GHS",
           });
