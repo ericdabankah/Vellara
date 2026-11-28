@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { CSSProperties, FormEvent, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { ArrowUpRight, Building2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound, Wifi } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -324,9 +324,13 @@ export default function AuthGate({ children }: Props) {
     if (result.error) {
       setErrorMessage(result.error.message);
     } else if (mode === "signup" && !result.data.session) {
+      setAccessGranted(true);
+      window.setTimeout(() => setAccessGranted(false), 1800);
       setNotice("Your account has been created. Check your email to confirm your address, then sign in.");
     } else {
       setNotice(mode === "signup" ? "Account created. Let's set up your property." : "Signed in successfully.");
+      setAccessGranted(true);
+      window.setTimeout(() => setAccessGranted(false), 1800);
       if (result.data.session) setSession(result.data.session);
     }
     setSubmitting(false);
@@ -460,6 +464,11 @@ export default function AuthGate({ children }: Props) {
 
   if (!session) {
     const isSignup = mode === "signup";
+    const selectedPlan = signupPlans.find((plan) => plan.id === selectedPlanId);
+    const selectedPrice = signupPrices.find((price) => price.plan_id === selectedPlanId && price.billing_interval === "month")
+      ?? signupPrices.find((price) => price.plan_id === selectedPlanId);
+    const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 2 }).format(amountMinor / 100);
+    const billingLabel = (interval: string) => interval === "year" || interval === "annual" ? "year" : interval === "week" ? "week" : interval === "day" ? "day" : "month";
     return (
       <div className="auth-screen auth-screen-branded auth-keycard-experience">
         <div className="auth-noise" aria-hidden="true" />
@@ -474,7 +483,7 @@ export default function AuthGate({ children }: Props) {
             const y = event.clientY - bounds.top;
             setPointerGlow({ x: x / bounds.width * 100, y: y / bounds.height * 100 });
             setCardTilt({ y: (x / bounds.width - 0.5) * 18, x: -(y / bounds.height - 0.5) * 14 });
-          }} onPointerLeave={() => setCardTilt({ x: 0, y: 0 })} style={{ "--auth-mx": pointerGlow.x + "%", "--auth-my": pointerGlow.y + "%" } as React.CSSProperties}>
+          }} onPointerLeave={() => setCardTilt({ x: 0, y: 0 })} style={{ "--auth-mx": pointerGlow.x + "%", "--auth-my": pointerGlow.y + "%" } as CSSProperties}>
             <div className="auth-brand auth-brand-light auth-key-logo"><b>V</b><span>VELLARA</span></div>
             <h2 className="auth-rotating-headline">Your door is <em key={headlineIndex}>{["always open.", "never asleep.", "always answering.", "always yours."][headlineIndex]}</em></h2>
             <div className="auth-key-stage">
@@ -536,7 +545,7 @@ export default function AuthGate({ children }: Props) {
               </div> : <div className="auth-plans-message"><strong>Plans are being prepared.</strong><span>Current plan options and prices will appear here as soon as they are published. You can create your account and choose a plan later.</span></div>}
               <button className="auth-key-submit" type="button" disabled={plansLoading || Boolean(plansError)} onClick={() => { setMode("signup"); setErrorMessage(""); setNotice(""); }}><span>{signupPlans.length ? "Continue with this key" : "Continue without a plan"}</span><i><ArrowUpRight /></i></button>
               <div className="auth-key-links auth-plan-links"><span>Already have a key? <button type="button" onClick={() => setMode("signin")}>Sign in</button></span></div>
-              <p className="auth-key-security"><ShieldCheck /> Plan prices are loaded live from VELLARA billing data</p>
+              <p className="auth-key-security"><ShieldCheck /> Live prices from VELLARA billing data. Selection does not charge or activate a subscription.</p>
             </>}
 
             {mode === "signup" && <>
