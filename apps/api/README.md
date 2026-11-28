@@ -47,6 +47,11 @@ Allowed initial business types: `hotel`, `real_estate`, `other`.
 ## Security invariants
 
 1. Verify the bearer token with Supabase Auth before using its identity.
+2. Bound bearer-token length and reject malformed Authorization headers before making an upstream request.
+3. Require HTTPS for the configured Supabase URL, except local loopback HTTP during development.
+4. Apply an 8-second timeout to Auth identity verification; return a safe upstream error on timeout or network failure.
+5. Treat malformed successful Auth responses as upstream failures; require a valid UUID user ID and correctly typed optional identity fields.
+6. Map an Auth rejection to 401, a PostgREST authentication rejection to 401, and an RLS/permission denial to 403.
 2. Do not trust user IDs, organization IDs, roles, or tenant claims supplied by the browser.
 3. Use the caller's bearer token for PostgREST. Never use a service-role key in request handling.
 4. Do not add direct membership writes. Owner creation goes through the atomic database RPC.
