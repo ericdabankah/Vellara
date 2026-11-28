@@ -572,6 +572,7 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 .auth-live-strip b{color:#e8582c;font-variant-numeric:tabular-nums}
 .auth-key-form-panel{padding:54px 52px;background:#f3e9dc}
 .auth-mobile-brand{display:none}
+.auth-key-heading{margin-bottom:0}
 .auth-key-heading h1{font:400 42px/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;color:#14110f;margin:0}
 .auth-key-heading h1 em{font-style:italic;color:#e8582c}
 .auth-key-heading p{margin:12px 0 30px;color:#8a7d70;font-size:14px;line-height:1.55}
@@ -695,8 +696,10 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 .auth-key-heading h1{font:400 42px/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;color:#14110f;margin:0}
 .auth-key-heading h1 em{font-style:italic;color:#e8582c}
 .auth-key-heading p{margin:12px 0 34px;color:#8a7d70;font-size:15px;line-height:1.5}
+
+.auth-key-form{gap:0}
 .auth-key-field{margin-bottom:22px}
-.auth-key-field input{height:auto;min-height:57px;padding:22px 52px 10px 0;border:0;border-bottom:1.5px solid #d9cbb9;border-radius:0;background:transparent;font:500 17px "DM Sans",sans-serif;color:#14110f}
+.auth-key-field input{height:auto;min-height:52px;padding:22px 52px 10px 0;border:0;border-bottom:1.5px solid #d9cbb9;border-radius:0;background:transparent;font:500 17px "DM Sans",sans-serif;color:#14110f}
 .auth-key-field>span{top:22px;font-size:16px;color:#8a7d70}
 .auth-key-field input:focus+span,.auth-key-field input:not(:placeholder-shown)+span{top:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:#e8582c}
 .auth-key-eye{bottom:8px;font:600 12px "DM Sans",sans-serif;letter-spacing:.08em;color:#14110f}
