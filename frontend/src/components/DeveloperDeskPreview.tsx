@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
+import { OwnerDeskDarkPreview, OwnerDeskLightPreview } from "./OwnerDeskPreviewDesigns";
 import "./developer-desk-preview.css";
 
 type Design = "light" | "dark";
@@ -7,9 +8,6 @@ type Design = "light" | "dark";
 export default function DeveloperDeskPreview({ onSignOut }: { onSignOut: () => Promise<void> }) {
   const [design, setDesign] = useState<Design>("light");
   const [signingOut, setSigningOut] = useState(false);
-  const source = design === "light"
-    ? "/prototypes/vellara-owner-desk-light.html"
-    : "/prototypes/vellara-owner-desk-dark.html";
 
   async function exitPreview() {
     setSigningOut(true);
@@ -38,7 +36,7 @@ export default function DeveloperDeskPreview({ onSignOut }: { onSignOut: () => P
       </header>
       <div className="developer-preview-notice"><ShieldCheck size={14} /><span>Prototype preview only. Sample data and simulated controls. No live reservations, payments, calls, or customer records are changed.</span></div>
       <main className="developer-preview-frame">
-        <iframe key={design} src={source} title={design === "light" ? "VELLARA Light Mode Owner Desk prototype" : "VELLARA Dark Mode Owner Desk prototype"} />
+        {design === "light" ? <OwnerDeskLightPreview /> : <OwnerDeskDarkPreview />}
       </main>
     </div>
   );
