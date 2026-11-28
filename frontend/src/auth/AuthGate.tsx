@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Building2, LockKeyhole } from "lucide-react";
+import { LockKeyhole } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 const DEVELOPER_TEST_EMAIL = "kquayet@gmail.com";
