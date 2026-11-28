@@ -52,10 +52,10 @@ function pill(status: string) { return "status-pill status-" + status.toLowerCas
 function roomTypeName(room: RoomRow) { return room.room_type; }
 
 export default function App() {
-  return <AuthGate>{({ workspace, signOut, refreshWorkspaceModules }) => <OwnerDesk workspace={workspace} signOut={signOut} refreshWorkspaceModules={refreshWorkspaceModules} />}</AuthGate>;
+  return <AuthGate>{({ workspace, signOut }) => <OwnerDesk workspace={workspace} signOut={signOut} />}</AuthGate>;
 }
 
-function OwnerDesk({ workspace, signOut, refreshWorkspaceModules }: { workspace: Workspace; signOut: () => Promise<void>; refreshWorkspaceModules: () => Promise<void> }) {
+function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () => Promise<void> }) {
   const [active, setActive] = useState<Section>("Overview");
   const [data, setData] = useState<DeskData>(blank);
   const [loading, setLoading] = useState(true);
@@ -64,10 +64,9 @@ function OwnerDesk({ workspace, signOut, refreshWorkspaceModules }: { workspace:
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [modal, setModal] = useState<ModalKind>(null);
-  const [properties, setProperties] = useState<PropertyRow[]>([]);
-  const [propertySchemaReady, setPropertySchemaReady] = useState(false);
-  const [propertySchemaError, setPropertySchemaError] = useState("");
-  const [propertyModal, setPropertyModal] = useState(false);
+  const properties: PropertyRow[] = [];
+  const propertySchemaReady = false;
+  const propertySchemaError = "Property management is waiting for the verified property-foundation database migration.";
   const requestVersion = useRef(0);
 
   const reload = useCallback(async (quiet = false) => {
@@ -100,9 +99,6 @@ function OwnerDesk({ workspace, signOut, refreshWorkspaceModules }: { workspace:
     // The connected database is still on the pre-property foundation schema.
     // Keep existing operational records readable without querying tables that
     // have not yet passed the isolated property migration verification.
-    setPropertySchemaReady(false);
-    setPropertySchemaError("Property management is waiting for the verified property-foundation database migration.");
-    setProperties([]);
     const failed = [calls.error, reservations.error, guests.error, rooms.error, phones.error, routes.error, receptionists.error, plans.error, entitlements.error, prices.error, activities.error, subscription.error, profile.error, callCount.error, reservationCount.error, guestCount.error, roomCount.error, occupiedCount.error].find(Boolean);
     if (failed) setError(failed.message);
     else setData({
@@ -119,13 +115,9 @@ function OwnerDesk({ workspace, signOut, refreshWorkspaceModules }: { workspace:
 
   useEffect(() => {
     setData(blank);
-    setProperties([]);
-    setPropertySchemaReady(false);
-    setPropertySchemaError("");
     setError("");
     setNotice("");
     setModal(null);
-    setPropertyModal(false);
     setLoading(true);
     void reload();
     return () => { requestVersion.current += 1; };
@@ -207,30 +199,6 @@ function OwnerDesk({ workspace, signOut, refreshWorkspaceModules }: { workspace:
     if (result.error) setError(result.error.message); else if (!result.data) setError("This change was not applied. Your workspace role may not have permission."); else { setNotice(table === "reservations" ? "Reservation status updated." : "Room operational status updated."); await reload(true); }
   }
 
-  async function createProperty(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabase) return;
-    const form = new FormData(event.currentTarget);
-    const vertical = String(form.get("vertical") ?? "hospitality") as PropertyRow["vertical"];
-    const name = String(form.get("name") ?? "").trim();
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-        setSaving(true); setError(""); setNotice("");
-    const result = await supabase.rpc("create_property", {
-      p_organization_id: workspace.id,
-      p_vertical: vertical,
-      p_name: name,
-      p_slug: slug,
-      p_description: String(form.get("description") ?? "").trim(),
-      p_city: String(form.get("city") ?? "").trim() || null,
-      p_region: String(form.get("region") ?? "").trim() || null,
-      p_timezone_override: String(form.get("timezone_override") ?? "").trim() || null,
-      p_currency_override: String(form.get("currency_override") ?? "").trim() || null,
-    });
-    if (result.error) setError(result.error.message);
-    else if (!result.data?.id) setError("The property was not created. The server returned no property record.");
-    else { setNotice("Property created. Its currency and timezone inherit your workspace defaults unless overridden."); setPropertyModal(false); await reload(true); await refreshWorkspaceModules(); }
-    setSaving(false);
-  }
 
   async function saveSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -280,7 +248,7 @@ function OwnerDesk({ workspace, signOut, refreshWorkspaceModules }: { workspace:
         {active === "Properties" && <PropertyWorkspace workspaceId={workspace.id} properties={properties} profile={data.profile} schemaReady={propertySchemaReady} schemaError={propertySchemaError} onRefresh={() => reload(true)}/>}
         {active === "Calls" && <CallsPage calls={data.calls}/>}
         {active === "Reservations" && <ReservationsPage reservations={data.reservations} guests={data.guests} rooms={data.rooms} onStatus={updateStatus}/>}
-        {active === "Guests" && <GuestsPage guests={data.guests} reservations={data.reservations} rooms={data.rooms} properties={properties}/>}
+        {active === "Guests" && <GuestsPage guests={data.guests} reservations={data.reservations} rooms={data.rooms}/>}
         {active === "Rooms" && <RoomsPage rooms={data.rooms} onStatus={updateStatus}/>}
         {active === "Activity" && <ActivityPage activities={data.activities}/>}
         {active === "Numbers" && <NumbersPage phones={data.phones} routes={data.routes} receptionists={data.receptionists}/>}
@@ -291,7 +259,6 @@ function OwnerDesk({ workspace, signOut, refreshWorkspaceModules }: { workspace:
       <footer className="page-footer"><span>VELLARA OWNER DESK</span><span>Thoughtful hospitality. Clear operations.</span></footer>
     </main>}
     {modal && <RecordModal kind={modal} guests={data.guests} rooms={data.rooms} profileCurrency={data.profile?.currency ?? "GHS"} saving={saving} onClose={() => setModal(null)} onSubmit={createRecord}/>}
-    {propertyModal && <PropertyModal saving={saving} onClose={() => setPropertyModal(false)} onSubmit={createProperty}/>}
   </div>;
 }
 
@@ -356,22 +323,6 @@ function Overview({ data, activeCall, occupancy, onNavigate }: { data: DeskData;
   </>;
 }
 
-function PropertyModal({ saving, onClose, onSubmit }: { saving: boolean; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
-  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><form className="modal-card property-modal" onSubmit={onSubmit}>
-    <div className="modal-heading"><div><span className="eyebrow">PROPERTY PORTFOLIO</span><h2>Add a property</h2></div><button type="button" className="icon-button" onClick={onClose} aria-label="Close dialog"><X /></button></div>
-    <div className="form-grid">
-      <Field label="Property name"><input name="name" required minLength={2} maxLength={120} autoFocus placeholder="e.g. The Cedar Residence" /></Field>
-      <Field label="Business vertical"><select name="vertical" defaultValue="hospitality"><option value="hospitality">Hospitality</option><option value="real_estate">Real estate</option></select></Field>
-      <Field label="City"><input name="city" placeholder="e.g. Accra" /></Field>
-      <Field label="Region"><input name="region" placeholder="e.g. Greater Accra" /></Field>
-      <Field label="Currency override"><input name="currency_override" maxLength={3} pattern="[A-Z]{3}" placeholder="Blank inherits workspace default" /></Field>
-      <Field label="Timezone override"><input name="timezone_override" placeholder="Leave blank to inherit, e.g. Africa/Accra" /></Field>
-      <Field label="Description" wide><textarea name="description" rows={3} placeholder="A short description of this property." /></Field>
-    </div>
-    <p className="property-modal-note">Currency and timezone are inherited from the organization unless you set an override. You can override either one without changing the other.</p>
-    <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Creating…" : "Create property"}</button></div>
-  </form></div>;
-}
 
 function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) { return <label className="table-search"><Search size={16} /><input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} /></label>; }
 function CallsPage({ calls }: { calls: CallRow[] }) {
@@ -412,7 +363,7 @@ function ReservationsPage({ reservations, guests, rooms, onStatus }: { reservati
   });
   return <section className="surface data-surface"><div className="table-toolbar"><div><h2>Reservation ledger</h2><p>Guest stays and booking requests recorded in this workspace</p></div><SearchInput value={query} onChange={setQuery} placeholder="Search reservations" /></div>{rows.length ? <div className="table-wrap"><table><thead><tr><th>Guest</th><th>Room</th><th>Stay</th><th>Guests</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody>{rows.map((r) => { const guest = guests.find((g) => g.id === r.guest_id); const room = rooms.find((item) => item.id === r.room_id); return <tr key={r.id}><td><b>{guest?.full_name || "Guest enquiry"}</b><small>{r.confirmation_code || "No confirmation code"}</small></td><td>{room?.room_number || "Unassigned"}<small>{room ? roomTypeName(room) : "Room pending"}</small></td><td>{dateText(r.arrival_date)}<small>to {dateText(r.departure_date)}</small></td><td>{r.adults} adults, {r.children} children</td><td>{cash(r.total_amount_minor, r.currency)}</td><td><span className={pill(r.status)}>{r.status.replace("_", " ")}</span></td><td><select className="inline-select" aria-label={"Next status for reservation " + (r.confirmation_code || r.id)} value={r.status} disabled={reservationNextStatuses(r.status).length === 0} onChange={(event) => void onStatus("reservations", r.id, event.target.value)}><option value={r.status}>{r.status.replaceAll("_", " ")}</option>{reservationNextStatuses(r.status).map((next) => <option key={next} value={next}>{next.replaceAll("_", " ")}</option>)}</select></td></tr>; })}</tbody></table></div> : <EmptyState title="No reservations yet" description="Reservation records will appear here when guests book or an owner records an enquiry." />}</section>;
 }
-function GuestsPage({ guests, reservations, rooms, properties }: { guests: GuestRow[]; reservations: ReservationRow[]; rooms: RoomRow[]; properties: PropertyRow[] }) {
+function GuestsPage({ guests, reservations, rooms }: { guests: GuestRow[]; reservations: ReservationRow[]; rooms: RoomRow[] }) {
   const [query, setQuery] = useState("");
   const [selectedGuest, setSelectedGuest] = useState<GuestRow | null>(null);
   const rows = guests.filter((g) => (g.full_name + " " + (g.phone_e164 || "") + " " + (g.email || "")).toLowerCase().includes(query.toLowerCase()));
