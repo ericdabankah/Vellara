@@ -28,3 +28,115 @@
 .vdesk-light-inbox{display:grid;grid-template-columns:340px 1fr;min-height:460px;background:#fff;border:1px solid #E2DCCD;border-radius:14px;overflow:hidden}.vdesk-light-thread-list{border-right:1px solid #E2DCCD}.vdesk-light-thread-list button{position:relative;width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:0;border-bottom:1px solid #EEEAE1;background:#fff;text-align:left}.vdesk-light-thread-list button.selected{background:#F5F2EA}.vdesk-light-thread-list button>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.vdesk-light-thread-list b{font-size:12px}.vdesk-light-thread-list small,.vdesk-light-thread-list em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#69746B;font-size:10px;font-style:normal}.vdesk-light-thread-list button>i{width:7px;height:7px;border-radius:50%;background:#1F5C4A}.vdesk-light-avatar{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#E4E9DF;color:#1F5C4A;font-weight:700;font-size:10px}.vdesk-light-thread{display:flex;flex-direction:column;gap:16px;padding:20px}.vdesk-light-thread-head{display:flex;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:1px solid #EEEAE1;font-size:12px}.vdesk-light-thread-head span{color:#69746B;font-size:10px}.vdesk-light-message{max-width:75%;padding:12px 14px;border-radius:13px;font-size:11px;line-height:1.5}.vdesk-light-message.guest{align-self:flex-start;background:#F2F0E9}.vdesk-light-message.ai{align-self:flex-end;background:#E6F0E8;color:#23533D}.vdesk-light-thread-disabled{margin-top:auto;padding:12px;border-radius:9px;background:#F7F5EF;color:#69746B;font-size:10px;text-align:center}
 .vdesk-light-booking-list{display:flex;flex-direction:column;gap:12px}.vdesk-light-booking-list article{display:grid;grid-template-columns:1.3fr 1fr auto auto;align-items:center;gap:20px;padding:18px;background:#fff;border:1px solid #E2DCCD;border-radius:14px}.vdesk-light-booking-list h3{margin:5px 0;font-size:14px}.vdesk-light-booking-list p,.vdesk-light-booking-list small{display:block;margin:0;color:#69746B;font-size:10px}.vdesk-light-booking-list article>div:nth-child(2)>b{font-size:13px}.vdesk-light-booking-list button{height:36px;padding:0 13px;border:1px solid #D8D2C5;border-radius:8px;background:#F7F5EF;color:#14201C;font-size:10px;font-weight:700}
 .vdesk-light-property-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.vdesk-light-property-grid article{overflow:hidden;background:#fff;border:1px solid #E2DCCD;border-radius:14px}.vdesk-light-property-art{height:130px;display:grid;place-items:center;background:linear-gradient(145deg,#1F5C4A,#0F2B23)}.vdesk-light-property-art span{color:#E0A93B;font:500 38px Fraunces,Georgia,serif}.vdesk-light-property-info{padding:17px}.vdesk-light-property-info h3{margin:6px 0;font:500 20px Fraunces,Georgia,serif}.vdesk-light-property-info p{margin:0 0 12px;color:#69746B;font-size:11px}.vdesk-light-property-info>div{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#69746B}
+
+
+/* Persistent Owner Desk theme control */
+.vdesk-theme-toggle{height:34px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;border:1px solid #557366;border-radius:8px;background:#173b30;color:#f4f1ea;font-size:10px;font-weight:700;white-space:nowrap;transition:background .18s,border-color .18s}
+.vdesk-theme-toggle:hover{background:#245342;border-color:#8cae9b}
+.vdesk-theme-toggle svg{flex:none}
+.vdesk-live-shell[data-theme="dark"]{background:#0b1712;color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-content{color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page{background:#0b1712}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-content{background:#0b1712}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-header{background:#09150f;border-bottom:1px solid #263a30}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-workspace{color:#b5c8bb}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-online{background:#1a3d2f;color:#a4dfb8}
+.vdesk-live-shell[data-theme="dark"] .vdesk-theme-toggle{background:#e0a93b;border-color:#e0a93b;color:#15251c}
+.vdesk-live-shell[data-theme="dark"] .vdesk-theme-toggle:hover{background:#f0c766}
+.vdesk-live-shell[data-theme="dark"] .vdesk-signout{background:#14251d;border-color:#33483b;color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-signout:hover{background:#1c3529;border-color:#67836f}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-section-title h2,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-happening>h2,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page-heading h1{color:#f0f2eb}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-section-title>span,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page-heading p{color:#a6b4aa}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-booking-card,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-alert-card,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-live-card,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-background-card,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-table-wrap,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-inbox,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-thread-list button,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-booking-list article,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-property-grid article{background:#14241c;border-color:#2b4034;color:#e8eee9;box-shadow:0 5px 24px #00000020}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-booking-copy h3,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-alert-card h3,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-live-top b,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-live-topic,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-background-card>div:first-child b,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-booking-list h3{color:#f0f2eb}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-booking-copy p,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-alert-card p,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-live-top span,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-live-card p,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-background-card>div:first-child span,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-background-card p,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-booking-list p,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-booking-list small{color:#a8b7ac}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-card-actions button.secondary,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-booking-list button{background:#1c3026;border-color:#43594a;color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-steps i{background:#14241c;border-color:#637568;color:#c6d1c8}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-steps .done i{background:#1f5c4a;border-color:#1f5c4a;color:#fff}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-steps>div:not(:last-child)::after{background:#3b5144}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-steps .done:not(:last-child)::after{background:#2f8060}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-empty h3{color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-empty p{color:#a8b7ac}
+.vdesk-live-shell[data-theme="dark"] .vdesk-live-stat-row button,
+.vdesk-live-shell[data-theme="dark"] .vdesk-live-call-row{background:#14241c;border-color:#2b4034;color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-live-stat-row button span,
+.vdesk-live-shell[data-theme="dark"] .vdesk-live-call-row small,
+.vdesk-live-shell[data-theme="dark"] .vdesk-live-no-records{color:#a8b7ac}
+.vdesk-live-shell[data-theme="dark"] .vdesk-live-recent-heading{color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-live-recent-heading button{color:#e0b95e}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-progress i{background:#34483c}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-progress i.busy{background:#3f9670}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page-icon,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-avatar{background:#23392c;color:#d7b66d}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-thread-list{border-color:#2b4034}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-thread-list button{border-color:#2b4034}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-thread-list button.selected{background:#20372a}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-thread-list b,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-thread-head{color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-thread-list small,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-thread-list em,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-thread-head span{color:#a8b7ac}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-message.guest{background:#24362c;color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-message.ai{background:#1d4432;color:#d5f0dc}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-thread-disabled{background:#1c3026;color:#a8b7ac}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-table-wrap th,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-table-wrap td{border-color:#2b4034;color:#d4ded6}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-table-wrap th{background:#1a2d23;color:#a8b7ac}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-property-art{background:linear-gradient(145deg,#245b43,#0b2119)}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-property-info p,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-property-info>div{color:#a8b7ac}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .surface,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .metric-card,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .table-toolbar,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .settings-form,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .plan-card,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .room-card,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .receptionist-card,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .capacity-banner,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .subscription-summary{background:#14241c;border-color:#2b4034;color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .surface h2,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .surface h3,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .metric-card>strong,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .table-toolbar h2,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .field>span{color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .surface p,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .surface small,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .table-toolbar p,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .metric-top,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .metric-card>small{color:#a8b7ac}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page input,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page select,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page textarea,
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .table-search{background:#0e1b14;border-color:#3b5144;color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page th{background:#1a2d23;color:#a8b7ac}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page td{border-color:#2b4034;color:#d4ded6}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .secondary-button{background:#1c3026;border-color:#43594a;color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .empty-state h3{color:#e8eee9}
+.vdesk-live-shell[data-theme="dark"] .vdesk-light-page .empty-state p{color:#a8b7ac}
+@media(max-width:1050px){.vdesk-light-header-main{gap:22px}.vdesk-light-header nav{gap:13px}.vdesk-light-header-actions{gap:8px}.vdesk-light-workspace{display:none}}
+@media(max-width:760px){.vdesk-theme-toggle{width:36px;padding:0;font-size:0}.vdesk-theme-toggle svg{width:17px;height:17px}}
