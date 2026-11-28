@@ -276,7 +276,6 @@ function LiveCallHero({ data, activeCall }: { data: DeskData; activeCall?: CallR
   </section>;
 }
 function Overview({ data, activeCall, occupancy, onNavigate }: { data: DeskData; activeCall?: CallRow; occupancy: number; onNavigate: (section: Section) => void }) {
-  const liveCalls = data.calls.filter((call) => call.status === "ringing" || call.status === "in_progress");
   const needsReview = data.reservations.filter((reservation) => reservation.status === "inquiry" || reservation.status === "pending");
   const recentCalls = data.calls.slice(0, 3);
   return <>
