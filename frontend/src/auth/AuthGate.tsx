@@ -526,7 +526,7 @@ export default function AuthGate({ children }: Props) {
             <h2 className="auth-rotating-headline">Your door is <em key={headlineIndex}>{["always open.", "never asleep.", "always answering.", "always yours."][headlineIndex]}</em></h2>
             <div className="auth-key-stage">
               <div className="auth-float">
-                <div className={"auth-key-card " + (accessGranted ? "is-granted" : "")} style={{ "--auth-rx": cardTilt.x + "deg", "--auth-ry": cardTilt.y + "deg" } as React.CSSProperties}>
+                <div className={"auth-key-card " + (accessGranted ? "is-granted" : "")} style={{ "--auth-rx": cardTilt.x + "deg", "--auth-ry": cardTilt.y + "deg" } as CSSProperties}>
                   <span className="auth-key-burst" />
                   <div className="auth-key-top"><span>OWNER DESK</span><Wifi /></div>
                   <div className="auth-key-room"><small>{accessGranted ? "ACCESS GRANTED" : mode === "signin" ? "ACCESS" : "YOUR KEY"}</small><strong>{accessGranted ? "Welcome in" : selectedPlan?.name ?? "Suite 204"}</strong></div>
@@ -568,7 +568,7 @@ export default function AuthGate({ children }: Props) {
               </div>
               {plansLoading ? <div className="auth-plans-loading"><span /> Loading current plans and prices…</div> : plansError ? <div className="auth-plans-message" role="alert">{plansError}<button type="button" onClick={() => { setMode("signin"); window.setTimeout(() => setMode("plans"), 0); }}>Try again</button></div> : signupPlans.length ? <div className="auth-plan-grid" role="radiogroup" aria-label="Choose a subscription plan">
                 {signupPlans.map((plan) => {
-                  const price = signupPrices.find((item) => item.plan_id === plan.id);
+                  const price = signupPrices.find((item) => item.plan_id === plan.id && item.billing_interval === "month") ?? signupPrices.find((item) => item.plan_id === plan.id);
                   return <label key={plan.id} className={"auth-plan-option " + (selectedPlanId === plan.id ? "selected" : "")} onPointerMove={(event) => {
                     const bounds = event.currentTarget.getBoundingClientRect();
                     event.currentTarget.style.setProperty("--plan-x", event.clientX - bounds.left + "px");
