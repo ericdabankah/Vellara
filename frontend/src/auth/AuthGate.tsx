@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Building2, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { ArrowUpRight, Building2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 type Workspace = {
@@ -64,6 +64,8 @@ export default function AuthGate({ children }: Props) {
   const [notice, setNotice] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     if (!supabase) {
@@ -278,6 +280,29 @@ export default function AuthGate({ children }: Props) {
     setSubmitting(false);
   }
 
+
+  async function requestMagicLink() {
+    if (!supabase) return;
+    if (!email.trim()) {
+      setErrorMessage("Enter your email address first.");
+      setNotice("");
+      return;
+    }
+    setSubmitting(true);
+    setErrorMessage("");
+    setNotice("");
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: {
+        emailRedirectTo: window.location.origin,
+        shouldCreateUser: false,
+      },
+    });
+    if (error) setErrorMessage(error.message);
+    else setNotice("If that address belongs to an account, a secure sign-in link is on its way.");
+    setSubmitting(false);
+  }
+
   async function requestPasswordReset() {
     if (!supabase) return;
     if (!email.trim()) {
@@ -382,26 +407,111 @@ export default function AuthGate({ children }: Props) {
   }
 
   if (!session) {
+    const isSignup = mode === "signup";
     return (
-      <div className="auth-screen">
-        <section className="auth-card">
-          <div className="auth-brand"><b>V</b><span>VELLARA<small>OWNER DESK</small></span></div>
-          <div className="auth-eyebrow">THE FRONT DESK, REIMAGINED</div>
-          <h1>{mode === "signin" ? "Welcome back." : "Create your account."}</h1>
-          <p>{mode === "signin" ? "Sign in to manage your property and guest experience." : "Start with your account. Your property workspace comes next."}</p>
-          <form onSubmit={handleAuth} className="auth-form">
-            {mode === "signup" && <label><span>Your name</span><div><UserRound/><input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required placeholder="Full name" /></div></label>}
-            {mode === "signup" && <label><span>Confirm password</span><div><LockKeyhole/><input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder="Repeat your password" /></div></label>}
-            <label><span>Email address</span><div><Mail/><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" /></div></label>
-            <label><span>Password</span><div><LockKeyhole/><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === "signin" ? "current-password" : "new-password"} minLength={8} required placeholder="At least 8 characters" /></div></label>
-            {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
-            {notice && <div className="auth-notice" role="status">{notice}</div>}
-            <button className="auth-submit" disabled={submitting}>{submitting ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</button>
-          </form>
-          {mode === "signin" && <div className="auth-forgot"><button type="button" onClick={() => void requestPasswordReset()} disabled={submitting}>Forgot password?</button></div>}
-          <div className="auth-switch">{mode === "signin" ? "New to VELLARA?" : "Already have an account?"} <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setNotice(""); setErrorMessage(""); }}>{mode === "signin" ? "Create an account" : "Sign in"}</button></div>
-          <a className="auth-preview-link" href="/preview">Preview the Owner Desk without signing in</a>
-          <small className="auth-footnote">Secure access powered by Supabase.</small>
+      <div className="auth-screen auth-screen-branded">
+        <section className="auth-shell">
+          <aside className="auth-visual-panel">
+            <div className="auth-brand auth-brand-light">
+              <b>V</b>
+              <span>VELLARA<small>OWNER DESK</small></span>
+            </div>
+            <div className="auth-visual-copy">
+              <span className="auth-visual-kicker">A MORE THOUGHTFUL FRONT DESK</span>
+              <h2>{isSignup ? <>Make room for <em>better</em> business.</> : <>Your door is <em>always</em> open.</>}</h2>
+              <p>{isSignup
+                ? "Bring your team, guest conversations and daily operations into one beautifully clear workspace."
+                : "Stay close to every guest conversation, booking and important moment, wherever the day takes you."}</p>
+            </div>
+            <div className="auth-keycard" aria-hidden="true">
+              <div className="auth-keycard-top"><span>VELLARA · OWNER DESK</span><span>ACCESS / 01</span></div>
+              <div className="auth-keycard-middle">
+                <span>YOUR BUSINESS</span>
+                <strong>In clear view.</strong>
+              </div>
+              <div className="auth-keycard-bottom"><span className="auth-live-dot" /> SECURE WORKSPACE ACCESS <span>V / 01</span></div>
+            </div>
+            <div className="auth-visual-foot"><span className="auth-live-dot" /> A calmer way to run the details.</div>
+          </aside>
+
+          <div className="auth-form-panel">
+            <div className="auth-mobile-brand auth-brand">
+              <b>V</b><span>VELLARA<small>OWNER DESK</small></span>
+            </div>
+            <div className="auth-form-heading">
+              <div className="auth-eyebrow">{isSignup ? "YOUR NEXT CHAPTER STARTS HERE" : "THE FRONT DESK, REIMAGINED"}</div>
+              <h1>{isSignup ? <>Create your <em>account.</em></> : <>Welcome <em>back.</em></>}</h1>
+              <p>{isSignup
+                ? "Set up your owner account. Your business workspace comes next."
+                : "Sign in to your Owner Desk and pick up where your front desk left off."}</p>
+            </div>
+
+            <form onSubmit={handleAuth} className="auth-form auth-premium-form">
+              {isSignup && (
+                <label className="auth-field">
+                  <span>Full name</span>
+                  <div className="auth-input-wrap">
+                    <UserRound aria-hidden="true" />
+                    <input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required placeholder="Your full name" />
+                  </div>
+                </label>
+              )}
+              <label className="auth-field">
+                <span>Email address</span>
+                <div className="auth-input-wrap">
+                  <Mail aria-hidden="true" />
+                  <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required placeholder="you@example.com" />
+                </div>
+              </label>
+              <label className="auth-field">
+                <span>Password</span>
+                <div className="auth-input-wrap">
+                  <LockKeyhole aria-hidden="true" />
+                  <input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={isSignup ? "new-password" : "current-password"} minLength={8} required placeholder={isSignup ? "At least 8 characters" : "Enter your password"} />
+                  <button className="auth-visibility" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff /> : <Eye />}</button>
+                </div>
+              </label>
+              {isSignup && (
+                <label className="auth-field">
+                  <span>Confirm password</span>
+                  <div className="auth-input-wrap">
+                    <LockKeyhole aria-hidden="true" />
+                    <input type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder="Enter your password again" />
+                    <button className="auth-visibility" type="button" onClick={() => setShowConfirmPassword((value) => !value)} aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}>{showConfirmPassword ? <EyeOff /> : <Eye />}</button>
+                  </div>
+                </label>
+              )}
+              {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
+              {notice && <div className="auth-notice" role="status" aria-live="polite">{notice}</div>}
+              <button className="auth-submit auth-premium-submit" disabled={submitting}>
+                <span>{submitting ? (isSignup ? "Creating your account…" : "Opening your desk…") : (isSignup ? "Create account" : "Sign in to Owner Desk")}</span>
+                <i><ArrowUpRight /></i>
+              </button>
+            </form>
+
+            {!isSignup && (
+              <div className="auth-secondary-actions">
+                <button className="auth-magic-link" type="button" onClick={() => void requestMagicLink()} disabled={submitting}>
+                  <Mail /> Email me a sign-in link
+                </button>
+                <button className="auth-forgot-link" type="button" onClick={() => void requestPasswordReset()} disabled={submitting}>Forgot password?</button>
+              </div>
+            )}
+
+            <div className="auth-switch">
+              {isSignup ? "Already have a VELLARA account?" : "New to VELLARA?"}
+              <button type="button" onClick={() => {
+                setMode(isSignup ? "signin" : "signup");
+                setNotice("");
+                setErrorMessage("");
+                setPassword("");
+                setConfirmPassword("");
+                setShowPassword(false);
+                setShowConfirmPassword(false);
+              }}>{isSignup ? "Sign in" : "Create an account"}</button>
+            </div>
+            <div className="auth-trust"><ShieldCheck /><span>Secure account access. Your workspace stays yours.</span></div>
+          </div>
         </section>
       </div>
     );
