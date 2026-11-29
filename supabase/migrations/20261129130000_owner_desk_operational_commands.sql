@@ -638,7 +638,7 @@ begin
     when 'out_of_service' then p_new_status in ('available','maintenance')
     else false
   end;
-  if not allowed then
+  if allowed is distinct from true then
     raise exception 'Room status transition is not allowed' using errcode = '22023';
   end if;
 
@@ -847,7 +847,7 @@ begin
     when 'checked_in' then p_new_status = 'checked_out'
     else false
   end;
-  if not allowed then
+  if allowed is distinct from true then
     raise exception 'Reservation status transition is not allowed or requires payment verification' using errcode = '22023';
   end if;
 
