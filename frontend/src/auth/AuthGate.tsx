@@ -522,16 +522,42 @@ export default function AuthGate({ children }: Props) {
           </aside>
           <main className="vellara-auth-form-panel">
             {mode === "signin" && <>
-              <div className="vellara-auth-heading"><span className="vellara-auth-kicker">OWNER ACCESS</span><h1>Welcome back.</h1><p>Sign in to continue to your VELLARA Owner Desk.</p></div>
-              <form onSubmit={handleAuth} className="vellara-auth-form">
-                <label className="vellara-auth-field"><span>Email address</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required placeholder="you@business.com"/></label>
-                <label className="vellara-auth-field"><span>Password</span><div className="vellara-auth-password"><input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" minLength={8} required placeholder="Enter your password"/><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "HIDE" : "SHOW"}</button></div></label>
-                {errorMessage && <div className="vellara-auth-error" role="alert">{errorMessage}</div>}
-                {notice && <div className="vellara-auth-notice" role="status" aria-live="polite">{notice}</div>}
-                <button className="vellara-auth-submit" type="submit" disabled={submitting}>{submitting ? "Signing in…" : "Sign in to Owner Desk"}<span>→</span></button>
-              </form>
-              <div className="vellara-auth-links"><button type="button" onClick={() => void requestPasswordReset()} disabled={submitting}>Forgot password?</button><button type="button" onClick={() => void requestMagicLink()} disabled={submitting}>Email me a sign-in link</button></div>
-              <div className="vellara-auth-switch">New to VELLARA? <button type="button" onClick={() => { setMode(developerSignup ? "signup" : "plans"); setErrorMessage(""); setNotice(""); }}>Create an account</button></div>
+              <section className="vellara-key-visual">
+                <div className="vellara-key-logo"><i>V</i><span>VELLARA</span></div>
+                <h2>Your door is <em>always</em> open.</h2>
+                <div className="vellara-key-card-stage" aria-hidden="true">
+                  <div className="vellara-key-card">
+                    <div className="vellara-key-card-top"><span>OWNER DESK</span><span>№ 0001</span></div>
+                    <div className="vellara-key-room"><small>ACCESS</small>Suite 204</div>
+                    <div className="vellara-key-card-bottom"><span className="vellara-key-ping"/>Vellara is on the line</div>
+                  </div>
+                </div>
+                <div className="vellara-key-live"><span className="vellara-key-ping"/><span><b>12 guests</b> answered while you were away</span></div>
+              </section>
+              <main className="vellara-key-form-panel">
+                <h1 className="vellara-key-heading">Welcome <em>back.</em></h1>
+                <p className="vellara-key-subtitle">Sign in to your Owner Desk and pick up where your front desk left off.</p>
+                <form onSubmit={handleAuth} className="vellara-key-form" noValidate>
+                  <div className="vellara-key-field">
+                    <input id="vellara-login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder=" " required aria-label="Email address"/>
+                    <label htmlFor="vellara-login-email">Email address</label>
+                  </div>
+                  <div className="vellara-key-field">
+                    <input id="vellara-login-password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" minLength={8} placeholder=" " required aria-label="Password"/>
+                    <label htmlFor="vellara-login-password">Password</label>
+                    <button className="vellara-key-eye" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "HIDE" : "SHOW"}</button>
+                  </div>
+                  {errorMessage && <div className="vellara-key-error" role="alert">{errorMessage}</div>}
+                  {notice && <div className="vellara-key-notice" role="status" aria-live="polite">{notice}</div>}
+                  <button className="vellara-key-submit" type="submit" disabled={submitting}><span>{submitting ? "Opening your desk…" : "Sign in"}</span><span className="vellara-key-submit-arrow">→</span></button>
+                </form>
+                <button className="vellara-key-magic" type="button" onClick={() => void requestMagicLink()} disabled={submitting}>✉ Email me a magic link instead</button>
+                <div className="vellara-key-links">
+                  <button type="button" onClick={() => void requestPasswordReset()} disabled={submitting}>Forgot password?</button>
+                  <span>New here? <button type="button" onClick={() => { setMode(developerSignup ? "signup" : "plans"); setErrorMessage(""); setNotice(""); }}>Create an account</button></span>
+                </div>
+                <p className="vellara-key-security">🔒 Secure access powered by Supabase</p>
+              </main>
             </>}
             {mode === "plans" && <>
               <div className="vellara-auth-heading"><span className="vellara-auth-kicker">ACCOUNT SETUP · STEP 1 OF 2</span><h1>Choose your plan.</h1><p>Choose the capacity that fits your operation. You can review plan details before creating your account.</p></div>
