@@ -448,5 +448,21 @@ select ok(
   'provider payment audit writer is private to the owning webhook processor and records no impersonated actor'
 );
 
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_policy
+    where polrelid='public.reservation_payments'::regclass
+      and polname='reservation_payments_property_read'
+      and pg_catalog.pg_get_expr(polqual,polrelid) like '%has_property_role%'
+  ),
+  'reservation payment reads are scoped by the property role policy'
+);
+select ok(
+  pg_catalog.pg_get_functiondef('public.owner_desk_set_reservation_quote(uuid,uuid,uuid,bigint,text,timestamp with time zone)'::regprocedure)
+    like '%initializing%' and pg_catalog.pg_get_functiondef('public.owner_desk_set_reservation_quote(uuid,uuid,uuid,bigint,text,timestamp with time zone)'::regprocedure)
+    like '%review_required%',
+  'reservation quotes cannot be changed while checkout is initializing or payment needs review'
+);
+
 select * from finish();
 rollback;
