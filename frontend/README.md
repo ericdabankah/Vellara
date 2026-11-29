@@ -12,6 +12,17 @@ Production-oriented React, TypeScript, and Vite application for VELLARA workspac
 
 A legacy `VITE_SUPABASE_ANON_KEY` is accepted temporarily, but new deployments should use the publishable key. Never put a Supabase service-role or secret key in Vite variables.
 
+## Active frontend surfaces
+
+The deployed owner application has two primary entry experiences only:
+
+1. `/vellara-auth-experience.html` is the approved sign-in, plan selection, and account creation experience, connected to Supabase Auth.
+2. `/vellara-concierge-desk.html` is the approved unified Owner Desk experience. Its light and dark themes, idle hero animation, and incoming-call states are part of this one desk.
+
+The React screens for Properties, Calls, Reservations, Guests, Rooms, Activity, Numbers, AI Receptionists, Plans, and Settings are authenticated modules opened from the Owner Desk navigation. They are not separate applications or public demo frontends. Property media and workspace components remain because the Owner Desk depends on them.
+
+Standalone light/dark prototype pages and the unused mock preview API adapter have been removed from the frontend build. No prototype-only guest, booking, or payment data is used by the active desk.
+
 ## Implemented owner workflows
 
 - Email/password owner signup and sign-in, email confirmation return, password reset, and password update.
