@@ -619,6 +619,34 @@ async function verifyPaystackReference(reference: string, env: Env): Promise<Res
       return json({ error: { code: "UPSTREAM_ERROR", message: "Paystack has not returned a verifiable transaction." } }, 503);
     }
 
+    if (data.status === "failed" || data.status === "abandoned") {
+      const resolved = await supabaseServiceRpc<Record<string, unknown>>(
+        env,
+        "owner_desk_resolve_paystack_reservation_payment",
+        {
+          p_reference: reference,
+          p_provider_status: data.status,
+          p_event_key: "verify." + data.status + ":" + reference,
+          p_event_payload: {
+            event: "transaction.verify",
+            reference,
+            status: data.status,
+            source: "customer_return_verification",
+          },
+        },
+      );
+      const resolvedStatus = typeof resolved.status === "string" ? resolved.status : data.status;
+      return json({
+        verified: true,
+        payment_status: resolvedStatus,
+        reservation_confirmed: false,
+        retry_allowed: resolved.retry_allowed === true,
+        message: resolved.retry_allowed === true
+          ? "Paystack verified this attempt as terminal. Property staff can now issue a fresh checkout link."
+          : "The provider has not resolved this payment as a retryable terminal attempt.",
+      });
+    }
+
     if (data.status !== "success") {
       return json({
         verified: true,
@@ -659,7 +687,13 @@ async function verifyPaystackReference(reference: string, env: Env): Promise<Res
         },
       },
     );
-    return json({ verified: true, payment_status: "success", ...applied });
+    return json({
+      verified: true,
+      payment_status: "success",
+      reservation_confirmed: applied.reservation_confirmed === true || applied.fulfillment_status === "applied",
+      review_required: applied.review_required === true || applied.fulfillment_status === "review_required",
+      ...applied,
+    });
   } catch (error) {
     console.error(JSON.stringify({
       message: "Paystack return verification failed",
