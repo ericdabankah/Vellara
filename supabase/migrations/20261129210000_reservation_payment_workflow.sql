@@ -229,7 +229,7 @@ begin
   if exists (
     select 1 from public.reservation_payments payment
     where payment.organization_id=p_organization_id and payment.reservation_id=p_reservation_id
-      and payment.status='success'
+      and payment.status in ('success','review_required')
   ) then
     raise exception 'This reservation already has a successful payment' using errcode = '23514';
   end if;
