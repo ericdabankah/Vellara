@@ -24,6 +24,9 @@ jobs:
         run: supabase init
 
 
+      - name: Use an isolated database port
+        run: sed -i 's/^port = 54322$/port = 55432/' supabase/config.toml
+
       - name: Generate migration version with Supabase CLI
         shell: bash
         run: |
