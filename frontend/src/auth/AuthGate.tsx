@@ -445,7 +445,7 @@ export default function AuthGate({ children }: Props) {
         if (message.type === "signin") {
           const { data, error } = await supabase.auth.signInWithPassword({ email: emailValue, password: passwordValue });
           if (error) throw error;
-          setEmail(emailValue); if (data.session) setSession(data.session);
+          if (data.session) setSession(data.session);
           postAuthFrame({ type: "status", view: "in", message: "Signed in successfully.", submitting: false });
         } else if (message.type === "signup") {
           const name = message.name?.trim() ?? "";
