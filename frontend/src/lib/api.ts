@@ -104,6 +104,7 @@ export async function verifyPublicPayment(reference: string): Promise<{
   payment_status?: string;
   reservation_confirmed?: boolean;
   review_required?: boolean;
+  retry_allowed?: boolean;
   message?: string;
 }> {
   if (!baseUrl) throw new ApiNotConfiguredError();
@@ -116,6 +117,7 @@ export async function verifyPublicPayment(reference: string): Promise<{
     payment_status?: string;
     reservation_confirmed?: boolean;
     review_required?: boolean;
+    retry_allowed?: boolean;
     message?: string;
   } & ApiErrorPayload) | null;
   if (!response.ok || payload === null) {
