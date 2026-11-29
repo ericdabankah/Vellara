@@ -554,3 +554,15 @@ revoke all on function public.owner_desk_apply_paystack_reservation_payment(text
 grant execute on function public.owner_desk_apply_paystack_reservation_payment(text,text,text,bigint,text,timestamptz,jsonb)
   to service_role;
 
+do $publication$
+begin
+  if exists (select 1 from pg_catalog.pg_publication where pubname='supabase_realtime')
+     and not exists (
+       select 1 from pg_catalog.pg_publication_tables
+       where pubname='supabase_realtime' and schemaname='public' and tablename='reservation_payments'
+     ) then
+    alter publication supabase_realtime add table public.reservation_payments;
+  end if;
+end;
+$publication$;
+
