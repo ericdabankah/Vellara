@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { Activity, ArrowDownLeft, ArrowUpRight, BedDouble, CalendarDays, Check, CircleHelp, CreditCard, Headphones, LayoutDashboard, LogOut, MessageSquare, Moon, Phone, Plus, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Sun, Users, X } from "lucide-react";
 import AuthGate from "./auth/AuthGate";
@@ -136,9 +136,6 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
       .subscribe();
     return () => { void supabase?.removeChannel(channel); };
   }, [workspace.id, reload]);
-
-  const activeCall = useMemo(() => data.calls.find((call) => call.status === "ringing" || call.status === "in_progress"), [data.calls]);
-  const occupancy = data.metrics.rooms ? Math.round(data.metrics.occupied * 100 / data.metrics.rooms) : 0;
 
   async function createRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
