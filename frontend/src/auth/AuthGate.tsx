@@ -59,7 +59,6 @@ export default function AuthGate({ children }: Props) {
   const selectedWorkspaceId = useRef<string | null>(null);
   const developerProvisioning = useRef<{ userId: string; promise: Promise<void> } | null>(null);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
-  const [mode, setMode] = useState<"signin" | "plans" | "signup">("signin");
   const [signupPlans, setSignupPlans] = useState<SignupPlan[]>([]);
   const [signupPrices, setSignupPrices] = useState<SignupPrice[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState("");
@@ -75,10 +74,10 @@ export default function AuthGate({ children }: Props) {
   const [notice, setNotice] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const authFrameRef = useRef<HTMLIFrameElement | null>(null);
 
   useEffect(() => {
-    if (!supabase || mode !== "plans") return;
+    if (!supabase) return;
     const client = supabase;
     let active = true;
     setPlansLoading(true);
@@ -111,7 +110,7 @@ export default function AuthGate({ children }: Props) {
     void loadPlans(true);
     const refreshInterval = window.setInterval(() => void loadPlans(false), 60000);
     return () => { active = false; window.clearInterval(refreshInterval); };
-  }, [mode]);
+  }, []);
 
   useEffect(() => {
     if (!supabase) {
@@ -296,302 +295,107 @@ export default function AuthGate({ children }: Props) {
   }, [session?.user.id]);
 
   useEffect(() => {
-    if (!session) {
-      setWorkspace(null);
-      setWorkspaces([]);
-      setWorkspaceLoading(false);
-      return;
-    }
-    void loadWorkspace();
-  }, [session, loadWorkspace]);
+    const postAuthFrame = (payload: Record<string, unknown>) => {
+    authFrameRef.current?.contentWindow?.postMessage({ source: "vellara-parent", ...payload }, "*");
+  };
 
-  const refreshWorkspaceModules = useCallback(async () => {
-    if (!supabase || workspaces.length === 0) return;
-    const result = await supabase
-      .from("organization_modules")
-      .select("organization_id, module_key")
-      .in("organization_id", workspaces.map((item) => item.id))
-      .eq("is_enabled", true);
-    if (result.error) return;
+  const sendAuthBootstrap = () => {
+    const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(amountMinor / 100);
+    const plans = signupPlans.map((plan) => {
+      const price = signupPrices.find((item) => item.plan_id === plan.id && item.billing_interval === "month")
+        ?? signupPrices.find((item) => item.plan_id === plan.id);
+      return {
+        id: plan.id,
+        code: plan.code,
+        name: plan.name,
+        description: plan.description,
+        priceLabel: price ? currencyLabel(price.currency, price.amount_minor) + " / " + (price.billing_interval === "year" ? "year" : "month") : "Pricing to be confirmed",
+      };
+    });
+    postAuthFrame({ type: "bootstrap", plans, selectedPlanId });
+  };
 
-    const modulesByOrganization = new Map<string, string[]>();
-    for (const module of (result.data ?? []) as OrganizationModuleRow[]) {
-      const current = modulesByOrganization.get(module.organization_id) ?? [];
-      current.push(module.module_key);
-      modulesByOrganization.set(module.organization_id, current);
-    }
-    const updatedWorkspaces = workspaces.map((item) => ({
-      ...item,
-      businessType: (modulesByOrganization.get(item.id) ?? [])
-        .map((moduleKey) => moduleKey === "hospitality" ? "Hospitality" : moduleKey === "real_estate" ? "Real estate" : moduleKey)
-        .join(" + ") || "No modules enabled",
-    }));
-    setWorkspaces(updatedWorkspaces);
-    const selected = updatedWorkspaces.find((item) => item.id === selectedWorkspaceId.current);
-    if (selected) setWorkspace(selected);
-  }, [workspaces]);
-
-  function handleWorkspaceChange(workspaceId: string) {
-    const nextWorkspace = workspaces.find((item) => item.id === workspaceId);
-    if (!nextWorkspace) return;
-    selectedWorkspaceId.current = nextWorkspace.id;
-    setWorkspace(nextWorkspace);
-  }
-
-  async function handleAuth(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabase) return;
-    setSubmitting(true);
-    setNotice("");
-    setErrorMessage("");
-    if (mode === "signup" && fullName.trim()) setBusinessName((current) => current || fullName.trim());
-
-    const result = mode === "signup"
-      ? await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: { full_name: fullName.trim(), selected_plan_code: signupPlans.find((plan) => plan.id === selectedPlanId)?.code ?? null },
-            // Return the owner to this deployed Owner Desk after email confirmation.
-            emailRedirectTo: window.location.origin,
-          },
-        })
-      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
-
-    if (result.error) {
-      setErrorMessage(result.error.message);
-    } else if (mode === "signup" && !result.data.session) {
-      setNotice(email.trim().toLowerCase() === DEVELOPER_TEST_EMAIL
-        ? "Developer account created. Confirm your email and sign in. Your empty VELLARA developer workspace will be prepared automatically."
-        : "Your account has been created. Check your email to confirm your address, then sign in.");
-    } else {
-      setNotice(mode === "signup" ? "Account created. Let's set up your property." : "Signed in successfully.");
-      if (result.data.session) setSession(result.data.session);
-    }
-    setSubmitting(false);
-  }
-
-
-  async function requestMagicLink() {
-    if (!supabase) return;
-    if (!email.trim()) {
-      setErrorMessage("Enter your email address first.");
+  useEffect(() => {
+    const onMessage = async (event: MessageEvent) => {
+      if (event.source !== authFrameRef.current?.contentWindow || !supabase) return;
+      const message = event.data as { source?: string; type?: string; email?: string; password?: string; name?: string; planId?: string | null };
+      if (message?.source !== "vellara-auth") return;
+      const emailValue = message.email?.trim().toLowerCase() ?? "";
+      const passwordValue = message.password ?? "";
+      const view = message.type === "signup" ? "up" : "in";
+      setErrorMessage("");
       setNotice("");
-      return;
-    }
-    setSubmitting(true);
-    setErrorMessage("");
-    setNotice("");
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: {
-        emailRedirectTo: window.location.origin,
-        shouldCreateUser: false,
-      },
-    });
-    if (error) setErrorMessage(error.message);
-    else setNotice("If that address belongs to an account, a secure sign-in link is on its way.");
-    setSubmitting(false);
-  }
+      setSubmitting(true);
+      postAuthFrame({ type: "status", view, submitting: true, message: "" });
+      try {
+        if (message.type === "signin") {
+          const { data, error } = await supabase.auth.signInWithPassword({ email: emailValue, password: passwordValue });
+          if (error) throw error;
+          setEmail(emailValue);
+          if (data.session) setSession(data.session);
+          postAuthFrame({ type: "status", view: "in", message: "Signed in successfully.", submitting: false });
+        } else if (message.type === "signup") {
+          const name = message.name?.trim() ?? "";
+          const selectedPlan = signupPlans.find((plan) => plan.id === message.planId);
+          setEmail(emailValue);
+          setPassword(passwordValue);
+          setFullName(name);
+          setBusinessName(name);
+          setSelectedPlanId(selectedPlan?.id ?? "");
+          const { data, error } = await supabase.auth.signUp({
+            email: emailValue,
+            password: passwordValue,
+            options: {
+              data: { full_name: name, selected_plan_code: selectedPlan?.code ?? null },
+              emailRedirectTo: window.location.origin,
+            },
+          });
+          if (error) throw error;
+          if (data.session) {
+            setSession(data.session);
+            postAuthFrame({ type: "status", view: "up", message: "Account created. Opening your workspace…", submitting: false });
+          } else {
+            const confirmation = emailValue === DEVELOPER_TEST_EMAIL
+              ? "Developer account created. Confirm your email, then sign in with this same account."
+              : "Your account has been created. Check your email to confirm your address, then sign in.";
+            postAuthFrame({ type: "status", view: "up", message: confirmation, submitting: false });
+          }
+        } else if (message.type === "magic") {
+          const { error } = await supabase.auth.signInWithOtp({
+            email: emailValue,
+            options: { emailRedirectTo: window.location.origin, shouldCreateUser: false },
+          });
+          if (error) throw error;
+          postAuthFrame({ type: "status", view: "in", message: "If that address belongs to an account, a secure sign-in link is on its way.", submitting: false });
+        } else if (message.type === "forgot") {
+          const { error } = await supabase.auth.resetPasswordForEmail(emailValue, { redirectTo: window.location.origin });
+          if (error) throw error;
+          postAuthFrame({ type: "status", view: "in", message: "If an account exists for that address, a password reset link has been sent.", submitting: false });
+        }
+      } catch (error) {
+        const messageText = error instanceof Error ? error.message : "We couldn't complete that request. Please try again.";
+        setErrorMessage(messageText);
+        postAuthFrame({ type: "status", view, message: messageText, error: true, submitting: false });
+      } finally {
+        setSubmitting(false);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [signupPlans]);
 
-  async function requestPasswordReset() {
-    if (!supabase) return;
-    if (!email.trim()) {
-      setErrorMessage("Enter your email address first.");
-      return;
-    }
-    setSubmitting(true);
-    setErrorMessage("");
-    setNotice("");
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: window.location.origin,
-    });
-    if (error) setErrorMessage(error.message);
-    else setNotice("If an account exists for that address, a password reset link has been sent.");
-    setSubmitting(false);
-  }
-
-  async function updateRecoveredPassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabase) return;
-    if (password.length < 8 || password !== confirmPassword) {
-      setErrorMessage(password.length < 8 ? "Use at least 8 characters." : "Your passwords do not match.");
-      return;
-    }
-    setSubmitting(true);
-    setErrorMessage("");
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) setErrorMessage(error.message);
-    else {
-      setRecoveryMode(false);
-      setPassword("");
-      setConfirmPassword("");
-      setNotice("Your password has been updated. You can continue to your workspace.");
-    }
-    setSubmitting(false);
-  }
-
-  async function createWorkspace(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabase) return;
-    setSubmitting(true);
-    setErrorMessage("");
-    const { data, error } = await supabase.rpc("create_organization", {
-      p_name: businessName.trim(),
-      p_business_type: businessType,
-      p_timezone: "Africa/Accra",
-      p_currency: "GHS",
-    });
-
-    if (error) {
-      setErrorMessage(error.message);
-    } else if (!data) {
-      setErrorMessage("The workspace could not be created. Please try again.");
-    } else {
-      await loadWorkspace();
-    }
-    setSubmitting(false);
-  }
-
-  async function signOut() {
-    if (!supabase) return;
-    const { error } = await supabase.auth.signOut();
-    if (error) setErrorMessage(error.message);
-  }
-
-  if (!isSupabaseConfigured || !supabase) {
-    return (
-      <div className="auth-screen">
-        <section className="auth-card">
-          <div className="auth-brand"><b>V</b><span>VELLARA<small>OWNER DESK</small></span></div>
-          <h1>Connect your workspace</h1>
-          <p>Add the Supabase project URL and publishable key to <code>frontend/.env.local</code> to enable secure sign-in.</p>
-          <small className="auth-footnote">No service-role key belongs in the browser.</small>
-        </section>
-      </div>
-    );
-  }
-
-  if (authLoading || (session && workspaceLoading)) {
-    return <div className="auth-screen"><div className="auth-loading"><span />Preparing your secure workspace…</div></div>;
-  }
-
-  if (session && recoveryMode) {
-    return (
-      <div className="auth-screen">
-        <section className="auth-card">
-          <div className="auth-brand"><b>V</b><span>VELLARA<small>OWNER DESK</small></span></div>
-          <div className="auth-eyebrow">ACCOUNT SECURITY</div>
-          <h1>Choose a new password.</h1>
-          <p>Set a new password for your VELLARA owner account.</p>
-          <form onSubmit={updateRecoveredPassword} className="auth-form">
-            <label><span>New password</span><div><LockKeyhole/><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" /></div></label>
-            <label><span>Confirm new password</span><div><LockKeyhole/><input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder="Repeat your password" /></div></label>
-            {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
-            {notice && <div className="auth-notice" role="status">{notice}</div>}
-            <button className="auth-submit" disabled={submitting}>{submitting ? "Updating…" : "Update password"}</button>
-          </form>
-        </section>
-      </div>
-    );
-  }
+  useEffect(() => {
+    sendAuthBootstrap();
+  }, [signupPlans, signupPrices, selectedPlanId]);
 
   if (!session) {
-    const developerSignup = email.trim().toLowerCase() === DEVELOPER_TEST_EMAIL;
-    const selectedPlan = signupPlans.find((plan) => plan.id === selectedPlanId);
-    const selectedPrice = signupPrices.find((price) => price.plan_id === selectedPlanId && price.billing_interval === "month")
-      ?? signupPrices.find((price) => price.plan_id === selectedPlanId);
-    const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(amountMinor / 100);
-    const billingLabel = (interval: string) => interval === "year" || interval === "yearly" || interval === "annual" ? "year" : interval === "week" ? "week" : interval === "day" ? "day" : "month";
-    return (
-      <div className={mode === "signin" ? "vellara-key-screen" : "vellara-auth-screen"}>
-        <section className={mode === "signin" ? "vellara-key-shell" : "vellara-auth-shell"}>
-          {mode !== "signin" && <aside className="vellara-auth-brand-panel">
-            <div className="vellara-auth-brand"><span>V</span><b>VELLARA</b></div>
-            <div className="vellara-auth-brand-copy">
-              <span className="vellara-auth-kicker">THE OWNER DESK</span>
-              <h2>Every guest conversation.<br/><em>One clear desk.</em></h2>
-              <p>Bring your property operations, guest enquiries and receptionist activity into one calm workspace.</p>
-            </div>
-            <div className="vellara-auth-feature-list">
-              <div><span>01</span><b>Guest operations</b><small>Bookings, rooms and guest records</small></div>
-              <div><span>02</span><b>AI reception</b><small>Voice and messaging connections</small></div>
-              <div><span>03</span><b>Workspace control</b><small>One secure view of your business</small></div>
-            </div>
-            <div className="vellara-auth-brand-footer"><i/> SECURE WORKSPACE ACCESS <span>·</span> VELLARA</div>
-          </aside>}
-          <div className={mode === "signin" ? "vellara-key-content" : "vellara-auth-form-panel"}>
-            {mode === "signin" && <>
-              <section className="vellara-key-visual">
-                <div className="vellara-key-logo"><i>V</i><span>VELLARA</span></div>
-                <h2>Your door is <em>always</em> open.</h2>
-                <div className="vellara-key-card-stage" aria-hidden="true">
-                  <div className="vellara-key-card">
-                    <div className="vellara-key-card-top"><span>OWNER DESK</span><span>№ 0001</span></div>
-                    <div className="vellara-key-room"><small>ACCESS</small>Suite 204</div>
-                    <div className="vellara-key-card-bottom"><span className="vellara-key-ping"/>Vellara is on the line</div>
-                  </div>
-                </div>
-                <div className="vellara-key-live"><span className="vellara-key-ping"/><span><b>12 guests</b> answered while you were away</span></div>
-              </section>
-              <main className="vellara-key-form-panel">
-                <h1 className="vellara-key-heading">Welcome <em>back.</em></h1>
-                <p className="vellara-key-subtitle">Sign in to your Owner Desk and pick up where your front desk left off.</p>
-                <form onSubmit={handleAuth} className="vellara-key-form" noValidate>
-                  <div className="vellara-key-field">
-                    <input id="vellara-login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder=" " required aria-label="Email address"/>
-                    <label htmlFor="vellara-login-email">Email address</label>
-                  </div>
-                  <div className="vellara-key-field">
-                    <input id="vellara-login-password" type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" minLength={8} placeholder=" " required aria-label="Password"/>
-                    <label htmlFor="vellara-login-password">Password</label>
-                    <button className="vellara-key-eye" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "HIDE" : "SHOW"}</button>
-                  </div>
-                  {errorMessage && <div className="vellara-key-error" role="alert">{errorMessage}</div>}
-                  {notice && <div className="vellara-key-notice" role="status" aria-live="polite">{notice}</div>}
-                  <button className="vellara-key-submit" type="submit" disabled={submitting}><span>{submitting ? "Opening your desk…" : "Sign in"}</span><span className="vellara-key-submit-arrow">→</span></button>
-                </form>
-                <button className="vellara-key-magic" type="button" onClick={() => void requestMagicLink()} disabled={submitting}>✉ Email me a magic link instead</button>
-                <div className="vellara-key-links">
-                  <button type="button" onClick={() => void requestPasswordReset()} disabled={submitting}>Forgot password?</button>
-                  <span>New here? <button type="button" onClick={() => { setMode(developerSignup ? "signup" : "plans"); setErrorMessage(""); setNotice(""); }}>Create an account</button></span>
-                </div>
-                <p className="vellara-key-security">🔒 Secure access powered by Supabase</p>
-              </main>
-            </>}
-            {mode === "plans" && <>
-              <div className="vellara-auth-heading"><span className="vellara-auth-kicker">ACCOUNT SETUP · STEP 1 OF 2</span><h1>Choose your plan.</h1><p>Choose the capacity that fits your operation. You can review plan details before creating your account.</p></div>
-              {plansLoading ? <div className="vellara-auth-loading">Loading current plans and prices…</div> : plansError ? <div className="vellara-auth-error" role="alert">{plansError}<button type="button" onClick={() => { setMode("signin"); window.setTimeout(() => setMode("plans"), 0); }}>Try again</button></div> : signupPlans.length ? <div className="vellara-auth-plan-grid" role="radiogroup" aria-label="Choose a subscription plan">
-                {signupPlans.map((plan) => {
-                  const price = signupPrices.find((item) => item.plan_id === plan.id && item.billing_interval === "month") ?? signupPrices.find((item) => item.plan_id === plan.id);
-                  return <label key={plan.id} className={selectedPlanId === plan.id ? "vellara-auth-plan selected" : "vellara-auth-plan"}>
-                    <input type="radio" name="vellara-plan" value={plan.id} checked={selectedPlanId === plan.id} onChange={() => setSelectedPlanId(plan.id)}/>
-                    <span><b>{plan.name}</b>{plan.code === "growth" && <small>POPULAR</small>}</span>
-                    <strong>{price ? currencyLabel(price.currency, price.amount_minor) + " / " + billingLabel(price.billing_interval) : "Pricing not configured"}</strong>
-                    <p>{plan.description}</p>
-                  </label>;
-                })}
-              </div> : <div className="vellara-auth-notice">Current plans and prices are not published yet. You can create your account and select a plan later.</div>}
-              <button className="vellara-auth-submit" type="button" disabled={plansLoading || Boolean(plansError)} onClick={() => { setMode("signup"); setErrorMessage(""); setNotice(""); }}>Continue to account details <span>→</span></button>
-              <div className="vellara-auth-switch">Already have an account? <button type="button" onClick={() => setMode("signin")}>Sign in</button></div>
-            </>}
-            {mode === "signup" && <>
-              <div className="vellara-auth-heading"><span className="vellara-auth-kicker">{developerSignup ? "DEVELOPER ACCOUNT" : "ACCOUNT SETUP · STEP 2 OF 2"}</span><h1>{developerSignup ? "Create your account." : "Open your desk."}</h1><p>{developerSignup ? "Create and verify your developer account to enter the real VELLARA workspace." : "Create your owner account. You can configure your workspace after email verification."}</p></div>
-              {!developerSignup && <div className="vellara-auth-selected-plan"><span><b>{selectedPlan?.name ?? "Choose a plan later"}</b>{selectedPrice ? " · " + currencyLabel(selectedPrice.currency, selectedPrice.amount_minor) + "/" + billingLabel(selectedPrice.billing_interval) : " · Pricing to be confirmed"}</span><button type="button" onClick={() => setMode("plans")}>Change</button></div>}
-              <form onSubmit={handleAuth} className="vellara-auth-form">
-                <label className="vellara-auth-field"><span>Full name or business name</span><input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" required placeholder="Your name or business"/></label>
-                <label className="vellara-auth-field"><span>Email address</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required placeholder="you@business.com"/></label>
-                <label className="vellara-auth-field"><span>Password</span><div className="vellara-auth-password"><input type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder="At least 8 characters"/><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "HIDE" : "SHOW"}</button></div></label>
-                {errorMessage && <div className="vellara-auth-error" role="alert">{errorMessage}</div>}
-                {notice && <div className="vellara-auth-notice" role="status" aria-live="polite">{notice}</div>}
-                <button className="vellara-auth-submit" type="submit" disabled={submitting}>{submitting ? "Creating account…" : "Create VELLARA account"}<span>→</span></button>
-              </form>
-              <div className="vellara-auth-switch">Already have an account? <button type="button" onClick={() => setMode("signin")}>Sign in</button></div>
-            </>}
-          </div>
-        </section>
-      </div>
-    );
+    return <iframe
+      ref={authFrameRef}
+      title="VELLARA sign in and account creation"
+      src="/vellara-auth-experience.html"
+      className="vellara-auth-experience-frame"
+      onLoad={sendAuthBootstrap}
+    />;
   }
 
   if (!workspace) {
