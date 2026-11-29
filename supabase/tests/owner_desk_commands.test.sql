@@ -434,7 +434,9 @@ select ok(
   pg_catalog.pg_get_functiondef('private.resolve_verified_paystack_reservation_payment(text,text,text,jsonb)'::regprocedure)
     like '%p_provider_status not in (''failed'',''abandoned'')%'
     and pg_catalog.pg_get_functiondef('private.resolve_verified_paystack_reservation_payment(text,text,text,jsonb)'::regprocedure)
-    like '%current_payment.status in (''success'',''review_required'',''refunded'',''reversed'')%',
+    like '%current_payment.status in (''success'',''review_required'',''refunded'',''reversed'')%'
+    and pg_catalog.pg_get_functiondef('private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+    like '%fulfillment_status%',
   'only provider-verified failed or abandoned attempts can be resolved, and successful/reviewed payments cannot be downgraded'
 );
 
