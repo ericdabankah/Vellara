@@ -432,7 +432,9 @@ select ok(
   pg_catalog.pg_get_functiondef('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
     like '%total_amount_minor%' and pg_catalog.pg_get_functiondef('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
     like '%guest.email%' and pg_catalog.pg_get_functiondef('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
-    like '%pg_advisory_xact_lock%',
+    like '%pg_advisory_xact_lock%' and pg_catalog.pg_get_functiondef('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%property_timezone%' and pg_catalog.pg_get_functiondef('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%arrival_date%',
   'payment initialization derives amount and email from trusted records and serializes attempts'
 );
 
