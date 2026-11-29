@@ -316,14 +316,6 @@ begin
     raise exception 'Guest update fields are invalid' using errcode = '22023';
   end if;
 
-  select * into current_guest
-  from public.guests
-  where id = p_guest_id and organization_id = p_organization_id
-  for update;
-  if not found then
-    raise exception 'Guest was not found' using errcode = 'P0002';
-  end if;
-
   request_payload := pg_catalog.jsonb_build_object(
     'guest', p_guest, 'expected_updated_at', p_expected_updated_at
   );
@@ -331,6 +323,14 @@ begin
     p_organization_id, 'guest.update:' || p_guest_id::text, p_idempotency_key, request_payload
   );
   if cached_response is not null then return cached_response; end if;
+
+  select * into current_guest
+  from public.guests
+  where id = p_guest_id and organization_id = p_organization_id
+  for update;
+  if not found then
+    raise exception 'Guest was not found' using errcode = 'P0002';
+  end if;
 
   if current_guest.updated_at is distinct from p_expected_updated_at then
     raise exception 'Guest was changed by another request; refresh and retry' using errcode = '40001';
@@ -421,6 +421,11 @@ begin
     raise exception 'Business profile fields are invalid' using errcode = '22023';
   end if;
 
+  cached_response := private.begin_owner_desk_command(
+    p_organization_id, 'business_profile.update', p_idempotency_key, p_fields
+  );
+  if cached_response is not null then return cached_response; end if;
+
   select * into current_profile
   from public.business_profiles
   where organization_id = p_organization_id
@@ -428,11 +433,6 @@ begin
   if not found then
     raise exception 'Business profile was not found' using errcode = 'P0002';
   end if;
-
-  cached_response := private.begin_owner_desk_command(
-    p_organization_id, 'business_profile.update', p_idempotency_key, p_fields
-  );
-  if cached_response is not null then return cached_response; end if;
 
   updated_profile := pg_catalog.jsonb_populate_record(current_profile, p_fields);
 
@@ -517,6 +517,12 @@ begin
     raise exception 'Room fields are invalid' using errcode = '22023';
   end if;
 
+  cached_response := private.begin_owner_desk_command(
+    p_organization_id, 'room.create:' || p_property_id::text, p_idempotency_key,
+    pg_catalog.jsonb_build_object('property_id',p_property_id,'room',p_room)
+  );
+  if cached_response is not null then return cached_response; end if;
+
   select * into target_property
   from public.properties
   where id = p_property_id and organization_id = p_organization_id
@@ -565,12 +571,6 @@ begin
 
   select * into target_profile from public.business_profiles where organization_id = p_organization_id;
   room_currency := coalesce(target_property.currency_override, target_profile.currency, 'GHS');
-
-  cached_response := private.begin_owner_desk_command(
-    p_organization_id, 'room.create:' || p_property_id::text, p_idempotency_key,
-    pg_catalog.jsonb_build_object('property_id',p_property_id,'room',p_room)
-  );
-  if cached_response is not null then return cached_response; end if;
 
   insert into public.rooms (
     organization_id, property_id, room_type_id, room_number, room_type, floor_label,
@@ -624,6 +624,14 @@ begin
     raise exception 'Authentication is required' using errcode = '42501';
   end if;
 
+  request_payload := pg_catalog.jsonb_build_object(
+    'room_id',p_room_id,'new_status',p_new_status,'expected_updated_at',p_expected_updated_at
+  );
+  cached_response := private.begin_owner_desk_command(
+    p_organization_id, 'room.status:' || p_room_id::text, p_idempotency_key, request_payload
+  );
+  if cached_response is not null then return cached_response; end if;
+
   select * into current_room
   from public.rooms
   where id = p_room_id and organization_id = p_organization_id
@@ -636,14 +644,6 @@ begin
   ) then
     raise exception 'You cannot update this room' using errcode = '42501';
   end if;
-
-  request_payload := pg_catalog.jsonb_build_object(
-    'room_id',p_room_id,'new_status',p_new_status,'expected_updated_at',p_expected_updated_at
-  );
-  cached_response := private.begin_owner_desk_command(
-    p_organization_id, 'room.status:' || p_room_id::text, p_idempotency_key, request_payload
-  );
-  if cached_response is not null then return cached_response; end if;
 
   if p_expected_updated_at is null or current_room.updated_at is distinct from p_expected_updated_at then
     raise exception 'Room changed since it was loaded; refresh and retry' using errcode = '40001';
@@ -733,6 +733,12 @@ begin
     raise exception 'Reservation enquiry fields are invalid' using errcode = '22023';
   end if;
 
+  cached_response := private.begin_owner_desk_command(
+    p_organization_id, 'reservation.enquiry:' || p_property_id::text, p_idempotency_key,
+    pg_catalog.jsonb_build_object('property_id',p_property_id,'enquiry',p_enquiry)
+  );
+  if cached_response is not null then return cached_response; end if;
+
   select * into target_property from public.properties
   where id = p_property_id and organization_id = p_organization_id
     and vertical = 'hospitality' and status = 'active'
@@ -771,12 +777,6 @@ begin
   ) then
     raise exception 'Guest does not belong to this workspace' using errcode = '23503';
   end if;
-
-  cached_response := private.begin_owner_desk_command(
-    p_organization_id, 'reservation.enquiry:' || p_property_id::text, p_idempotency_key,
-    pg_catalog.jsonb_build_object('property_id',p_property_id,'enquiry',p_enquiry)
-  );
-  if cached_response is not null then return cached_response; end if;
 
   insert into public.reservations (
     organization_id, property_id, guest_id, room_id, status, source,
@@ -835,6 +835,14 @@ begin
     raise exception 'Authentication is required' using errcode = '42501';
   end if;
 
+  request_payload := pg_catalog.jsonb_build_object(
+    'reservation_id',p_reservation_id,'new_status',p_new_status,'expected_updated_at',p_expected_updated_at
+  );
+  cached_response := private.begin_owner_desk_command(
+    p_organization_id, 'reservation.status:' || p_reservation_id::text, p_idempotency_key, request_payload
+  );
+  if cached_response is not null then return cached_response; end if;
+
   select * into current_reservation
   from public.reservations
   where id = p_reservation_id and organization_id = p_organization_id
@@ -847,14 +855,6 @@ begin
   ) then
     raise exception 'You cannot update this reservation' using errcode = '42501';
   end if;
-
-  request_payload := pg_catalog.jsonb_build_object(
-    'reservation_id',p_reservation_id,'new_status',p_new_status,'expected_updated_at',p_expected_updated_at
-  );
-  cached_response := private.begin_owner_desk_command(
-    p_organization_id, 'reservation.status:' || p_reservation_id::text, p_idempotency_key, request_payload
-  );
-  if cached_response is not null then return cached_response; end if;
 
   if p_expected_updated_at is null or current_reservation.updated_at is distinct from p_expected_updated_at then
     raise exception 'Reservation changed since it was loaded; refresh and retry' using errcode = '40001';
