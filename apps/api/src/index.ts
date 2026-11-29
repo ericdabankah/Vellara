@@ -45,7 +45,7 @@ function allowedOrigins(env: Env): Set<string> {
 function corsHeaders(request: Request, env: Env): Headers {
   const headers = new Headers({
     "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
-    "access-control-allow-headers": "authorization, content-type, x-request-id, idempotency-key, if-unmodified-since",
+    "access-control-allow-headers": "authorization, content-type, x-request-id, idempotency-key, x-expected-updated-at",
     "access-control-max-age": "600",
     vary: "Origin",
   });
@@ -481,9 +481,9 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     const organizationId = pathUuid(guestUpdate[1], "Organization ID");
     const guestId = pathUuid(guestUpdate[2], "Guest ID");
     const body = validateGuestPayload(await readJsonObject(request), true);
-    const expected = request.headers.get("If-Unmodified-Since");
+    const expected = request.headers.get("X-Expected-Updated-At");
     if (!expected || !Number.isFinite(Date.parse(expected))) {
-      throw new ApiError(400, "VALIDATION_ERROR", "If-Unmodified-Since must contain the guest updated_at timestamp.");
+      throw new ApiError(400, "VALIDATION_ERROR", "X-Expected-Updated-At must contain the guest updated_at timestamp.");
     }
     const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_update_guest", {
       p_organization_id: organizationId,
