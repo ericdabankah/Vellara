@@ -259,7 +259,7 @@ begin
     )
     values(
       p_organization_id,p_property_id,p_reservation_id,'paystack',
-      'vrl_' || pg_catalog.replace(gen_random_uuid()::text,'-',''),
+      'vrl-' || pg_catalog.replace(gen_random_uuid()::text,'-',''),
       'initializing',current_reservation.total_amount_minor,current_reservation.currency,
       pg_catalog.lower(pg_catalog.btrim(guest_email)),actor_id
     )
