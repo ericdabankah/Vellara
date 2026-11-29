@@ -82,7 +82,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   }
 
   const payload = await response.json().catch(() => null) as (T & ApiErrorPayload) | null;
-  if (managedIdempotencyKey && (response.ok || response.status < 500)) {
+  if (managedIdempotencyKey && !response.ok && response.status < 500) {
     pendingMutationKeys.delete(operationFingerprint);
   }
   if (!response.ok) {
@@ -94,6 +94,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     throw new ApiRequestError(message, code, response.status, requestId);
   }
   if (payload === null) throw new Error("VELLARA returned an empty or invalid API response.");
+  if (managedIdempotencyKey) pendingMutationKeys.delete(operationFingerprint);
   return payload as T;
 }
 
