@@ -50,6 +50,18 @@ These are proposed contract decisions. They require Frontend, Backend, Database/
 
 Every command must resolve organization scope server-side. Property-scoped staff must satisfy both active organization membership and active assignment to the target property. A client-provided organization_id/property_id is only a requested resource scope. The backend must verify that the resource belongs to the authorized organization and that the actor can act on it.
 
+### 2.4 Command RPC security model (initial implementation in PR #38)
+
+The first Owner Desk command slice uses this execution model:
+
+- Public PostgREST command RPCs are SECURITY INVOKER, have a fixed empty search_path and are granted only to authenticated. They remain subject to the caller's table grants and RLS policies.
+- The only SECURITY DEFINER helpers are in the private schema: idempotency begin/finish and append-only activity-event insertion. Each has a fixed empty search_path, checks auth.uid(), and validates the relevant organization/property role.
+- The private idempotency table has no direct privileges for anon, authenticated or service_role.
+- The private schema must remain excluded from Supabase Data API exposed schemas. This configuration was not verified by catalog SQL and remains a release gate.
+- No service-role credential is used for browser-facing Owner Desk commands.
+
+This is a draft implementation boundary, not production approval. The pgTAP checks cover function execution ACLs, security mode, search_path and private-table grants. Real JWT role and cross-tenant behavior tests remain required.
+
 ## 3. API compatibility contract
 
 ### 3.1 Canonical prefix and envelope proposal
