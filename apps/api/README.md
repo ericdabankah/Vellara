@@ -40,7 +40,7 @@ Every new operational domain command also requires:
 Idempotency-Key: <unique key for this command attempt>
 ~~~
 
-Guest updates require the exact updated_at value from the loaded row in If-Unmodified-Since. The Worker and database reject stale updates instead of silently overwriting a concurrent edit.
+Guest updates require the exact updated_at value from the loaded row in X-Expected-Updated-At. The Worker and database reject stale updates instead of silently overwriting a concurrent edit.
 
 ## Domain command rules
 
