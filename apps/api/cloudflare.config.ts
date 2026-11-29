@@ -14,6 +14,10 @@ export default defineConfig({
       SUPABASE_URL: bindings.secret(),
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
       WEB_ORIGINS: bindings.secret(),
+      PAYSTACK_SECRET_KEY: bindings.secret(),
+      PAYSTACK_WEBHOOK_SECRET: bindings.secret(),
+      PAYSTACK_CALLBACK_URL: bindings.secret(),
+      SUPABASE_SERVICE_ROLE_KEY: bindings.secret(),
     },
   },
 });
