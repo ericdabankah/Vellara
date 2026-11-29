@@ -1,6 +1,11 @@
 -- Reservation payment ledger and verified Paystack fulfilment.
 -- Repository feature migration only. Never apply to production without release approval.
 
+-- The signed webhook uses service_role only to call the two public RPC wrappers below.
+-- Schema USAGE does not grant direct table access or access to other private functions.
+grant usage on schema private to service_role;
+
+
 create table public.reservation_payments (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
