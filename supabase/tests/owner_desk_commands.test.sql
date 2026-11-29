@@ -439,6 +439,23 @@ select ok(
 );
 
 select ok(
+  pg_catalog.pg_get_functiondef('private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+    like '%p_transaction_id ~ ''[^0-9]''%'
+    and pg_catalog.pg_get_functiondef('private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+    like '%length(p_transaction_id) not between 1 and 80%',
+  'verified Paystack transaction IDs are validated as exact decimal strings without unsafe numeric conversion'
+);
+select ok(
+  pg_catalog.pg_get_functiondef('private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+    like '%on conflict(provider,event_key) do nothing%'
+    and pg_catalog.pg_get_functiondef('private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+    like '%current_payment.amount_minor <> p_amount_minor%'
+    and pg_catalog.pg_get_functiondef('private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+    like '%current_payment.currency <> p_currency%',
+  'verified Paystack events are idempotent and require exact amount and currency matches'
+);
+
+select ok(
   (select prosecdef and coalesce(proconfig,'{}'::text[]) @> array['search_path=""']::text[]
    from pg_catalog.pg_proc
    where oid='private.append_verified_payment_activity_event(uuid,uuid,text,uuid,text,jsonb)'::regprocedure)
