@@ -43,7 +43,7 @@ Every browser-facing database command carries the caller's bearer token. Domain 
 | GET | /v1/payments/verify?reference={reference} | Verify a guest return against Paystack; successful payments use the idempotent fulfillment path and verified failed/abandoned attempts are resolved for a safe new checkout (unguessable reference required, no bearer token) |\n| POST | /v1/webhooks/paystack | Verify and process Paystack charge.success webhooks (signature required, no bearer token) |
 | POST | /v1/organizations/{organizationId}/reservations/{reservationId}/status | Apply a restricted reservation lifecycle transition |
 
-All authenticated routes except GET /health and the signed POST /v1/webhooks/paystack require:
+All authenticated routes except GET /health, GET /v1/payments/verify (unguessable payment reference required), and the signed POST /v1/webhooks/paystack require:
 
 ~~~http
 Authorization: Bearer <Supabase access token>
