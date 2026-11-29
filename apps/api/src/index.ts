@@ -444,6 +444,37 @@ function validateRoomPayload(body: Record<string, unknown>): Record<string, unkn
   return body;
 }
 
+function validateRoomTypePayload(body: Record<string, unknown>): Record<string, unknown> {
+  assertOnlyKeys(body, ["name", "description", "default_capacity", "bed_configuration", "amenities", "default_nightly_rate_minor"]);
+  if (typeof body.name !== "string" || body.name.trim().length < 1 || body.name.trim().length > 80) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Room type name must contain between 1 and 80 characters.");
+  }
+  if (body.description !== undefined && (typeof body.description !== "string" || body.description.length > 4000)) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Room type description is too long.");
+  }
+  if (body.default_capacity !== undefined && (!Number.isInteger(body.default_capacity) || Number(body.default_capacity) < 1 || Number(body.default_capacity) > 30)) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Default capacity must be a whole number between 1 and 30.");
+  }
+  if (body.bed_configuration !== undefined) {
+    if (!isRecord(body.bed_configuration)) throw new ApiError(400, "VALIDATION_ERROR", "Bed configuration must be an object.");
+    assertOnlyKeys(body.bed_configuration, ["king", "queen", "double", "single", "bunk"]);
+    for (const [key, value] of Object.entries(body.bed_configuration)) {
+      if (!Number.isInteger(value) || Number(value) < 0 || Number(value) > 20) {
+        throw new ApiError(400, "VALIDATION_ERROR", "Bed counts must be whole numbers between 0 and 20.");
+      }
+    }
+  }
+  if (body.amenities !== undefined && (!Array.isArray(body.amenities) || body.amenities.length > 40 ||
+      body.amenities.some((value) => typeof value !== "string" || value.trim().length < 1 || value.trim().length > 80))) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Amenities must contain at most 40 short, non-empty labels.");
+  }
+  if (body.default_nightly_rate_minor !== undefined && body.default_nightly_rate_minor !== null &&
+      (!Number.isSafeInteger(body.default_nightly_rate_minor) || Number(body.default_nightly_rate_minor) < 0)) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Default nightly rate must be a non-negative whole number in minor currency units.");
+  }
+  return body;
+}
+
 function validateReservationEnquiry(body: Record<string, unknown>): Record<string, unknown> {
   assertOnlyKeys(body, ["guest_id", "arrival_date", "departure_date", "adults", "children", "special_requests"]);
   if (typeof body.arrival_date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.arrival_date) ||
@@ -547,6 +578,62 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
       p_idempotency_key: idempotencyKey(request),
       p_fields: body,
       p_expected_updated_at: expected,
+    });
+    return json(result);
+  }
+
+  const roomTypeCreate = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/room-types$/);
+  if (request.method === "POST" && roomTypeCreate) {
+    const organizationId = pathUuid(roomTypeCreate[1], "Organization ID");
+    const propertyId = pathUuid(roomTypeCreate[2], "Property ID");
+    const body = validateRoomTypePayload(await readJsonObject(request));
+    const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_save_room_type", {
+      p_organization_id: organizationId,
+      p_property_id: propertyId,
+      p_room_type_id: null,
+      p_idempotency_key: idempotencyKey(request),
+      p_fields: body,
+      p_expected_updated_at: null,
+    });
+    return json(result, 201);
+  }
+
+  const roomTypeUpdate = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/room-types\\/([^/]+)$/);
+  if (request.method === "PATCH" && roomTypeUpdate) {
+    const organizationId = pathUuid(roomTypeUpdate[1], "Organization ID");
+    const propertyId = pathUuid(roomTypeUpdate[2], "Property ID");
+    const roomTypeId = pathUuid(roomTypeUpdate[3], "Room type ID");
+    const body = validateRoomTypePayload(await readJsonObject(request));
+    const expected = request.headers.get("X-Expected-Updated-At");
+    if (!expected || !Number.isFinite(Date.parse(expected))) {
+      throw new ApiError(400, "VALIDATION_ERROR", "X-Expected-Updated-At must contain the room type updated_at timestamp.");
+    }
+    const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_save_room_type", {
+      p_organization_id: organizationId,
+      p_property_id: propertyId,
+      p_room_type_id: roomTypeId,
+      p_idempotency_key: idempotencyKey(request),
+      p_fields: body,
+      p_expected_updated_at: expected,
+    });
+    return json(result);
+  }
+
+  const roomTypeArchive = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/room-types\\/([^/]+)\\/archive$/);
+  if (request.method === "POST" && roomTypeArchive) {
+    const organizationId = pathUuid(roomTypeArchive[1], "Organization ID");
+    const propertyId = pathUuid(roomTypeArchive[2], "Property ID");
+    const roomTypeId = pathUuid(roomTypeArchive[3], "Room type ID");
+    const body = validateTransition(await readJsonObject(request));
+    if (body.status !== "archive") {
+      throw new ApiError(400, "VALIDATION_ERROR", "Room type archive action is invalid.");
+    }
+    const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_archive_room_type", {
+      p_organization_id: organizationId,
+      p_property_id: propertyId,
+      p_room_type_id: roomTypeId,
+      p_idempotency_key: idempotencyKey(request),
+      p_expected_updated_at: body.expected_updated_at,
     });
     return json(result);
   }
