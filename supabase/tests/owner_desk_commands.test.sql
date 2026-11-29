@@ -403,6 +403,9 @@ select ok(
 select ok(
   has_function_privilege('service_role','public.owner_desk_paystack_payment_context(text)','EXECUTE')
   and has_function_privilege('service_role','public.owner_desk_apply_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)','EXECUTE')
+  and has_function_privilege('service_role','public.owner_desk_resolve_paystack_reservation_payment(text,text,text,jsonb)','EXECUTE')
+  and not has_function_privilege('anon','public.owner_desk_resolve_paystack_reservation_payment(text,text,text,jsonb)','EXECUTE')
+  and not has_function_privilege('authenticated','public.owner_desk_resolve_paystack_reservation_payment(text,text,text,jsonb)','EXECUTE')
   and not has_function_privilege('anon','public.owner_desk_paystack_payment_context(text)','EXECUTE')
   and not has_function_privilege('authenticated','public.owner_desk_paystack_payment_context(text)','EXECUTE')
   and not has_function_privilege('anon','public.owner_desk_apply_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)','EXECUTE')
@@ -416,11 +419,25 @@ select ok(
   and (select prosecdef and coalesce(proconfig,'{}'::text[]) @> array['search_path=""']::text[]
    from pg_catalog.pg_proc
    where oid='private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+  and (select prosecdef and coalesce(proconfig,'{}'::text[]) @> array['search_path=""']::text[]
+   from pg_catalog.pg_proc
+   where oid='private.resolve_verified_paystack_reservation_payment(text,text,text,jsonb)'::regprocedure)
+  and has_function_privilege('service_role','private.resolve_verified_paystack_reservation_payment(text,text,text,jsonb)','EXECUTE')
+  and not has_function_privilege('authenticated','private.resolve_verified_paystack_reservation_payment(text,text,text,jsonb)','EXECUTE')
   and has_function_privilege('service_role','private.get_paystack_reservation_payment_context(text)','EXECUTE')
   and has_function_privilege('service_role','private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)','EXECUTE')
   and not has_function_privilege('authenticated','private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)','EXECUTE'),
   'private payment webhook helpers are SECURITY DEFINER with empty search_path and service-role-only grants'
 );
+
+select ok(
+  pg_catalog.pg_get_functiondef('private.resolve_verified_paystack_reservation_payment(text,text,text,jsonb)'::regprocedure)
+    like '%p_provider_status not in (''failed'',''abandoned'')%'
+    and pg_catalog.pg_get_functiondef('private.resolve_verified_paystack_reservation_payment(text,text,text,jsonb)'::regprocedure)
+    like '%current_payment.status in (''success'',''review_required'',''refunded'',''reversed'')%',
+  'only provider-verified failed or abandoned attempts can be resolved, and successful/reviewed payments cannot be downgraded'
+);
+
 select ok(
   pg_catalog.pg_get_functiondef('private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
     like '%reservation.status%'
