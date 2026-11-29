@@ -64,9 +64,7 @@ export default function AuthGate({ children }: Props) {
   const [selectedPlanId, setSelectedPlanId] = useState("");
   const [plansLoading, setPlansLoading] = useState(false);
   const [plansError, setPlansError] = useState("");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [businessName, setBusinessName] = useState("");
@@ -431,7 +429,7 @@ export default function AuthGate({ children }: Props) {
       const price = signupPrices.find((item) => item.plan_id === plan.id && item.billing_interval === "month") ?? signupPrices.find((item) => item.plan_id === plan.id);
       return { id: plan.id, code: plan.code, name: plan.name, description: plan.description, priceLabel: price ? currencyLabel(price.currency, price.amount_minor) + " / " + (price.billing_interval === "year" ? "year" : "month") : "Pricing to be confirmed" };
     });
-    postAuthFrame({ type: "bootstrap", plans, selectedPlanId });
+    postAuthFrame({ type: "bootstrap", plans, selectedPlanId, plansLoading, plansError });
   };
   useEffect(() => {
     const onMessage = async (event: MessageEvent) => {
@@ -452,7 +450,7 @@ export default function AuthGate({ children }: Props) {
         } else if (message.type === "signup") {
           const name = message.name?.trim() ?? "";
           const selectedPlan = signupPlans.find((plan) => plan.id === message.planId);
-          setEmail(emailValue); setPassword(passwordValue); setFullName(name); setBusinessName(name); setSelectedPlanId(selectedPlan?.id ?? "");
+          setPassword(passwordValue); setBusinessName(name); setSelectedPlanId(selectedPlan?.id ?? "");
           const { data, error } = await supabase.auth.signUp({ email: emailValue, password: passwordValue, options: { data: { full_name: name, selected_plan_code: selectedPlan?.code ?? null }, emailRedirectTo: window.location.origin } });
           if (error) throw error;
           if (data.session) {
