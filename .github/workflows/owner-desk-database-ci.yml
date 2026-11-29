@@ -18,20 +18,22 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.4.0
 
       - name: Generate isolated local Supabase configuration
         run: supabase init --force
 
 
-      - name: Inspect generated Supabase configuration path
-        run: |
-          pwd
-          find . -maxdepth 4 -type f \( -name 'config.toml' -o -name 'config.jsonc' \) -print
-          ls -la supabase || true
-
       - name: Use an isolated database port
-        run: sed -i 's/^port = 54322$/port = 55432/' supabase/config.toml
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          config = Path("supabase/config.jsonc")
+          content = config.read_text()
+          if "54322" not in content:
+              raise SystemExit("Supabase CLI config did not contain the expected local database port.")
+          config.write_text(content.replace("54322", "55432"))
+          PY
 
       - name: Generate migration version with Supabase CLI
         shell: bash
