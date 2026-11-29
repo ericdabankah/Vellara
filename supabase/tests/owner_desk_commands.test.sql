@@ -56,7 +56,8 @@ with command_functions(signature) as (
     ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)')
+    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)')
 )
 select ok(
   to_regprocedure(signature) is not null,
@@ -75,7 +76,8 @@ with command_functions(signature) as (
     ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)')
+    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)')
 )
 select ok(
   not (select prosecdef from pg_catalog.pg_proc where oid = to_regprocedure(signature))
@@ -95,7 +97,8 @@ with command_functions(signature) as (
     ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)')
+    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)')
 )
 select ok(
   has_function_privilege('authenticated', signature, 'EXECUTE'),
@@ -114,7 +117,8 @@ with command_functions(signature) as (
     ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)')
+    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)')
 )
 select ok(
   not has_function_privilege('anon', signature, 'EXECUTE')
@@ -270,6 +274,37 @@ select ok(
       and not tgisinternal
   ),
   'reservation room assignment takes a shared room lock and rejects out-of-service rooms'
+);
+
+select ok(
+  to_regclass('public.reservation_inventory_holds') is not null
+  and (select relrowsecurity from pg_catalog.pg_class where oid = 'public.reservation_inventory_holds'::regclass),
+  'reservation inventory holds table exists with RLS enabled'
+);
+
+select ok(
+  has_table_privilege('authenticated','public.reservation_inventory_holds','SELECT')
+  and not has_table_privilege('authenticated','public.reservation_inventory_holds','INSERT')
+  and not has_table_privilege('authenticated','public.reservation_inventory_holds','UPDATE'),
+  'authenticated users can read authorized holds but cannot write them directly'
+);
+
+select ok(
+  pg_catalog.pg_get_functiondef('private.create_reservation_inventory_hold(uuid,uuid,uuid,uuid,integer)'::regprocedure)
+    like '%security definer%'
+  and pg_catalog.pg_get_functiondef('private.create_reservation_inventory_hold(uuid,uuid,uuid,uuid,integer)'::regprocedure)
+    like '%pg_advisory_xact_lock%'
+  and pg_catalog.pg_get_functiondef('private.create_reservation_inventory_hold(uuid,uuid,uuid,uuid,integer)'::regprocedure)
+    like '%expires_at%',
+  'private inventory hold writer uses a fixed definer boundary, room lock and expiry'
+);
+
+select ok(
+  pg_catalog.pg_get_functiondef('private.guard_reservation_room_availability()'::regprocedure)
+    like '%reservation_inventory_holds%'
+  and pg_catalog.pg_get_functiondef('private.guard_room_against_active_inventory_holds()'::regprocedure)
+    like '%reservation_inventory_holds%',
+  'active holds block overlapping reservation allocation and unsafe room status/type changes'
 );
 
 select * from finish();
