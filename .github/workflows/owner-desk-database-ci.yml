@@ -24,6 +24,12 @@ jobs:
         run: supabase init --force
 
 
+      - name: Inspect generated Supabase configuration path
+        run: |
+          pwd
+          find . -maxdepth 4 -type f \\( -name 'config.toml' -o -name 'config.jsonc' \\) -print
+          ls -la supabase || true
+
       - name: Use an isolated database port
         run: sed -i 's/^port = 54322$/port = 55432/' supabase/config.toml
 
