@@ -136,7 +136,7 @@ begin
     select 1 from public.reservation_payments payment
     where payment.organization_id=p_organization_id
       and payment.reservation_id=p_reservation_id
-      and payment.status in ('pending','success','review_required')
+      and payment.status in ('initializing','pending','success','review_required')
   ) then
     raise exception 'A payment attempt already exists; the quote cannot be changed' using errcode = '23514';
   end if;
