@@ -38,6 +38,25 @@ describe("VELLARA API edge behavior", () => {
     expect((await response.json()).error.code).toBe("FORBIDDEN");
   });
 
+  it("rejects protected routes without a bearer token using a stable error envelope", async () => {
+    const response = await exports.default.fetch(new Request("https://api.example.test/v1/me"));
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("x-request-id")).toBeTruthy();
+    const payload = await response.json();
+    expect(payload.error.code).toBe("UNAUTHORIZED");
+    expect(payload.error.request_id).toBe(response.headers.get("x-request-id"));
+  });
+
+  it("rejects unsupported methods with a stable method error", async () => {
+    const response = await exports.default.fetch(
+      new Request("https://api.example.test/v1/me", { method: "DELETE" }),
+    );
+
+    expect(response.status).toBe(405);
+    expect((await response.json()).error.code).toBe("METHOD_NOT_ALLOWED");
+  });
+
   it("answers an allowed CORS preflight without attempting authentication", async () => {
     const response = await exports.default.fetch(
       new Request("https://api.example.test/v1/organizations", {
