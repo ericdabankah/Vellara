@@ -90,7 +90,7 @@ Errors:
 ~~~
 
 Initial stable error codes:
-- UNAUTHENTICATED
+- UNAUTHORIZED
 - FORBIDDEN
 - VALIDATION_ERROR
 - NOT_FOUND
