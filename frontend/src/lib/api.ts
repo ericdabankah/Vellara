@@ -98,6 +98,35 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   return payload as T;
 }
 
+
+export async function verifyPublicPayment(reference: string): Promise<{
+  verified: boolean;
+  payment_status?: string;
+  reservation_confirmed?: boolean;
+  review_required?: boolean;
+  message?: string;
+}> {
+  if (!baseUrl) throw new ApiNotConfiguredError();
+  const response = await fetch(
+    baseUrl + "/v1/payments/verify?reference=" + encodeURIComponent(reference),
+    { method: "GET", headers: { accept: "application/json" }, cache: "no-store", redirect: "error" },
+  );
+  const payload = await response.json().catch(() => null) as ({
+    verified?: boolean;
+    payment_status?: string;
+    reservation_confirmed?: boolean;
+    review_required?: boolean;
+    message?: string;
+  } & ApiErrorPayload) | null;
+  if (!response.ok || payload === null) {
+    const message = payload && typeof payload.error?.message === "string"
+      ? payload.error.message
+      : "Payment status is temporarily unavailable. Please check again.";
+    throw new Error(message);
+  }
+  return payload;
+}
+
 export type GuestCommandInput = {
   full_name: string;
   phone_e164?: string | null;
