@@ -23,6 +23,21 @@ jobs:
       - name: Generate isolated local Supabase configuration
         run: supabase init
 
+
+      - name: Generate migration version with Supabase CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration new owner_desk_command_timestamp_probe
+          probe="$(find supabase/migrations -maxdepth 1 -type f -name '*_owner_desk_command_timestamp_probe.sql' -print -quit)"
+          test -n "$probe"
+          version="$(basename "$probe" | cut -d_ -f1)"
+          generated="supabase/migrations/\${version}_owner_desk_operational_commands.sql"
+          test -f supabase/migrations/20261129130000_owner_desk_operational_commands.sql
+          mv supabase/migrations/20261129130000_owner_desk_operational_commands.sql "$generated"
+          rm "$probe"
+          echo "Supabase CLI generated migration path: $generated" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Start local Supabase stack
         run: supabase start
 
