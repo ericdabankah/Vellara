@@ -57,7 +57,9 @@ with command_functions(signature) as (
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
     ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)')
+    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)'),
+    ('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)')
 )
 select ok(
   to_regprocedure(signature) is not null,
@@ -77,7 +79,9 @@ with command_functions(signature) as (
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
     ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)')
+    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)'),
+    ('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)')
 )
 select ok(
   not (select prosecdef from pg_catalog.pg_proc where oid = to_regprocedure(signature))
@@ -98,7 +102,9 @@ with command_functions(signature) as (
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
     ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)')
+    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)'),
+    ('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)')
 )
 select ok(
   has_function_privilege('authenticated', signature, 'EXECUTE'),
@@ -118,7 +124,9 @@ with command_functions(signature) as (
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
     ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)')
+    ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)'),
+    ('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)')
 )
 select ok(
   not has_function_privilege('anon', signature, 'EXECUTE')
@@ -318,6 +326,43 @@ select ok(
   and pg_catalog.pg_get_functiondef('private.guard_room_against_active_inventory_holds()'::regprocedure)
     like '%reservation_inventory_holds%',
   'active holds block overlapping reservation allocation and unsafe room status/type changes'
+);
+
+
+select ok(
+  to_regprocedure('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)') is not null
+  and to_regprocedure('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)') is not null,
+  'reservation hold allocation and release commands exist'
+);
+select ok(
+  pg_catalog.pg_get_functiondef('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%for update%' and pg_catalog.pg_get_functiondef('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%pg_advisory_xact_lock%' and pg_catalog.pg_get_functiondef('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%expires_at%' and pg_catalog.pg_get_functiondef('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%status = ''pending''%',
+  'hold allocation locks reservation, hold and room, verifies expiry, and leaves the reservation pending'
+);
+select ok(
+  pg_catalog.pg_get_functiondef('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%payment_verified%' and pg_catalog.pg_get_functiondef('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%status'',''consumed''%',
+  'hold allocation records consumption without asserting payment or confirmation'
+);
+select ok(
+  pg_catalog.pg_get_functiondef('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)'::regprocedure)
+    like '%status = ''released''%' and pg_catalog.pg_get_functiondef('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)'::regprocedure)
+    like '%private.append_owner_desk_activity_event%',
+  'manual hold release is audited'
+);
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_trigger
+    where tgrelid = 'public.reservations'::regclass
+      and tgname = 'reservations_release_canceled_inventory_holds'
+      and not tgisinternal
+  ) and pg_catalog.pg_get_functiondef('private.release_canceled_reservation_inventory_holds()'::regprocedure)
+      like '%status = ''canceled''%',
+  'canceling a reservation releases its active temporary hold'
 );
 
 select * from finish();
