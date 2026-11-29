@@ -35,7 +35,8 @@ describe("VELLARA API edge behavior", () => {
 
     expect(response.status).toBe(403);
     expect(response.headers.get("access-control-allow-origin")).toBeNull();
-    expect((await response.json()).error.code).toBe("FORBIDDEN");
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(payload.error?.code).toBe("FORBIDDEN");
   });
 
   it("rejects protected routes without a bearer token using a stable error envelope", async () => {
