@@ -31,6 +31,7 @@ No Supabase service-role credential is used by browser-facing commands. Every da
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/rooms/{roomId}/room-type | Transfer an out-of-service room to another active room type |
 | POST | /v1/organizations/{organizationId}/rooms/{roomId}/status | Apply an allowed room operational status transition |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservation-enquiries | Create a reservation enquiry without allocating inventory |
+| POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservations/{reservationId}/inventory-hold | Temporarily hold an available room for an enquiry (5-30 minutes) |
 | POST | /v1/organizations/{organizationId}/reservations/{reservationId}/status | Apply a restricted reservation lifecycle transition |
 
 All routes except GET /health require:
@@ -70,6 +71,8 @@ Guest updates require the exact updated_at value from the loaded row in X-Expect
 ### Reservation enquiries and status
 
 - The initial create route creates an enquiry only. It never assigns a physical room or consumes inventory.
+- An authorized owner/manager/operations user can place a 5-30 minute temporary hold on one available room with sufficient capacity. Holds are property-scoped, date-overlap checked and expire automatically by timestamp.
+- A hold is not a reservation confirmation, payment initiation, payment verification, or receipt. The enquiry remains an enquiry; the payment/confirmation workflow must explicitly consume inventory later.
 - It does not create an inventory hold, quote a final price, initiate payment or confirm a booking.
 - Reservation status transitions are deliberately restricted. A pending reservation cannot be marked confirmed through this Owner Desk command.
 - Confirmation must wait for the future atomic inventory-hold and authoritative payment-verification workflow.
