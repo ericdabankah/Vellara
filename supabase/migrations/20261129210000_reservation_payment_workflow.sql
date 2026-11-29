@@ -642,7 +642,7 @@ end;
 $publication$;
 
 
-     or p_provider_status not in ('failed','abandoned')
+     or p_provider_status is null or p_provider_status not in ('failed','abandoned')
      or p_event_key is null or pg_catalog.length(p_event_key) not between 1 and 180
      or p_event_payload is null or pg_catalog.jsonb_typeof(p_event_payload) <> 'object' then
     raise exception 'Verified Paystack terminal status is invalid' using errcode = '22023';
