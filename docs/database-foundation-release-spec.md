@@ -375,3 +375,87 @@ The security implementation must be split into independently testable changes:
 ### 16.5 Current PR status
 
 The documentation branch remains separate from `main`. At this addendum audit, PR #37 had no submitted reviews or inline review threads, and no workflow runs were returned for its documentation commit. It remains a draft documentation change, not a merged or released implementation.
+
+
+## 17. Privilege and RLS reconciliation addendum (2026-11-29)
+
+This section records a further read-only catalog inspection. It does not change the production database. The earlier migration-source search still found no exact SQL for `20261128181613_restrict_public_subscription_catalog_grants`.
+
+### 17.1 Default ACLs confirmed again
+
+The live catalog explicitly reports default grants for both `postgres` and `supabase_admin` in `public`:
+
+- Tables: `anon`, `authenticated` and `service_role` receive `arwdDxtm` (all table privileges).
+- Sequences: those roles receive `rwU` (SELECT, UPDATE and USAGE).
+- Functions: those roles receive EXECUTE.
+- The creator role retains owner privileges.
+
+These are default ACLs, not proof that every object currently has those grants. They do mean future objects created by either role inherit an overly broad baseline unless corrected.
+
+### 17.2 Current RLS policy contracts
+
+The live policy inventory shows these important contracts:
+
+| Table | Current authenticated policy | Current write implication |
+|---|---|---|
+| `activity_events` | Organization-member SELECT | No client write policy |
+| `business_profiles` | Member SELECT; owner/manager UPDATE | Profile configuration update is intentionally browser-accessible |
+| `calls` | Organization-member SELECT | No client write policy |
+| `guests` | Member SELECT; owner/manager/operations INSERT and UPDATE | Direct operational writes are currently allowed |
+| `organization_memberships` | Self or owner/manager SELECT | No client mutation policy |
+| `organization_phone_numbers` | Member SELECT | No client write policy |
+| `organization_subscriptions` | Member SELECT | Read-only policy; broad table grants are inconsistent with policy |
+| `organizations` | Member SELECT; owner/manager UPDATE | Only the `name` column has authenticated UPDATE grant |
+| `phone_number_channels` | Member SELECT | No client write policy |
+| `profiles` | Self SELECT and UPDATE | Profile self-service update is intentionally browser-accessible |
+| `receptionist_instances` | Member SELECT | No client write policy |
+| `receptionist_number_routes` | Member SELECT | No client write policy |
+| `reservations` | Member SELECT; owner/manager/operations INSERT and UPDATE | Direct reservation writes are currently allowed |
+| `rooms` | Member SELECT; owner/manager/operations INSERT and UPDATE | Direct room writes are currently allowed |
+| `subscription_plan_entitlements` | Public SELECT for listed plans | Preserve read-only public catalog contract |
+| `subscription_plans` | Public SELECT for listed plans | Preserve read-only public catalog contract |
+| `subscription_prices` | Public SELECT for active/effective prices | Preserve read-only public catalog contract |
+| `call_capacity_reservations` | Explicit deny for anon/authenticated | Server-only operation |
+| `subscription_provider_events` | Explicit deny for anon/authenticated | Server-only operation |
+
+The policy list contains 19 tables. Every table in the earlier audit was RLS-enabled. A policy is not a grant: both the SQL privilege and the RLS policy must allow an operation for it to succeed.
+
+### 17.3 Important column-level grant findings
+
+- `business_profiles`: authenticated SELECT across business profile fields and UPDATE only on the editable profile columns. This is a deliberate narrow column grant and should be preserved unless the frontend is migrated to a command API.
+- `organizations`: authenticated UPDATE is limited to `name`; do not broaden it to tenant identity, creator, status or timestamps.
+- `profiles`: authenticated UPDATE is limited to `avatar_path`, `display_name` and `phone_e164`; preserve self-only RLS.
+- `organization_subscriptions`: authenticated SELECT excludes provider references and sensitive metadata, but table-level grants and the RLS policy do not express the same intended contract. Remove unnecessary table-level write grants and preserve only intended safe reads.
+- Operational tables such as `guests`, `reservations` and `rooms` currently have broad column-level grants in addition to permissive organization-role write policies. Those writes must move behind validated backend operations before client write privileges are removed.
+- The subscription catalog's public SELECT grants are intentional. Do not remove them while hardening operational tables.
+
+### 17.4 Proposed staged privilege target
+
+This is the target for implementation planning, not an executable grant script:
+
+1. **Anonymous role:** no direct access to operational tables. Keep SELECT only on the explicitly public subscription catalog objects and only where their public-read RLS policies apply.
+2. **Authenticated role:** keep SELECT on tenant-scoped tables where the corresponding membership policy exists; keep narrow self/profile and business-profile configuration updates; keep organization name update only. Do not give authenticated users direct write access to calls, channel state, receptionist routing, subscription entitlements, reservation/payment state or audit events.
+3. **Transition-required writes:** guests, reservations and rooms currently allow owner/manager/operations writes. Preserve the current behavior until equivalent authenticated Worker/domain commands exist and are tested. Then remove direct browser INSERT/UPDATE grants and policies in a coordinated release.
+4. **Server role:** preserve service-role operations needed by server-side code, but avoid granting it indiscriminately to client-facing roles. Never expose its key in the browser.
+5. **Function execution:** preserve the explicit caller contract found in the live catalog. `create_organization` is currently executable by authenticated and service_role; `create_receptionist_instance`, `register_verified_phone_number`, `release_call_capacity`, `reserve_call_capacity` and `rls_auto_enable` are service_role-only. `rls_auto_enable` is SECURITY DEFINER and must remain tightly restricted.
+
+### 17.5 Frontend/API mapping remains a release blocker
+
+The connected GitHub code-search operation returned no indexed matches for common direct Supabase access patterns (`supabase.from`, `createClient`, and relevant table names). Therefore this audit has not established which frontend screens currently issue direct table writes. The repository's relevant feature branches and PR diffs must be inspected directly before changing grants.
+
+Do not infer that no direct frontend writes exist from an empty code-search result. The privilege migration remains blocked until the actual frontend data-access paths are mapped to the intended Worker/API commands and the required reads/configuration writes are covered.
+
+### 17.6 Required next implementation artifact
+
+Before an executable migration is authored, produce a machine-checkable privilege matrix with one row per table, sequence and function, including:
+
+- object owner and creator role;
+- current effective privileges for PUBLIC, anon, authenticated and service_role;
+- RLS enabled state and policy commands;
+- intended Data API exposure;
+- frontend/API caller and required operation;
+- target privileges and policy;
+- migration dependency (whether a Worker command must ship first);
+- JWT-backed positive and negative test cases.
+
+Only after this matrix and the frontend/API mapping are reviewed should a forward-only migration be generated and tested in an isolated database.
