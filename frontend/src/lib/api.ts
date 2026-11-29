@@ -154,6 +154,17 @@ export const ownerDeskApi = {
     );
   },
 
+  updateProperty(organizationId: string, propertyId: string, fields: Record<string, string | null>, updatedAt: string) {
+    return apiRequest<{ property: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/metadata",
+      {
+        method: "PATCH",
+        headers: { "X-Expected-Updated-At": updatedAt },
+        body: JSON.stringify(fields),
+      },
+    );
+  },
+
   createRoom(organizationId: string, propertyId: string, room: RoomCommandInput) {
     return apiRequest<{ room: Record<string, unknown> }>(
       "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/rooms",
