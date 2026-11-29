@@ -49,6 +49,32 @@ describe("VELLARA API edge behavior", () => {
     expect(payload.error?.request_id).toBe(response.headers.get("x-request-id"));
   });
 
+  it("exposes the Paystack webhook without bearer authentication but rejects unsigned events", async () => {
+    const response = await exports.default.fetch(
+      new Request("https://api.example.test/v1/webhooks/paystack", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ event: "charge.success", data: { reference: "fake-ref", id: 123 } }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(payload.error?.code).toBe("UNAUTHORIZED");
+  });
+
+  it("rejects a malformed Paystack legacy signature", async () => {
+    const response = await exports.default.fetch(
+      new Request("https://api.example.test/v1/webhooks/paystack", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-paystack-signature": "not-a-signature" },
+        body: JSON.stringify({ event: "charge.success", data: { reference: "fake-ref", id: 123 } }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
   it("rejects unsupported methods with a stable method error", async () => {
     const response = await exports.default.fetch(
       new Request("https://api.example.test/v1/me", { method: "DELETE" }),
