@@ -251,6 +251,20 @@ export const ownerDeskApi = {
     );
   },
 
+  setReservationQuote(organizationId: string, propertyId: string, reservationId: string, amountMinor: number, expectedUpdatedAt: string) {
+    return apiRequest<{ reservation: { id: string; total_amount_minor: number; currency: string; updated_at: string } }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/reservations/" + encodeURIComponent(reservationId) + "/quote",
+      { method: "POST", body: JSON.stringify({ amount_minor: amountMinor, expected_updated_at: expectedUpdatedAt }) },
+    );
+  },
+
+  requestReservationPayment(organizationId: string, propertyId: string, reservationId: string, expectedUpdatedAt: string) {
+    return apiRequest<{ payment: { id: string; reference: string; status: string; authorization_url: string; access_code: string; amount_minor: number; currency: string } }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/reservations/" + encodeURIComponent(reservationId) + "/payments",
+      { method: "POST", body: JSON.stringify({ expected_updated_at: expectedUpdatedAt }) },
+    );
+  },
+
   transitionReservation(organizationId: string, reservationId: string, transition: StatusTransitionInput) {
     return apiRequest<{ reservation: Record<string, unknown> }>(
       "/v1/organizations/" + encodeURIComponent(organizationId) + "/reservations/" + encodeURIComponent(reservationId) + "/status",
