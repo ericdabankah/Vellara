@@ -213,7 +213,7 @@ async function supabaseUserRequest<T>(
     if (response.status === 409 || code === "23505" || code === "23503" || code === "23514") {
       throw new ApiError(409, "CONFLICT", "The requested operation conflicts with the current record state.");
     }
-    if (response.status === 400 && ["22023", "22P02", "22003", "22007", "22008"].includes(code)) {
+    if (response.status === 400 && ["22023", "22P02", "22001", "22003", "22007", "22008", "23502"].includes(code)) {
       throw new ApiError(400, "VALIDATION_ERROR", "One or more supplied fields are invalid.");
     }
     throw new ApiError(502, "UPSTREAM_ERROR", "The data service could not complete the request.");
