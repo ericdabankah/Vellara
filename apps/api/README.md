@@ -9,8 +9,12 @@ The Worker expects these generated bindings:
 - SUPABASE_URL: URL of the dedicated VELLARA Supabase project.
 - SUPABASE_PUBLISHABLE_KEY: Supabase publishable key. Never use a service-role or secret key.
 - WEB_ORIGINS: comma-separated exact browser origins permitted to call the API.
+- PAYSTACK_SECRET_KEY: server-only Paystack secret key used to initialize and verify guest reservation transactions.
+- PAYSTACK_WEBHOOK_SECRET: server-only Paystack webhook signing secret (whsec_ format). The deprecated x-paystack-signature is temporarily supported using PAYSTACK_SECRET_KEY.
+- PAYSTACK_CALLBACK_URL: HTTPS return URL configured for the VELLARA payment return screen.
+- SUPABASE_SERVICE_ROLE_KEY: server-only Supabase service-role key used exclusively by the signature-verified Paystack webhook route to invoke two narrow, service-role-only RPCs. It is never used by browser-facing commands and must never be exposed through frontend environment variables.
 
-No Supabase service-role credential is used by browser-facing commands. Every database command carries the caller's bearer token. Domain command RPCs derive the actor from auth.uid(), verify organization/property role, perform the mutation and append an activity event in one database transaction.
+Every browser-facing database command carries the caller's bearer token. Domain command RPCs derive the actor from auth.uid(), verify organization/property role, perform the mutation and append an activity event in one database transaction. The webhook is a separate server-to-server path: it verifies Paystack's signature over the raw body, calls Paystack's Verify Transaction endpoint, and only then invokes its restricted database RPC.
 
 ## Routes
 
@@ -32,9 +36,14 @@ No Supabase service-role credential is used by browser-facing commands. Every da
 | POST | /v1/organizations/{organizationId}/rooms/{roomId}/status | Apply an allowed room operational status transition |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservation-enquiries | Create a reservation enquiry without allocating inventory |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservations/{reservationId}/inventory-hold | Temporarily hold an available room for an enquiry (5-30 minutes) |
+| POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservations/{reservationId}/inventory-allocation | Atomically assign a held room and move the reservation to pending |
+| POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservations/{reservationId}/inventory-holds/{holdId}/release | Release a temporary room hold |
+| POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservations/{reservationId}/quote | Set the trusted reservation quote in minor currency units |
+| POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservations/{reservationId}/payments | Initialize a Paystack checkout from the stored quote |
+| POST | /v1/webhooks/paystack | Verify and process Paystack charge.success webhooks (signature required, no bearer token) |
 | POST | /v1/organizations/{organizationId}/reservations/{reservationId}/status | Apply a restricted reservation lifecycle transition |
 
-All routes except GET /health require:
+All authenticated routes except GET /health and the signed POST /v1/webhooks/paystack require:
 
 ~~~http
 Authorization: Bearer <Supabase access token>
@@ -72,10 +81,15 @@ Guest updates require the exact updated_at value from the loaded row in X-Expect
 
 - The initial create route creates an enquiry only. It never assigns a physical room or consumes inventory.
 - An authorized owner/manager/operations user can place a 5-30 minute temporary hold on one available room with sufficient capacity. Holds are property-scoped, date-overlap checked and expire automatically by timestamp.
-- A hold is not a reservation confirmation, payment initiation, payment verification, or receipt. The enquiry remains an enquiry; the payment/confirmation workflow must explicitly consume inventory later.
-- It does not create an inventory hold, quote a final price, initiate payment or confirm a booking.
-- Reservation status transitions are deliberately restricted. A pending reservation cannot be marked confirmed through this Owner Desk command.
-- Confirmation must wait for the future atomic inventory-hold and authoritative payment-verification workflow.
+- A hold is not a reservation confirmation, payment initiation, payment verification, or receipt.
+- A held room is consumed atomically into a physical room assignment and the reservation moves to pending.
+- Owners/managers/operations can set a trusted quote in minor currency units after room allocation. The amount is stored on the reservation; the browser cannot supply an amount to Paystack initialization.
+- Paystack checkout requires a guest email and a pending reservation with an assigned room and positive stored quote.
+- The payment ledger records each attempt and its provider reference. A second active attempt reuses the current attempt for a short window rather than creating a concurrent checkout.
+- The customer is sent to Paystack's hosted checkout URL. The callback URL is not treated as proof of payment.
+- The webhook validates Paystack's raw-body signature, then independently calls Verify Transaction. Only a successful verified transaction with the exact stored amount, currency and reference can confirm the reservation.
+- A matching verified payment moves a pending reservation with an assigned room to confirmed and generates its confirmation code. If room conflict or a mismatch prevents fulfilment, the payment is preserved for owner review and the reservation is not falsely confirmed.
+- Reservation status transitions remain restricted. A pending reservation cannot be marked confirmed through the browser-facing Owner Desk status command.
 - Confirmed reservations may move to checked-in or no-show; check-in requires an assigned room and atomically marks it occupied. Checked-in reservations may move to checked-out; the room returns to available only when no other checked-in reservation remains. Confirmed cancellation remains blocked until a cancellation-policy workflow exists.
 
 ### Business profile
@@ -90,12 +104,12 @@ Guest updates require the exact updated_at value from the loaded row in X-Expect
 - The verified user ID is never accepted from JSON.
 - Database functions re-check current organization/property permissions using the caller's JWT identity.
 - Public command RPCs are SECURITY INVOKER, granted to authenticated only and remain subject to RLS.
-- Three narrowly scoped SECURITY DEFINER helpers live in the private schema with a fixed empty search_path and explicit auth/role checks. They are granted to authenticated only for internal RPC chaining; the private schema must remain excluded from Supabase Data API exposure.
+- Narrow SECURITY DEFINER helpers live in the private schema with a fixed empty search_path. Owner Desk helpers check auth/role; Paystack webhook helpers are granted only to service_role. The private schema must remain excluded from Supabase Data API exposure.
 - The private idempotency table has no direct privileges for browser or service roles.
 - Every successful command writes its activity event in the same transaction.
 - Operational command idempotency records are scoped by organization, actor, operation and key. Reusing a key with a different request is rejected. Cached responses contain only minimal IDs/status/timestamps, not full guest or profile records. The existing POST /v1/organizations bootstrap route is a legacy exception and still needs its own idempotency upgrade.
 - Temporary room holds expire after 5-30 minutes. The authenticated Owner Desk can atomically consume a live hold into a physical room assignment and move the enquiry to `pending`, or release the hold. Allocation uses row locks plus the same room advisory lock as reservation conflict checks. Canceling an enquiry releases its active hold.
-- Hold consumption is not booking confirmation and does not establish payment. Direct `pending` to `confirmed` remains blocked until a verified payment workflow or a separately approved confirmation policy exists.
+- Hold consumption is not booking confirmation and does not establish payment. Direct `pending` to `confirmed` remains blocked for browser callers; only the verified payment processor can perform that transition.
 - The Worker returns stable errors and never forwards raw SQL/PostgREST errors.
 - CORS uses exact configured origins and is not an authorization mechanism.
 - Request IDs are generated by the Worker, not accepted from the caller.
@@ -105,7 +119,7 @@ Guest updates require the exact updated_at value from the loaded row in X-Expect
 This command layer is an initial operational slice, not the complete VELLARA backend.
 
 Not yet included:
-- payment initiation, provider webhook verification and reconciliation;
+- refunds, chargebacks, payment reversals and manual payment reconciliation;
 - multi-room reservation items;
 - phone-number provisioning, channel activation and receptionist routing;
 - real-estate listing/enquiry/viewing workflows;
@@ -130,7 +144,7 @@ npm run dev
 
 The `typecheck` script runs `cf workers types` before strict TypeScript checking. `npm run build` runs `cf build` and does not deploy. `npm run deploy` is a separate deployment command and must not be run against production without explicit approval.
 
-Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `WEB_ORIGINS` in local `.dev.vars`. The project configuration declares these as required environment bindings so each Cloudflare environment can target its own Supabase project and exact allowed browser origins. Do not commit `.dev.vars`, and never configure a Supabase service-role key.
+Set all bindings in local `.dev.vars`. Use Paystack test credentials and a non-production Supabase project for development. `SUPABASE_SERVICE_ROLE_KEY` is permitted only as a server-side secret for the verified webhook route; never place it in browser code, `VITE_*` variables, or client-visible configuration. Do not commit `.dev.vars`.
 
 Worker runtime tests now cover public health, exact-origin CORS allow/deny, preflight handling, missing bearer tokens and unsupported methods. Database authorization still requires integration tests with isolated owner/manager/operations/member identities and cross-tenant attempts.
 
