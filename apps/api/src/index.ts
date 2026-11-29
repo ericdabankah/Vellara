@@ -526,6 +526,9 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     const organizationId = pathUuid(roomStatus[1], "Organization ID");
     const roomId = pathUuid(roomStatus[2], "Room ID");
     const body = validateTransition(await readJsonObject(request));
+    if (!["available", "occupied", "maintenance", "out_of_service"].includes(body.status)) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Room status is invalid.");
+    }
     const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_transition_room_status", {
       p_organization_id: organizationId,
       p_room_id: roomId,
@@ -555,6 +558,9 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     const organizationId = pathUuid(reservationStatus[1], "Organization ID");
     const reservationId = pathUuid(reservationStatus[2], "Reservation ID");
     const body = validateTransition(await readJsonObject(request));
+    if (!["inquiry", "pending", "confirmed", "checked_in", "checked_out", "canceled", "no_show"].includes(body.status)) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Reservation status is invalid.");
+    }
     const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_transition_reservation", {
       p_organization_id: organizationId,
       p_reservation_id: reservationId,
