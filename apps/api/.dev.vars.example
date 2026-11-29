@@ -3,3 +3,10 @@
 SUPABASE_URL=https://YOUR_TEST_PROJECT_REF.supabase.co
 SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 WEB_ORIGINS=http://localhost:5173
+
+# Server-only Paystack credentials. Never expose these through VITE_ variables.
+PAYSTACK_SECRET_KEY=sk_test_REPLACE_WITH_TEST_SECRET
+PAYSTACK_WEBHOOK_SECRET=whsec_REPLACE_WITH_TEST_WEBHOOK_SECRET
+PAYSTACK_CALLBACK_URL=https://your-test-app.example/payments/return
+# Used only by the signature-verified Paystack webhook route to invoke narrow RPCs.
+SUPABASE_SERVICE_ROLE_KEY=REPLACE_WITH_TEST_SERVICE_ROLE_KEY
