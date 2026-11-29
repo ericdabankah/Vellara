@@ -6,7 +6,7 @@ export default defineConfig({
     cloudflareTest({
       config: true,
       miniflare: {
-        vars: {
+        bindings: {
           SUPABASE_URL: "https://test-project.supabase.co",
           SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
           WEB_ORIGINS: "http://localhost:5173",
