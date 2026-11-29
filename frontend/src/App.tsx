@@ -55,7 +55,23 @@ function initials(value: string) { return value.trim().split(/\s+/).slice(0, 2).
 function pill(status: string) { return "status-pill status-" + status.toLowerCase().replace(/[^a-z]+/g, "-"); }
 
 export default function App() {
+  if (window.location.pathname.replace(/\\/$/, "") === "/payments/return") return <PaymentReturnPage />;
   return <AuthGate>{({ workspace, workspaces, onWorkspaceChange, signOut }) => <OwnerDesk workspace={workspace} workspaces={workspaces} onWorkspaceChange={onWorkspaceChange} signOut={signOut} />}</AuthGate>;
+}
+
+function PaymentReturnPage() {
+  const reference = new URLSearchParams(window.location.search).get("reference");
+  return <main className="payment-return-shell">
+    <section className="payment-return-card">
+      <div className="payment-return-brand"><span>V</span><b>VELLARA</b></div>
+      <span className="payment-return-kicker">PAYMENT UPDATE</span>
+      <h1>We’re checking your payment.</h1>
+      <p>Your return from Paystack is not proof of a successful payment. VELLARA verifies the transaction directly with the payment provider before confirming the reservation.</p>
+      {reference ? <div className="payment-return-reference"><small>PAYMENT REFERENCE</small><strong>{reference}</strong></div> : <div className="payment-return-warning">The payment reference was not included in the return link. Keep your Paystack receipt and contact the property if you need help.</div>}
+      <div className="payment-return-note">Please do not submit another payment while this one is being checked. Your booking is confirmed only when the property issues a confirmation code.</div>
+      <a href="/">Return to VELLARA</a>
+    </section>
+  </main>;
 }
 
 function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { workspace: Workspace; workspaces: Workspace[]; onWorkspaceChange: (workspaceId: string) => void; signOut: () => Promise<void> }) {
