@@ -14,7 +14,7 @@ The Worker expects these generated bindings:
 - PAYSTACK_CALLBACK_URL: HTTPS return URL configured for the VELLARA payment return screen.
 - SUPABASE_SERVICE_ROLE_KEY: server-only Supabase service-role key used exclusively by the signature-verified Paystack webhook route to invoke two narrow, service-role-only RPCs. It is never used by browser-facing commands and must never be exposed through frontend environment variables.
 
-Every browser-facing database command carries the caller's bearer token. Domain command RPCs derive the actor from auth.uid(), verify organization/property role, perform the mutation and append an activity event in one database transaction. The webhook is a separate server-to-server path: it verifies Paystack's signature over the raw body, calls Paystack's Verify Transaction endpoint, and only then invokes its restricted database RPC.
+Every browser-facing database command carries the caller's bearer token. Domain command RPCs derive the actor from auth.uid(), verify organization/property role, perform the mutation and append an activity event in one database transaction. The webhook is a separate server-to-server path: it verifies Paystack's signature over the raw body, calls Paystack's Verify Transaction endpoint, and only then invokes its restricted database RPC. The public customer return route accepts only the high-entropy VELLARA payment reference, independently calls Verify Transaction, and uses the same idempotent database fulfillment RPC for successful payments. A browser redirect is never treated as payment evidence.
 
 ## Routes
 
@@ -40,7 +40,7 @@ Every browser-facing database command carries the caller's bearer token. Domain 
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservations/{reservationId}/inventory-holds/{holdId}/release | Release a temporary room hold |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservations/{reservationId}/quote | Set the trusted reservation quote in minor currency units |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservations/{reservationId}/payments | Initialize a Paystack checkout from the stored quote |
-| POST | /v1/webhooks/paystack | Verify and process Paystack charge.success webhooks (signature required, no bearer token) |
+| GET | /v1/payments/verify?reference={reference} | Verify a guest return against Paystack; successful verified payments use the same idempotent fulfillment path (unguessable reference required, no bearer token) |\n| POST | /v1/webhooks/paystack | Verify and process Paystack charge.success webhooks (signature required, no bearer token) |
 | POST | /v1/organizations/{organizationId}/reservations/{reservationId}/status | Apply a restricted reservation lifecycle transition |
 
 All authenticated routes except GET /health and the signed POST /v1/webhooks/paystack require:
