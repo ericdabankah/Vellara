@@ -232,7 +232,7 @@ function renderPlans(){
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();show(a.dataset.go)});
 $('next').onclick=()=>show('up');
 document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'HIDE':'SHOW'});
-const valid=v=>/^\\S+@\\S+\\.\\S+$/.test(v);
+const valid=v=>/^\S+@\S+\.\S+$/.test(v);
 $('f').onsubmit=e=>{e.preventDefault();status('in','');if(!valid($('em').value))return status('in','Enter a valid email address.',true);if($('pw').value.length<8)return status('in','Password needs at least 8 characters.',true);post('signin',{email:$('em').value.trim(),password:$('pw').value})};
 $('f2').onsubmit=e=>{e.preventDefault();status('up','');if(!$('sn').value.trim())return status('up','Tell us your property or full name.',true);if(!valid($('se').value))return status('up','Enter a valid email address.',true);if($('sp').value.length<8)return status('up','Password needs at least 8 characters.',true);post('signup',{name:$('sn').value.trim(),email:$('se').value.trim(),password:$('sp').value,planId:selectedPlanId,planCode:selectedPlanCode})};
 $('ml').onclick=()=>{if(!valid($('em').value))return status('in','Enter your email first, then tap the magic link.',true);post('magic',{email:$('em').value.trim()})};
