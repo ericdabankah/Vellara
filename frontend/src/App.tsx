@@ -248,6 +248,21 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
       setError(commandError instanceof Error ? commandError.message : "The status change could not be completed.");
     }
   }
+  async function assignRoomType(roomId: string, roomTypeId: string) {
+    const current = data.rooms.find((room) => room.id === roomId);
+    if (!current) { setError("Room not found in the current workspace. Refresh and try again."); return; }
+    const target = roomTypes.find((type) => type.id === roomTypeId && type.property_id === current.property_id && type.is_active && !type.archived_at);
+    if (!target) { setError("Choose an active room type from the same property."); return; }
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await ownerDeskApi.assignRoomType(workspace.id, current.property_id, current.id, target.id, current.updated_at);
+      setNotice("Room " + current.room_number + " transferred to " + target.name + ".");
+      await reload(true);
+    } catch (commandError) {
+      setError(commandError instanceof Error ? commandError.message : "The room could not be transferred.");
+    } finally { setSaving(false); }
+  }
+
   async function createProperty(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
@@ -321,7 +336,7 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
           {active === "Calls" && <CallsPage calls={data.calls} />}
           {active === "Reservations" && <ReservationsPage reservations={data.reservations} guests={data.guests} rooms={data.rooms} properties={properties} onStatus={updateStatus} />}
           {active === "Guests" && <GuestsPage guests={data.guests} reservations={data.reservations} rooms={data.rooms} properties={properties} /> }
-          {active === "Rooms" && <RoomsPage rooms={data.rooms} properties={properties} onStatus={updateStatus} />}
+          {active === "Rooms" && <RoomsPage rooms={data.rooms} roomTypes={roomTypes} properties={properties} onStatus={updateStatus} onAssignType={assignRoomType} saving={saving} />}
           {active === "Activity" && <ActivityPage activities={data.activities} />}
           {active === "Numbers" && <NumbersPage phones={data.phones} routes={data.routes} receptionists={data.receptionists} />}
           {active === "AI Receptionists" && <ReceptionistsPage instances={data.receptionists} routes={data.routes} phones={data.phones} />}
@@ -440,7 +455,7 @@ function GuestsPage({ guests, reservations, rooms, properties }: { guests: Guest
     </section></div>}
   </>;
 }
-function RoomsPage({ rooms, properties, onStatus }: { rooms: RoomRow[]; properties: PropertyRow[]; onStatus: (table: "rooms" | "reservations", id: string, status: string) => Promise<void> }) {
+function RoomsPage({ rooms, roomTypes, properties, onStatus, onAssignType, saving }: { rooms: RoomRow[]; roomTypes: RoomTypeRow[]; properties: PropertyRow[]; onStatus: (table: "rooms" | "reservations", id: string, status: string) => Promise<void>; onAssignType: (roomId: string, roomTypeId: string) => Promise<void>; saving: boolean }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const counts = ["available", "occupied", "maintenance", "out_of_service"].map((status) => ({ status, count: rooms.filter((room) => room.status === status).length }));
@@ -453,7 +468,8 @@ function RoomsPage({ rooms, properties, onStatus }: { rooms: RoomRow[]; properti
     <div className="room-status-summary">{counts.map(({status,count}) => <button type="button" key={status} className={filter === status ? "room-status-summary-card selected" : "room-status-summary-card"} onClick={() => setFilter(filter === status ? "all" : status)}><span className={pill(status)}>{status.replaceAll("_"," ")}</span><b>{count}</b></button>)}</div>
     <div className="room-operations-note"><ShieldCheck size={15}/><p>Room status is an operational label only. Marking a room occupied does not check in a reservation or confirm payment. Reservation and payment states remain separate.</p></div>
     <div className="room-filter-row"><span>{rows.length} of {rooms.length} rooms</span><button type="button" className="text-button" onClick={() => { setFilter("all"); setQuery(""); }}>Clear filters</button></div>
-    {rows.length ? <div className="room-grid">{rows.map((room) => { const property = properties.find((item) => item.id === room.property_id); const next = roomNextStatuses(room.status); return <article className="room-card" key={room.id}><div className="room-card-top"><div className="room-icon"><BedDouble /></div><span className={pill(room.status)}>{room.status.replaceAll("_", " ")}</span></div><h3>Room {room.room_number}</h3><p>{property?.name || "Property unavailable"} · {room.room_type}{room.floor_label ? " · " + room.floor_label : ""}</p><div className="room-meta"><span>{room.capacity} guests</span><b>{cash(room.nightly_rate_minor, room.currency)} <small>/ night</small></b></div><label className="room-status-control"><span>Next operational status</span><select className="room-status-select" aria-label={"Next operational status for room " + room.room_number} value={room.status} disabled={!next.length} onChange={(event) => void onStatus("rooms", room.id, event.target.value)}><option value={room.status}>{room.status.replaceAll("_"," ")}</option>{next.map((status) => <option key={status} value={status}>{status.replaceAll("_"," ")}</option>)}</select></label></article>; })}</div> : <EmptyState title="No matching rooms" description={rooms.length ? "Try another search or clear the status filter." : "Choose a property, create its room types, then add rooms to that property's inventory."} />}
+    {rows.length ? <div className="room-grid">{rows.map((room) => { const property = properties.find((item) => item.id === room.property_id); const next = roomNextStatuses(room.status); return <article className="room-card" key={room.id}><div className="room-card-top"><div className="room-icon"><BedDouble /></div><span className={pill(room.status)}>{room.status.replaceAll("_", " ")}</span></div><h3>Room {room.room_number}</h3><p>{property?.name || "Property unavailable"} · {room.room_type}{room.floor_label ? " · " + room.floor_label : ""}</p><div className="room-meta"><span>{room.capacity} guests</span><b>{cash(room.nightly_rate_minor, room.currency)} <small>/ night</small></b></div><label className="room-status-control"><span>Next operational status</span><select className="room-status-select" aria-label={"Next operational status for room " + room.room_number} value={room.status} disabled={!next.length} onChange={(event) => void onStatus("rooms", room.id, event.target.value)}><option value={room.status}>{room.status.replaceAll("_"," ")}</option>{next.map((status) => <option key={status} value={status}>{status.replaceAll("_"," ")}</option>)}</select></label>
+      {room.status === "out_of_service" && roomTypes.some((type) => type.property_id === room.property_id && type.is_active && !type.archived_at && type.id !== room.room_type_id) && <label className="room-status-control"><span>Transfer to room type</span><select className="room-status-select" aria-label={"Transfer room " + room.room_number + " to another room type"} defaultValue="" disabled={saving} onChange={(event) => { const nextTypeId = event.target.value; if (nextTypeId) void onAssignType(room.id, nextTypeId); }}><option value="">Choose active room type</option>{roomTypes.filter((type) => type.property_id === room.property_id && type.is_active && !type.archived_at && type.id !== room.room_type_id).map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label></article>; })}</div> : <EmptyState title="No matching rooms" description={rooms.length ? "Try another search or clear the status filter." : "Choose a property, create its room types, then add rooms to that property's inventory."} />}
   </section>;
 }
 function NumbersPage({ phones, routes, receptionists }: { phones: PhoneRow[]; routes: RouteRow[]; receptionists: ReceptionistRow[] }) {
