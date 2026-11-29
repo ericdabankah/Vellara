@@ -307,6 +307,7 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
       await reload(true);
     } catch (commandError) {
       setError(commandError instanceof Error ? commandError.message : "Paystack checkout could not be created.");
+    } finally {
       setSaving(false);
     }
   }
