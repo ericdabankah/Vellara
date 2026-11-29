@@ -624,14 +624,6 @@ begin
     raise exception 'Authentication is required' using errcode = '42501';
   end if;
 
-  request_payload := pg_catalog.jsonb_build_object(
-    'room_id',p_room_id,'new_status',p_new_status,'expected_updated_at',p_expected_updated_at
-  );
-  cached_response := private.begin_owner_desk_command(
-    p_organization_id, 'room.status:' || p_room_id::text, p_idempotency_key, request_payload
-  );
-  if cached_response is not null then return cached_response; end if;
-
   select * into current_room
   from public.rooms
   where id = p_room_id and organization_id = p_organization_id
@@ -644,6 +636,14 @@ begin
   ) then
     raise exception 'You cannot update this room' using errcode = '42501';
   end if;
+
+  request_payload := pg_catalog.jsonb_build_object(
+    'room_id',p_room_id,'new_status',p_new_status,'expected_updated_at',p_expected_updated_at
+  );
+  cached_response := private.begin_owner_desk_command(
+    p_organization_id, 'room.status:' || p_room_id::text, p_idempotency_key, request_payload
+  );
+  if cached_response is not null then return cached_response; end if;
 
   if p_expected_updated_at is null or current_room.updated_at is distinct from p_expected_updated_at then
     raise exception 'Room changed since it was loaded; refresh and retry' using errcode = '40001';
@@ -835,14 +835,6 @@ begin
     raise exception 'Authentication is required' using errcode = '42501';
   end if;
 
-  request_payload := pg_catalog.jsonb_build_object(
-    'reservation_id',p_reservation_id,'new_status',p_new_status,'expected_updated_at',p_expected_updated_at
-  );
-  cached_response := private.begin_owner_desk_command(
-    p_organization_id, 'reservation.status:' || p_reservation_id::text, p_idempotency_key, request_payload
-  );
-  if cached_response is not null then return cached_response; end if;
-
   select * into current_reservation
   from public.reservations
   where id = p_reservation_id and organization_id = p_organization_id
@@ -855,6 +847,14 @@ begin
   ) then
     raise exception 'You cannot update this reservation' using errcode = '42501';
   end if;
+
+  request_payload := pg_catalog.jsonb_build_object(
+    'reservation_id',p_reservation_id,'new_status',p_new_status,'expected_updated_at',p_expected_updated_at
+  );
+  cached_response := private.begin_owner_desk_command(
+    p_organization_id, 'reservation.status:' || p_reservation_id::text, p_idempotency_key, request_payload
+  );
+  if cached_response is not null then return cached_response; end if;
 
   if p_expected_updated_at is null or current_reservation.updated_at is distinct from p_expected_updated_at then
     raise exception 'Reservation changed since it was loaded; refresh and retry' using errcode = '40001';
