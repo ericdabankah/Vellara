@@ -14,7 +14,8 @@ create table public.reservation_payments (
   provider text not null default 'paystack' check (provider = 'paystack'),
   provider_reference text not null unique check (
     char_length(provider_reference) between 8 and 100
-    and provider_reference ~ '^[A-Za-z0-9.=-]+
+    and provider_reference !~ '[^A-Za-z0-9.=-]'
+  ),
   status text not null default 'initializing'
     check (status in ('initializing','pending','success','failed','abandoned','initialization_failed','review_required','refunded','reversed')),
   fulfillment_status text not null default 'awaiting_payment'
