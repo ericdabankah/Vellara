@@ -101,7 +101,7 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
       supabase.from("rooms").select("id", { count: "exact", head: true }).eq("organization_id", workspace.id).eq("status", "occupied"),
     ]);
     const [propertyRows, moduleRows, roomTypeRows] = await Promise.all([
-      propertyDb.from("properties").select("id,vertical,name,slug,description,status,address_line_1,city,region,timezone_override,currency_override,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }),
+      propertyDb.from("properties").select("id,vertical,name,slug,description,status,address_line_1,city,region,timezone_override,currency_override,created_at,updated_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }),
       propertyDb.from("organization_modules").select("module_key,is_enabled").eq("organization_id", workspace.id),
       propertyDb.from("room_types").select("id,property_id,name,default_capacity,default_nightly_rate_minor,is_active,archived_at").eq("organization_id", workspace.id).eq("is_active", true).is("archived_at", null).order("name", { ascending: true }),
     ]);
