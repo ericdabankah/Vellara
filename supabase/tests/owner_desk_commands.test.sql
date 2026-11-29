@@ -350,8 +350,8 @@ select ok(
 );
 select ok(
   pg_catalog.pg_get_functiondef('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)'::regprocedure)
-    like '%status = ''released''%' and pg_catalog.pg_get_functiondef('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)'::regprocedure)
-    like '%private.append_owner_desk_activity_event%',
+    like '%next_status%' and pg_catalog.pg_get_functiondef('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)'::regprocedure)
+    like '%reservation.inventory_hold_released%',
   'manual hold release is audited'
 );
 select ok(
