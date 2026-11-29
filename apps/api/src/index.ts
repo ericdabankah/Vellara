@@ -582,7 +582,7 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     return json(result);
   }
 
-  const roomTypeCreate = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/room-types$/);
+  const roomTypeCreate = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/room-types$/);
   if (request.method === "POST" && roomTypeCreate) {
     const organizationId = pathUuid(roomTypeCreate[1], "Organization ID");
     const propertyId = pathUuid(roomTypeCreate[2], "Property ID");
@@ -598,7 +598,7 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     return json(result, 201);
   }
 
-  const roomTypeUpdate = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/room-types\\/([^/]+)$/);
+  const roomTypeUpdate = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/room-types\/([^/]+)$/);
   if (request.method === "PATCH" && roomTypeUpdate) {
     const organizationId = pathUuid(roomTypeUpdate[1], "Organization ID");
     const propertyId = pathUuid(roomTypeUpdate[2], "Property ID");
@@ -619,7 +619,7 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     return json(result);
   }
 
-  const roomTypeArchive = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/room-types\\/([^/]+)\\/archive$/);
+  const roomTypeArchive = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/room-types\/([^/]+)\/archive$/);
   if (request.method === "POST" && roomTypeArchive) {
     const organizationId = pathUuid(roomTypeArchive[1], "Organization ID");
     const propertyId = pathUuid(roomTypeArchive[2], "Property ID");
