@@ -75,6 +75,16 @@ describe("VELLARA API edge behavior", () => {
     expect(response.status).toBe(401);
   });
 
+  it("rejects malformed public payment references before contacting Paystack", async () => {
+    const response = await exports.default.fetch(
+      new Request("https://api.example.test/v1/payments/verify?reference=not-a-reference"),
+    );
+
+    expect(response.status).toBe(400);
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(payload.error?.code).toBe("VALIDATION_ERROR");
+  });
+
   it("rejects unsupported methods with a stable method error", async () => {
     const response = await exports.default.fetch(
       new Request("https://api.example.test/v1/me", { method: "DELETE" }),
