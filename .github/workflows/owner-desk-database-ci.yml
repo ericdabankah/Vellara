@@ -32,7 +32,7 @@ jobs:
           probe="$(find supabase/migrations -maxdepth 1 -type f -name '*_owner_desk_command_timestamp_probe.sql' -print -quit)"
           test -n "$probe"
           version="$(basename "$probe" | cut -d_ -f1)"
-          generated="supabase/migrations/\${version}_owner_desk_operational_commands.sql"
+          generated="supabase/migrations/${version}_owner_desk_operational_commands.sql"
           current="$(find supabase/migrations -maxdepth 1 -type f -name '*_owner_desk_operational_commands.sql' -print -quit)"
           test -n "$current"
           mv "$current" "$generated"
