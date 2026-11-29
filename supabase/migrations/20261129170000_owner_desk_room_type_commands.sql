@@ -1,4 +1,32 @@
--- Audited room-type commands. Browser clients retain read access only;
+-- Audited room-type commands.
+
+-- Serialize every room assignment against room-type archiving, including
+-- inserts/updates that may still originate outside the Owner Desk UI.
+create or replace function private.enforce_active_room_type()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  perform 1
+  from public.room_types room_type
+  where room_type.organization_id = new.organization_id
+    and room_type.property_id = new.property_id
+    and room_type.id = new.room_type_id
+    and room_type.is_active
+    and room_type.archived_at is null
+  for share;
+
+  if not found then
+    raise exception 'A room must use an active room type belonging to the same property'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.enforce_active_room_type() from public, anon, authenticated;
+
+ Browser clients retain read access only;
 -- all room-type mutations pass through the authenticated Owner Desk Worker.
 create or replace function public.owner_desk_save_room_type(
   p_organization_id uuid,
