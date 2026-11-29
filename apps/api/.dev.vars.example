@@ -1,5 +1,5 @@
 # Copy this file to .dev.vars and supply local/test values.
 # Never add .dev.vars or service-role credentials to Git.
-SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+SUPABASE_URL=https://YOUR_TEST_PROJECT_REF.supabase.co
 SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 WEB_ORIGINS=http://localhost:5173
