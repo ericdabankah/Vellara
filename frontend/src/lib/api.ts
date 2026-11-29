@@ -131,7 +131,7 @@ export const ownerDeskApi = {
       "/v1/organizations/" + encodeURIComponent(organizationId) + "/guests/" + encodeURIComponent(guestId),
       {
         method: "PATCH",
-        headers: { "If-Unmodified-Since": updatedAt },
+        headers: { "X-Expected-Updated-At": updatedAt },
         body: JSON.stringify(guest),
       },
     );
