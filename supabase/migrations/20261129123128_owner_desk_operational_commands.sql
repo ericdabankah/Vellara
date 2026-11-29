@@ -434,7 +434,7 @@ begin
   );
   if cached_response is not null then return cached_response; end if;
 
-  select pg_catalog.jsonb_populate_record(current_profile, p_fields) into updated_profile;
+  updated_profile := pg_catalog.jsonb_populate_record(current_profile, p_fields);
 
   if char_length(pg_catalog.btrim(coalesce(updated_profile.display_name,''))) not between 2 and 120 then
     raise exception 'Business display name must contain between 2 and 120 characters' using errcode = '22023';
