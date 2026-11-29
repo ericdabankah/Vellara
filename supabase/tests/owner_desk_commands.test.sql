@@ -25,10 +25,12 @@ select ok(
 );
 
 select ok(
-  not has_function_privilege('authenticated', 'private.begin_owner_desk_command(uuid,text,text,jsonb)', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'private.finish_owner_desk_command(uuid,text,text,jsonb)', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'private.append_owner_desk_activity_event(uuid,uuid,text,text,uuid,text,jsonb)', 'EXECUTE'),
-  'private command helpers are not executable by browser users'
+  has_function_privilege('authenticated', 'private.begin_owner_desk_command(uuid,text,text,jsonb)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'private.finish_owner_desk_command(uuid,text,text,jsonb)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'private.append_owner_desk_activity_event(uuid,uuid,text,text,uuid,text,jsonb)', 'EXECUTE')
+  and not has_function_privilege('anon', 'private.begin_owner_desk_command(uuid,text,text,jsonb)', 'EXECUTE')
+  and not has_function_privilege('anon', 'private.finish_owner_desk_command(uuid,text,text,jsonb)', 'EXECUTE'),
+  'only authenticated callers can execute private helpers used by public command RPCs'
 );
 
 with command_functions(signature) as (
@@ -57,9 +59,9 @@ with command_functions(signature) as (
     ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)')
 )
 select ok(
-  (select prosecdef from pg_catalog.pg_proc where oid = to_regprocedure(signature))
+  not (select prosecdef from pg_catalog.pg_proc where oid = to_regprocedure(signature))
   and (select coalesce(proconfig, '{}'::text[]) @> array['search_path=""']::text[] from pg_catalog.pg_proc where oid = to_regprocedure(signature)),
-  'command RPC is SECURITY DEFINER with an empty search_path: ' || signature
+  'public command RPC is SECURITY INVOKER with an empty search_path: ' || signature
 ) from command_functions;
 
 with command_functions(signature) as (
