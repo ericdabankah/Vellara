@@ -8,7 +8,8 @@ Production-oriented React, TypeScript, and Vite application for VELLARA workspac
 2. Run `npm install` in this directory.
 3. Copy `.env.example` to `.env.local`.
 4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the VELLARA Supabase project.
-5. Run `npm run dev`.
+5. Set `VITE_API_BASE_URL` to the approved VELLARA Worker preview URL before testing Owner Desk mutations. The connected account currently has no deployed VELLARA Worker, so mutation commands will remain unavailable until the Worker is bootstrapped, tested and deployed to preview.
+6. Run `npm run dev`.
 
 A legacy `VITE_SUPABASE_ANON_KEY` is accepted temporarily, but new deployments should use the publishable key. Never put a Supabase service-role or secret key in Vite variables.
 
@@ -18,7 +19,8 @@ A legacy `VITE_SUPABASE_ANON_KEY` is accepted temporarily, but new deployments s
 - Authenticated workspace creation through the existing `public.create_organization` RPC.
 - Workspace-scoped Overview, Calls, Reservations, Guests, Rooms, Numbers, AI Receptionists, Plans, and Settings screens.
 - Live reads from the organization-scoped Supabase tables, including realtime refresh for calls, reservations, guests, rooms, and activity.
-- Guest creation, room creation/status updates, reservation creation/status updates, and business profile editing under RLS.
+- Guest creation/update, room creation/status updates, reservation enquiry/status commands, and business profile updates through authenticated Worker commands. The Worker forwards the caller's Supabase JWT to transactional, role-checked database RPCs.
+- Reservation creation currently records an enquiry only. It does not assign a room, create an inventory hold, initiate payment, or confirm a booking.
 - New workspaces open the Plans screen until a subscription record exists.
 - The four public plan cards are Starter, Growth, Premium, and Enterprise. Pending prices and unapproved Growth/Premium limits are not fabricated.
 - Incoming-call controls remain disabled until the backend voice provider and call-control endpoints are connected.
@@ -38,8 +40,9 @@ Room reservations are protected against overlapping date ranges by a database tr
 
 ## Backend integration boundary
 
-The backend remains a separate implementation responsibility. It must:
+The backend remains a separate implementation responsibility. The initial Worker command slice is being built in the operational command PR. It must:
 
+- Keep the current Owner Desk command routes authenticated and role-checked; preserve caller JWT/RLS boundaries and server-side idempotency.
 - Verify payment-provider webhook signatures and process provider event IDs idempotently.
 - Create/update organization subscriptions and immutable entitlement snapshots only after verified billing events.
 - Verify phone-number ownership before calling `register_verified_phone_number`.
@@ -60,7 +63,8 @@ Do not bypass these boundaries by inserting subscription, phone, receptionist, o
 ## Validation still required
 
 - Production email confirmation and password recovery with real owner inboxes.
-- Two-user cross-tenant RLS acceptance tests.
+- Two-user cross-tenant RLS acceptance tests for every new command RPC.
+- Worker runtime tests and isolated migration replay/pgTAP tests for command idempotency, audit atomicity, stale writes, role checks and reservation state transitions.
 - Cloudflare Pages environment configuration and deployed redirect URL verification.
 - Backend payment, phone verification, voice event, and call-control integration.
 - Growth/Premium capacity limits, prices, billing provider, tax/trial, cancellation, and grace-period decisions.
