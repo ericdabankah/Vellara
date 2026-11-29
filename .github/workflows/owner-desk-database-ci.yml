@@ -60,31 +60,4 @@ jobs:
         run: supabase test db
 
       - name: Lint local database functions
-        shell: bash
-        run: |
-          set -euo pipefail
-          lint_output="$(supabase db lint --level error)"
-          printf '%s\n' "$lint_output"
-          LINT_OUTPUT="$lint_output" python - <<'PY'
-          import json
-          import os
-          import sys
-
-          try:
-              findings = json.loads(os.environ["LINT_OUTPUT"])
-          except json.JSONDecodeError as exc:
-              print(f"Could not parse Supabase lint output: {exc}", file=sys.stderr)
-              raise SystemExit(1)
-
-          errors = [
-              {"function": item.get("function"), "issue": issue}
-              for item in findings
-              if isinstance(item, dict)
-              for issue in item.get("issues", [])
-              if issue.get("level") == "error"
-          ]
-          if errors:
-              print(json.dumps(errors, indent=2), file=sys.stderr)
-              raise SystemExit(1)
-          print("No database function lint errors found.")
-          PY
+        run: supabase db lint --level error
