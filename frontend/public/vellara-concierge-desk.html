@@ -243,8 +243,7 @@ function renderKpis(d){
  const pct=rooms.length?Math.round(occupied*100/rooms.length):null;
  $("occupancyPct").textContent=pct==null?"—":pct+"%";
  $("roomCount").textContent=occupied+"/"+rooms.length;
- const rates=rooms.map(r=>Number(r.nightly_rate_minor)).filter(v=>Number.isFinite(v)&&v>0);
- $("adrValue").textContent=rates.length?money(rates.reduce((a,b)=>a+b,0)/rates.length,d.profile?.currency||"GHS"):"—";
+ $("adrValue").textContent="—";
  const arrivals=(d.reservations||[]).filter(r=>String(r.arrival_date||"").slice(0,10)===today);
  $("arrivalCount").textContent=String(arrivals.length);
  $("ga").style.strokeDashoffset=264*(1-(pct||0)/100);
@@ -284,7 +283,7 @@ function renderArrivals(d){
   const guest=(d.guests||[]).find(g=>g.id===r.guest_id);
   const room=(d.rooms||[]).find(x=>x.id===r.room_id);
   const status=r.status==="confirmed"?"Confirmed":r.status.replaceAll("_"," ");
-  return `<div class="ar"><span class="tag ${r.status==="confirmed"?"q":""}">${escapeHtml(status)}</span><div class="h">${escapeHtml(timeOf(r.created_at))}</div><b>${escapeHtml(guest?.full_name||"Guest arrival")}</b><small>${escapeHtml(room?("Room "+room.room_number):"Room not assigned")}</small></div>`;
+  return `<div class="ar"><span class="tag ${r.status==="confirmed"?"q":""}">${escapeHtml(status)}</span><div class="h">${escapeHtml(localDate(r.arrival_date))}</div><b>${escapeHtml(guest?.full_name||"Guest arrival")}</b><small>${escapeHtml(room?("Room "+room.room_number):"Room not assigned")}</small></div>`;
  }).join(""):'<p style="color:var(--mut);font-size:13px">No arrivals are recorded for today.</p>';
 }
 function applyWorkspaceData(d){
