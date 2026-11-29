@@ -51,8 +51,8 @@ begin
   if p_expected_updated_at is null or current_reservation.updated_at is distinct from p_expected_updated_at then
     raise exception 'Reservation changed since it was loaded; refresh and retry' using errcode = '40001';
   end if;
-  if current_reservation.status <> 'inquiry' or current_reservation.room_id is not null then
-    raise exception 'Only an unassigned reservation enquiry can consume a room hold' using errcode = '23514';
+  if current_reservation.status not in ('inquiry','pending') or current_reservation.room_id is not null then
+    raise exception 'Only an unassigned enquiry or pending reservation can consume a room hold' using errcode = '23514';
   end if;
 
   select * into current_hold
