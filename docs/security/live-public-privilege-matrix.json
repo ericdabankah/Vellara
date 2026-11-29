@@ -10,7 +10,7 @@
       "postgres",
       "supabase_admin"
     ],
-    "data_api_exposure": "Not determined by PostgreSQL privilege catalog queries. Verify Dashboard Data API exposed schemas and role settings before release.",
+    "data_api_exposure": "Not determined by catalog SQL. Dashboard Data API exposed-schema configuration must be inspected separately; do not infer exposure solely from schema grants.",
     "interpretation": "effective_privileges are PostgreSQL effective table-level privileges for the named role. RLS policies remain a separate row-level gate. TRUNCATE is not filtered by RLS.",
     "abbreviations": {
       "SELECT": "SELECT",
@@ -21,7 +21,84 @@
       "REFERENCES": "REFERENCES",
       "TRIGGER": "TRIGGER"
     },
-    "sequences_in_public_schema": []
+    "sequences_in_public_schema": [],
+    "public_table_privileges": "No effective table-level privileges for PostgreSQL pseudo-role PUBLIC were found on any of the 19 public tables.",
+    "public_column_privileges": "No explicit column privileges for grantee PUBLIC were found in information_schema.column_privileges.",
+    "schema_usage": {
+      "public": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "private": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": false
+      }
+    },
+    "column_level_warning": "The effective table-level privilege export is not sufficient by itself. Column-level INSERT/UPDATE grants also exist on several tables. See each table.column_privileges object. RLS currently blocks operations where no matching policy exists, but latent grants must be removed or intentionally retained.",
+    "migration_history_context": [
+      {
+        "version": "20261124213224_core_tenant_foundation",
+        "name": "identity, profiles, organizations and membership foundation"
+      },
+      {
+        "version": "20261124213310_tighten_phone_checks_and_event_trigger_acl",
+        "name": "phone validation and event-trigger ACL follow-up"
+      },
+      {
+        "version": "20261124214801_repair_e164_phone_constraints",
+        "name": "E.164 phone constraint repair"
+      },
+      {
+        "version": "20261124215050_harden_org_bootstrap_and_fk_indexes",
+        "name": "organization bootstrap and FK integrity"
+      },
+      {
+        "version": "20261125174014_owner_desk_saas_domain_foundation",
+        "name": "Owner Desk SaaS domain tables"
+      },
+      {
+        "version": "20261125174120_enforce_capacity_and_fk_integrity",
+        "name": "capacity reservation and FK integrity"
+      },
+      {
+        "version": "20261125174141_database_security_and_fk_index_hardening",
+        "name": "RLS, grants and FK/index hardening"
+      },
+      {
+        "version": "20261125174412_reservation_room_conflict_protection",
+        "name": "reservation/room overlap protection"
+      },
+      {
+        "version": "20261125174634_subscription_snapshot_and_channel_integrity",
+        "name": "subscription snapshots and channel integrity"
+      },
+      {
+        "version": "20261125174644_limit_browser_billing_column_visibility",
+        "name": "billing column visibility restrictions"
+      },
+      {
+        "version": "20261125174736_enforce_one_live_call_per_receptionist",
+        "name": "one-live-call constraint"
+      },
+      {
+        "version": "20261128181613_restrict_public_subscription_catalog_grants",
+        "name": "catalog grants restriction migration; original source file not yet recovered"
+      }
+    ],
+    "jwt_test_status": "NOT RUN during this documentation audit. Required test cases are listed under jwt_test_requirements.",
+    "jwt_test_requirements": [
+      "Unauthenticated anon role cannot access tenant operational rows.",
+      "Authenticated owner can read only own organization rows.",
+      "Authenticated operations staff can perform only explicitly permitted operational commands.",
+      "Authenticated user from organization A cannot read or mutate organization B records.",
+      "Suspended membership and inactive property assignment deny access.",
+      "Caller-supplied user_id, organization_id, role, created_by and actor fields cannot override verified context.",
+      "Direct PostgREST INSERT/UPDATE/DELETE/TRUNCATE attempts against protected tables are denied after the migration cutover.",
+      "RPC EXECUTE and private schema USAGE match the approved function caller matrix.",
+      "JWT claims are verified against issuer, audience, signature and expiry; user-editable metadata is not used for authorization."
+    ]
   },
   "default_privileges": [
     {
@@ -190,7 +267,63 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT for organization members",
-      "target": "authenticated SELECT only for authorized organization members; no client writes; anon none; append through trusted audit writer"
+      "target": "authenticated SELECT only for authorized organization members; no client writes; anon none; append through trusted audit writer",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "actor_user_id",
+            "created_at",
+            "entity_id",
+            "entity_type",
+            "event_type",
+            "id",
+            "metadata",
+            "organization_id",
+            "summary"
+          ],
+          "insert_update": [
+            "actor_user_id",
+            "created_at",
+            "entity_id",
+            "entity_type",
+            "event_type",
+            "id",
+            "metadata",
+            "organization_id",
+            "summary"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "actor_user_id",
+            "created_at",
+            "entity_id",
+            "entity_type",
+            "event_type",
+            "id",
+            "metadata",
+            "organization_id",
+            "summary"
+          ],
+          "insert_update": [
+            "actor_user_id",
+            "created_at",
+            "entity_id",
+            "entity_type",
+            "event_type",
+            "id",
+            "metadata",
+            "organization_id",
+            "summary"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx",
+        "frontend/src/components/ActivityWorkspace.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "business_profiles",
@@ -210,7 +343,53 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT for members; UPDATE policy owner/manager; narrow column grants exist",
-      "target": "authenticated SELECT; narrowly scoped editable-column UPDATE only if direct browser editing remains; otherwise Worker command; anon none"
+      "target": "authenticated SELECT; narrowly scoped editable-column UPDATE only if direct browser editing remains; otherwise Worker command; anon none",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "authenticated": {
+          "select": [
+            "address_line_1",
+            "address_line_2",
+            "business_type",
+            "city",
+            "contact_email",
+            "contact_phone_e164",
+            "country_code",
+            "created_at",
+            "currency",
+            "description",
+            "display_name",
+            "legal_name",
+            "organization_id",
+            "postal_code",
+            "region",
+            "timezone",
+            "updated_at",
+            "website_url"
+          ],
+          "insert_update": [
+            "address_line_1",
+            "address_line_2",
+            "city",
+            "contact_email",
+            "contact_phone_e164",
+            "country_code",
+            "currency",
+            "description",
+            "display_name",
+            "legal_name",
+            "postal_code",
+            "region",
+            "timezone",
+            "website_url"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx",
+        "frontend/src/auth/AuthGate.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "call_capacity_reservations",
@@ -228,7 +407,11 @@
         "TRIGGER"
       ],
       "policies": "explicit deny ALL for anon/authenticated",
-      "target": "no anon/authenticated privileges; trusted server only; consider removing service_role destructive privileges not required by call-capacity functions"
+      "target": "no anon/authenticated privileges; trusted server only; consider removing service_role destructive privileges not required by call-capacity functions",
+      "public_effective_privileges": [],
+      "column_privileges": {},
+      "frontend_api_callers": [],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "calls",
@@ -262,7 +445,103 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT for organization members",
-      "target": "authenticated SELECT only for organization members; anon none; writes through trusted call orchestration"
+      "target": "authenticated SELECT only for organization members; anon none; writes through trusted call orchestration",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "answered_at",
+            "called_e164",
+            "caller_e164",
+            "created_at",
+            "direction",
+            "duration_seconds",
+            "ended_at",
+            "guest_name",
+            "id",
+            "organization_id",
+            "outcome",
+            "phone_number_id",
+            "provider",
+            "provider_call_id",
+            "receptionist_instance_id",
+            "started_at",
+            "status",
+            "summary",
+            "updated_at"
+          ],
+          "insert_update": [
+            "answered_at",
+            "called_e164",
+            "caller_e164",
+            "created_at",
+            "direction",
+            "duration_seconds",
+            "ended_at",
+            "guest_name",
+            "id",
+            "organization_id",
+            "outcome",
+            "phone_number_id",
+            "provider",
+            "provider_call_id",
+            "receptionist_instance_id",
+            "started_at",
+            "status",
+            "summary",
+            "updated_at"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "answered_at",
+            "called_e164",
+            "caller_e164",
+            "created_at",
+            "direction",
+            "duration_seconds",
+            "ended_at",
+            "guest_name",
+            "id",
+            "organization_id",
+            "outcome",
+            "phone_number_id",
+            "provider",
+            "provider_call_id",
+            "receptionist_instance_id",
+            "started_at",
+            "status",
+            "summary",
+            "updated_at"
+          ],
+          "insert_update": [
+            "answered_at",
+            "called_e164",
+            "caller_e164",
+            "created_at",
+            "direction",
+            "duration_seconds",
+            "ended_at",
+            "guest_name",
+            "id",
+            "organization_id",
+            "outcome",
+            "phone_number_id",
+            "provider",
+            "provider_call_id",
+            "receptionist_instance_id",
+            "started_at",
+            "status",
+            "summary",
+            "updated_at"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx",
+        "frontend/src/components/CallsWorkspace.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "guests",
@@ -296,7 +575,71 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT members; INSERT/UPDATE owner, manager, operations",
-      "target": "temporary direct INSERT/UPDATE only until backend guest commands ship; then authenticated SELECT only; anon none; no client DELETE/TRUNCATE"
+      "target": "temporary direct INSERT/UPDATE only until backend guest commands ship; then authenticated SELECT only; anon none; no client DELETE/TRUNCATE",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "created_at",
+            "email",
+            "full_name",
+            "id",
+            "last_seen_at",
+            "notes",
+            "organization_id",
+            "phone_e164",
+            "source",
+            "tags",
+            "updated_at"
+          ],
+          "insert_update": [
+            "created_at",
+            "email",
+            "full_name",
+            "id",
+            "last_seen_at",
+            "notes",
+            "organization_id",
+            "phone_e164",
+            "source",
+            "tags",
+            "updated_at"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "created_at",
+            "email",
+            "full_name",
+            "id",
+            "last_seen_at",
+            "notes",
+            "organization_id",
+            "phone_e164",
+            "source",
+            "tags",
+            "updated_at"
+          ],
+          "insert_update": [
+            "created_at",
+            "email",
+            "full_name",
+            "id",
+            "last_seen_at",
+            "notes",
+            "organization_id",
+            "phone_e164",
+            "source",
+            "tags",
+            "updated_at"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx",
+        "frontend/src/components/GuestsWorkspace.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "organization_memberships",
@@ -316,7 +659,27 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT self or owner/manager",
-      "target": "authenticated SELECT under existing policy; membership writes through invite/accept/revoke commands; anon none"
+      "target": "authenticated SELECT under existing policy; membership writes through invite/accept/revoke commands; anon none",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "authenticated": {
+          "select": [
+            "created_at",
+            "id",
+            "invited_by",
+            "organization_id",
+            "role",
+            "status",
+            "updated_at",
+            "user_id"
+          ],
+          "insert_update": []
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/auth/AuthGate.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "organization_phone_numbers",
@@ -350,7 +713,66 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT for organization members",
-      "target": "authenticated SELECT only with sensitive provider fields excluded; writes through verified provider/owner commands; anon none"
+      "target": "authenticated SELECT only with sensitive provider fields excluded; writes through verified provider/owner commands; anon none",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "created_at",
+            "created_by",
+            "id",
+            "label",
+            "organization_id",
+            "phone_e164",
+            "status",
+            "updated_at",
+            "verification_status",
+            "verified_at"
+          ],
+          "insert_update": [
+            "created_at",
+            "created_by",
+            "id",
+            "label",
+            "organization_id",
+            "phone_e164",
+            "status",
+            "updated_at",
+            "verification_status",
+            "verified_at"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "created_at",
+            "created_by",
+            "id",
+            "label",
+            "organization_id",
+            "phone_e164",
+            "status",
+            "updated_at",
+            "verification_status",
+            "verified_at"
+          ],
+          "insert_update": [
+            "created_at",
+            "created_by",
+            "id",
+            "label",
+            "organization_id",
+            "phone_e164",
+            "status",
+            "updated_at",
+            "verification_status",
+            "verified_at"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "organization_subscriptions",
@@ -383,7 +805,114 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT for organization members; column-level SELECT grants are restricted; no client write policy",
-      "target": "authenticated safe-column SELECT only; anon none; no client writes; billing mutations trusted server only"
+      "target": "authenticated safe-column SELECT only; anon none; no client writes; billing mutations trusted server only",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "billing_provider",
+            "cancel_at_period_end",
+            "canceled_at",
+            "concurrent_call_limit",
+            "created_at",
+            "current_period_end",
+            "current_period_start",
+            "ended_at",
+            "entitlements_configured",
+            "id",
+            "metadata",
+            "organization_id",
+            "phone_number_limit",
+            "plan_id",
+            "price_id",
+            "provider_customer_ref",
+            "provider_subscription_ref",
+            "receptionist_instance_limit",
+            "status",
+            "team_member_limit",
+            "trial_end",
+            "trial_start",
+            "updated_at"
+          ],
+          "insert_update": [
+            "billing_provider",
+            "cancel_at_period_end",
+            "canceled_at",
+            "concurrent_call_limit",
+            "created_at",
+            "current_period_end",
+            "current_period_start",
+            "ended_at",
+            "entitlements_configured",
+            "id",
+            "metadata",
+            "organization_id",
+            "phone_number_limit",
+            "plan_id",
+            "price_id",
+            "provider_customer_ref",
+            "provider_subscription_ref",
+            "receptionist_instance_limit",
+            "status",
+            "team_member_limit",
+            "trial_end",
+            "trial_start",
+            "updated_at"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "cancel_at_period_end",
+            "canceled_at",
+            "concurrent_call_limit",
+            "created_at",
+            "current_period_end",
+            "current_period_start",
+            "ended_at",
+            "entitlements_configured",
+            "id",
+            "organization_id",
+            "phone_number_limit",
+            "plan_id",
+            "receptionist_instance_limit",
+            "status",
+            "team_member_limit",
+            "trial_end",
+            "trial_start",
+            "updated_at"
+          ],
+          "insert_update": [
+            "billing_provider",
+            "cancel_at_period_end",
+            "canceled_at",
+            "concurrent_call_limit",
+            "created_at",
+            "current_period_end",
+            "current_period_start",
+            "ended_at",
+            "entitlements_configured",
+            "id",
+            "metadata",
+            "organization_id",
+            "phone_number_limit",
+            "plan_id",
+            "price_id",
+            "provider_customer_ref",
+            "provider_subscription_ref",
+            "receptionist_instance_limit",
+            "status",
+            "team_member_limit",
+            "trial_end",
+            "trial_start",
+            "updated_at"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx",
+        "frontend/src/auth/AuthGate.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "organizations",
@@ -403,7 +932,28 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT members; UPDATE owner/manager; name-only update column grant",
-      "target": "authenticated SELECT; retain name-only UPDATE only if required by current UI; other writes via backend; anon none"
+      "target": "authenticated SELECT; retain name-only UPDATE only if required by current UI; other writes via backend; anon none",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "authenticated": {
+          "select": [
+            "created_at",
+            "created_by",
+            "id",
+            "name",
+            "status",
+            "updated_at"
+          ],
+          "insert_update": [
+            "name"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx",
+        "frontend/src/auth/AuthGate.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "phone_number_channels",
@@ -437,7 +987,58 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT for organization members",
-      "target": "authenticated SELECT only with secrets/configuration excluded; channel writes trusted backend only; anon none"
+      "target": "authenticated SELECT only with secrets/configuration excluded; channel writes trusted backend only; anon none",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "channel",
+            "connected_at",
+            "created_at",
+            "id",
+            "organization_id",
+            "phone_number_id",
+            "status",
+            "updated_at"
+          ],
+          "insert_update": [
+            "channel",
+            "connected_at",
+            "created_at",
+            "id",
+            "organization_id",
+            "phone_number_id",
+            "status",
+            "updated_at"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "channel",
+            "connected_at",
+            "created_at",
+            "id",
+            "organization_id",
+            "phone_number_id",
+            "status",
+            "updated_at"
+          ],
+          "insert_update": [
+            "channel",
+            "connected_at",
+            "created_at",
+            "id",
+            "organization_id",
+            "phone_number_id",
+            "status",
+            "updated_at"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "profiles",
@@ -457,7 +1058,29 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT and UPDATE self; UPDATE column grants avatar_path, display_name, phone_e164",
-      "target": "authenticated self SELECT and narrow UPDATE on avatar_path, display_name, phone_e164; anon none"
+      "target": "authenticated self SELECT and narrow UPDATE on avatar_path, display_name, phone_e164; anon none",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "authenticated": {
+          "select": [
+            "avatar_path",
+            "created_at",
+            "display_name",
+            "id",
+            "phone_e164",
+            "updated_at"
+          ],
+          "insert_update": [
+            "avatar_path",
+            "display_name",
+            "phone_e164"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/auth/AuthGate.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "receptionist_instances",
@@ -491,7 +1114,74 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT for organization members",
-      "target": "authenticated SELECT safe configuration only; writes through backend commands; anon none"
+      "target": "authenticated SELECT safe configuration only; writes through backend commands; anon none",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "configuration",
+            "created_at",
+            "created_by",
+            "description",
+            "display_name",
+            "greeting",
+            "id",
+            "language_code",
+            "organization_id",
+            "status",
+            "timezone",
+            "updated_at"
+          ],
+          "insert_update": [
+            "configuration",
+            "created_at",
+            "created_by",
+            "description",
+            "display_name",
+            "greeting",
+            "id",
+            "language_code",
+            "organization_id",
+            "status",
+            "timezone",
+            "updated_at"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "configuration",
+            "created_at",
+            "created_by",
+            "description",
+            "display_name",
+            "greeting",
+            "id",
+            "language_code",
+            "organization_id",
+            "status",
+            "timezone",
+            "updated_at"
+          ],
+          "insert_update": [
+            "configuration",
+            "created_at",
+            "created_by",
+            "description",
+            "display_name",
+            "greeting",
+            "id",
+            "language_code",
+            "organization_id",
+            "status",
+            "timezone",
+            "updated_at"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "receptionist_number_routes",
@@ -525,7 +1215,62 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT for organization members",
-      "target": "authenticated SELECT only; routing mutations through backend; anon none"
+      "target": "authenticated SELECT only; routing mutations through backend; anon none",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "channel",
+            "created_at",
+            "id",
+            "is_enabled",
+            "organization_id",
+            "phone_number_id",
+            "priority",
+            "receptionist_instance_id",
+            "updated_at"
+          ],
+          "insert_update": [
+            "channel",
+            "created_at",
+            "id",
+            "is_enabled",
+            "organization_id",
+            "phone_number_id",
+            "priority",
+            "receptionist_instance_id",
+            "updated_at"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "channel",
+            "created_at",
+            "id",
+            "is_enabled",
+            "organization_id",
+            "phone_number_id",
+            "priority",
+            "receptionist_instance_id",
+            "updated_at"
+          ],
+          "insert_update": [
+            "channel",
+            "created_at",
+            "id",
+            "is_enabled",
+            "organization_id",
+            "phone_number_id",
+            "priority",
+            "receptionist_instance_id",
+            "updated_at"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "reservations",
@@ -559,7 +1304,95 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT members; INSERT/UPDATE owner, manager, operations",
-      "target": "temporary direct INSERT/UPDATE only until reservation commands ship; then authenticated SELECT only; anon none; no client DELETE/TRUNCATE"
+      "target": "temporary direct INSERT/UPDATE only until reservation commands ship; then authenticated SELECT only; anon none; no client DELETE/TRUNCATE",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "adults",
+            "arrival_date",
+            "children",
+            "confirmation_code",
+            "created_at",
+            "created_by",
+            "currency",
+            "departure_date",
+            "guest_id",
+            "id",
+            "organization_id",
+            "room_id",
+            "source",
+            "special_requests",
+            "status",
+            "total_amount_minor",
+            "updated_at"
+          ],
+          "insert_update": [
+            "adults",
+            "arrival_date",
+            "children",
+            "confirmation_code",
+            "created_at",
+            "created_by",
+            "currency",
+            "departure_date",
+            "guest_id",
+            "id",
+            "organization_id",
+            "room_id",
+            "source",
+            "special_requests",
+            "status",
+            "total_amount_minor",
+            "updated_at"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "adults",
+            "arrival_date",
+            "children",
+            "confirmation_code",
+            "created_at",
+            "created_by",
+            "currency",
+            "departure_date",
+            "guest_id",
+            "id",
+            "organization_id",
+            "room_id",
+            "source",
+            "special_requests",
+            "status",
+            "total_amount_minor",
+            "updated_at"
+          ],
+          "insert_update": [
+            "adults",
+            "arrival_date",
+            "children",
+            "confirmation_code",
+            "created_at",
+            "created_by",
+            "currency",
+            "departure_date",
+            "guest_id",
+            "id",
+            "organization_id",
+            "room_id",
+            "source",
+            "special_requests",
+            "status",
+            "total_amount_minor",
+            "updated_at"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx",
+        "frontend/src/components/ReservationsWorkspace.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "rooms",
@@ -593,7 +1426,75 @@
         "TRIGGER"
       ],
       "policies": "authenticated SELECT members; INSERT/UPDATE owner, manager, operations",
-      "target": "temporary direct INSERT/UPDATE only until room commands ship; then authenticated SELECT only; anon none; no client DELETE/TRUNCATE"
+      "target": "temporary direct INSERT/UPDATE only until room commands ship; then authenticated SELECT only; anon none; no client DELETE/TRUNCATE",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "capacity",
+            "created_at",
+            "currency",
+            "floor_label",
+            "id",
+            "nightly_rate_minor",
+            "notes",
+            "organization_id",
+            "room_number",
+            "room_type",
+            "status",
+            "updated_at"
+          ],
+          "insert_update": [
+            "capacity",
+            "created_at",
+            "currency",
+            "floor_label",
+            "id",
+            "nightly_rate_minor",
+            "notes",
+            "organization_id",
+            "room_number",
+            "room_type",
+            "status",
+            "updated_at"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "capacity",
+            "created_at",
+            "currency",
+            "floor_label",
+            "id",
+            "nightly_rate_minor",
+            "notes",
+            "organization_id",
+            "room_number",
+            "room_type",
+            "status",
+            "updated_at"
+          ],
+          "insert_update": [
+            "capacity",
+            "created_at",
+            "currency",
+            "floor_label",
+            "id",
+            "nightly_rate_minor",
+            "notes",
+            "organization_id",
+            "room_number",
+            "room_type",
+            "status",
+            "updated_at"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/App.tsx",
+        "frontend/src/components/RoomsWorkspace.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "subscription_plan_entitlements",
@@ -627,7 +1528,58 @@
         "TRIGGER"
       ],
       "policies": "anon/authenticated SELECT for listed plans only",
-      "target": "anon/authenticated SELECT only; no client writes"
+      "target": "anon/authenticated SELECT only; no client writes",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "concurrent_call_limit",
+            "configuration_status",
+            "custom_entitlements",
+            "phone_number_limit",
+            "plan_id",
+            "receptionist_instance_limit",
+            "team_member_limit",
+            "updated_at"
+          ],
+          "insert_update": [
+            "concurrent_call_limit",
+            "configuration_status",
+            "custom_entitlements",
+            "phone_number_limit",
+            "plan_id",
+            "receptionist_instance_limit",
+            "team_member_limit",
+            "updated_at"
+          ]
+        },
+        "authenticated": {
+          "select": [
+            "concurrent_call_limit",
+            "configuration_status",
+            "custom_entitlements",
+            "phone_number_limit",
+            "plan_id",
+            "receptionist_instance_limit",
+            "team_member_limit",
+            "updated_at"
+          ],
+          "insert_update": [
+            "concurrent_call_limit",
+            "configuration_status",
+            "custom_entitlements",
+            "phone_number_limit",
+            "plan_id",
+            "receptionist_instance_limit",
+            "team_member_limit",
+            "updated_at"
+          ]
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/auth/AuthGate.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "subscription_plans",
@@ -649,7 +1601,42 @@
         "TRIGGER"
       ],
       "policies": "anon/authenticated SELECT listed plans",
-      "target": "anon/authenticated SELECT only for listed catalog rows"
+      "target": "anon/authenticated SELECT only for listed catalog rows",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "code",
+            "created_at",
+            "description",
+            "display_order",
+            "id",
+            "is_available_for_purchase",
+            "is_listed",
+            "name",
+            "updated_at"
+          ],
+          "insert_update": []
+        },
+        "authenticated": {
+          "select": [
+            "code",
+            "created_at",
+            "description",
+            "display_order",
+            "id",
+            "is_available_for_purchase",
+            "is_listed",
+            "name",
+            "updated_at"
+          ],
+          "insert_update": []
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/auth/AuthGate.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "subscription_prices",
@@ -671,7 +1658,46 @@
         "TRIGGER"
       ],
       "policies": "anon/authenticated SELECT active/effective prices",
-      "target": "anon/authenticated SELECT only for active/effective catalog rows"
+      "target": "anon/authenticated SELECT only for active/effective catalog rows",
+      "public_effective_privileges": [],
+      "column_privileges": {
+        "anon": {
+          "select": [
+            "amount_minor",
+            "billing_interval",
+            "created_at",
+            "currency",
+            "effective_from",
+            "effective_until",
+            "id",
+            "is_active",
+            "plan_id",
+            "provider",
+            "provider_price_ref"
+          ],
+          "insert_update": []
+        },
+        "authenticated": {
+          "select": [
+            "amount_minor",
+            "billing_interval",
+            "created_at",
+            "currency",
+            "effective_from",
+            "effective_until",
+            "id",
+            "is_active",
+            "plan_id",
+            "provider",
+            "provider_price_ref"
+          ],
+          "insert_update": []
+        }
+      },
+      "frontend_api_callers": [
+        "frontend/src/auth/AuthGate.tsx"
+      ],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     },
     {
       "name": "subscription_provider_events",
@@ -689,7 +1715,11 @@
         "TRIGGER"
       ],
       "policies": "explicit deny ALL for anon/authenticated",
-      "target": "no anon/authenticated privileges; trusted webhook processor only; restrict service_role destructive privileges where not needed"
+      "target": "no anon/authenticated privileges; trusted webhook processor only; restrict service_role destructive privileges where not needed",
+      "public_effective_privileges": [],
+      "column_privileges": {},
+      "frontend_api_callers": [],
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
     }
   ],
   "functions": [
@@ -704,7 +1734,8 @@
         "authenticated": true,
         "service_role": true
       },
-      "target": "preserve authenticated and service_role only after caller contract review"
+      "target": "preserve authenticated and service_role only after caller contract review",
+      "public_execute": false
     },
     {
       "schema": "public",
@@ -717,7 +1748,8 @@
         "authenticated": false,
         "service_role": true
       },
-      "target": "preserve service_role only; validate organization and creator server-side"
+      "target": "preserve service_role only; validate organization and creator server-side",
+      "public_execute": false
     },
     {
       "schema": "public",
@@ -730,7 +1762,8 @@
         "authenticated": false,
         "service_role": true
       },
-      "target": "preserve service_role only; never trust client verified state"
+      "target": "preserve service_role only; never trust client verified state",
+      "public_execute": false
     },
     {
       "schema": "public",
@@ -743,7 +1776,8 @@
         "authenticated": false,
         "service_role": true
       },
-      "target": "preserve service_role only"
+      "target": "preserve service_role only",
+      "public_execute": false
     },
     {
       "schema": "public",
@@ -756,7 +1790,8 @@
         "authenticated": false,
         "service_role": true
       },
-      "target": "preserve service_role only; validate lease and tenant"
+      "target": "preserve service_role only; validate lease and tenant",
+      "public_execute": false
     },
     {
       "schema": "public",
@@ -769,7 +1804,8 @@
         "authenticated": false,
         "service_role": true
       },
-      "target": "preserve service_role only; review SECURITY DEFINER search_path and purpose; never expose to browser"
+      "target": "preserve service_role only; review SECURITY DEFINER search_path and purpose; never expose to browser",
+      "public_execute": false
     },
     {
       "schema": "private",
@@ -782,7 +1818,8 @@
         "authenticated": true,
         "service_role": true
       },
-      "target": "preserve exact authenticated RPC dependency; review fixed search_path and tenant checks"
+      "target": "preserve exact authenticated RPC dependency; review fixed search_path and tenant checks",
+      "public_execute": false
     },
     {
       "schema": "private",
@@ -795,7 +1832,8 @@
         "authenticated": true,
         "service_role": false
       },
-      "target": "preserve authenticated only if RLS policy dependency requires it; review fixed search_path and auth.uid()"
+      "target": "preserve authenticated only if RLS policy dependency requires it; review fixed search_path and auth.uid()",
+      "public_execute": false
     },
     {
       "schema": "private",
@@ -808,7 +1846,8 @@
         "authenticated": true,
         "service_role": false
       },
-      "target": "preserve authenticated only if RLS policy dependency requires it; review fixed search_path and auth.uid()"
+      "target": "preserve authenticated only if RLS policy dependency requires it; review fixed search_path and auth.uid()",
+      "public_execute": false
     },
     {
       "schema": "private",
@@ -821,7 +1860,8 @@
         "authenticated": false,
         "service_role": false
       },
-      "target": "trigger-only; no client EXECUTE; review fixed search_path"
+      "target": "trigger-only; no client EXECUTE; review fixed search_path",
+      "public_execute": false
     },
     {
       "schema": "private",
@@ -834,7 +1874,8 @@
         "authenticated": false,
         "service_role": false
       },
-      "target": "trigger-only; preserve trigger owner execution requirements"
+      "target": "trigger-only; preserve trigger owner execution requirements",
+      "public_execute": false
     },
     {
       "schema": "private",
@@ -847,7 +1888,8 @@
         "authenticated": false,
         "service_role": false
       },
-      "target": "trigger-only; preserve trigger owner execution requirements"
+      "target": "trigger-only; preserve trigger owner execution requirements",
+      "public_execute": false
     },
     {
       "schema": "private",
@@ -860,7 +1902,8 @@
         "authenticated": false,
         "service_role": false
       },
-      "target": "trigger-only; no client EXECUTE"
+      "target": "trigger-only; no client EXECUTE",
+      "public_execute": false
     },
     {
       "schema": "private",
@@ -873,7 +1916,9 @@
         "authenticated": true,
         "service_role": true
       },
-      "target": "inherited default EXECUTE observed; verify schema USAGE and trigger dependencies, then remove unnecessary client EXECUTE"
+      "target": "inherited default EXECUTE observed; verify schema USAGE and trigger dependencies, then remove unnecessary client EXECUTE",
+      "public_execute": true,
+      "notes": "PUBLIC EXECUTE is effectively true through PostgreSQL default function privileges. authenticated has private schema USAGE; anon and service_role do not. Function is not SECURITY DEFINER and is trigger-oriented, but inherited PUBLIC EXECUTE must be explicitly reviewed."
     }
   ],
   "notes": [
@@ -882,6 +1927,10 @@
     "Effective table privileges are broader than RLS policies on multiple tables. In particular, TRUNCATE bypasses RLS.",
     "Current privileges shown are table-level effective privileges. Column-level grants exist for profiles, organizations, business_profiles and organization_subscriptions and require separate exact column inventory before migration.",
     "No migration, grant, policy, storage or deployment change was performed while collecting this matrix.",
-    "Do not implement the target column without verifying all frontend callers, RPC callers, object-owner roles, Data API exposure and populated-data tests."
+    "Do not implement the target column without verifying all frontend callers, RPC callers, object-owner roles, Data API exposure and populated-data tests.",
+    "A separate column-level privilege query found INSERT/UPDATE column grants for anon/authenticated on activity_events, calls, guests, organization_phone_numbers, organization_subscriptions, phone_number_channels, receptionist_instances, receptionist_number_routes, reservations, rooms and subscription_plan_entitlements. It also found authenticated UPDATE grants on selected business_profiles fields, organizations.name and profiles.avatar_path/display_name/phone_e164.",
+    "PUBLIC has no effective table-level privileges and no explicit column-level grants on the 19 public tables. PUBLIC EXECUTE is true for private.set_updated_at; all other inspected public/private functions returned false for PUBLIC EXECUTE.",
+    "Data API exposed-schema configuration was not available through the inspected database catalog; verify it in Supabase Dashboard before release.",
+    "The column-level grants shown are a catalog snapshot. RLS policies currently restrict rows, but grants must be assessed independently and tested using real anon/authenticated JWTs."
   ]
 }
