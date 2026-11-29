@@ -55,7 +55,7 @@ function initials(value: string) { return value.trim().split(/\s+/).slice(0, 2).
 function pill(status: string) { return "status-pill status-" + status.toLowerCase().replace(/[^a-z]+/g, "-"); }
 
 export default function App() {
-  if (window.location.pathname.replace(/\\/$/, "") === "/payments/return") return <PaymentReturnPage />;
+  if ((window.location.pathname.endsWith("/") ? window.location.pathname.slice(0, -1) : window.location.pathname) === "/payments/return") return <PaymentReturnPage />;
   return <AuthGate>{({ workspace, workspaces, onWorkspaceChange, signOut }) => <OwnerDesk workspace={workspace} workspaces={workspaces} onWorkspaceChange={onWorkspaceChange} signOut={signOut} />}</AuthGate>;
 }
 
