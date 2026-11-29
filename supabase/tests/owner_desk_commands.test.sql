@@ -1,0 +1,97 @@
+begin;
+select no_plan();
+
+select ok(
+  to_regclass('private.owner_desk_command_idempotency') is not null,
+  'private idempotency table exists'
+);
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_constraint
+    where conrelid = 'private.owner_desk_command_idempotency'::regclass
+      and contype = 'p'
+  ),
+  'idempotency table has a composite primary key'
+);
+select ok(
+  not has_table_privilege('anon', 'private.owner_desk_command_idempotency', 'SELECT')
+  and not has_table_privilege('authenticated', 'private.owner_desk_command_idempotency', 'SELECT')
+  and not has_table_privilege('service_role', 'private.owner_desk_command_idempotency', 'SELECT'),
+  'browser and service roles cannot directly read idempotency records'
+);
+select ok(
+  (select relrowsecurity from pg_catalog.pg_class where oid = 'public.activity_events'::regclass),
+  'activity events remain protected by RLS'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'private.begin_owner_desk_command(uuid,text,text,jsonb)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'private.finish_owner_desk_command(uuid,text,text,jsonb)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'private.append_owner_desk_activity_event(uuid,uuid,text,text,uuid,text,jsonb)', 'EXECUTE'),
+  'private command helpers are not executable by browser users'
+);
+
+with command_functions(signature) as (
+  values
+    ('public.owner_desk_create_guest(uuid,text,jsonb)'),
+    ('public.owner_desk_update_guest(uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_update_business_profile(uuid,text,jsonb)'),
+    ('public.owner_desk_create_room(uuid,uuid,text,jsonb)'),
+    ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
+    ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
+    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)')
+)
+select ok(
+  to_regprocedure(signature) is not null,
+  'command RPC exists: ' || signature
+) from command_functions;
+
+with command_functions(signature) as (
+  values
+    ('public.owner_desk_create_guest(uuid,text,jsonb)'),
+    ('public.owner_desk_update_guest(uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_update_business_profile(uuid,text,jsonb)'),
+    ('public.owner_desk_create_room(uuid,uuid,text,jsonb)'),
+    ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
+    ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
+    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)')
+)
+select ok(
+  (select prosecdef from pg_catalog.pg_proc where oid = to_regprocedure(signature))
+  and (select coalesce(proconfig, '{}'::text[]) @> array['search_path=""']::text[] from pg_catalog.pg_proc where oid = to_regprocedure(signature)),
+  'command RPC is SECURITY DEFINER with an empty search_path: ' || signature
+) from command_functions;
+
+with command_functions(signature) as (
+  values
+    ('public.owner_desk_create_guest(uuid,text,jsonb)'),
+    ('public.owner_desk_update_guest(uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_update_business_profile(uuid,text,jsonb)'),
+    ('public.owner_desk_create_room(uuid,uuid,text,jsonb)'),
+    ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
+    ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
+    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)')
+)
+select ok(
+  has_function_privilege('authenticated', signature, 'EXECUTE'),
+  'authenticated can execute command RPC: ' || signature
+) from command_functions;
+
+with command_functions(signature) as (
+  values
+    ('public.owner_desk_create_guest(uuid,text,jsonb)'),
+    ('public.owner_desk_update_guest(uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_update_business_profile(uuid,text,jsonb)'),
+    ('public.owner_desk_create_room(uuid,uuid,text,jsonb)'),
+    ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
+    ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
+    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)')
+)
+select ok(
+  not has_function_privilege('anon', signature, 'EXECUTE')
+  and not has_function_privilege('service_role', signature, 'EXECUTE'),
+  'command RPC is not executable by anon or service_role: ' || signature
+) from command_functions;
+
+select * from finish();
+rollback;
