@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "");
+const pendingMutationKeys = new Map<string, string>();
 
 type ApiErrorPayload = {
   error?: {
@@ -58,8 +59,13 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (init.body) headers.set("content-type", "application/json");
 
   const method = (init.method ?? "GET").toUpperCase();
-  if (["POST", "PATCH", "PUT", "DELETE"].includes(method) && !headers.has("Idempotency-Key")) {
-    headers.set("Idempotency-Key", newIdempotencyKey());
+  const isMutation = ["POST", "PATCH", "PUT", "DELETE"].includes(method);
+  const operationFingerprint = method + ":" + path + ":" + (typeof init.body === "string" ? init.body : "");
+  const managedIdempotencyKey = isMutation && !headers.has("Idempotency-Key");
+  if (managedIdempotencyKey) {
+    const key = pendingMutationKeys.get(operationFingerprint) ?? newIdempotencyKey();
+    pendingMutationKeys.set(operationFingerprint, key);
+    headers.set("Idempotency-Key", key);
   }
 
   let response: Response;
@@ -76,6 +82,9 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   }
 
   const payload = await response.json().catch(() => null) as (T & ApiErrorPayload) | null;
+  if (managedIdempotencyKey && (response.ok || response.status < 500)) {
+    pendingMutationKeys.delete(operationFingerprint);
+  }
   if (!response.ok) {
     const message = payload && typeof payload.error?.message === "string"
       ? payload.error.message
