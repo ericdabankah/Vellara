@@ -21,13 +21,16 @@ jobs:
           version: latest
 
       - name: Generate isolated local Supabase configuration
-        run: supabase init --force
+        run: supabase init
 
       - name: Start local Supabase stack
         run: supabase start
 
       - name: Replay migrations from an empty local database
-        run: supabase db reset --local --no-seed
+        run: supabase db reset
 
       - name: Run database command ACL tests
-        run: supabase test db --local
+        run: supabase test db
+
+      - name: Lint local database functions
+        run: supabase db lint --level error
