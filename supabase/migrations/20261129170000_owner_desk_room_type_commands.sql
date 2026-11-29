@@ -26,7 +26,7 @@ end;
 $function$;
 revoke all on function private.enforce_active_room_type() from public, anon, authenticated;
 
- Browser clients retain read access only;
+-- Browser clients retain read access only;
 -- all room-type mutations pass through the authenticated Owner Desk Worker.
 create or replace function public.owner_desk_save_room_type(
   p_organization_id uuid,
