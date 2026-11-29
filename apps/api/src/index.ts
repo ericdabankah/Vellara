@@ -334,6 +334,215 @@ async function rpcCommand<T>(
   );
 }
 
+async function supabaseServiceRpc<T>(
+  env: Env,
+  functionName: string,
+  args: Record<string, unknown>,
+): Promise<T> {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!serviceKey) throw new ApiError(500, "INTERNAL_ERROR", "Payment webhook service configuration is incomplete.");
+  const endpoint = supabaseUrl(env, "/rest/v1/rpc/" + encodeURIComponent(functionName));
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        authorization: "Bearer " + serviceKey,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify(args),
+      redirect: "manual",
+      signal: AbortSignal.timeout(8_000),
+    });
+  } catch {
+    throw new ApiError(503, "UPSTREAM_ERROR", "Payment records are temporarily unavailable.");
+  }
+  if (!response.ok) {
+    throw new ApiError(503, "UPSTREAM_ERROR", "Payment records could not be updated.");
+  }
+  try {
+    return await response.json() as T;
+  } catch {
+    throw new ApiError(503, "UPSTREAM_ERROR", "Payment records returned an invalid response.");
+  }
+}
+
+function constantTimeHexEqual(expected: Uint8Array, suppliedHex: string): boolean {
+  if (!/^[0-9a-f]{128}$/i.test(suppliedHex) || expected.length !== 64) return false;
+  let difference = 0;
+  for (let index = 0; index < expected.length; index += 1) {
+    const supplied = Number.parseInt(suppliedHex.slice(index * 2, index * 2 + 2), 16);
+    difference |= expected[index] ^ supplied;
+  }
+  return difference === 0;
+}
+
+async function hmacSha512(secret: string, message: Uint8Array): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-512" },
+    false,
+    ["sign"],
+  );
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
+}
+
+async function verifyPaystackSignature(request: Request, rawBody: Uint8Array, env: Env): Promise<boolean> {
+  const currentSignature = request.headers.get("Paystack-Signature");
+  const webhookSecret = env.PAYSTACK_WEBHOOK_SECRET?.trim();
+  if (currentSignature && webhookSecret) {
+    const fields = currentSignature.split(",").map((value) => value.trim());
+    const timestampField = fields.find((value) => value.startsWith("t="));
+    const timestamp = timestampField ? Number(timestampField.slice(2)) : NaN;
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    if (Number.isInteger(timestamp) && Math.abs(nowSeconds - timestamp) <= 300) {
+      const message = new Uint8Array(new TextEncoder().encode(timestamp + ".").length + rawBody.length);
+      const prefix = new TextEncoder().encode(timestamp + ".");
+      message.set(prefix, 0);
+      message.set(rawBody, prefix.length);
+      const expected = await hmacSha512(webhookSecret, message);
+      const candidates = fields.filter((value) => value.startsWith("v1=") || value.startsWith("v1:"));
+      for (const candidate of candidates) {
+        const value = candidate.slice(3);
+        const signature = value.includes(":") ? value.slice(value.indexOf(":") + 1) : value;
+        if (constantTimeHexEqual(expected, signature)) return true;
+      }
+    }
+  }
+
+  // Backward compatibility while the Paystack dashboard still emits the deprecated header.
+  const legacySignature = request.headers.get("x-paystack-signature");
+  const secretKey = env.PAYSTACK_SECRET_KEY?.trim();
+  if (legacySignature && secretKey) {
+    const expected = await hmacSha512(secretKey, rawBody);
+    if (constantTimeHexEqual(expected, legacySignature.trim())) return true;
+  }
+  return false;
+}
+
+type PaystackVerifyResponse = {
+  status?: boolean;
+  data?: {
+    id?: string | number;
+    status?: string;
+    reference?: string;
+    amount?: number;
+    currency?: string;
+    paid_at?: string | null;
+    channel?: string;
+  };
+};
+
+async function handlePaystackWebhook(request: Request, env: Env): Promise<Response> {
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > 262_144) {
+    return json({ error: { code: "PAYLOAD_TOO_LARGE", message: "Webhook payload is too large." } }, 413);
+  }
+  const rawBody = new Uint8Array(await request.arrayBuffer());
+  if (rawBody.length === 0 || rawBody.length > 262_144) {
+    return json({ error: { code: "VALIDATION_ERROR", message: "Webhook payload is invalid." } }, 400);
+  }
+  if (!(await verifyPaystackSignature(request, rawBody, env))) {
+    return json({ error: { code: "UNAUTHORIZED", message: "Webhook signature is invalid." } }, 401);
+  }
+
+  let event: unknown;
+  try {
+    event = JSON.parse(new TextDecoder().decode(rawBody));
+  } catch {
+    return json({ error: { code: "VALIDATION_ERROR", message: "Webhook payload is invalid." } }, 400);
+  }
+  if (!isRecord(event) || event.event !== "charge.success" || !isRecord(event.data)) {
+    return json({ received: true, ignored: true });
+  }
+
+  const reference = typeof event.data.reference === "string" ? event.data.reference : "";
+  const transactionId = typeof event.data.id === "string" || typeof event.data.id === "number"
+    ? String(event.data.id)
+    : "";
+  if (!reference || reference.length > 100 || !transactionId || transactionId.length > 80) {
+    return json({ error: { code: "VALIDATION_ERROR", message: "Webhook transaction reference is invalid." } }, 400);
+  }
+
+  const secretKey = env.PAYSTACK_SECRET_KEY?.trim();
+  if (!secretKey) {
+    return json({ error: { code: "INTERNAL_ERROR", message: "Payment verification is not configured." } }, 503);
+  }
+
+  try {
+    const context = await supabaseServiceRpc<{
+      id: string;
+      organization_id: string;
+      property_id: string;
+      reservation_id: string;
+      reference: string;
+      amount_minor: number;
+      currency: string;
+      status: string;
+    } | null>(env, "owner_desk_paystack_payment_context", { p_reference: reference });
+
+    if (!context) return json({ received: true, ignored: true });
+
+    const verifyResponse = await fetch(
+      "https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference),
+      {
+        method: "GET",
+        headers: { authorization: "Bearer " + secretKey, accept: "application/json" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    if (!verifyResponse.ok) {
+      return json({ error: { code: "UPSTREAM_ERROR", message: "Paystack verification is temporarily unavailable." } }, 503);
+    }
+    const verified = await verifyResponse.json() as PaystackVerifyResponse;
+    const data = verified.data;
+    if (verified.status !== true || !data || data.status !== "success" ||
+        data.reference !== reference || !Number.isSafeInteger(data.amount) ||
+        typeof data.currency !== "string" || !/^[A-Z]{3}$/.test(data.currency) ||
+        String(data.id ?? "") !== transactionId) {
+      return json({ error: { code: "UPSTREAM_ERROR", message: "Paystack has not returned a verifiable successful transaction." } }, 503);
+    }
+
+    const paidAt = typeof data.paid_at === "string" && Number.isFinite(Date.parse(data.paid_at))
+      ? new Date(data.paid_at).toISOString()
+      : null;
+    const safePayload = {
+      event: "charge.success",
+      transaction_id: transactionId,
+      reference,
+      amount: data.amount,
+      currency: data.currency,
+      status: data.status,
+      paid_at: paidAt,
+      channel: typeof data.channel === "string" ? data.channel.slice(0, 40) : null,
+    };
+    const applied = await supabaseServiceRpc<Record<string, unknown>>(
+      env,
+      "owner_desk_apply_paystack_reservation_payment",
+      {
+        p_event_key: "charge.success:" + transactionId,
+        p_reference: reference,
+        p_transaction_id: transactionId,
+        p_amount_minor: data.amount,
+        p_currency: data.currency,
+        p_paid_at: paidAt,
+        p_event_payload: safePayload,
+      },
+    );
+    return json({ received: true, ...applied });
+  } catch (error) {
+    console.error(JSON.stringify({
+      message: "Paystack reservation webhook processing failed",
+      error: error instanceof Error ? error.message : "unknown",
+    }));
+    return json({ error: { code: "UPSTREAM_ERROR", message: "Payment event could not be processed yet." } }, 503);
+  }
+}
+
 function validateGuestPayload(body: Record<string, unknown>, partial: boolean): Record<string, unknown> {
   assertOnlyKeys(body, ["full_name", "phone_e164", "email", "notes", "tags"]);
   if (!partial && typeof body.full_name !== "string") {
@@ -508,6 +717,9 @@ function validateTransition(body: Record<string, unknown>): { status: string; ex
 }
 
 async function handleRoute(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method === "POST" && url.pathname === "/v1/webhooks/paystack") {
+    return handlePaystackWebhook(request, env);
+  }
   if (request.method === "GET" && url.pathname === "/health") {
     return json({ status: "ok", service: "vellara-api", version: "v1" });
   }
@@ -704,6 +916,104 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
       p_enquiry: body,
     });
     return json(result, 201);
+  }
+
+
+  const reservationQuote = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/reservations\/([^/]+)\/quote$/);
+  if (request.method === "POST" && reservationQuote) {
+    const organizationId = pathUuid(reservationQuote[1], "Organization ID");
+    const propertyId = pathUuid(reservationQuote[2], "Property ID");
+    const reservationId = pathUuid(reservationQuote[3], "Reservation ID");
+    const body = await readJsonObject(request);
+    if (Object.keys(body).sort().join(",") !== "amount_minor,expected_updated_at" ||
+        !Number.isSafeInteger(body.amount_minor) || Number(body.amount_minor) < 1 ||
+        Number(body.amount_minor) > 999999999999 ||
+        typeof body.expected_updated_at !== "string" || !Number.isFinite(Date.parse(body.expected_updated_at))) {
+      throw new ApiError(400, "VALIDATION_ERROR", "A positive amount_minor and expected_updated_at are required.");
+    }
+    const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_set_reservation_quote", {
+      p_organization_id: organizationId,
+      p_property_id: propertyId,
+      p_reservation_id: reservationId,
+      p_amount_minor: body.amount_minor,
+      p_idempotency_key: idempotencyKey(request),
+      p_expected_updated_at: body.expected_updated_at,
+    });
+    return json(result);
+  }
+
+  const reservationPayment = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/reservations\/([^/]+)\/payments$/);
+  if (request.method === "POST" && reservationPayment) {
+    const organizationId = pathUuid(reservationPayment[1], "Organization ID");
+    const propertyId = pathUuid(reservationPayment[2], "Property ID");
+    const reservationId = pathUuid(reservationPayment[3], "Reservation ID");
+    const body = await readJsonObject(request);
+    if (Object.keys(body).sort().join(",") !== "expected_updated_at" ||
+        typeof body.expected_updated_at !== "string" || !Number.isFinite(Date.parse(body.expected_updated_at))) {
+      throw new ApiError(400, "VALIDATION_ERROR", "expected_updated_at is required.");
+    }
+    const secretKey = env.PAYSTACK_SECRET_KEY?.trim();
+    const callbackUrl = env.PAYSTACK_CALLBACK_URL?.trim();
+    if (!secretKey || !callbackUrl || !/^https:\/\//i.test(callbackUrl)) {
+      throw new ApiError(503, "UPSTREAM_ERROR", "Paystack checkout is not configured.");
+    }
+    const prepared = await rpcCommand<{
+      payment: {
+        id: string; reference: string; amount_minor: number; currency: string;
+        email: string; status: string; authorization_url: string | null; access_code: string | null;
+      };
+    }>(env, token, "owner_desk_prepare_reservation_payment", {
+      p_organization_id: organizationId,
+      p_property_id: propertyId,
+      p_reservation_id: reservationId,
+      p_idempotency_key: idempotencyKey(request),
+      p_expected_updated_at: body.expected_updated_at,
+    });
+    const payment = prepared.payment;
+    if (payment.status === "pending" && payment.authorization_url && payment.access_code) {
+      return json({ payment: { id: payment.id, reference: payment.reference, status: payment.status,
+        authorization_url: payment.authorization_url, access_code: payment.access_code,
+        amount_minor: payment.amount_minor, currency: payment.currency } });
+    }
+    const initializeResponse = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: { authorization: "Bearer " + secretKey, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        email: payment.email,
+        amount: String(payment.amount_minor),
+        currency: payment.currency,
+        reference: payment.reference,
+        callback_url: callbackUrl,
+        metadata: { reservation_id: reservationId, organization_id: organizationId, property_id: propertyId },
+      }),
+      redirect: "manual",
+      signal: AbortSignal.timeout(10_000),
+    });
+    const initialized = await initializeResponse.json().catch(() => null) as {
+      status?: boolean;
+      data?: { authorization_url?: string; access_code?: string; reference?: string };
+    } | null;
+    if (!initializeResponse.ok || initialized?.status !== true ||
+        typeof initialized.data?.authorization_url !== "string" ||
+        typeof initialized.data.access_code !== "string" ||
+        initialized.data.reference !== payment.reference ||
+        !initialized.data.authorization_url.startsWith("https://checkout.paystack.com/")) {
+      throw new ApiError(502, "UPSTREAM_ERROR", "Paystack could not initialize this payment. You can safely retry.");
+    }
+    const finalized = await rpcCommand<Record<string, unknown>>(
+      env, token, "owner_desk_finalize_reservation_payment_initialization", {
+        p_organization_id: organizationId,
+        p_property_id: propertyId,
+        p_payment_id: payment.id,
+        p_provider_reference: payment.reference,
+        p_authorization_url: initialized.data.authorization_url,
+        p_access_code: initialized.data.access_code,
+      },
+    );
+    return json({ ...finalized, payment: {
+      ...(isRecord(finalized) && isRecord(finalized.payment) ? finalized.payment : {}),
+      id: payment.id, reference: payment.reference, amount_minor: payment.amount_minor, currency: payment.currency,
+    } }, 201);
   }
 
   const reservationRoomHold = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/reservations\/([^/]+)\/inventory-hold$/);
