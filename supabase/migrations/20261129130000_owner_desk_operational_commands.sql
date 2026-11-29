@@ -38,6 +38,11 @@ begin
   if actor_id is null then
     raise exception 'Authentication is required' using errcode = '42501';
   end if;
+  if not private.has_organization_role(
+    p_organization_id, array['owner','manager','operations']::text[]
+  ) then
+    raise exception 'You cannot execute commands in this workspace' using errcode = '42501';
+  end if;
   if p_organization_id is null
      or p_operation is null
      or char_length(p_operation) not between 3 and 100
@@ -75,6 +80,7 @@ end;
 $function$;
 
 revoke all on function private.begin_owner_desk_command(uuid, text, text, jsonb) from public, anon, authenticated, service_role;
+grant execute on function private.begin_owner_desk_command(uuid, text, text, jsonb) to authenticated;
 
 create or replace function private.finish_owner_desk_command(
   p_organization_id uuid,
@@ -90,7 +96,15 @@ as $function$
 declare
   actor_id uuid := auth.uid();
 begin
-  if actor_id is null or p_response is null or pg_catalog.jsonb_typeof(p_response) <> 'object' then
+  if actor_id is null then
+    raise exception 'Authentication is required' using errcode = '42501';
+  end if;
+  if not private.has_organization_role(
+    p_organization_id, array['owner','manager','operations']::text[]
+  ) then
+    raise exception 'You cannot complete commands in this workspace' using errcode = '42501';
+  end if;
+  if p_response is null or pg_catalog.jsonb_typeof(p_response) <> 'object' then
     raise exception 'Invalid command completion' using errcode = '22023';
   end if;
 
@@ -111,6 +125,7 @@ end;
 $function$;
 
 revoke all on function private.finish_owner_desk_command(uuid, text, text, jsonb) from public, anon, authenticated, service_role;
+grant execute on function private.finish_owner_desk_command(uuid, text, text, jsonb) to authenticated;
 
 create or replace function private.append_owner_desk_activity_event(
   p_organization_id uuid,
@@ -123,6 +138,7 @@ create or replace function private.append_owner_desk_activity_event(
 )
 returns uuid
 language plpgsql
+security definer
 set search_path = ''
 as $function$
 declare
@@ -164,6 +180,8 @@ $function$;
 
 revoke all on function private.append_owner_desk_activity_event(uuid, uuid, text, text, uuid, text, jsonb)
   from public, anon, authenticated, service_role;
+grant execute on function private.append_owner_desk_activity_event(uuid, uuid, text, text, uuid, text, jsonb)
+  to authenticated;
 
 -- Guest create. The caller cannot choose tenant, source, actor or timestamps.
 create or replace function public.owner_desk_create_guest(
@@ -173,7 +191,7 @@ create or replace function public.owner_desk_create_guest(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -267,7 +285,7 @@ create or replace function public.owner_desk_update_guest(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -375,7 +393,7 @@ create or replace function public.owner_desk_update_business_profile(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -465,7 +483,7 @@ create or replace function public.owner_desk_create_room(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -590,7 +608,7 @@ create or replace function public.owner_desk_transition_room_status(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -682,7 +700,7 @@ create or replace function public.owner_desk_create_reservation_enquiry(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
@@ -799,7 +817,7 @@ create or replace function public.owner_desk_transition_reservation(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
