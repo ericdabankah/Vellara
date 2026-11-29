@@ -124,7 +124,10 @@ export async function verifyPublicPayment(reference: string): Promise<{
       : "Payment status is temporarily unavailable. Please check again.";
     throw new Error(message);
   }
-  return payload;
+  if (typeof payload.verified !== "boolean") {
+    throw new Error("VELLARA returned an invalid payment verification response.");
+  }
+  return { ...payload, verified: payload.verified };
 }
 
 export type GuestCommandInput = {
