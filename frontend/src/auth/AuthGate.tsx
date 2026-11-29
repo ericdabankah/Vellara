@@ -504,9 +504,9 @@ export default function AuthGate({ children }: Props) {
     const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(amountMinor / 100);
     const billingLabel = (interval: string) => interval === "year" || interval === "yearly" || interval === "annual" ? "year" : interval === "week" ? "week" : interval === "day" ? "day" : "month";
     return (
-      <div className="vellara-auth-screen">
-        <section className="vellara-auth-shell">
-          <aside className="vellara-auth-brand-panel">
+      <div className={mode === "signin" ? "vellara-key-screen" : "vellara-auth-screen"}>
+        <section className={mode === "signin" ? "vellara-key-shell" : "vellara-auth-shell"}>
+          {mode !== "signin" && <aside className="vellara-auth-brand-panel">
             <div className="vellara-auth-brand"><span>V</span><b>VELLARA</b></div>
             <div className="vellara-auth-brand-copy">
               <span className="vellara-auth-kicker">THE OWNER DESK</span>
@@ -519,8 +519,8 @@ export default function AuthGate({ children }: Props) {
               <div><span>03</span><b>Workspace control</b><small>One secure view of your business</small></div>
             </div>
             <div className="vellara-auth-brand-footer"><i/> SECURE WORKSPACE ACCESS <span>·</span> VELLARA</div>
-          </aside>
-          <main className="vellara-auth-form-panel">
+          </aside>}
+          <main className={mode === "signin" ? "vellara-key-content" : "vellara-auth-form-panel"}>
             {mode === "signin" && <>
               <section className="vellara-key-visual">
                 <div className="vellara-key-logo"><i>V</i><span>VELLARA</span></div>
