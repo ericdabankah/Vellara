@@ -44,9 +44,9 @@ describe("VELLARA API edge behavior", () => {
 
     expect(response.status).toBe(401);
     expect(response.headers.get("x-request-id")).toBeTruthy();
-    const payload = await response.json();
-    expect(payload.error.code).toBe("UNAUTHORIZED");
-    expect(payload.error.request_id).toBe(response.headers.get("x-request-id"));
+    const payload = await response.json() as { error?: { code?: string; request_id?: string } };
+    expect(payload.error?.code).toBe("UNAUTHORIZED");
+    expect(payload.error?.request_id).toBe(response.headers.get("x-request-id"));
   });
 
   it("rejects unsupported methods with a stable method error", async () => {
@@ -55,7 +55,8 @@ describe("VELLARA API edge behavior", () => {
     );
 
     expect(response.status).toBe(405);
-    expect((await response.json()).error.code).toBe("METHOD_NOT_ALLOWED");
+    const payload = await response.json() as { error?: { code?: string } };
+    expect(payload.error?.code).toBe("METHOD_NOT_ALLOWED");
   });
 
   it("answers an allowed CORS preflight without attempting authentication", async () => {
