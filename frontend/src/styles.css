@@ -376,3 +376,19 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 .activity-timeline-item>div>small,.activity-timeline-item>time{font-size:8px;color:#89948b}
 .activity-timeline-item>time{white-space:nowrap}
 @media(max-width:740px){.room-status-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-timeline-item{grid-template-columns:28px minmax(0,1fr)}.activity-timeline-item>time{grid-column:2}.room-status-summary-card{padding:9px}.room-status-summary-card .status-pill{font-size:7px}}
+
+
+.payment-return-shell{min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 50% 0%,#e8e2d3 0,transparent 42%),#f4f1ea}
+.payment-return-card{width:min(100%,540px);padding:clamp(26px,6vw,48px);background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.payment-return-brand{display:flex;align-items:center;gap:10px;margin-bottom:42px;color:var(--green);font:800 13px Manrope,sans-serif;letter-spacing:2px}
+.payment-return-brand span{width:34px;height:34px;border:1px solid #b99143;border-radius:10px;display:grid;place-items:center;color:#a47d33;font-size:19px}
+.payment-return-kicker{font-size:9px;letter-spacing:1.8px;color:#a47d33;font-weight:800}
+.payment-return-card h1{margin:12px 0 10px;color:var(--green);font:700 clamp(25px,5vw,34px) Manrope,sans-serif;letter-spacing:-.8px}
+.payment-return-card p{margin:0;color:#6f7c72;font-size:13px;line-height:1.8}
+.payment-return-reference{display:flex;flex-direction:column;gap:7px;margin:24px 0 14px;padding:15px;background:#f7f5ef;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
+.payment-return-reference small{font-size:8px;letter-spacing:1.4px;color:#87938a;font-weight:800}
+.payment-return-reference strong{font-size:12px;color:#34483c}
+.payment-return-warning,.payment-return-note{margin-top:20px;padding:14px;border-radius:9px;background:#f8f4e9;color:#756443;font-size:11px;line-height:1.7}
+.payment-return-card>a{display:inline-flex;margin-top:25px;color:#8b713e;font-size:11px;font-weight:800;text-decoration:none}
+.payment-return-card>a:hover{text-decoration:underline}
+.reservation-payment-actions{display:flex;flex-direction:column;gap:4px;min-width:110px}
