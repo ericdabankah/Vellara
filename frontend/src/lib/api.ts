@@ -202,6 +202,13 @@ export const ownerDeskApi = {
     );
   },
 
+  assignRoomType(organizationId: string, propertyId: string, roomId: string, roomTypeId: string, updatedAt: string) {
+    return apiRequest<{ room: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/rooms/" + encodeURIComponent(roomId) + "/room-type",
+      { method: "POST", body: JSON.stringify({ room_type_id: roomTypeId, expected_updated_at: updatedAt }) },
+    );
+  },
+
   createRoom(organizationId: string, propertyId: string, room: RoomCommandInput) {
     return apiRequest<{ room: Record<string, unknown> }>(
       "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/rooms",
