@@ -241,7 +241,9 @@ begin
   order by payment.created_at desc
   limit 1
   for update;
-  if found and existing_payment.created_at > pg_catalog.now() - interval '20 minutes' then
+  if found then
+    -- Never create a second live checkout merely because time passed. Paystack links
+    -- may remain payable; a new attempt requires a separately verified resolution.
     response := pg_catalog.jsonb_build_object(
       'payment',pg_catalog.jsonb_build_object(
         'id',existing_payment.id,'reference',existing_payment.provider_reference,
@@ -251,12 +253,6 @@ begin
       )
     );
   else
-    if found then
-      update public.reservation_payments
-      set status='abandoned',updated_at=pg_catalog.now()
-      where id=existing_payment.id and organization_id=p_organization_id;
-    end if;
-
     insert into public.reservation_payments(
       organization_id,property_id,reservation_id,provider,provider_reference,
       status,amount_minor,currency,customer_email,created_by
