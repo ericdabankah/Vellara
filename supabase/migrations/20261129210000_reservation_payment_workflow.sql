@@ -465,7 +465,7 @@ begin
   if p_event_key is null or pg_catalog.length(p_event_key) not between 1 and 180
      or p_reference is null or p_transaction_id is null
      or pg_catalog.length(p_transaction_id) not between 1 and 80
-     or p_transaction_id !~ '^[0-9]+
+     or p_transaction_id ~ '[^0-9]'
      or p_currency is null or p_currency !~ '^[A-Z]{3}$'
      or p_event_payload is null or pg_catalog.jsonb_typeof(p_event_payload) <> 'object' then
     raise exception 'Verified Paystack event fields are invalid' using errcode = '22023';
