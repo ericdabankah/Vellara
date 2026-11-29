@@ -51,7 +51,7 @@ jobs:
           echo "Supabase CLI generated migration path: $generated" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Start local Supabase stack
-        run: supabase start
+        run: supabase start --exclude rest,realtime,storage,functions,studio,mail,analytics,pooler
 
       - name: Replay migrations from an empty local database
         run: supabase db reset
