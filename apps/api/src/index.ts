@@ -638,7 +638,7 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     return json(result);
   }
 
-  const roomTypeAssignment = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/rooms\\/([^/]+)\\/room-type$/);
+  const roomTypeAssignment = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/rooms\/([^/]+)\/room-type$/);
   if (request.method === "POST" && roomTypeAssignment) {
     const organizationId = pathUuid(roomTypeAssignment[1], "Organization ID");
     const propertyId = pathUuid(roomTypeAssignment[2], "Property ID");
