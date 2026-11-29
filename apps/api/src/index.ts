@@ -426,7 +426,6 @@ async function verifyPaystackSignature(request: Request, rawBody: Uint8Array, en
 type PaystackVerifyResponse = {
   status?: boolean;
   data?: {
-    id?: string | number;
     status?: string;
     reference?: string;
     amount?: number;
@@ -435,6 +434,36 @@ type PaystackVerifyResponse = {
     channel?: string;
   };
 };
+
+function extractPaystackTransactionId(rawResponse: string): string | null {
+  const dataKey = rawResponse.indexOf('"data"');
+  if (dataKey < 0) return null;
+  const objectStart = rawResponse.indexOf("{", dataKey);
+  if (objectStart < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let objectEnd = -1;
+  for (let index = objectStart; index < rawResponse.length; index += 1) {
+    const character = rawResponse[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === "\\") escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') inString = true;
+    else if (character === "{") depth += 1;
+    else if (character === "}") {
+      depth -= 1;
+      if (depth === 0) { objectEnd = index; break; }
+    }
+  }
+  if (objectEnd < 0) return null;
+  const dataObject = rawResponse.slice(objectStart, objectEnd + 1);
+  const idMatch = dataObject.match(/"id"\\s*:\\s*(?:"([0-9]+)"|([0-9]+))/);
+  return idMatch?.[1] ?? idMatch?.[2] ?? null;
+}
 
 async function handlePaystackWebhook(request: Request, env: Env): Promise<Response> {
   const declaredLength = Number(request.headers.get("content-length") ?? "0");
@@ -460,10 +489,7 @@ async function handlePaystackWebhook(request: Request, env: Env): Promise<Respon
   }
 
   const reference = typeof event.data.reference === "string" ? event.data.reference : "";
-  const transactionId = typeof event.data.id === "string" || typeof event.data.id === "number"
-    ? String(event.data.id)
-    : "";
-  if (!reference || reference.length > 100 || !transactionId || transactionId.length > 80) {
+  if (!/^[A-Za-z0-9.=-]{8,100}$/.test(reference)) {
     return json({ error: { code: "VALIDATION_ERROR", message: "Webhook transaction reference is invalid." } }, 400);
   }
 
@@ -498,12 +524,16 @@ async function handlePaystackWebhook(request: Request, env: Env): Promise<Respon
     if (!verifyResponse.ok) {
       return json({ error: { code: "UPSTREAM_ERROR", message: "Paystack verification is temporarily unavailable." } }, 503);
     }
-    const verified = await verifyResponse.json() as PaystackVerifyResponse;
+    const verifyBody = await verifyResponse.text();
+    let verified: PaystackVerifyResponse;
+    try { verified = JSON.parse(verifyBody) as PaystackVerifyResponse; }
+    catch { return json({ error: { code: "UPSTREAM_ERROR", message: "Paystack returned an invalid verification response." } }, 503); }
     const data = verified.data;
+    const verifiedTransactionId = extractPaystackTransactionId(verifyBody);
     if (verified.status !== true || !data || data.status !== "success" ||
-        data.reference !== reference || !Number.isSafeInteger(data.amount) ||
-        typeof data.currency !== "string" || !/^[A-Z]{3}$/.test(data.currency) ||
-        String(data.id ?? "") !== transactionId) {
+        data.reference !== reference || !verifiedTransactionId ||
+        !Number.isSafeInteger(data.amount) ||
+        typeof data.currency !== "string" || !/^[A-Z]{3}$/.test(data.currency)) {
       return json({ error: { code: "UPSTREAM_ERROR", message: "Paystack has not returned a verifiable successful transaction." } }, 503);
     }
 
@@ -512,7 +542,7 @@ async function handlePaystackWebhook(request: Request, env: Env): Promise<Respon
       : null;
     const safePayload = {
       event: "charge.success",
-      transaction_id: transactionId,
+      transaction_id: verifiedTransactionId,
       reference,
       amount: data.amount,
       currency: data.currency,
@@ -524,9 +554,9 @@ async function handlePaystackWebhook(request: Request, env: Env): Promise<Respon
       env,
       "owner_desk_apply_paystack_reservation_payment",
       {
-        p_event_key: "charge.success:" + transactionId,
+        p_event_key: "charge.success:" + reference,
         p_reference: reference,
-        p_transaction_id: transactionId,
+        p_transaction_id: verifiedTransactionId,
         p_amount_minor: data.amount,
         p_currency: data.currency,
         p_paid_at: paidAt,
