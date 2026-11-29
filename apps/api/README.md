@@ -24,6 +24,9 @@ No Supabase service-role credential is used by browser-facing commands. Every da
 | PATCH | /v1/organizations/{organizationId}/guests/{guestId} | Update guest fields with optimistic concurrency |
 | PATCH | /v1/organizations/{organizationId}/business-profile | Update approved business profile fields |
 | PATCH | /v1/organizations/{organizationId}/properties/{propertyId}/metadata | Update property metadata with audit and optimistic concurrency |
+| POST | /v1/organizations/{organizationId}/properties/{propertyId}/room-types | Create an audited room type |
+| PATCH | /v1/organizations/{organizationId}/properties/{propertyId}/room-types/{roomTypeId} | Update a room type with optimistic concurrency |
+| POST | /v1/organizations/{organizationId}/properties/{propertyId}/room-types/{roomTypeId}/archive | Archive a room type after inventory and reservation checks |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/rooms | Create a room from an active property room type |
 | POST | /v1/organizations/{organizationId}/rooms/{roomId}/status | Apply an allowed room operational status transition |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservation-enquiries | Create a reservation enquiry without allocating inventory |
@@ -96,7 +99,7 @@ This command layer is an initial operational slice, not the complete VELLARA bac
 Not yet included:
 - inventory holds, physical room allocation and multi-room reservation items;
 - payment initiation, provider webhook verification and reconciliation;
-- room-type management commands;
+- room assignment and transfer commands;
 - phone-number provisioning, channel activation and receptionist routing;
 - real-estate listing/enquiry/viewing workflows;
 - staff invitations and assignment management;
