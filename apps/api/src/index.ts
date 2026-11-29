@@ -573,6 +573,102 @@ async function handlePaystackWebhook(request: Request, env: Env): Promise<Respon
   }
 }
 
+
+async function verifyPaystackReference(reference: string, env: Env): Promise<Response> {
+  if (!/^vrl-[A-Za-z0-9.=-]{32,96}$/.test(reference)) {
+    return json({ error: { code: "VALIDATION_ERROR", message: "Payment reference is invalid." } }, 400);
+  }
+  const secretKey = env.PAYSTACK_SECRET_KEY?.trim();
+  if (!secretKey) {
+    return json({ error: { code: "UPSTREAM_ERROR", message: "Payment verification is not configured." } }, 503);
+  }
+
+  try {
+    const context = await supabaseServiceRpc<{
+      id: string;
+      organization_id: string;
+      property_id: string;
+      reservation_id: string;
+      reference: string;
+      amount_minor: number;
+      currency: string;
+      status: string;
+    } | null>(env, "owner_desk_paystack_payment_context", { p_reference: reference });
+    if (!context) return json({ error: { code: "NOT_FOUND", message: "Payment reference was not found." } }, 404);
+
+    const response = await fetch(
+      "https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference),
+      {
+        method: "GET",
+        headers: { authorization: "Bearer " + secretKey, accept: "application/json" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    if (!response.ok) {
+      return json({ error: { code: "UPSTREAM_ERROR", message: "Paystack verification is temporarily unavailable." } }, 503);
+    }
+    const raw = await response.text();
+    let verified: PaystackVerifyResponse;
+    try { verified = JSON.parse(raw) as PaystackVerifyResponse; }
+    catch {
+      return json({ error: { code: "UPSTREAM_ERROR", message: "Paystack returned an invalid verification response." } }, 503);
+    }
+    const data = verified.data;
+    if (verified.status !== true || !data || data.reference !== reference || typeof data.status !== "string") {
+      return json({ error: { code: "UPSTREAM_ERROR", message: "Paystack has not returned a verifiable transaction." } }, 503);
+    }
+
+    if (data.status !== "success") {
+      return json({
+        verified: true,
+        payment_status: data.status,
+        reservation_confirmed: false,
+        message: "The provider has not verified a successful payment. Do not submit another payment until the status is resolved.",
+      });
+    }
+
+    const transactionId = extractPaystackTransactionId(raw);
+    if (!transactionId || !Number.isSafeInteger(data.amount) ||
+        typeof data.currency !== "string" || !/^[A-Z]{3}$/.test(data.currency)) {
+      return json({ error: { code: "UPSTREAM_ERROR", message: "Paystack returned incomplete successful transaction details." } }, 503);
+    }
+    const paidAt = typeof data.paid_at === "string" && Number.isFinite(Date.parse(data.paid_at))
+      ? new Date(data.paid_at).toISOString()
+      : null;
+    const applied = await supabaseServiceRpc<Record<string, unknown>>(
+      env,
+      "owner_desk_apply_paystack_reservation_payment",
+      {
+        p_event_key: "charge.success:" + reference,
+        p_reference: reference,
+        p_transaction_id: transactionId,
+        p_amount_minor: data.amount,
+        p_currency: data.currency,
+        p_paid_at: paidAt,
+        p_event_payload: {
+          event: "charge.success",
+          transaction_id: transactionId,
+          reference,
+          amount: data.amount,
+          currency: data.currency,
+          status: data.status,
+          paid_at: paidAt,
+          channel: typeof data.channel === "string" ? data.channel.slice(0, 40) : null,
+          source: "customer_return_verification",
+        },
+      },
+    );
+    return json({ verified: true, payment_status: "success", ...applied });
+  } catch (error) {
+    console.error(JSON.stringify({
+      message: "Paystack return verification failed",
+      error: error instanceof Error ? error.message : "unknown",
+    }));
+    return json({ error: { code: "UPSTREAM_ERROR", message: "Payment verification could not be completed yet." } }, 503);
+  }
+}
+
 function validateGuestPayload(body: Record<string, unknown>, partial: boolean): Record<string, unknown> {
   assertOnlyKeys(body, ["full_name", "phone_e164", "email", "notes", "tags"]);
   if (!partial && typeof body.full_name !== "string") {
@@ -752,6 +848,11 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
   }
   if (request.method === "GET" && url.pathname === "/health") {
     return json({ status: "ok", service: "vellara-api", version: "v1" });
+  }
+
+  if (request.method === "GET" && url.pathname === "/v1/payments/verify") {
+    const reference = url.searchParams.get("reference")?.trim() ?? "";
+    return verifyPaystackReference(reference, env);
   }
 
   if (!["GET", "POST", "PATCH"].includes(request.method)) {
