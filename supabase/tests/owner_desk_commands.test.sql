@@ -52,7 +52,8 @@ with command_functions(signature) as (
     ('public.owner_desk_create_room(uuid,uuid,text,jsonb)'),
     ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
-    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)')
+    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
+    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)')
 )
 select ok(
   to_regprocedure(signature) is not null,
@@ -67,7 +68,8 @@ with command_functions(signature) as (
     ('public.owner_desk_create_room(uuid,uuid,text,jsonb)'),
     ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
-    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)')
+    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
+    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)')
 )
 select ok(
   not (select prosecdef from pg_catalog.pg_proc where oid = to_regprocedure(signature))
@@ -83,7 +85,8 @@ with command_functions(signature) as (
     ('public.owner_desk_create_room(uuid,uuid,text,jsonb)'),
     ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
-    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)')
+    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
+    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)')
 )
 select ok(
   has_function_privilege('authenticated', signature, 'EXECUTE'),
@@ -98,7 +101,8 @@ with command_functions(signature) as (
     ('public.owner_desk_create_room(uuid,uuid,text,jsonb)'),
     ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
-    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)')
+    ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
+    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)')
 )
 select ok(
   not has_function_privilege('anon', signature, 'EXECUTE')
@@ -164,6 +168,18 @@ select ok(
     'from public.properties'
   ),
   'reservation enquiry replays before mutable property availability checks'
+);
+
+
+select ok(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'::regprocedure),
+    'private.begin_owner_desk_command'
+  ) < pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'::regprocedure),
+    'from public.properties'
+  ),
+  'property update replays before reading mutable property state'
 );
 
 select * from finish();
