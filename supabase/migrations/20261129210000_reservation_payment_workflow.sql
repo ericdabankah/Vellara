@@ -674,7 +674,8 @@ begin
   if event_id is null then
     return pg_catalog.jsonb_build_object(
       'duplicate',true,'status',current_payment.status,
-      'fulfillment_status',current_payment.fulfillment_status
+      'fulfillment_status',current_payment.fulfillment_status,
+      'retry_allowed',current_payment.status in ('failed','abandoned')
     );
   end if;
 
@@ -684,7 +685,8 @@ begin
     where id=event_id;
     return pg_catalog.jsonb_build_object(
       'unchanged',true,'status',current_payment.status,
-      'fulfillment_status',current_payment.fulfillment_status
+      'fulfillment_status',current_payment.fulfillment_status,
+      'retry_allowed',current_payment.status in ('failed','abandoned')
     );
   end if;
 
