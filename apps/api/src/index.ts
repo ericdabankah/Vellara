@@ -396,6 +396,25 @@ function validateBusinessProfile(body: Record<string, unknown>): Record<string, 
   return body;
 }
 
+function validatePropertyFields(body: Record<string, unknown>): Record<string, unknown> {
+  const allowed = ["name", "slug", "description", "address_line_1", "city", "region", "status", "timezone_override", "currency_override"] as const;
+  assertOnlyKeys(body, allowed);
+  if (Object.keys(body).length === 0) throw new ApiError(400, "VALIDATION_ERROR", "At least one property field is required.");
+  for (const [key, value] of Object.entries(body)) {
+    if (value !== null && typeof value !== "string") throw new ApiError(400, "VALIDATION_ERROR", key + " must be a string or null.");
+  }
+  if (typeof body.name === "string" && (body.name.trim().length < 2 || body.name.trim().length > 120)) throw new ApiError(400, "VALIDATION_ERROR", "Property name must contain between 2 and 120 characters.");
+  if (typeof body.slug === "string" && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(body.slug.trim().toLowerCase())) throw new ApiError(400, "VALIDATION_ERROR", "Property slug is invalid.");
+  if (typeof body.description === "string" && body.description.length > 10000) throw new ApiError(400, "VALIDATION_ERROR", "Property description is too long.");
+  if (typeof body.status === "string" && !["active", "inactive", "archived"].includes(body.status)) throw new ApiError(400, "VALIDATION_ERROR", "Property status is invalid.");
+  if (typeof body.currency_override === "string" && body.currency_override.trim() !== "" && !/^[A-Za-z]{3}$/.test(body.currency_override.trim())) throw new ApiError(400, "VALIDATION_ERROR", "Currency override must contain three letters.");
+  if (typeof body.timezone_override === "string" && body.timezone_override.trim().length > 80) throw new ApiError(400, "VALIDATION_ERROR", "Timezone override is too long.");
+  for (const key of ["address_line_1", "city", "region"] as const) {
+    if (typeof body[key] === "string" && body[key]!.length > 240) throw new ApiError(400, "VALIDATION_ERROR", key + " is too long.");
+  }
+  return body;
+}
+
 function validateRoomPayload(body: Record<string, unknown>): Record<string, unknown> {
   assertOnlyKeys(body, ["room_number", "room_type_id", "floor_label", "capacity", "nightly_rate_minor", "notes"]);
   if (typeof body.room_number !== "string" || body.room_number.trim().length < 1 || body.room_number.trim().length > 32) {
@@ -504,6 +523,25 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
       p_organization_id: organizationId,
       p_idempotency_key: idempotencyKey(request),
       p_fields: body,
+    });
+    return json(result);
+  }
+
+  const propertyUpdate = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/metadata$/);
+  if (request.method === "PATCH" && propertyUpdate) {
+    const organizationId = pathUuid(propertyUpdate[1], "Organization ID");
+    const propertyId = pathUuid(propertyUpdate[2], "Property ID");
+    const body = validatePropertyFields(await readJsonObject(request));
+    const expected = request.headers.get("X-Expected-Updated-At");
+    if (!expected || !Number.isFinite(Date.parse(expected))) {
+      throw new ApiError(400, "VALIDATION_ERROR", "X-Expected-Updated-At must contain the property updated_at timestamp.");
+    }
+    const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_update_property", {
+      p_organization_id: organizationId,
+      p_property_id: propertyId,
+      p_idempotency_key: idempotencyKey(request),
+      p_fields: body,
+      p_expected_updated_at: expected,
     });
     return json(result);
   }
