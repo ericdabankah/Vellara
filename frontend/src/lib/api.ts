@@ -237,6 +237,20 @@ export const ownerDeskApi = {
     );
   },
 
+  allocateHeldRoom(organizationId: string, propertyId: string, reservationId: string, holdId: string, expectedUpdatedAt: string) {
+    return apiRequest<{ reservation: { id: string; room_id: string; status: string; updated_at: string }; hold: { id: string; status: string } }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/reservations/" + encodeURIComponent(reservationId) + "/inventory-allocation",
+      { method: "POST", body: JSON.stringify({ hold_id: holdId, expected_updated_at: expectedUpdatedAt }) },
+    );
+  },
+
+  releaseReservationHold(organizationId: string, propertyId: string, reservationId: string, holdId: string) {
+    return apiRequest<{ hold: { id: string; status: string } }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/reservations/" + encodeURIComponent(reservationId) + "/inventory-holds/" + encodeURIComponent(holdId) + "/release",
+      { method: "POST", body: JSON.stringify({}) },
+    );
+  },
+
   transitionReservation(organizationId: string, reservationId: string, transition: StatusTransitionInput) {
     return apiRequest<{ reservation: Record<string, unknown> }>(
       "/v1/organizations/" + encodeURIComponent(organizationId) + "/reservations/" + encodeURIComponent(reservationId) + "/status",
