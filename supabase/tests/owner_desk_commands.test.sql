@@ -436,5 +436,17 @@ select ok(
   'payment initialization derives amount and email from trusted records and serializes attempts'
 );
 
+select ok(
+  (select prosecdef and coalesce(proconfig,'{}'::text[]) @> array['search_path=""']::text[]
+   from pg_catalog.pg_proc
+   where oid='private.append_verified_payment_activity_event(uuid,uuid,text,uuid,text,jsonb)'::regprocedure)
+  and not has_function_privilege('anon','private.append_verified_payment_activity_event(uuid,uuid,text,uuid,text,jsonb)','EXECUTE')
+  and not has_function_privilege('authenticated','private.append_verified_payment_activity_event(uuid,uuid,text,uuid,text,jsonb)','EXECUTE')
+  and not has_function_privilege('service_role','private.append_verified_payment_activity_event(uuid,uuid,text,uuid,text,jsonb)','EXECUTE')
+  and pg_catalog.pg_get_functiondef('private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+    like '%append_verified_payment_activity_event%',
+  'provider payment audit writer is private to the owning webhook processor and records no impersonated actor'
+);
+
 select * from finish();
 rollback;
