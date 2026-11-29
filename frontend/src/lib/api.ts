@@ -114,6 +114,15 @@ export type RoomCommandInput = {
   notes?: string;
 };
 
+export type RoomTypeCommandInput = {
+  name: string;
+  description: string;
+  default_capacity: number;
+  bed_configuration: Record<string, number>;
+  amenities: string[];
+  default_nightly_rate_minor: number | null;
+};
+
 export type ReservationEnquiryInput = {
   guest_id?: string | null;
   arrival_date: string;
@@ -161,6 +170,34 @@ export const ownerDeskApi = {
         method: "PATCH",
         headers: { "X-Expected-Updated-At": updatedAt },
         body: JSON.stringify(fields),
+      },
+    );
+  },
+
+  createRoomType(organizationId: string, propertyId: string, roomType: RoomTypeCommandInput) {
+    return apiRequest<{ room_type: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/room-types",
+      { method: "POST", body: JSON.stringify(roomType) },
+    );
+  },
+
+  updateRoomType(organizationId: string, propertyId: string, roomTypeId: string, roomType: RoomTypeCommandInput, updatedAt: string) {
+    return apiRequest<{ room_type: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/room-types/" + encodeURIComponent(roomTypeId),
+      {
+        method: "PATCH",
+        headers: { "X-Expected-Updated-At": updatedAt },
+        body: JSON.stringify(roomType),
+      },
+    );
+  },
+
+  archiveRoomType(organizationId: string, propertyId: string, roomTypeId: string, updatedAt: string) {
+    return apiRequest<{ room_type: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/room-types/" + encodeURIComponent(roomTypeId) + "/archive",
+      {
+        method: "POST",
+        body: JSON.stringify({ status: "archive", expected_updated_at: updatedAt }),
       },
     );
   },
