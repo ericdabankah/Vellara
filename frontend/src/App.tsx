@@ -15,6 +15,7 @@ type RoomRow = { id: string; property_id: string; room_type_id: string; room_num
 type RoomTypeRow = { id: string; property_id: string; name: string; default_capacity: number; default_nightly_rate_minor: number | null; is_active: boolean; archived_at: string | null };
 type PropertyRow = { id: string; address_line_1?: string | null; vertical: "hospitality" | "real_estate"; name: string; slug: string; description: string; status: string; city: string | null; region: string | null; timezone_override: string | null; currency_override: string | null; created_at: string; updated_at: string };
 type ReservationRow = { id: string; property_id: string; guest_id: string | null; room_id: string | null; confirmation_code: string | null; status: string; source: string; arrival_date: string; departure_date: string; adults: number; children: number; total_amount_minor: number | null; currency: string; special_requests: string; created_at: string; updated_at: string };
+type InventoryHoldRow = { id: string; reservation_id: string; room_id: string; status: string; expires_at: string };
 type PhoneRow = { id: string; phone_e164: string; label: string; status: string; verification_status: string; phone_number_channels: { channel: string; status: string }[] };
 type ReceptionistRow = { id: string; display_name: string; description: string; status: string; language_code: string; timezone: string };
 type RouteRow = { id: string; phone_number_id: string; receptionist_instance_id: string; channel: string; priority: number; is_enabled: boolean };
@@ -23,7 +24,7 @@ type EntitlementRow = { plan_id: string; phone_number_limit: number | null; rece
 type PriceRow = { id: string; plan_id: string; currency: string; billing_interval: string; amount_minor: number };
 type ActivityRow = { id: string; event_type: string; summary: string; created_at: string };
 type BusinessProfile = { organization_id: string; business_type: string; display_name: string; legal_name: string | null; description: string | null; contact_email: string | null; contact_phone_e164: string | null; website_url: string | null; address_line_1: string | null; city: string | null; region: string | null; timezone: string; currency: string };
-type DeskData = { calls: CallRow[]; reservations: ReservationRow[]; guests: GuestRow[]; rooms: RoomRow[]; phones: PhoneRow[]; routes: RouteRow[]; receptionists: ReceptionistRow[]; plans: PlanRow[]; entitlements: EntitlementRow[]; prices: PriceRow[]; activities: ActivityRow[]; subscription: { id: string; status: string; plan_id: string; current_period_end: string | null } | null; profile: BusinessProfile | null; metrics: { calls: number; reservations: number; guests: number; occupied: number; rooms: number } };
+type DeskData = { calls: CallRow[]; reservations: ReservationRow[]; inventoryHolds: InventoryHoldRow[]; guests: GuestRow[]; rooms: RoomRow[]; phones: PhoneRow[]; routes: RouteRow[]; receptionists: ReceptionistRow[]; plans: PlanRow[]; entitlements: EntitlementRow[]; prices: PriceRow[]; activities: ActivityRow[]; subscription: { id: string; status: string; plan_id: string; current_period_end: string | null } | null; profile: BusinessProfile | null; metrics: { calls: number; reservations: number; guests: number; occupied: number; rooms: number } };
 type ModalKind = "guest" | "room" | "reservation" | null;
 
 const nav: { name: Section; icon: ReactNode; group: string }[] = [
@@ -39,7 +40,7 @@ const nav: { name: Section; icon: ReactNode; group: string }[] = [
   { name: "Plans", icon: <CreditCard />, group: "manage" },
   { name: "Settings", icon: <Settings />, group: "account" },
 ];
-const blank: DeskData = { calls: [], reservations: [], guests: [], rooms: [], phones: [], routes: [], receptionists: [], plans: [], entitlements: [], prices: [], activities: [], subscription: null, profile: null, metrics: { calls: 0, reservations: 0, guests: 0, occupied: 0, rooms: 0 } };
+const blank: DeskData = { calls: [], reservations: [], inventoryHolds: [], guests: [], rooms: [], phones: [], routes: [], receptionists: [], plans: [], entitlements: [], prices: [], activities: [], subscription: null, profile: null, metrics: { calls: 0, reservations: 0, guests: 0, occupied: 0, rooms: 0 } };
 
 function startOfAccraDay() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Accra", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -80,9 +81,10 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
     setError("");
     const today = startOfAccraDay();
     const propertyDb = supabase as unknown as SupabaseClient<any>;
-    const [calls, reservations, guests, rooms, phones, routes, receptionists, plans, entitlements, prices, activities, subscription, profile, callCount, reservationCount, guestCount, roomCount, occupiedCount] = await Promise.all([
+    const [calls, reservations, inventoryHolds, guests, rooms, phones, routes, receptionists, plans, entitlements, prices, activities, subscription, profile, callCount, reservationCount, guestCount, roomCount, occupiedCount] = await Promise.all([
       supabase.from("calls").select("id,status,direction,caller_e164,guest_name,started_at,duration_seconds,outcome,summary").eq("organization_id", workspace.id).order("started_at", { ascending: false }).limit(100),
       supabase.from("reservations").select("id,property_id,guest_id,room_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at,updated_at").eq("organization_id", workspace.id).order("arrival_date", { ascending: true }).limit(200),
+      supabase.from("reservation_inventory_holds").select("id,reservation_id,room_id,status,expires_at").eq("organization_id", workspace.id).eq("status", "active").gt("expires_at", new Date().toISOString()).order("expires_at", { ascending: true }),
       supabase.from("guests").select("id,full_name,phone_e164,email,notes,source,created_at,updated_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(200),
       supabase.from("rooms").select("id,property_id,room_type_id,room_number,room_type,capacity,status,nightly_rate_minor,currency,floor_label,updated_at").eq("organization_id", workspace.id).order("room_number", { ascending: true }).limit(500),
       supabase.from("organization_phone_numbers").select("id,phone_e164,label,status,verification_status,phone_number_channels(channel,status)").eq("organization_id", workspace.id).order("created_at", { ascending: false }),
@@ -115,10 +117,10 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
       setProperties((propertyRows.data ?? []) as PropertyRow[]);
     }
     if (!roomTypeRows.error) setRoomTypes((roomTypeRows.data ?? []) as RoomTypeRow[]);
-    const failed = [calls.error, reservations.error, guests.error, rooms.error, phones.error, routes.error, receptionists.error, plans.error, entitlements.error, prices.error, activities.error, subscription.error, profile.error, callCount.error, reservationCount.error, guestCount.error, roomCount.error, occupiedCount.error, roomTypeRows.error].find(Boolean);
+    const failed = [calls.error, reservations.error, inventoryHolds.error, guests.error, rooms.error, phones.error, routes.error, receptionists.error, plans.error, entitlements.error, prices.error, activities.error, subscription.error, profile.error, callCount.error, reservationCount.error, guestCount.error, roomCount.error, occupiedCount.error, roomTypeRows.error].find(Boolean);
     if (failed) setError(failed.message);
     else setData({
-      calls: (calls.data ?? []) as CallRow[], reservations: (reservations.data ?? []) as ReservationRow[],
+      calls: (calls.data ?? []) as CallRow[], reservations: (reservations.data ?? []) as ReservationRow[], inventoryHolds: (inventoryHolds.data ?? []) as InventoryHoldRow[],
       guests: (guests.data ?? []) as GuestRow[], rooms: (rooms.data ?? []) as RoomRow[],
       phones: (phones.data ?? []) as unknown as PhoneRow[], routes: (routes.data ?? []) as RouteRow[], receptionists: (receptionists.data ?? []) as ReceptionistRow[],
       plans: (plans.data ?? []) as PlanRow[], entitlements: (entitlements.data ?? []) as EntitlementRow[],
@@ -148,6 +150,7 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
     const channel = supabase.channel("owner-desk-" + workspace.id)
       .on("postgres_changes", { event: "*", schema: "public", table: "calls", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
       .on("postgres_changes", { event: "*", schema: "public", table: "reservations", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
+      .on("postgres_changes", { event: "*", schema: "public", table: "reservation_inventory_holds", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
       .on("postgres_changes", { event: "*", schema: "public", table: "guests", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
       .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
       .on("postgres_changes", { event: "*", schema: "public", table: "properties", filter: "organization_id=eq." + workspace.id }, () => void reload(true))
@@ -216,6 +219,24 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
       setSaving(false);
     }
   }
+  async function holdReservationRoom(reservationId: string, roomId: string) {
+    const reservation = data.reservations.find((item) => item.id === reservationId);
+    const room = data.rooms.find((item) => item.id === roomId && item.property_id === reservation?.property_id);
+    if (!reservation || !room) { setError("Reservation or room is no longer available in this workspace. Refresh and try again."); return; }
+    if (reservation.status !== "inquiry" || room.status !== "available" || reservation.adults + reservation.children > room.capacity) {
+      setError("Only an open enquiry can hold an available room with sufficient guest capacity.");
+      return;
+    }
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const result = await ownerDeskApi.holdReservationRoom(workspace.id, reservation.property_id, reservation.id, room.id, reservation.updated_at, 15);
+      setNotice("Room " + room.room_number + " is held until " + timeText(result.hold.expires_at) + ". This is not a confirmed booking or a payment receipt.");
+      await reload(true);
+    } catch (commandError) {
+      setError(commandError instanceof Error ? commandError.message : "Room inventory could not be held.");
+    } finally { setSaving(false); }
+  }
+
   async function updateStatus(table: "rooms" | "reservations", id: string, status: string) {
     setError(""); setNotice("");
     try {
@@ -334,7 +355,7 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
           {active === "Overview" && <Overview data={data} activeCall={activeCall} occupancy={occupancy} onNavigate={setActive} />}
           {active === "Properties" && <PropertyWorkspace workspaceId={workspace.id} properties={properties} profile={data.profile} schemaReady={propertySchemaReady} schemaError={propertySchemaError} onRefresh={() => reload(true)} />}
           {active === "Calls" && <CallsPage calls={data.calls} />}
-          {active === "Reservations" && <ReservationsPage reservations={data.reservations} guests={data.guests} rooms={data.rooms} properties={properties} onStatus={updateStatus} />}
+          {active === "Reservations" && <ReservationsPage reservations={data.reservations} inventoryHolds={data.inventoryHolds} guests={data.guests} rooms={data.rooms} properties={properties} onStatus={updateStatus} onHoldRoom={holdReservationRoom} saving={saving} />}
           {active === "Guests" && <GuestsPage guests={data.guests} reservations={data.reservations} rooms={data.rooms} properties={properties} /> }
           {active === "Rooms" && <RoomsPage rooms={data.rooms} roomTypes={roomTypes} properties={properties} onStatus={updateStatus} onAssignType={assignRoomType} saving={saving} />}
           {active === "Activity" && <ActivityPage activities={data.activities} />}
@@ -429,7 +450,7 @@ function roomNextStatuses(status: string): string[] {
 function ActivityPage({ activities }: { activities: ActivityRow[] }) {
   return <section className="surface data-surface"><div className="table-toolbar"><div><h2>Workspace activity</h2><p>Recent activity events recorded for this workspace</p></div><span className="table-meta">{activities.length} recent events</span></div>{activities.length ? <div className="activity-timeline">{activities.map((event) => <article className="activity-timeline-item" key={event.id}><span className="activity-timeline-marker"><Activity size={14} /></span><div><b>{event.summary || event.event_type.replaceAll("_", " ")}</b><small>{event.event_type.replaceAll("_", " ")}</small></div><time>{dateText(event.created_at)} · {timeText(event.created_at)}</time></article>)}</div> : <EmptyState title="No activity recorded yet" description="Workspace events will appear here when supported actions write activity records. This view does not invent events for changes that have no audit record." />}</section>;
 }
-function ReservationsPage({ reservations, guests, rooms, properties, onStatus }: { reservations: ReservationRow[]; guests: GuestRow[]; rooms: RoomRow[]; properties: PropertyRow[]; onStatus: (table: "rooms" | "reservations", id: string, status: string) => Promise<void> }) {
+function ReservationsPage({ reservations, inventoryHolds, guests, rooms, properties, onStatus, onHoldRoom, saving }: { reservations: ReservationRow[]; inventoryHolds: InventoryHoldRow[]; guests: GuestRow[]; rooms: RoomRow[]; properties: PropertyRow[]; onStatus: (table: "rooms" | "reservations", id: string, status: string) => Promise<void>; onHoldRoom: (reservationId: string, roomId: string) => Promise<void>; saving: boolean }) {
   const [query, setQuery] = useState("");
   const rows = reservations.filter((r) => {
     const guest = guests.find((g) => g.id === r.guest_id);
@@ -437,7 +458,7 @@ function ReservationsPage({ reservations, guests, rooms, properties, onStatus }:
     const property = properties.find((item) => item.id === r.property_id);
     return ((guest?.full_name || "") + " " + (room?.room_number || "") + " " + (property?.name || "") + " " + (r.confirmation_code || "") + " " + r.status).toLowerCase().includes(query.toLowerCase());
   });
-  return <section className="surface data-surface"><div className="table-toolbar"><div><h2>Reservation ledger</h2><p>Guest stays and booking requests across your properties</p></div><SearchInput value={query} onChange={setQuery} placeholder="Search reservations" /></div>{rows.length ? <div className="table-wrap"><table><thead><tr><th>Property</th><th>Guest</th><th>Room</th><th>Stay</th><th>Guests</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody>{rows.map((r) => { const guest = guests.find((g) => g.id === r.guest_id); const room = rooms.find((item) => item.id === r.room_id); const property = properties.find((item) => item.id === r.property_id); return <tr key={r.id}><td><b>{property?.name || "Property unavailable"}</b><small>{property?.city || "Hospitality property"}</small></td><td><b>{guest?.full_name || "Guest enquiry"}</b><small>{r.confirmation_code || "No confirmation code"}</small></td><td>{room?.room_number || "Unassigned"}<small>{room?.room_type || "Room pending"}</small></td><td>{dateText(r.arrival_date)}<small>to {dateText(r.departure_date)}</small></td><td>{r.adults} adults, {r.children} children</td><td>{cash(r.total_amount_minor, r.currency)}</td><td><span className={pill(r.status)}>{r.status.replace("_", " ")}</span></td><td><select className="inline-select" aria-label={"Next status for reservation " + (r.confirmation_code || r.id)} value={r.status} disabled={reservationNextStatuses(r.status, Boolean(r.room_id)).length === 0} onChange={(event) => void onStatus("reservations", r.id, event.target.value)}><option value={r.status}>{r.status.replaceAll("_", " ")}</option>{reservationNextStatuses(r.status, Boolean(r.room_id)).map((next) => <option key={next} value={next}>{next.replaceAll("_", " ")}</option>)}</select></td></tr>; })}</tbody></table></div> : <EmptyState title="No reservation enquiries yet" description="Create an enquiry for one of your hospitality properties. Room allocation and booking confirmation will be handled by the inventory and payment workflow." />}</section>;
+  return <section className="surface data-surface"><div className="table-toolbar"><div><h2>Reservation ledger</h2><p>Guest stays and booking requests across your properties</p></div><SearchInput value={query} onChange={setQuery} placeholder="Search reservations" /></div>{rows.length ? <div className="table-wrap"><table><thead><tr><th>Property</th><th>Guest</th><th>Room</th><th>Stay</th><th>Guests</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody>{rows.map((r) => { const guest = guests.find((g) => g.id === r.guest_id); const room = rooms.find((item) => item.id === r.room_id); const property = properties.find((item) => item.id === r.property_id); return <tr key={r.id}><td><b>{property?.name || "Property unavailable"}</b><small>{property?.city || "Hospitality property"}</small></td><td><b>{guest?.full_name || "Guest enquiry"}</b><small>{r.confirmation_code || "No confirmation code"}</small></td><td>{room?.room_number || (inventoryHolds.find((hold) => hold.reservation_id === r.id && hold.status === "active" && new Date(hold.expires_at).getTime() > Date.now()) ? (rooms.find((item) => item.id === inventoryHolds.find((hold) => hold.reservation_id === r.id)?.room_id)?.room_number || "Held") : "Unassigned")}<small>{room?.room_type || (inventoryHolds.find((hold) => hold.reservation_id === r.id && hold.status === "active" && new Date(hold.expires_at).getTime() > Date.now()) ? "Temporary inventory hold" : "Room pending")}</small></td><td>{dateText(r.arrival_date)}<small>to {dateText(r.departure_date)}</small></td><td>{r.adults} adults, {r.children} children</td><td>{cash(r.total_amount_minor, r.currency)}</td><td><span className={pill(r.status)}>{r.status.replace("_", " ")}</span></td><td>{(() => { const activeHold = inventoryHolds.find((hold) => hold.reservation_id === r.id && hold.status === "active" && new Date(hold.expires_at).getTime() > Date.now()); const heldRoom = activeHold ? rooms.find((item) => item.id === activeHold.room_id) : null; const eligibleRooms = rooms.filter((item) => item.property_id === r.property_id && item.status === "available" && item.capacity >= r.adults + r.children); return <>{activeHold && <small>Held until {timeText(activeHold.expires_at)}</small>}{r.status === "inquiry" && !activeHold && <select className="inline-select" aria-label={"Hold a room for reservation " + (r.confirmation_code || r.id)} defaultValue="" disabled={saving || eligibleRooms.length === 0} onChange={(event) => { const roomId = event.target.value; if (roomId) void onHoldRoom(r.id, roomId); }}><option value="">{eligibleRooms.length ? "Hold a room · 15 min" : "No suitable room"}</option>{eligibleRooms.map((item) => <option key={item.id} value={item.id}>{item.room_number} · {item.room_type}</option>)}</select>}{heldRoom && <small>{heldRoom.room_number} held</small>}<select className="inline-select" aria-label={"Next status for reservation " + (r.confirmation_code || r.id)} value={r.status} disabled={reservationNextStatuses(r.status, Boolean(r.room_id)).length === 0} onChange={(event) => void onStatus("reservations", r.id, event.target.value)}><option value={r.status}>{r.status.replaceAll("_", " ")}</option>{reservationNextStatuses(r.status, Boolean(r.room_id)).map((next) => <option key={next} value={next}>{next.replaceAll("_", " ")}</option>)}</select></>; })()}</td></tr>; })}</tbody></table></div> : <EmptyState title="No reservation enquiries yet" description="Create an enquiry for one of your hospitality properties. Room allocation and booking confirmation will be handled by the inventory and payment workflow." />}</section>;
 }
 function GuestsPage({ guests, reservations, rooms, properties }: { guests: GuestRow[]; reservations: ReservationRow[]; rooms: RoomRow[]; properties: PropertyRow[] }) {
   const [query, setQuery] = useState("");
