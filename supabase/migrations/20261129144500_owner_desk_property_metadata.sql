@@ -106,9 +106,9 @@ begin
   perform private.append_owner_desk_activity_event(
     p_organization_id, p_property_id, 'property.updated', 'property', p_property_id,
     'Property details updated',
-    pg_catalog.jsonb_build_object('changed_fields', pg_catalog.jsonb_build_array(
-      select pg_catalog.jsonb_agg(key_name) from pg_catalog.jsonb_object_keys(p_fields) as keys(key_name)
-    ))
+    pg_catalog.jsonb_build_object('changed_fields',
+      pg_catalog.to_jsonb(array(select key_name from pg_catalog.jsonb_object_keys(p_fields) as keys(key_name)))
+    )
   );
 
   response := pg_catalog.jsonb_build_object('property', pg_catalog.jsonb_build_object(
