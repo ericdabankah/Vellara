@@ -110,15 +110,8 @@ describe("VELLARA API edge behavior", () => {
     });
     vi.stubGlobal("fetch", mockedFetch);
 
-    const env = {
-      SUPABASE_URL: "https://test-project.supabase.co",
-      SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
-      PAYSTACK_SECRET_KEY: "sk_test_vellara",
-      WEB_ORIGINS: "http://localhost:5173",
-    } as Parameters<typeof exports.default.fetch>[1];
     const response = await exports.default.fetch(
       new Request("https://api.example.test/v1/payments/verify?reference=" + reference),
-      env,
     );
 
     expect(response.status).toBe(200);
