@@ -307,8 +307,10 @@ begin
     where reservation.organization_id = p_organization_id
       and reservation.property_id = p_property_id
       and room.room_type_id = p_room_type_id
-      and reservation.status in ('pending','confirmed','checked_in')
-      and reservation.departure_date >= current_date
+      and (
+        reservation.status = 'checked_in'
+        or (reservation.status in ('inquiry','pending','confirmed') and reservation.departure_date >= current_date)
+      )
   ) then
     raise exception 'This room type still has current or future reservations' using errcode = '23514';
   end if;
