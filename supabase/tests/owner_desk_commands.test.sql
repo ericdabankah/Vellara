@@ -122,5 +122,49 @@ select ok(
   'RLS DDL event trigger function is service_role-only'
 );
 
+select ok(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_update_guest(uuid,uuid,text,jsonb,timestamp with time zone)'::regprocedure),
+    'private.begin_owner_desk_command'
+  ) < pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_update_guest(uuid,uuid,text,jsonb,timestamp with time zone)'::regprocedure),
+    'from public.guests'
+  ),
+  'guest update replays a completed idempotent command before re-reading mutable guest state'
+);
+
+select ok(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_update_business_profile(uuid,text,jsonb)'::regprocedure),
+    'private.begin_owner_desk_command'
+  ) < pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_update_business_profile(uuid,text,jsonb)'::regprocedure),
+    'from public.business_profiles'
+  ),
+  'business profile update replays before re-reading mutable profile state'
+);
+
+select ok(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_create_room(uuid,uuid,text,jsonb)'::regprocedure),
+    'private.begin_owner_desk_command'
+  ) < pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_create_room(uuid,uuid,text,jsonb)'::regprocedure),
+    'from public.properties'
+  ),
+  'room creation replays before mutable property and room-type availability checks'
+);
+
+select ok(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'::regprocedure),
+    'private.begin_owner_desk_command'
+  ) < pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'::regprocedure),
+    'from public.properties'
+  ),
+  'reservation enquiry replays before mutable property availability checks'
+);
+
 select * from finish();
 rollback;
