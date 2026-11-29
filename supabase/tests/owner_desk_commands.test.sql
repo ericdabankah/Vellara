@@ -59,7 +59,10 @@ with command_functions(signature) as (
     ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
     ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)'),
     ('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)')
+    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)'),
+    ('public.owner_desk_set_reservation_quote(uuid,uuid,uuid,bigint,text,timestamp with time zone)'),
+    ('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_finalize_reservation_payment_initialization(uuid,uuid,uuid,text,text,text)')
 )
 select ok(
   to_regprocedure(signature) is not null,
@@ -81,7 +84,10 @@ with command_functions(signature) as (
     ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
     ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)'),
     ('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)')
+    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)'),
+    ('public.owner_desk_set_reservation_quote(uuid,uuid,uuid,bigint,text,timestamp with time zone)'),
+    ('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_finalize_reservation_payment_initialization(uuid,uuid,uuid,text,text,text)')
 )
 select ok(
   not (select prosecdef from pg_catalog.pg_proc where oid = to_regprocedure(signature))
@@ -104,7 +110,10 @@ with command_functions(signature) as (
     ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
     ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)'),
     ('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)')
+    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)'),
+    ('public.owner_desk_set_reservation_quote(uuid,uuid,uuid,bigint,text,timestamp with time zone)'),
+    ('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_finalize_reservation_payment_initialization(uuid,uuid,uuid,text,text,text)')
 )
 select ok(
   has_function_privilege('authenticated', signature, 'EXECUTE'),
@@ -126,7 +135,10 @@ with command_functions(signature) as (
     ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
     ('public.owner_desk_hold_reservation_room(uuid,uuid,uuid,uuid,integer,text,timestamp with time zone)'),
     ('public.owner_desk_allocate_held_room(uuid,uuid,uuid,uuid,text,timestamp with time zone)'),
-    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)')
+    ('public.owner_desk_release_reservation_hold(uuid,uuid,uuid,uuid,text)'),
+    ('public.owner_desk_set_reservation_quote(uuid,uuid,uuid,bigint,text,timestamp with time zone)'),
+    ('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_finalize_reservation_payment_initialization(uuid,uuid,uuid,text,text,text)')
 )
 select ok(
   not has_function_privilege('anon', signature, 'EXECUTE')
@@ -363,6 +375,65 @@ select ok(
   ) and pg_catalog.pg_get_functiondef('private.release_canceled_reservation_inventory_holds()'::regprocedure)
       like '%status = ''canceled''%',
   'canceling a reservation releases its active temporary hold'
+);
+
+
+select ok(
+  to_regclass('public.reservation_payments') is not null
+  and to_regclass('public.reservation_payment_provider_events') is not null
+  and (select relrowsecurity from pg_catalog.pg_class where oid='public.reservation_payments'::regclass)
+  and (select relrowsecurity from pg_catalog.pg_class where oid='public.reservation_payment_provider_events'::regclass),
+  'reservation payment ledger and provider event tables exist with RLS enabled'
+);
+select ok(
+  has_table_privilege('authenticated','public.reservation_payments','SELECT')
+  and not has_table_privilege('authenticated','public.reservation_payments','INSERT')
+  and not has_table_privilege('authenticated','public.reservation_payments','UPDATE')
+  and not has_table_privilege('authenticated','public.reservation_payment_provider_events','SELECT')
+  and not has_table_privilege('service_role','public.reservation_payments','SELECT')
+  and not has_table_privilege('service_role','public.reservation_payment_provider_events','SELECT'),
+  'payment ledger is read-only to authorized browser users and provider events are not directly accessible'
+);
+select ok(
+  has_function_privilege('authenticated','public.owner_desk_set_reservation_quote(uuid,uuid,uuid,bigint,text,timestamp with time zone)','EXECUTE')
+  and has_function_privilege('authenticated','public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)','EXECUTE')
+  and has_function_privilege('authenticated','public.owner_desk_finalize_reservation_payment_initialization(uuid,uuid,uuid,text,text,text)','EXECUTE'),
+  'authenticated Owner Desk commands can set quotes and initialize payment attempts'
+);
+select ok(
+  has_function_privilege('service_role','public.owner_desk_paystack_payment_context(text)','EXECUTE')
+  and has_function_privilege('service_role','public.owner_desk_apply_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)','EXECUTE')
+  and not has_function_privilege('anon','public.owner_desk_paystack_payment_context(text)','EXECUTE')
+  and not has_function_privilege('authenticated','public.owner_desk_paystack_payment_context(text)','EXECUTE')
+  and not has_function_privilege('anon','public.owner_desk_apply_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)','EXECUTE')
+  and not has_function_privilege('authenticated','public.owner_desk_apply_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)','EXECUTE'),
+  'only the server service role can invoke Paystack webhook database commands'
+);
+select ok(
+  (select prosecdef and coalesce(proconfig,'{}'::text[]) @> array['search_path=""']::text[]
+   from pg_catalog.pg_proc
+   where oid='private.get_paystack_reservation_payment_context(text)'::regprocedure)
+  and (select prosecdef and coalesce(proconfig,'{}'::text[]) @> array['search_path=""']::text[]
+   from pg_catalog.pg_proc
+   where oid='private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+  and has_function_privilege('service_role','private.get_paystack_reservation_payment_context(text)','EXECUTE')
+  and has_function_privilege('service_role','private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)','EXECUTE')
+  and not has_function_privilege('authenticated','private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)','EXECUTE'),
+  'private payment webhook helpers are SECURITY DEFINER with empty search_path and service-role-only grants'
+);
+select ok(
+  pg_catalog.pg_get_functiondef('private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+    like '%reservation.status%'
+    or pg_catalog.pg_get_functiondef('private.apply_verified_paystack_reservation_payment(text,text,text,bigint,text,timestamp with time zone,jsonb)'::regprocedure)
+    like '%status=''confirmed''%',
+  'verified payment processor contains the controlled reservation confirmation transition'
+);
+select ok(
+  pg_catalog.pg_get_functiondef('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%total_amount_minor%' and pg_catalog.pg_get_functiondef('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%guest.email%' and pg_catalog.pg_get_functiondef('public.owner_desk_prepare_reservation_payment(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%pg_advisory_xact_lock%',
+  'payment initialization derives amount and email from trusted records and serializes attempts'
 );
 
 select * from finish();
