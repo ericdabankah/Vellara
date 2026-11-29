@@ -826,3 +826,60 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 .vellara-auth-selected-plan{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-8px 0 18px;padding:11px 12px;border:1px solid #E2DCCD;border-radius:8px;background:#F8F6F0;color:#69746B;font-size:9px}.vellara-auth-selected-plan b{color:#263A2F}
 @media(max-width:800px){.vellara-auth-screen{padding:15px}.vellara-auth-shell{grid-template-columns:1fr;max-width:560px}.vellara-auth-brand-panel{padding:28px;min-height:310px}.vellara-auth-brand-copy{margin:38px 0 24px}.vellara-auth-brand-copy h2{font-size:34px}.vellara-auth-feature-list{display:none}.vellara-auth-brand-footer{margin-top:0}.vellara-auth-form-panel{padding:34px 28px 38px}}
 @media(max-width:420px){.vellara-auth-screen{padding:0}.vellara-auth-shell{border:0;border-radius:0;min-height:100vh}.vellara-auth-brand-panel{min-height:260px;padding:23px}.vellara-auth-form-panel{padding:30px 22px}.vellara-auth-links{flex-direction:column}}
+
+
+/* Approved VELLARA Key Card sign-in prototype. Original layout, palette and motion retained. */
+.vellara-key-screen{--key-ink:#14110F;--key-sand:#F3E9DC;--key-coral:#E8582C;--key-muted:#8a7d70;--key-line:#d9cbb9;min-height:100vh;display:grid;place-items:center;padding:32px 20px;background:var(--key-ink);color:var(--key-ink);font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;position:relative;isolation:isolate;overflow:hidden}
+.vellara-key-screen:before{content:"VELLARA";position:fixed;z-index:-1;left:50%;top:50%;transform:translate(-50%,-50%);font:600 clamp(120px,24vw,360px)/1 Fraunces,Georgia,serif;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1px rgba(243,233,220,.09);white-space:nowrap;pointer-events:none}
+.vellara-key-screen:after{content:"";position:fixed;z-index:-1;width:700px;height:700px;left:-200px;bottom:-300px;border-radius:50%;background:radial-gradient(circle,rgba(232,88,44,.35),transparent 65%);pointer-events:none}
+.vellara-key-shell{position:relative;width:100%;max-width:980px;min-height:560px;display:grid;grid-template-columns:1fr 1fr;border-radius:32px;overflow:hidden;background:var(--key-sand);box-shadow:0 50px 120px -30px rgba(0,0,0,.7);animation:vellara-key-in .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vellara-key-in{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+.vellara-key-content{display:contents}
+.vellara-key-visual{background:var(--key-coral);color:var(--key-ink);padding:44px;display:flex;flex-direction:column;justify-content:space-between;gap:28px;position:relative;overflow:hidden;min-height:560px}
+.vellara-key-visual:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(20,17,15,.045) 22px 23px);pointer-events:none}
+.vellara-key-logo{position:relative;display:flex;align-items:center;gap:12px;font-weight:600;letter-spacing:.3em;font-size:14px}
+.vellara-key-logo i{width:34px;height:34px;border-radius:50%;background:var(--key-ink);color:var(--key-coral);display:grid;place-items:center;font:600 18px Fraunces,Georgia,serif;font-style:normal;letter-spacing:0}
+.vellara-key-visual h2{position:relative;font:400 clamp(38px,4.4vw,56px)/1 Fraunces,Georgia,serif;letter-spacing:-.025em}
+.vellara-key-visual h2 em{font-style:italic}
+.vellara-key-card-stage{position:relative;perspective:900px;align-self:center;width:100%;max-width:320px}
+.vellara-key-card{aspect-ratio:1.586;border-radius:20px;background:var(--key-ink);color:var(--key-sand);padding:20px;display:flex;flex-direction:column;justify-content:space-between;transform:rotate(-6deg) rotateX(8deg);box-shadow:0 30px 50px -20px rgba(0,0,0,.55);animation:vellara-key-float 6s ease-in-out infinite;position:relative;overflow:hidden}
+.vellara-key-card:after{content:"";position:absolute;left:0;right:0;top:46%;height:34px;background:#2a2320}
+.vellara-key-card-top{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.22em;color:rgba(243,233,220,.6)}
+.vellara-key-room{font:400 46px/1 Fraunces,Georgia,serif;position:relative;z-index:1}
+.vellara-key-room small{display:block;font:500 10px "DM Sans",sans-serif;letter-spacing:.22em;color:var(--key-coral);margin-bottom:6px}
+.vellara-key-card-bottom{font-size:11px;color:rgba(243,233,220,.6);display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+.vellara-key-ping{width:8px;height:8px;flex:none;border-radius:50%;background:var(--key-coral);position:relative}
+.vellara-key-ping:after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--key-coral);animation:vellara-key-ring 2s infinite}
+@keyframes vellara-key-ring{to{transform:scale(3.4);opacity:0}}
+@keyframes vellara-key-float{50%{transform:rotate(-4deg) rotateX(8deg) translateY(-10px)}}
+.vellara-key-live{position:relative;font-size:13px;font-weight:500;background:rgba(20,17,15,.9);color:var(--key-sand);padding:12px 16px;border-radius:14px;display:flex;gap:10px;align-items:center}
+.vellara-key-live b{color:var(--key-coral)}
+.vellara-key-form-panel{padding:56px 52px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.vellara-key-heading{font:400 40px/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;color:var(--key-ink)}
+.vellara-key-heading em{font-style:italic;color:var(--key-coral)}
+.vellara-key-subtitle{margin:12px 0 34px;color:var(--key-muted);font-size:15px;line-height:1.5}
+.vellara-key-form{display:flex;flex-direction:column;gap:0}
+.vellara-key-field{position:relative;margin-bottom:22px}
+.vellara-key-field input{width:100%;height:auto;border:0;border-bottom:1.5px solid var(--key-line);border-radius:0;background:none;padding:22px 52px 10px 0;font:500 17px "DM Sans",sans-serif;color:var(--key-ink);outline:0;box-shadow:none;transition:border-color .2s}
+.vellara-key-field label{position:absolute;left:0;top:22px;font-size:16px;color:var(--key-muted);pointer-events:none;transition:.18s}
+.vellara-key-field input:focus+label,.vellara-key-field input:not(:placeholder-shown)+label{top:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--key-coral)}
+.vellara-key-field input:focus{border-color:var(--key-coral);box-shadow:none}
+.vellara-key-field:after{content:"";position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--key-coral);transition:width .35s}
+.vellara-key-field:focus-within:after{width:100%}
+.vellara-key-eye{position:absolute;right:0;bottom:8px;border:0;background:none;font:600 12px "DM Sans",sans-serif;color:var(--key-ink);cursor:pointer;letter-spacing:.08em;padding:6px 0}
+.vellara-key-error,.vellara-key-notice{font-size:13px;line-height:1.5;margin:-8px 0 14px;padding:9px 11px;border-radius:8px}
+.vellara-key-error{color:#b3321a;background:#fff0ed;border:1px solid #f0c9c0}
+.vellara-key-notice{color:#355c3c;background:#f0f5e9;border:1px solid #d4e3cb}
+.vellara-key-submit{margin-top:8px;width:100%;height:60px;border:0;border-radius:999px;background:var(--key-ink);color:var(--key-sand);font:600 16px "DM Sans",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 28px;transition:transform .2s}
+.vellara-key-submit:hover:not(:disabled){transform:translateY(-2px)}
+.vellara-key-submit:disabled,.vellara-key-magic:disabled,.vellara-key-links button:disabled{opacity:.6;cursor:wait}
+.vellara-key-submit-arrow{width:46px;height:46px;border-radius:50%;background:var(--key-coral);color:var(--key-ink);display:grid;place-items:center;font-size:20px;transition:transform .3s}
+.vellara-key-submit:hover:not(:disabled) .vellara-key-submit-arrow{transform:translateX(-4px) rotate(-45deg)}
+.vellara-key-magic{margin-top:18px;width:100%;height:50px;border-radius:999px;border:1.5px solid var(--key-line);background:none;font:500 14px "DM Sans",sans-serif;color:var(--key-ink);cursor:pointer;transition:.2s}
+.vellara-key-magic:hover:not(:disabled){border-color:var(--key-ink)}
+.vellara-key-links{display:flex;justify-content:space-between;gap:12px;margin-top:20px;font-size:13px;color:var(--key-muted)}
+.vellara-key-links button{padding:0;border:0;background:none;color:var(--key-ink);font:600 13px "DM Sans",sans-serif;text-decoration:none;border-bottom:1.5px solid var(--key-coral);cursor:pointer}
+.vellara-key-security{margin:26px 0 0;font-size:12px;color:var(--key-muted);text-align:center}
+@media(max-width:860px){.vellara-key-shell{grid-template-columns:1fr;max-width:480px;min-height:0}.vellara-key-visual{min-height:0;padding:28px;gap:18px}.vellara-key-visual h2{font-size:34px}.vellara-key-card-stage,.vellara-key-live{display:none}.vellara-key-form-panel{padding:32px 28px 36px}}
+@media(max-width:420px){.vellara-key-screen{padding:0}.vellara-key-shell{border-radius:0;min-height:100vh}.vellara-key-visual{padding:28px 24px}.vellara-key-form-panel{padding:32px 28px 36px}.vellara-key-subtitle{font-size:15px;line-height:1.5;margin:12px 0 34px}.vellara-key-links{align-items:flex-start;white-space:nowrap;font-size:12px}.vellara-key-links button{font-size:12px}.vellara-key-security{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.vellara-key-shell,.vellara-key-screen *,.vellara-key-screen *:before,.vellara-key-screen *:after{animation:none!important;transition:none!important}}
