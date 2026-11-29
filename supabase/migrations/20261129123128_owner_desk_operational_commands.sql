@@ -265,7 +265,7 @@ begin
     'Guest profile created', pg_catalog.jsonb_build_object('source','owner_desk')
   );
 
-  response := pg_catalog.jsonb_build_object('guest', pg_catalog.to_jsonb(created_guest));
+  response := pg_catalog.jsonb_build_object('guest', pg_catalog.jsonb_build_object('id',created_guest.id,'updated_at',created_guest.updated_at));
   return private.finish_owner_desk_command(
     p_organization_id, 'guest.create', p_idempotency_key, response
   );
@@ -375,7 +375,7 @@ begin
     'Guest profile updated', pg_catalog.jsonb_build_object('updated_fields', (select pg_catalog.jsonb_agg(keys.key_name) from pg_catalog.jsonb_object_keys(p_guest) as keys(key_name)))
   );
 
-  response := pg_catalog.jsonb_build_object('guest', pg_catalog.to_jsonb(updated_guest));
+  response := pg_catalog.jsonb_build_object('guest', pg_catalog.jsonb_build_object('id',updated_guest.id,'updated_at',updated_guest.updated_at));
   return private.finish_owner_desk_command(
     p_organization_id, 'guest.update:' || p_guest_id::text, p_idempotency_key, response
   );
@@ -464,7 +464,7 @@ begin
     pg_catalog.jsonb_build_object('updated_fields', (select pg_catalog.jsonb_agg(keys.key_name) from pg_catalog.jsonb_object_keys(p_fields) as keys(key_name)))
   );
 
-  response := pg_catalog.jsonb_build_object('business_profile', pg_catalog.to_jsonb(updated_profile));
+  response := pg_catalog.jsonb_build_object('business_profile', pg_catalog.jsonb_build_object('organization_id',updated_profile.organization_id,'updated_at',updated_profile.updated_at));
   return private.finish_owner_desk_command(
     p_organization_id, 'business_profile.update', p_idempotency_key, response
   );
@@ -588,7 +588,7 @@ begin
     pg_catalog.jsonb_build_object('room_number',created_room.room_number,'room_type_id',created_room.room_type_id)
   );
 
-  response := pg_catalog.jsonb_build_object('room', pg_catalog.to_jsonb(created_room));
+  response := pg_catalog.jsonb_build_object('room', pg_catalog.jsonb_build_object('id',created_room.id,'room_number',created_room.room_number,'status',created_room.status,'updated_at',created_room.updated_at));
   return private.finish_owner_desk_command(
     p_organization_id, 'room.create:' || p_property_id::text, p_idempotency_key, response
   );
@@ -681,7 +681,7 @@ begin
     pg_catalog.jsonb_build_object('from',current_room.status,'to',updated_room.status)
   );
 
-  response := pg_catalog.jsonb_build_object('room', pg_catalog.to_jsonb(updated_room));
+  response := pg_catalog.jsonb_build_object('room', pg_catalog.jsonb_build_object('id',updated_room.id,'status',updated_room.status,'updated_at',updated_room.updated_at));
   return private.finish_owner_desk_command(
     p_organization_id, 'room.status:' || p_room_id::text, p_idempotency_key, response
   );
@@ -796,7 +796,7 @@ begin
     pg_catalog.jsonb_build_object('inventory_allocated',false)
   );
 
-  response := pg_catalog.jsonb_build_object('reservation', pg_catalog.to_jsonb(created_reservation));
+  response := pg_catalog.jsonb_build_object('reservation', pg_catalog.jsonb_build_object('id',created_reservation.id,'property_id',created_reservation.property_id,'status',created_reservation.status,'arrival_date',created_reservation.arrival_date,'departure_date',created_reservation.departure_date,'updated_at',created_reservation.updated_at));
   return private.finish_owner_desk_command(
     p_organization_id, 'reservation.enquiry:' || p_property_id::text, p_idempotency_key, response
   );
@@ -941,7 +941,7 @@ begin
     pg_catalog.jsonb_build_object('from',current_reservation.status,'to',updated_reservation.status)
   );
 
-  response := pg_catalog.jsonb_build_object('reservation', pg_catalog.to_jsonb(updated_reservation));
+  response := pg_catalog.jsonb_build_object('reservation', pg_catalog.jsonb_build_object('id',updated_reservation.id,'status',updated_reservation.status,'updated_at',updated_reservation.updated_at));
   return private.finish_owner_desk_command(
     p_organization_id, 'reservation.status:' || p_reservation_id::text, p_idempotency_key, response
   );
