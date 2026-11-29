@@ -295,26 +295,144 @@ export default function AuthGate({ children }: Props) {
   }, [session?.user.id]);
 
   useEffect(() => {
-    const postAuthFrame = (payload: Record<string, unknown>) => {
+    if (!session) {
+      setWorkspace(null);
+      setWorkspaces([]);
+      setWorkspaceLoading(false);
+      return;
+    }
+    void loadWorkspace();
+  }, [session, loadWorkspace]);
+
+  const refreshWorkspaceModules = useCallback(async () => {
+    if (!supabase || workspaces.length === 0) return;
+    const result = await supabase
+      .from("organization_modules")
+      .select("organization_id, module_key")
+      .in("organization_id", workspaces.map((item) => item.id))
+      .eq("is_enabled", true);
+    if (result.error) return;
+
+    const modulesByOrganization = new Map<string, string[]>();
+    for (const module of (result.data ?? []) as OrganizationModuleRow[]) {
+      const current = modulesByOrganization.get(module.organization_id) ?? [];
+      current.push(module.module_key);
+      modulesByOrganization.set(module.organization_id, current);
+    }
+    const updatedWorkspaces = workspaces.map((item) => ({
+      ...item,
+      businessType: (modulesByOrganization.get(item.id) ?? [])
+        .map((moduleKey) => moduleKey === "hospitality" ? "Hospitality" : moduleKey === "real_estate" ? "Real estate" : moduleKey)
+        .join(" + ") || "No modules enabled",
+    }));
+    setWorkspaces(updatedWorkspaces);
+    const selected = updatedWorkspaces.find((item) => item.id === selectedWorkspaceId.current);
+    if (selected) setWorkspace(selected);
+  }, [workspaces]);
+
+  function handleWorkspaceChange(workspaceId: string) {
+    const nextWorkspace = workspaces.find((item) => item.id === workspaceId);
+    if (!nextWorkspace) return;
+    selectedWorkspaceId.current = nextWorkspace.id;
+    setWorkspace(nextWorkspace);
+  }
+
+  async function updateRecoveredPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    if (password.length < 8 || password !== confirmPassword) {
+      setErrorMessage(password.length < 8 ? "Use at least 8 characters." : "Your passwords do not match.");
+      return;
+    }
+    setSubmitting(true);
+    setErrorMessage("");
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) setErrorMessage(error.message);
+    else {
+      setRecoveryMode(false);
+      setPassword("");
+      setConfirmPassword("");
+      setNotice("Your password has been updated. You can continue to your workspace.");
+    }
+    setSubmitting(false);
+  }
+
+  async function createWorkspace(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setSubmitting(true);
+    setErrorMessage("");
+    const { data, error } = await supabase.rpc("create_organization", {
+      p_name: businessName.trim(),
+      p_business_type: businessType,
+      p_timezone: "Africa/Accra",
+      p_currency: "GHS",
+    });
+
+    if (error) {
+      setErrorMessage(error.message);
+    } else if (!data) {
+      setErrorMessage("The workspace could not be created. Please try again.");
+    } else {
+      await loadWorkspace();
+    }
+    setSubmitting(false);
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) setErrorMessage(error.message);
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    return (
+      <div className="auth-screen">
+        <section className="auth-card">
+          <div className="auth-brand"><b>V</b><span>VELLARA<small>OWNER DESK</small></span></div>
+          <h1>Connect your workspace</h1>
+          <p>Add the Supabase project URL and publishable key to <code>frontend/.env.local</code> to enable secure sign-in.</p>
+          <small className="auth-footnote">No service-role key belongs in the browser.</small>
+        </section>
+      </div>
+    );
+  }
+
+  if (authLoading || (session && workspaceLoading)) {
+    return <div className="auth-screen"><div className="auth-loading"><span />Preparing your secure workspace…</div></div>;
+  }
+
+  if (session && recoveryMode) {
+    return (
+      <div className="auth-screen">
+        <section className="auth-card">
+          <div className="auth-brand"><b>V</b><span>VELLARA<small>OWNER DESK</small></span></div>
+          <div className="auth-eyebrow">ACCOUNT SECURITY</div>
+          <h1>Choose a new password.</h1>
+          <p>Set a new password for your VELLARA owner account.</p>
+          <form onSubmit={updateRecoveredPassword} className="auth-form">
+            <label><span>New password</span><div><LockKeyhole/><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" /></div></label>
+            <label><span>Confirm new password</span><div><LockKeyhole/><input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} required placeholder="Repeat your password" /></div></label>
+            {errorMessage && <div className="auth-error" role="alert">{errorMessage}</div>}
+            {notice && <div className="auth-notice" role="status">{notice}</div>}
+            <button className="auth-submit" disabled={submitting}>{submitting ? "Updating…" : "Update password"}</button>
+          </form>
+        </section>
+      </div>
+    );
+  }
+
+  const postAuthFrame = (payload: Record<string, unknown>) => {
     authFrameRef.current?.contentWindow?.postMessage({ source: "vellara-parent", ...payload }, "*");
   };
-
   const sendAuthBootstrap = () => {
     const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(amountMinor / 100);
     const plans = signupPlans.map((plan) => {
-      const price = signupPrices.find((item) => item.plan_id === plan.id && item.billing_interval === "month")
-        ?? signupPrices.find((item) => item.plan_id === plan.id);
-      return {
-        id: plan.id,
-        code: plan.code,
-        name: plan.name,
-        description: plan.description,
-        priceLabel: price ? currencyLabel(price.currency, price.amount_minor) + " / " + (price.billing_interval === "year" ? "year" : "month") : "Pricing to be confirmed",
-      };
+      const price = signupPrices.find((item) => item.plan_id === plan.id && item.billing_interval === "month") ?? signupPrices.find((item) => item.plan_id === plan.id);
+      return { id: plan.id, code: plan.code, name: plan.name, description: plan.description, priceLabel: price ? currencyLabel(price.currency, price.amount_minor) + " / " + (price.billing_interval === "year" ? "year" : "month") : "Pricing to be confirmed" };
     });
     postAuthFrame({ type: "bootstrap", plans, selectedPlanId });
   };
-
   useEffect(() => {
     const onMessage = async (event: MessageEvent) => {
       if (event.source !== authFrameRef.current?.contentWindow || !supabase) return;
@@ -323,48 +441,28 @@ export default function AuthGate({ children }: Props) {
       const emailValue = message.email?.trim().toLowerCase() ?? "";
       const passwordValue = message.password ?? "";
       const view = message.type === "signup" ? "up" : "in";
-      setErrorMessage("");
-      setNotice("");
-      setSubmitting(true);
+      setErrorMessage(""); setNotice(""); setSubmitting(true);
       postAuthFrame({ type: "status", view, submitting: true, message: "" });
       try {
         if (message.type === "signin") {
           const { data, error } = await supabase.auth.signInWithPassword({ email: emailValue, password: passwordValue });
           if (error) throw error;
-          setEmail(emailValue);
-          if (data.session) setSession(data.session);
+          setEmail(emailValue); if (data.session) setSession(data.session);
           postAuthFrame({ type: "status", view: "in", message: "Signed in successfully.", submitting: false });
         } else if (message.type === "signup") {
           const name = message.name?.trim() ?? "";
           const selectedPlan = signupPlans.find((plan) => plan.id === message.planId);
-          setEmail(emailValue);
-          setPassword(passwordValue);
-          setFullName(name);
-          setBusinessName(name);
-          setSelectedPlanId(selectedPlan?.id ?? "");
-          const { data, error } = await supabase.auth.signUp({
-            email: emailValue,
-            password: passwordValue,
-            options: {
-              data: { full_name: name, selected_plan_code: selectedPlan?.code ?? null },
-              emailRedirectTo: window.location.origin,
-            },
-          });
+          setEmail(emailValue); setPassword(passwordValue); setFullName(name); setBusinessName(name); setSelectedPlanId(selectedPlan?.id ?? "");
+          const { data, error } = await supabase.auth.signUp({ email: emailValue, password: passwordValue, options: { data: { full_name: name, selected_plan_code: selectedPlan?.code ?? null }, emailRedirectTo: window.location.origin } });
           if (error) throw error;
           if (data.session) {
             setSession(data.session);
             postAuthFrame({ type: "status", view: "up", message: "Account created. Opening your workspace…", submitting: false });
           } else {
-            const confirmation = emailValue === DEVELOPER_TEST_EMAIL
-              ? "Developer account created. Confirm your email, then sign in with this same account."
-              : "Your account has been created. Check your email to confirm your address, then sign in.";
-            postAuthFrame({ type: "status", view: "up", message: confirmation, submitting: false });
+            postAuthFrame({ type: "status", view: "up", message: emailValue === DEVELOPER_TEST_EMAIL ? "Developer account created. Confirm your email, then sign in with this same account." : "Your account has been created. Check your email to confirm your address, then sign in.", submitting: false });
           }
         } else if (message.type === "magic") {
-          const { error } = await supabase.auth.signInWithOtp({
-            email: emailValue,
-            options: { emailRedirectTo: window.location.origin, shouldCreateUser: false },
-          });
+          const { error } = await supabase.auth.signInWithOtp({ email: emailValue, options: { emailRedirectTo: window.location.origin, shouldCreateUser: false } });
           if (error) throw error;
           postAuthFrame({ type: "status", view: "in", message: "If that address belongs to an account, a secure sign-in link is on its way.", submitting: false });
         } else if (message.type === "forgot") {
@@ -374,29 +472,14 @@ export default function AuthGate({ children }: Props) {
         }
       } catch (error) {
         const messageText = error instanceof Error ? error.message : "We couldn't complete that request. Please try again.";
-        setErrorMessage(messageText);
-        postAuthFrame({ type: "status", view, message: messageText, error: true, submitting: false });
-      } finally {
-        setSubmitting(false);
-      }
+        setErrorMessage(messageText); postAuthFrame({ type: "status", view, message: messageText, error: true, submitting: false });
+      } finally { setSubmitting(false); }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [signupPlans]);
-
-  useEffect(() => {
-    sendAuthBootstrap();
-  }, [signupPlans, signupPrices, selectedPlanId]);
-
-  if (!session) {
-    return <iframe
-      ref={authFrameRef}
-      title="VELLARA sign in and account creation"
-      src="/vellara-auth-experience.html"
-      className="vellara-auth-experience-frame"
-      onLoad={sendAuthBootstrap}
-    />;
-  }
+  useEffect(() => { sendAuthBootstrap(); }, [signupPlans, signupPrices, selectedPlanId]);
+  if (!session) return <iframe ref={authFrameRef} title="VELLARA sign in and account creation" src="/vellara-auth-experience.html" className="vellara-auth-experience-frame" onLoad={sendAuthBootstrap} />;
 
   if (!workspace) {
     return (
