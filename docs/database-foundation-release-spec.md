@@ -317,3 +317,61 @@ The shared property foundation is releasable only when:
 ## 15. Change control
 
 This document records architecture and release requirements. It does not itself apply database changes or approve production deployment. Any executable migration must be reviewed against a fresh production schema snapshot and tested in an isolated environment first.
+
+
+## 16. Fresh production audit addendum (2026-11-29)
+
+This addendum records a fresh read-only inspection after the initial specification was opened. It supersedes earlier statements where the current catalog differs. No production changes were made.
+
+### 16.1 Migration history and source recovery
+
+The production migration registry still contains exactly 12 versions. The final entry is:
+
+- `20261128181613_restrict_public_subscription_catalog_grants`
+
+A fresh GitHub code search, commit search and branch-name search did not locate the corresponding source. A direct lookup at the conventional `supabase/migrations/...` path on `main` also returned not found. The original SQL remains unrecovered. Do not mark migration history reconciled until its exact source is found in an authoritative artifact or the gap is formally recorded and addressed with a new forward-only migration.
+
+### 16.2 Confirmed default ACLs
+
+The live `pg_default_acl` rows confirm these defaults in schema `public`:
+
+| Object class | Creator role | anon | authenticated | service_role |
+|---|---|---|---|---|
+| Tables | postgres | ALL TABLE PRIVILEGES | ALL TABLE PRIVILEGES | ALL TABLE PRIVILEGES |
+| Sequences | postgres | USAGE, SELECT, UPDATE | USAGE, SELECT, UPDATE | USAGE, SELECT, UPDATE |
+| Functions | postgres | EXECUTE | EXECUTE | EXECUTE |
+| Tables | supabase_admin | ALL TABLE PRIVILEGES | ALL TABLE PRIVILEGES | ALL TABLE PRIVILEGES |
+| Sequences | supabase_admin | USAGE, SELECT, UPDATE | USAGE, SELECT, UPDATE | USAGE, SELECT, UPDATE |
+| Functions | supabase_admin | EXECUTE | EXECUTE | EXECUTE |
+
+The inspection session ran as `postgres`. Both creator roles therefore require explicit default-privilege treatment. The intended server-side role access must be preserved deliberately, not assumed.
+
+### 16.3 Existing-object grants and RLS policy observations
+
+All 19 previously inventoried public application tables still have RLS enabled. However, existing object grants remain broader than the desired least-privilege posture:
+
+- `anon` retains broad table privileges on multiple operational tables, including activity events, calls, guests, phone-number channels, receptionist instances/routes, reservations, rooms and subscription entitlements. Most of those tables have no permissive anon policy, so this is not evidence that anonymous row reads currently succeed. It is still unnecessary and risky privilege exposure.
+- `authenticated` retains broad table privileges on several operational tables. In particular, guest, reservation and room policies currently permit selected organization roles to insert/update rows. These direct-write paths need a deliberate transition to narrow grants and authoritative commands before revocation.
+- `organization_subscriptions` currently has broad authenticated privileges in its table ACL while its visible RLS policy is read-only. The mismatch should be corrected.
+- The subscription catalog tables intentionally have read-only grants for `anon` and `authenticated`, with public-read policies. Preserve that contract.
+- `call_capacity_reservations` and `subscription_provider_events` have deny-client RLS policies and no anon/authenticated table grants in the inspected ACL.
+- Public functions currently have explicit ACLs rather than inheriting the broad default in the displayed rows. `create_organization` is executable by authenticated and service_role; the other listed operational functions are service_role-only. The `rls_auto_enable` function is SECURITY DEFINER and is currently executable by service_role only. Preserve and test these exact intended caller contracts.
+
+The function inventory at audit time was: `create_organization`, `create_receptionist_instance`, `register_verified_phone_number`, `release_call_capacity`, `reserve_call_capacity` and `rls_auto_enable`. All are owned by postgres. The SECURITY DEFINER function has a fixed safe search path per the earlier function review; retain that check in release tests.
+
+### 16.4 Required implementation sequencing update
+
+Do not apply a single broad `REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated` as a shortcut. That would break the intended subscription catalog read contract and may disrupt current authenticated Owner Desk reads or profile/configuration operations.
+
+The security implementation must be split into independently testable changes:
+
+1. Reconstruct an explicit per-object privilege matrix from current grants, policies, frontend data access and intended API contracts.
+2. Remove unnecessary anon privileges from operational objects, while preserving explicitly public subscription catalog SELECT access.
+3. Replace broad authenticated grants with the narrow SELECT/INSERT/UPDATE privileges actually required. For sensitive guest, reservation, payment, tenant and inventory state, migrate writes to validated backend commands before removing direct browser write access.
+4. Correct default privileges for both `postgres` and `supabase_admin`, including PUBLIC function EXECUTE defaults. Grant server-side access only where required.
+5. Test new table, sequence and function creation under each actual creator role, and test real anon/authenticated JWT behavior.
+6. Enable leaked-password protection as a separate Auth configuration change with its own verification record.
+
+### 16.5 Current PR status
+
+The documentation branch remains separate from `main`. At this addendum audit, PR #37 had no submitted reviews or inline review threads, and no workflow runs were returned for its documentation commit. It remains a draft documentation change, not a merged or released implementation.
