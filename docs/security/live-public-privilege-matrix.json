@@ -1,0 +1,887 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VELLARA live public-schema privilege audit matrix",
+  "audit_metadata": {
+    "project_id": "iztktfglrvdpnwtvefdw",
+    "region": "eu-west-1",
+    "audited_at": "2026-11-29",
+    "source": "Read-only PostgreSQL catalog queries through connected Supabase integration",
+    "default_acl_roles": [
+      "postgres",
+      "supabase_admin"
+    ],
+    "data_api_exposure": "Not determined by PostgreSQL privilege catalog queries. Verify Dashboard Data API exposed schemas and role settings before release.",
+    "interpretation": "effective_privileges are PostgreSQL effective table-level privileges for the named role. RLS policies remain a separate row-level gate. TRUNCATE is not filtered by RLS.",
+    "abbreviations": {
+      "SELECT": "SELECT",
+      "INSERT": "INSERT",
+      "UPDATE": "UPDATE",
+      "DELETE": "DELETE",
+      "TRUNCATE": "TRUNCATE",
+      "REFERENCES": "REFERENCES",
+      "TRIGGER": "TRIGGER"
+    },
+    "sequences_in_public_schema": []
+  },
+  "default_privileges": [
+    {
+      "object_owner": "postgres",
+      "schema": "public",
+      "object_type": "tables",
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ]
+    },
+    {
+      "object_owner": "postgres",
+      "schema": "public",
+      "object_type": "sequences",
+      "anon": [
+        "SELECT",
+        "USAGE",
+        "UPDATE"
+      ],
+      "authenticated": [
+        "SELECT",
+        "USAGE",
+        "UPDATE"
+      ],
+      "service_role": [
+        "SELECT",
+        "USAGE",
+        "UPDATE"
+      ]
+    },
+    {
+      "object_owner": "postgres",
+      "schema": "public",
+      "object_type": "functions",
+      "anon": [
+        "EXECUTE"
+      ],
+      "authenticated": [
+        "EXECUTE"
+      ],
+      "service_role": [
+        "EXECUTE"
+      ]
+    },
+    {
+      "object_owner": "supabase_admin",
+      "schema": "public",
+      "object_type": "tables",
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ]
+    },
+    {
+      "object_owner": "supabase_admin",
+      "schema": "public",
+      "object_type": "sequences",
+      "anon": [
+        "SELECT",
+        "USAGE",
+        "UPDATE"
+      ],
+      "authenticated": [
+        "SELECT",
+        "USAGE",
+        "UPDATE"
+      ],
+      "service_role": [
+        "SELECT",
+        "USAGE",
+        "UPDATE"
+      ]
+    },
+    {
+      "object_owner": "supabase_admin",
+      "schema": "public",
+      "object_type": "functions",
+      "anon": [
+        "EXECUTE"
+      ],
+      "authenticated": [
+        "EXECUTE"
+      ],
+      "service_role": [
+        "EXECUTE"
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "name": "activity_events",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT for organization members",
+      "target": "authenticated SELECT only for authorized organization members; no client writes; anon none; append through trusted audit writer"
+    },
+    {
+      "name": "business_profiles",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [],
+      "authenticated": [
+        "SELECT"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT for members; UPDATE policy owner/manager; narrow column grants exist",
+      "target": "authenticated SELECT; narrowly scoped editable-column UPDATE only if direct browser editing remains; otherwise Worker command; anon none"
+    },
+    {
+      "name": "call_capacity_reservations",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [],
+      "authenticated": [],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "explicit deny ALL for anon/authenticated",
+      "target": "no anon/authenticated privileges; trusted server only; consider removing service_role destructive privileges not required by call-capacity functions"
+    },
+    {
+      "name": "calls",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT for organization members",
+      "target": "authenticated SELECT only for organization members; anon none; writes through trusted call orchestration"
+    },
+    {
+      "name": "guests",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT members; INSERT/UPDATE owner, manager, operations",
+      "target": "temporary direct INSERT/UPDATE only until backend guest commands ship; then authenticated SELECT only; anon none; no client DELETE/TRUNCATE"
+    },
+    {
+      "name": "organization_memberships",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [],
+      "authenticated": [
+        "SELECT"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT self or owner/manager",
+      "target": "authenticated SELECT under existing policy; membership writes through invite/accept/revoke commands; anon none"
+    },
+    {
+      "name": "organization_phone_numbers",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT for organization members",
+      "target": "authenticated SELECT only with sensitive provider fields excluded; writes through verified provider/owner commands; anon none"
+    },
+    {
+      "name": "organization_subscriptions",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT for organization members; column-level SELECT grants are restricted; no client write policy",
+      "target": "authenticated safe-column SELECT only; anon none; no client writes; billing mutations trusted server only"
+    },
+    {
+      "name": "organizations",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [],
+      "authenticated": [
+        "SELECT"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT members; UPDATE owner/manager; name-only update column grant",
+      "target": "authenticated SELECT; retain name-only UPDATE only if required by current UI; other writes via backend; anon none"
+    },
+    {
+      "name": "phone_number_channels",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT for organization members",
+      "target": "authenticated SELECT only with secrets/configuration excluded; channel writes trusted backend only; anon none"
+    },
+    {
+      "name": "profiles",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [],
+      "authenticated": [
+        "SELECT"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT and UPDATE self; UPDATE column grants avatar_path, display_name, phone_e164",
+      "target": "authenticated self SELECT and narrow UPDATE on avatar_path, display_name, phone_e164; anon none"
+    },
+    {
+      "name": "receptionist_instances",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT for organization members",
+      "target": "authenticated SELECT safe configuration only; writes through backend commands; anon none"
+    },
+    {
+      "name": "receptionist_number_routes",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT for organization members",
+      "target": "authenticated SELECT only; routing mutations through backend; anon none"
+    },
+    {
+      "name": "reservations",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT members; INSERT/UPDATE owner, manager, operations",
+      "target": "temporary direct INSERT/UPDATE only until reservation commands ship; then authenticated SELECT only; anon none; no client DELETE/TRUNCATE"
+    },
+    {
+      "name": "rooms",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "authenticated SELECT members; INSERT/UPDATE owner, manager, operations",
+      "target": "temporary direct INSERT/UPDATE only until room commands ship; then authenticated SELECT only; anon none; no client DELETE/TRUNCATE"
+    },
+    {
+      "name": "subscription_plan_entitlements",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "authenticated": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "anon/authenticated SELECT for listed plans only",
+      "target": "anon/authenticated SELECT only; no client writes"
+    },
+    {
+      "name": "subscription_plans",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT"
+      ],
+      "authenticated": [
+        "SELECT"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "anon/authenticated SELECT listed plans",
+      "target": "anon/authenticated SELECT only for listed catalog rows"
+    },
+    {
+      "name": "subscription_prices",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [
+        "SELECT"
+      ],
+      "authenticated": [
+        "SELECT"
+      ],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "anon/authenticated SELECT active/effective prices",
+      "target": "anon/authenticated SELECT only for active/effective catalog rows"
+    },
+    {
+      "name": "subscription_provider_events",
+      "owner": "postgres",
+      "rls": true,
+      "anon": [],
+      "authenticated": [],
+      "service_role": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+        "REFERENCES",
+        "TRIGGER"
+      ],
+      "policies": "explicit deny ALL for anon/authenticated",
+      "target": "no anon/authenticated privileges; trusted webhook processor only; restrict service_role destructive privileges where not needed"
+    }
+  ],
+  "functions": [
+    {
+      "schema": "public",
+      "name": "create_organization",
+      "arguments": "p_name text, p_business_type text, p_timezone text, p_currency text",
+      "security_definer": false,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      },
+      "target": "preserve authenticated and service_role only after caller contract review"
+    },
+    {
+      "schema": "public",
+      "name": "create_receptionist_instance",
+      "arguments": "p_organization_id uuid, p_display_name text, p_description text, p_greeting text, p_language_code text, p_timezone text, p_created_by uuid",
+      "security_definer": false,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": true
+      },
+      "target": "preserve service_role only; validate organization and creator server-side"
+    },
+    {
+      "schema": "public",
+      "name": "register_verified_phone_number",
+      "arguments": "p_organization_id uuid, p_phone_e164 text, p_label text, p_created_by uuid",
+      "security_definer": false,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": true
+      },
+      "target": "preserve service_role only; never trust client verified state"
+    },
+    {
+      "schema": "public",
+      "name": "release_call_capacity",
+      "arguments": "p_call_id uuid",
+      "security_definer": false,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": true
+      },
+      "target": "preserve service_role only"
+    },
+    {
+      "schema": "public",
+      "name": "reserve_call_capacity",
+      "arguments": "p_organization_id uuid, p_call_id uuid, p_receptionist_instance_id uuid, p_lease_seconds integer",
+      "security_definer": false,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": true
+      },
+      "target": "preserve service_role only; validate lease and tenant"
+    },
+    {
+      "schema": "public",
+      "name": "rls_auto_enable",
+      "arguments": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": true
+      },
+      "target": "preserve service_role only; review SECURITY DEFINER search_path and purpose; never expose to browser"
+    },
+    {
+      "schema": "private",
+      "name": "create_organization",
+      "arguments": "p_name text, p_business_type text, p_timezone text, p_currency text",
+      "security_definer": true,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": true
+      },
+      "target": "preserve exact authenticated RPC dependency; review fixed search_path and tenant checks"
+    },
+    {
+      "schema": "private",
+      "name": "has_organization_role",
+      "arguments": "p_organization_id uuid, p_roles text[]",
+      "security_definer": true,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": false
+      },
+      "target": "preserve authenticated only if RLS policy dependency requires it; review fixed search_path and auth.uid()"
+    },
+    {
+      "schema": "private",
+      "name": "is_organization_member",
+      "arguments": "p_organization_id uuid",
+      "security_definer": true,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": true,
+        "service_role": false
+      },
+      "target": "preserve authenticated only if RLS policy dependency requires it; review fixed search_path and auth.uid()"
+    },
+    {
+      "schema": "private",
+      "name": "handle_new_auth_user",
+      "arguments": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": false
+      },
+      "target": "trigger-only; no client EXECUTE; review fixed search_path"
+    },
+    {
+      "schema": "private",
+      "name": "guard_reservation_room_availability",
+      "arguments": "",
+      "security_definer": false,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": false
+      },
+      "target": "trigger-only; preserve trigger owner execution requirements"
+    },
+    {
+      "schema": "private",
+      "name": "guard_subscription_entitlement_snapshot",
+      "arguments": "",
+      "security_definer": false,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": false
+      },
+      "target": "trigger-only; preserve trigger owner execution requirements"
+    },
+    {
+      "schema": "private",
+      "name": "touch_updated_at",
+      "arguments": "",
+      "security_definer": false,
+      "owner": "postgres",
+      "execute": {
+        "anon": false,
+        "authenticated": false,
+        "service_role": false
+      },
+      "target": "trigger-only; no client EXECUTE"
+    },
+    {
+      "schema": "private",
+      "name": "set_updated_at",
+      "arguments": "",
+      "security_definer": false,
+      "owner": "postgres",
+      "execute": {
+        "anon": true,
+        "authenticated": true,
+        "service_role": true
+      },
+      "target": "inherited default EXECUTE observed; verify schema USAGE and trigger dependencies, then remove unnecessary client EXECUTE"
+    }
+  ],
+  "notes": [
+    "All 19 current public application tables have RLS enabled; relforcerowsecurity was false for all in this audit.",
+    "No sequences were found in the public schema in this audit.",
+    "Effective table privileges are broader than RLS policies on multiple tables. In particular, TRUNCATE bypasses RLS.",
+    "Current privileges shown are table-level effective privileges. Column-level grants exist for profiles, organizations, business_profiles and organization_subscriptions and require separate exact column inventory before migration.",
+    "No migration, grant, policy, storage or deployment change was performed while collecting this matrix.",
+    "Do not implement the target column without verifying all frontend callers, RPC callers, object-owner roles, Data API exposure and populated-data tests."
+  ]
+}
