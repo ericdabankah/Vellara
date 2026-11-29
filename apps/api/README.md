@@ -86,7 +86,8 @@ Guest updates require the exact updated_at value from the loaded row in X-Expect
 - Owners/managers/operations can set a trusted quote in minor currency units after room allocation. The amount is stored on the reservation; the browser cannot supply an amount to Paystack initialization.
 - Paystack checkout requires a guest email and a pending reservation with an assigned room and positive stored quote.
 - The payment ledger records each attempt and its provider reference. A second active attempt reuses the current attempt for a short window rather than creating a concurrent checkout.
-- The customer is sent to Paystack's hosted checkout URL. The callback URL is not treated as proof of payment.
+- The Owner Desk receives a shareable Paystack hosted checkout URL; staff can copy it and send it to the guest rather than being redirected away from the desk.
+- The customer return page displays a verification-pending message. The callback URL is not treated as proof of payment.
 - The webhook validates Paystack's raw-body signature, then independently calls Verify Transaction. Only a successful verified transaction with the exact stored amount, currency and reference can confirm the reservation.
 - A matching verified payment moves a pending reservation with an assigned room to confirmed and generates its confirmation code. If room conflict or a mismatch prevents fulfilment, the payment is preserved for owner review and the reservation is not falsely confirmed.
 - Reservation status transitions remain restricted. A pending reservation cannot be marked confirmed through the browser-facing Owner Desk status command.
