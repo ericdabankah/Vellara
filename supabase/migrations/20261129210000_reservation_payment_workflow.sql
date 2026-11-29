@@ -611,6 +611,143 @@ revoke all on function public.owner_desk_apply_paystack_reservation_payment(text
 grant execute on function public.owner_desk_apply_paystack_reservation_payment(text,text,text,bigint,text,timestamptz,jsonb)
   to service_role;
 
+
+-- Resolve provider-verified terminal checkout attempts so staff can safely issue a new link.
+-- Only explicit Paystack terminal states are accepted; pending/ongoing never unlock a retry.
+create or replace function private.resolve_verified_paystack_reservation_payment(
+  p_reference text,
+  p_provider_status text,
+  p_event_key text,
+  p_event_payload jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  current_payment public.reservation_payments;
+  event_id uuid;
+begin
+  if p_reference is null or p_reference !~ '^vrl-[A-Za-z0-9.=-]{32,96}
+begin
+  if exists (select 1 from pg_catalog.pg_publication where pubname='supabase_realtime')
+     and not exists (
+       select 1 from pg_catalog.pg_publication_tables
+       where pubname='supabase_realtime' and schemaname='public' and tablename='reservation_payments'
+     ) then
+    alter publication supabase_realtime add table public.reservation_payments;
+  end if;
+end;
+$publication$;
+
+
+     or p_provider_status not in ('failed','abandoned')
+     or p_event_key is null or pg_catalog.length(p_event_key) not between 1 and 180
+     or p_event_payload is null or pg_catalog.jsonb_typeof(p_event_payload) <> 'object' then
+    raise exception 'Verified Paystack terminal status is invalid' using errcode = '22023';
+  end if;
+
+  insert into public.reservation_payment_provider_events(
+    provider,event_key,event_type,provider_reference,payload
+  )
+  values('paystack',p_event_key,'transaction.verify.' || p_provider_status,p_reference,p_event_payload)
+  on conflict(provider,event_key) do nothing
+  returning id into event_id;
+
+  select * into current_payment
+  from public.reservation_payments
+  where provider='paystack' and provider_reference=p_reference
+  for update;
+  if not found then
+    if event_id is not null then
+      update public.reservation_payment_provider_events
+      set processing_status='ignored',processed_at=pg_catalog.now()
+      where id=event_id;
+    end if;
+    return pg_catalog.jsonb_build_object('ignored',true,'reason','unknown_reference');
+  end if;
+
+  if event_id is null then
+    return pg_catalog.jsonb_build_object(
+      'duplicate',true,'status',current_payment.status,
+      'fulfillment_status',current_payment.fulfillment_status
+    );
+  end if;
+
+  if current_payment.status in ('success','review_required','refunded','reversed') then
+    update public.reservation_payment_provider_events
+    set processing_status='processed',processed_at=pg_catalog.now()
+    where id=event_id;
+    return pg_catalog.jsonb_build_object(
+      'unchanged',true,'status',current_payment.status,
+      'fulfillment_status',current_payment.fulfillment_status
+    );
+  end if;
+
+  if current_payment.status not in ('initializing','pending') then
+    update public.reservation_payment_provider_events
+    set processing_status='processed',processed_at=pg_catalog.now()
+    where id=event_id;
+    return pg_catalog.jsonb_build_object(
+      'unchanged',true,'status',current_payment.status,
+      'fulfillment_status',current_payment.fulfillment_status
+    );
+  end if;
+
+  update public.reservation_payments
+  set status=p_provider_status,
+      provider_status=p_provider_status,
+      fulfillment_status='not_applicable',
+      verified_at=pg_catalog.now(),
+      metadata=metadata || pg_catalog.jsonb_build_object('terminal_status_verified_at',pg_catalog.now()),
+      updated_at=pg_catalog.now()
+  where id=current_payment.id and organization_id=current_payment.organization_id;
+
+  perform private.append_verified_payment_activity_event(
+    current_payment.organization_id,current_payment.property_id,
+    'reservation.payment_attempt_' || p_provider_status,
+    current_payment.reservation_id,
+    'Paystack verified a terminal reservation payment status',
+    pg_catalog.jsonb_build_object(
+      'payment_id',current_payment.id,'reference',p_reference,'provider_status',p_provider_status
+    )
+  );
+
+  update public.reservation_payment_provider_events
+  set processing_status='processed',processed_at=pg_catalog.now()
+  where id=event_id;
+
+  return pg_catalog.jsonb_build_object(
+    'processed',true,'status',p_provider_status,'retry_allowed',true
+  );
+end;
+$function$;
+revoke all on function private.resolve_verified_paystack_reservation_payment(text,text,text,jsonb)
+  from public,anon,authenticated,service_role;
+grant execute on function private.resolve_verified_paystack_reservation_payment(text,text,text,jsonb)
+  to service_role;
+
+create or replace function public.owner_desk_resolve_paystack_reservation_payment(
+  p_reference text,
+  p_provider_status text,
+  p_event_key text,
+  p_event_payload jsonb
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select private.resolve_verified_paystack_reservation_payment(
+    p_reference,p_provider_status,p_event_key,p_event_payload
+  );
+$function$;
+revoke all on function public.owner_desk_resolve_paystack_reservation_payment(text,text,text,jsonb)
+  from public,anon,authenticated,service_role;
+grant execute on function public.owner_desk_resolve_paystack_reservation_payment(text,text,text,jsonb)
+  to service_role;
+
 do $publication$
 begin
   if exists (select 1 from pg_catalog.pg_publication where pubname='supabase_realtime')
