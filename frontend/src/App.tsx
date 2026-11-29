@@ -331,7 +331,7 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
         <footer className="page-footer"><span>VELLARA OWNER DESK</span><span>Thoughtful hospitality. Clear operations.</span></footer>
       </div>
     </main>
-    {modal && <RecordModal kind={modal} guests={data.guests} rooms={data.rooms} properties={properties} roomTypes={roomTypes} profileCurrency={data.profile?.currency ?? "GHS"} saving={saving} onClose={() => setModal(null)} onSubmit={createRecord} />}
+    {modal && <RecordModal kind={modal} guests={data.guests} properties={properties} roomTypes={roomTypes} profileCurrency={data.profile?.currency ?? "GHS"} saving={saving} onClose={() => setModal(null)} onSubmit={createRecord} />}
     {propertyModal && <PropertyModal saving={saving} onClose={() => setPropertyModal(false)} onSubmit={createProperty} />}
   </div>;
 }
