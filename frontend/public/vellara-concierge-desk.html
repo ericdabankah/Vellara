@@ -234,6 +234,12 @@ function renderHero(){
  $("chips").innerHTML=`<em>CALL STATUS</em><span>${escapeHtml(activeCall.status.replaceAll("_"," "))}</span><span>${escapeHtml(activeCall.direction||"Direction unavailable")}</span>`;
  $("tl").textContent=activeCall.status==="ringing"?"RINGING":"CALL IN PROGRESS";
 }
+function renderSpark(id,values){
+ const clean=values.map(v=>Math.max(0,Number(v)||0)),max=Math.max(1,...clean);
+ const points=clean.map((v,i)=>({x:i*200/Math.max(1,clean.length-1),y:33-(v/max)*29}));
+ const path=points.map((p,i)=>(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)).join(" ");
+ $(id).innerHTML=`<path d="${path} L200 36 L0 36Z" fill="var(--ac)" opacity=".10"/><path d="${path}" fill="none" stroke="var(--ac)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+}
 function renderKpis(d){
  const today=todayKey();
  const calls=(d.calls||[]).filter(x=>String(x.started_at||"").slice(0,10)===today);
@@ -245,6 +251,9 @@ function renderKpis(d){
  $("kpiBookedNote").textContent=booked.length+" call-sourced bookings";
  $("kp").textContent="—";$("kpiPickupNote").textContent="Not recorded";
  $("kpiCallsNote").textContent="Verified records";
+ const dayKeys=Array.from({length:12},(_,i)=>{const date=new Date(Date.now()-(11-i)*86400000);return new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Accra",year:"numeric",month:"2-digit",day:"2-digit"}).format(date)});
+ renderSpark("s1",dayKeys.map(day=>(d.calls||[]).filter(call=>String(call.started_at||"").slice(0,10)===day).length));
+ renderSpark("s3",dayKeys.map(day=>(d.reservations||[]).filter(r=>String(r.created_at||"").slice(0,10)===day&&/call|voice|phone/i.test(r.source||"")).length));
  const rooms=d.rooms||[],occupied=rooms.filter(r=>String(r.status).toLowerCase()==="occupied").length;
  const pct=rooms.length?Math.round(occupied*100/rooms.length):null;
  $("occupancyPct").textContent=pct==null?"—":pct+"%";
