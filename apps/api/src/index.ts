@@ -39,7 +39,8 @@ function json(data: unknown, status = 200, extraHeaders: HeadersInit = {}): Resp
 }
 
 function allowedOrigins(env: Env): Set<string> {
-  return new Set(env.WEB_ORIGINS.split(",").map((value) => value.trim()).filter(Boolean));
+  const configuredOrigins = typeof env.WEB_ORIGINS === "string" ? env.WEB_ORIGINS : "";
+  return new Set(configuredOrigins.split(",").map((value) => value.trim()).filter(Boolean));
 }
 
 function corsHeaders(request: Request, env: Env): Headers {
