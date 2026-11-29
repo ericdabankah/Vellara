@@ -1,4 +1,14 @@
+import { supabase } from "./supabase";
+
 const baseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "");
+
+type ApiErrorPayload = {
+  error?: {
+    code?: string;
+    message?: string;
+    request_id?: string;
+  };
+};
 
 export class ApiNotConfiguredError extends Error {
   constructor() {
@@ -7,11 +17,158 @@ export class ApiNotConfiguredError extends Error {
   }
 }
 
-/**
- * Intentionally refuses to guess routes or payload contracts.
- * Add typed feature methods here only after the backend owner approves them.
- */
-export async function apiRequest<T>(_path: string, _init?: RequestInit): Promise<T> {
-  if (!baseUrl) throw new ApiNotConfiguredError();
-  throw new Error("No approved VELLARA API routes have been registered yet.");
+export class ApiRequestError extends Error {
+  readonly code: string;
+  readonly requestId: string | null;
+  readonly status: number;
+
+  constructor(message: string, code: string, status: number, requestId: string | null) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.code = code;
+    this.status = status;
+    this.requestId = requestId;
+  }
 }
+
+function newIdempotencyKey(): string {
+  if (!globalThis.crypto?.randomUUID) {
+    throw new Error("This browser cannot create a secure idempotency key.");
+  }
+  return globalThis.crypto.randomUUID();
+}
+
+/**
+ * Authenticated Owner Desk API client.
+ * Supabase remains the identity provider. The Worker verifies every access token
+ * and the caller's JWT continues to enforce RLS for tenant-scoped database access.
+ */
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!baseUrl) throw new ApiNotConfiguredError();
+  if (!supabase) throw new Error("Supabase authentication is not configured.");
+
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw new Error("Your session could not be loaded. Sign in again.");
+  const accessToken = data.session?.access_token;
+  if (!accessToken) throw new Error("Your session has expired. Sign in again.");
+
+  const headers = new Headers(init.headers);
+  headers.set("authorization", "Bearer " + accessToken);
+  headers.set("accept", "application/json");
+  if (init.body) headers.set("content-type", "application/json");
+
+  const method = (init.method ?? "GET").toUpperCase();
+  if (["POST", "PATCH", "PUT", "DELETE"].includes(method) && !headers.has("Idempotency-Key")) {
+    headers.set("Idempotency-Key", newIdempotencyKey());
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(baseUrl + path, {
+      ...init,
+      method,
+      headers,
+      cache: "no-store",
+      redirect: "error",
+    });
+  } catch {
+    throw new Error("VELLARA could not reach the API. Check your connection and try again.");
+  }
+
+  const payload = await response.json().catch(() => null) as (T & ApiErrorPayload) | null;
+  if (!response.ok) {
+    const message = payload && typeof payload.error?.message === "string"
+      ? payload.error.message
+      : "The requested operation could not be completed.";
+    const code = payload && typeof payload.error?.code === "string" ? payload.error.code : "API_ERROR";
+    const requestId = payload && typeof payload.error?.request_id === "string" ? payload.error.request_id : null;
+    throw new ApiRequestError(message, code, response.status, requestId);
+  }
+  if (payload === null) throw new Error("VELLARA returned an empty or invalid API response.");
+  return payload as T;
+}
+
+export type GuestCommandInput = {
+  full_name: string;
+  phone_e164?: string | null;
+  email?: string | null;
+  notes?: string;
+};
+
+export type RoomCommandInput = {
+  room_number: string;
+  room_type_id: string;
+  floor_label?: string | null;
+  capacity?: number;
+  nightly_rate_minor?: number | null;
+  notes?: string;
+};
+
+export type ReservationEnquiryInput = {
+  guest_id?: string | null;
+  arrival_date: string;
+  departure_date: string;
+  adults: number;
+  children: number;
+  special_requests?: string;
+};
+
+export type StatusTransitionInput = {
+  status: string;
+  expected_updated_at: string;
+};
+
+export const ownerDeskApi = {
+  createGuest(organizationId: string, guest: GuestCommandInput) {
+    return apiRequest<{ guest: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/guests",
+      { method: "POST", body: JSON.stringify(guest) },
+    );
+  },
+
+  updateGuest(organizationId: string, guestId: string, guest: Partial<GuestCommandInput>, updatedAt: string) {
+    return apiRequest<{ guest: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/guests/" + encodeURIComponent(guestId),
+      {
+        method: "PATCH",
+        headers: { "If-Unmodified-Since": updatedAt },
+        body: JSON.stringify(guest),
+      },
+    );
+  },
+
+  updateBusinessProfile(organizationId: string, fields: Record<string, string | null>) {
+    return apiRequest<{ business_profile: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/business-profile",
+      { method: "PATCH", body: JSON.stringify(fields) },
+    );
+  },
+
+  createRoom(organizationId: string, propertyId: string, room: RoomCommandInput) {
+    return apiRequest<{ room: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/rooms",
+      { method: "POST", body: JSON.stringify(room) },
+    );
+  },
+
+  transitionRoom(organizationId: string, roomId: string, transition: StatusTransitionInput) {
+    return apiRequest<{ room: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/rooms/" + encodeURIComponent(roomId) + "/status",
+      { method: "POST", body: JSON.stringify(transition) },
+    );
+  },
+
+  createReservationEnquiry(organizationId: string, propertyId: string, enquiry: ReservationEnquiryInput) {
+    return apiRequest<{ reservation: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/properties/" + encodeURIComponent(propertyId) + "/reservation-enquiries",
+      { method: "POST", body: JSON.stringify(enquiry) },
+    );
+  },
+
+  transitionReservation(organizationId: string, reservationId: string, transition: StatusTransitionInput) {
+    return apiRequest<{ reservation: Record<string, unknown> }>(
+      "/v1/organizations/" + encodeURIComponent(organizationId) + "/reservations/" + encodeURIComponent(reservationId) + "/status",
+      { method: "POST", body: JSON.stringify(transition) },
+    );
+  },
+};
