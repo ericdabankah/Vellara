@@ -105,5 +105,21 @@ select ok(
   'command RPC is not executable by anon or service_role: ' || signature
 ) from command_functions;
 
+
+select ok(
+  to_regprocedure('public.rls_auto_enable()') is not null
+  and exists (
+    select 1 from pg_catalog.pg_event_trigger
+    where evtname = 'ensure_rls' and evtenabled = 'O'
+  ),
+  'the reconstructed public-schema RLS DDL event trigger is installed and enabled'
+);
+select ok(
+  has_function_privilege('service_role', 'public.rls_auto_enable()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.rls_auto_enable()', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.rls_auto_enable()', 'EXECUTE'),
+  'RLS DDL event trigger function is service_role-only'
+);
+
 select * from finish();
 rollback;
