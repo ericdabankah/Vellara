@@ -207,7 +207,7 @@ h1 em.out{opacity:0;transform:translateY(14px);filter:blur(6px)}
 <script>
 const $=id=>document.getElementById(id),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const post=(type,payload={})=>parent.postMessage({source:'vellara-auth',type,...payload},'*');
-let plans=[],selectedPlanId=null,selectedPlanCode=null;
+let plans=[],selectedPlanId=null,selectedPlanCode=null,plansLoading=true,plansError='';
 const words=['always open.','never asleep.','always answering.','always yours.'];let wi=0;
 if(!reduce)setInterval(()=>{const r=$('rot');r.classList.add('out');setTimeout(()=>{wi=(wi+1)%words.length;r.textContent=words[wi];r.classList.remove('out')},380)},2800);
 if(!reduce){
@@ -224,7 +224,9 @@ function show(v){Object.entries(views).forEach(([k,el])=>el.classList.toggle('on
 function status(view,message,error=false){const el=$(view==='in'?'in-notice':'up-notice'),err=$(view==='in'?'err':'serr');err.style.display='none';el.textContent=message||'';el.style.display=message?'block':'none';el.style.color=error?'var(--err)':'var(--acct)';}
 function renderPlans(){
  const host=document.querySelector('.plans');host.innerHTML='';
- if(!plans.length){host.innerHTML='<p class="pd">Plans and pricing will be available during workspace setup.</p>';selectedPlanId=null;selectedPlanCode=null;return}
+ if(plansLoading){host.textContent='Loading current plans and prices…';selectedPlanId=null;selectedPlanCode=null;return}
+ if(plansError){host.textContent='We could not load current plans. You can continue and select a plan later.';selectedPlanId=null;selectedPlanCode=null;return}
+ if(!plans.length){host.textContent='Plans and pricing will be available during workspace setup.';selectedPlanId=null;selectedPlanCode=null;return}
  plans.forEach((p,index)=>{const label=document.createElement('label');label.className='plan';const input=document.createElement('input');input.type='radio';input.name='plan';input.value=p.code;input.dataset.planId=p.id;input.checked=p.id===selectedPlanId||(selectedPlanId===null&&index===0);const card=document.createElement('div');card.className='pc';const name=document.createElement('span');name.className='pn';name.textContent=p.name;const price=document.createElement('span');price.className='pp';const b=document.createElement('b');b.textContent=p.priceLabel||'Pricing to be confirmed';price.append(b);const desc=document.createElement('span');desc.className='pd';desc.textContent=p.description||'VELLARA workspace plan';card.append(name,price,desc);label.append(input,card);host.append(label);if(input.checked){selectedPlanId=p.id;selectedPlanCode=p.code}});
  document.querySelectorAll('input[name=plan]').forEach(input=>input.addEventListener('change',()=>{selectedPlanId=input.dataset.planId;selectedPlanCode=input.value;setKey('YOUR KEY',selectedPlanCode,'Your workspace starts here');$('cpn').textContent=input.closest('.plan').querySelector('.pn').textContent;$('cpp').textContent=input.closest('.plan').querySelector('.pp b').textContent}));
  const selected=plans.find(p=>p.id===selectedPlanId);if(selected){$('cpn').textContent=selected.name;$('cpp').textContent=selected.priceLabel||'Pricing to be confirmed'}
@@ -241,7 +243,7 @@ $('f').querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>statu
 $('f2').querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>status('up','')));
 document.querySelectorAll('[data-go="in"]').forEach(a=>a.onclick=e=>{e.preventDefault();show('in')});
 $('v-in').querySelector('[data-go="plan"]').onclick=e=>{e.preventDefault();const dev=$('em').value.trim().toLowerCase()==='kquayet@gmail.com';if(dev){show('up')}else{show('plan')}};
-window.addEventListener('message',event=>{const d=event.data;if(!d||d.source!=='vellara-parent')return;if(d.type==='bootstrap'){plans=d.plans||[];selectedPlanId=d.selectedPlanId||null;renderPlans();}if(d.type==='status'){const view=d.view||'in';status(view,d.message||'',Boolean(d.error));const button=$(view==='in'?'go':'sgo');if(button){button.disabled=Boolean(d.submitting);const label=button.querySelector('span');if(label)label.textContent=d.submitting?(view==='in'?'Opening your desk…':'Creating your account…'):(view==='in'?'Sign in':'Open my desk')}}});
+window.addEventListener('message',event=>{const d=event.data;if(!d||d.source!=='vellara-parent')return;if(d.type==='bootstrap'){plans=d.plans||[];selectedPlanId=d.selectedPlanId||null;plansLoading=Boolean(d.plansLoading);plansError=d.plansError||'';renderPlans();}if(d.type==='status'){const view=d.view||'in';status(view,d.message||'',Boolean(d.error));const button=$(view==='in'?'go':'sgo');if(button){button.disabled=Boolean(d.submitting);const label=button.querySelector('span');if(label)label.textContent=d.submitting?(view==='in'?'Opening your desk…':'Creating your account…'):(view==='in'?'Sign in':'Open my desk')}}});
 document.documentElement.dataset.theme='light';try{const saved=localStorage.getItem('vellara-theme');if(saved)document.documentElement.dataset.theme=saved}catch(e){}
 (()=>{const h=document.documentElement,b=$('th'),sync=()=>{const l=h.dataset.theme==='light';b.setAttribute('aria-checked',String(l));b.setAttribute('aria-label',l?'Light mode on. Switch to dark':'Dark mode on. Switch to light')};sync();b.onclick=()=>{const n=h.dataset.theme==='dark'?'light':'dark';h.dataset.theme=n;try{localStorage.setItem('vellara-theme',n)}catch(e){}sync()}})();
 </script>
