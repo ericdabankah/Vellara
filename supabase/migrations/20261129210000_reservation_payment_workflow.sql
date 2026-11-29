@@ -421,8 +421,6 @@ end;
 $function$;
 revoke all on function private.append_verified_payment_activity_event(uuid,uuid,text,uuid,text,jsonb)
   from public,anon,authenticated,service_role;
-grant execute on function private.append_verified_payment_activity_event(uuid,uuid,text,uuid,text,jsonb)
-  to service_role;
 
 -- Persist only provider-verified transaction facts. This function is callable only by the
 -- server's service-role webhook path after raw-body signature and Verify Transaction checks.
