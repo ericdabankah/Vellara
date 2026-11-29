@@ -53,6 +53,7 @@ declare
   amenity text;
   capacity_value integer;
   rate_value bigint;
+  module_enabled boolean;
 begin
   if actor_id is null or not private.has_property_role(
     p_organization_id, p_property_id, array['owner','manager','operations']::text[]
@@ -146,6 +147,14 @@ begin
   for share;
   if not found or target_property.vertical <> 'hospitality' or target_property.status <> 'active' then
     raise exception 'An active hospitality property is required' using errcode = '23514';
+  end if;
+  select module.is_enabled into module_enabled
+  from public.organization_modules module
+  where module.organization_id = p_organization_id
+    and module.module_key = 'hospitality'
+  for share;
+  if not found or module_enabled is distinct from true then
+    raise exception 'The hospitality module is not enabled' using errcode = '23514';
   end if;
 
   if p_room_type_id is null then
