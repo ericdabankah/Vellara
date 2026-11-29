@@ -392,3 +392,22 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
 .payment-return-card>a{display:inline-flex;margin-top:25px;color:#8b713e;font-size:11px;font-weight:800;text-decoration:none}
 .payment-return-card>a:hover{text-decoration:underline}
 .reservation-payment-actions{display:flex;flex-direction:column;gap:4px;min-width:110px}
+
+
+.payment-return-check {
+  display: block;
+  width: 100%;
+  margin: 0 0 14px;
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 18px;
+  background: var(--accent, #00e87a);
+  color: #07130d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.payment-return-check:disabled {
+  opacity: .65;
+  cursor: wait;
+}
