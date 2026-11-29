@@ -1,0 +1,57 @@
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+
+describe("VELLARA API edge behavior", () => {
+  it("exposes a public liveness response without requiring a Supabase session", async () => {
+    const response = await exports.default.fetch(new Request("https://api.example.test/health"));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({
+      status: "ok",
+      service: "vellara-api",
+      version: "v1",
+    });
+  });
+
+  it("allows only the exact configured browser origin", async () => {
+    const response = await exports.default.fetch(
+      new Request("https://api.example.test/health", {
+        headers: { Origin: "http://localhost:5173" },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("access-control-allow-origin")).toBe("http://localhost:5173");
+    expect(response.headers.get("vary")).toContain("Origin");
+  });
+
+  it("rejects an unapproved browser origin before route handling", async () => {
+    const response = await exports.default.fetch(
+      new Request("https://api.example.test/health", {
+        headers: { Origin: "https://attacker.example" },
+      }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(response.headers.get("access-control-allow-origin")).toBeNull();
+    expect((await response.json()).error.code).toBe("FORBIDDEN");
+  });
+
+  it("answers an allowed CORS preflight without attempting authentication", async () => {
+    const response = await exports.default.fetch(
+      new Request("https://api.example.test/v1/organizations", {
+        method: "OPTIONS",
+        headers: {
+          Origin: "http://localhost:5173",
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "authorization,content-type,idempotency-key",
+        },
+      }),
+    );
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get("access-control-allow-origin")).toBe("http://localhost:5173");
+    expect(response.headers.get("access-control-allow-methods")).toContain("POST");
+  });
+});
