@@ -221,7 +221,7 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
         <button className="vdesk-header-icon" type="button" onClick={() => void reload(true)} title="Refresh workspace data" aria-label="Refresh workspace data"><RefreshCw className={refreshing ? "spin" : ""} size={16}/></button>
       </div>
     </header>
-    {active !== "Overview" && <main className="vdesk-light-page">
+    <main className="vdesk-light-page">
       <div className="vdesk-light-page-heading"><div><span className="vdesk-light-eyebrow">VELLARA OWNER DESK</span><h1>{pageTitle(active)}</h1><p>{pageDescription(active, workspace.name)}</p></div><div className="heading-actions"><span className="today-label"><CalendarDays size={15}/>{new Intl.DateTimeFormat("en-GH", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Accra" }).format(new Date())}</span>
         {active === "Guests" && <button className="primary-button" onClick={() => setModal("guest")}><Plus size={16}/>Add guest</button>}
       </div></div>
@@ -240,7 +240,7 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
         {active === "Settings" && <SettingsPage profile={data.profile} saving={saving} onSubmit={saveSettings}/>}
       </>}
       <footer className="page-footer"><span>VELLARA OWNER DESK</span><span>Thoughtful hospitality. Clear operations.</span></footer>
-    </main>}
+    </main>
     </>}
     {modal && <RecordModal saving={saving} onClose={() => setModal(null)} onSubmit={createRecord}/>}
   </div>;
