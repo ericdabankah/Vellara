@@ -292,7 +292,7 @@ begin
      or p_expected_updated_at is null
      or p_guest = '{}'::jsonb
      or exists (
-       select 1 from pg_catalog.jsonb_object_keys(p_guest) as key_name
+       select 1 from pg_catalog.jsonb_object_keys(p_guest) as keys(key_name)
        where key_name <> all(array['full_name','phone_e164','email','notes','tags']::text[])
      ) then
     raise exception 'Guest update fields are invalid' using errcode = '22023';
@@ -339,8 +339,8 @@ begin
     end if;
     select coalesce(array_agg(pg_catalog.left(pg_catalog.btrim(value), 40)), '{}'::text[])
       into guest_tags
-    from pg_catalog.jsonb_array_elements_text(p_guest -> 'tags') as value
-    where pg_catalog.btrim(value) <> '';
+    from pg_catalog.jsonb_array_elements_text(p_guest -> 'tags') as items(value)
+    where pg_catalog.btrim(items.value) <> '';
   end if;
 
   update public.guests
@@ -490,7 +490,7 @@ begin
   end if;
   if p_room is null or pg_catalog.jsonb_typeof(p_room) <> 'object'
      or exists (
-       select 1 from pg_catalog.jsonb_object_keys(p_room) as key_name
+       select 1 from pg_catalog.jsonb_object_keys(p_room) as keys(key_name)
        where key_name <> all(array[
          'room_number','room_type_id','floor_label','capacity','nightly_rate_minor','notes'
        ]::text[])
@@ -704,7 +704,7 @@ begin
   end if;
   if p_enquiry is null or pg_catalog.jsonb_typeof(p_enquiry) <> 'object'
      or exists (
-       select 1 from pg_catalog.jsonb_object_keys(p_enquiry) as key_name
+       select 1 from pg_catalog.jsonb_object_keys(p_enquiry) as keys(key_name)
        where key_name <> all(array[
          'guest_id','arrival_date','departure_date','adults','children','special_requests'
        ]::text[])
@@ -727,6 +727,8 @@ begin
     raise exception 'The hospitality module is not enabled' using errcode = '23514';
   end if;
 
+  select * into target_profile from public.business_profiles where organization_id = p_organization_id;
+
   guest_id := nullif(p_enquiry ->> 'guest_id','')::uuid;
   arrival := (p_enquiry ->> 'arrival_date')::date;
   departure := (p_enquiry ->> 'departure_date')::date;
@@ -735,7 +737,7 @@ begin
   requests := coalesce(p_enquiry ->> 'special_requests','');
 
   if arrival is null or departure is null or departure <= arrival
-     or arrival < current_date
+     or arrival < (pg_catalog.now() at time zone coalesce(target_property.timezone_override, target_profile.timezone, 'Africa/Accra'))::date
      or adults_count not between 1 and 30
      or children_count not between 0 and 30
      or char_length(requests) > 2000 then
@@ -747,8 +749,6 @@ begin
   ) then
     raise exception 'Guest does not belong to this workspace' using errcode = '23503';
   end if;
-
-  select * into target_profile from public.business_profiles where organization_id = p_organization_id;
 
   cached_response := private.begin_owner_desk_command(
     p_organization_id, 'reservation.enquiry:' || p_property_id::text, p_idempotency_key,
