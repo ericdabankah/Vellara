@@ -639,7 +639,8 @@ async function verifyPaystackReference(reference: string, env: Env): Promise<Res
       return json({
         verified: true,
         payment_status: resolvedStatus,
-        reservation_confirmed: false,
+        reservation_confirmed: resolved.fulfillment_status === "applied",
+        review_required: resolved.fulfillment_status === "review_required",
         retry_allowed: resolved.retry_allowed === true,
         message: resolved.retry_allowed === true
           ? "Paystack verified this attempt as terminal. Property staff can now issue a fresh checkout link."
