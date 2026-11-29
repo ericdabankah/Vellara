@@ -79,7 +79,9 @@ Guest updates require the exact updated_at value from the loaded row in If-Unmod
 - Supabase Auth verifies bearer tokens before command routing.
 - The verified user ID is never accepted from JSON.
 - Database functions re-check current organization/property permissions using the caller's JWT identity.
-- Public command functions are granted to authenticated only; helper tables/functions in the private schema are not directly granted to browser roles.
+- Public command RPCs are SECURITY INVOKER, granted to authenticated only and remain subject to RLS.
+- Three narrowly scoped SECURITY DEFINER helpers live in the private schema with a fixed empty search_path and explicit auth/role checks. They are granted to authenticated only for internal RPC chaining; the private schema must remain excluded from Supabase Data API exposure.
+- The private idempotency table has no direct privileges for browser or service roles.
 - Every successful command writes its activity event in the same transaction.
 - Idempotency records are scoped by organization, actor, operation and key. Reusing a key with a different request is rejected.
 - The Worker returns stable errors and never forwards raw SQL/PostgREST errors.
