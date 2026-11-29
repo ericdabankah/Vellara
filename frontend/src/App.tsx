@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Activity, ArrowDownLeft, ArrowUpRight, BedDouble, CalendarDays, Check, CircleHelp, CreditCard, Headphones, LayoutDashboard, LogOut, MessageSquare, Moon, Phone, Plus, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Sun, Users, X } from "lucide-react";
 import AuthGate from "./auth/AuthGate";
 import PropertyWorkspace from "./components/PropertyWorkspace";
+import UnifiedConciergeDesk from "./components/UnifiedConciergeDesk";
 import { supabase } from "./lib/supabase";
 import "./components/owner-desk-live.css";
 
@@ -198,7 +199,13 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
 
   const primaryNav = nav.filter((item) => ["Overview", "Calls", "Guests", "Reservations", "Properties"].includes(item.name));
   const moreNav = nav.filter((item) => !["Overview", "Calls", "Guests", "Reservations", "Properties"].includes(item.name));
+  const handleDeskNavigate = useCallback((section: Section) => setActive(section), []);
+  const handleDeskTheme = useCallback((next: "light" | "dark") => setTheme(next), []);
+  const handleDeskSignOut = useCallback(() => { void signOut(); }, [signOut]);
+  const handleDeskRefresh = useCallback(() => { void reload(true); }, [reload]);
+
   return <div className={"vdesk-light vdesk-live-shell" + (theme === "dark" ? " vdesk-theme-dark" : "")} data-theme={theme}>
+    {active === "Overview" ? <UnifiedConciergeDesk workspaceName={workspace.name} data={data} loading={loading} onNavigate={handleDeskNavigate} onThemeChange={handleDeskTheme} onSignOut={handleDeskSignOut} onRefresh={handleDeskRefresh}/> : <>
     <header className="vdesk-light-header">
       <div className="vdesk-light-header-main">
         <div className="vdesk-light-brand"><span className="vdesk-light-mark"><i/><i/><i/><i/><i/></span><b>Vellara</b></div>
@@ -217,7 +224,7 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
         <button className="vdesk-header-icon" type="button" onClick={() => void reload(true)} title="Refresh workspace data" aria-label="Refresh workspace data"><RefreshCw className={refreshing ? "spin" : ""} size={16}/></button>
       </div>
     </header>
-    {active === "Overview" ? <Overview data={data} activeCall={activeCall} occupancy={occupancy} onNavigate={setActive}/> : <main className="vdesk-light-page">
+    {active !== "Overview" && <main className="vdesk-light-page">
       <div className="vdesk-light-page-heading"><div><span className="vdesk-light-eyebrow">VELLARA OWNER DESK</span><h1>{pageTitle(active)}</h1><p>{pageDescription(active, workspace.name)}</p></div><div className="heading-actions"><span className="today-label"><CalendarDays size={15}/>{new Intl.DateTimeFormat("en-GH", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Accra" }).format(new Date())}</span>
         {active === "Guests" && <button className="primary-button" onClick={() => setModal("guest")}><Plus size={16}/>Add guest</button>}
       </div></div>
@@ -237,6 +244,7 @@ function OwnerDesk({ workspace, signOut }: { workspace: Workspace; signOut: () =
       </>}
       <footer className="page-footer"><span>VELLARA OWNER DESK</span><span>Thoughtful hospitality. Clear operations.</span></footer>
     </main>}
+    </>}
     {modal && <RecordModal saving={saving} onClose={() => setModal(null)} onSubmit={createRecord}/>}
   </div>;
 }
@@ -249,75 +257,6 @@ function pageDescription(section: Section, name: string) {
   const descriptions: Record<Section, string> = { Overview: "A live view of " + name + " and its guest experience.", Properties: "Manage each location, its operating vertical, and inherited business settings.", Calls: "Review conversations handled by VELLARA.", Reservations: "Track enquiries, upcoming stays, and reservation status.", Guests: "Keep guest contact details and notes in one secure place.", Rooms: "Manage room operations and operational status.", Activity: "Review recent events recorded across this workspace.", Numbers: "Manage the phone identities and channels connected to your workspace.", "AI Receptionists": "Configure independent receptionist instances and routing.", Plans: "Understand your subscription, included capacity, and billing status.", Settings: "Keep your business details accurate across the Owner Desk." };
   return descriptions[section];
 }
-function LiveCallHero({ data, activeCall }: { data: DeskData; activeCall?: CallRow }) {
-  const [elapsed, setElapsed] = useState(0);
-  useEffect(() => {
-    if (!activeCall) { setElapsed(0); return; }
-    const update = () => setElapsed(Math.max(0, Math.floor((Date.now() - new Date(activeCall.started_at).getTime()) / 1000)));
-    update();
-    const timer = window.setInterval(update, 1000);
-    return () => window.clearInterval(timer);
-  }, [activeCall?.id, activeCall?.started_at]);
-  const duration = String(Math.floor(elapsed / 60)).padStart(2, "0") + ":" + String(elapsed % 60).padStart(2, "0");
-  const liveCalls = data.calls.filter((call) => call.status === "ringing" || call.status === "in_progress");
-  const needsReview = data.reservations.filter((reservation) => reservation.status === "inquiry" || reservation.status === "pending");
-  const caller = activeCall?.guest_name || activeCall?.caller_e164 || "Unknown caller";
-  return <section className={"vdesk-light-hero" + (activeCall ? " vdesk-light-hero-call" : "")} data-call-state={activeCall ? activeCall.status === "ringing" ? "incoming" : "live" : "idle"}>
-    <div className="vdesk-light-orb vdesk-light-orb-one"/><div className="vdesk-light-orb vdesk-light-orb-two"/><div className="vdesk-light-sweep"/>
-    {!activeCall ? <div className="vdesk-light-hero-top">
-      <div className="vdesk-light-headline">The desk is live.<br/><em>You decide what matters.</em></div>
-      <div className="vdesk-light-kpis"><div><b>{liveCalls.length}</b><span>live calls</span></div><div><b>{needsReview.length}</b><span>bookings to review</span></div><div><b className="gold">{data.metrics.rooms}</b><span>rooms recorded</span></div></div>
-    </div> : <div className="vdesk-live-call-hero-content">
-      <div className="vdesk-live-caller"><span className="vdesk-live-call-avatar">{initials(caller)}</span><div><span className="vdesk-live-call-kicker"><i/>{activeCall.status === "ringing" ? "INCOMING CALL" : "LIVE CALL"}</span><h1>{caller}</h1><p>{activeCall.direction === "inbound" ? "Incoming voice call" : "Outgoing voice call"} · {timeText(activeCall.started_at)}</p><small>{activeCall.summary || "Call details update as verified voice events arrive."}</small></div></div>
-      <div className="vdesk-live-call-clock"><b>{duration}</b><span>{activeCall.status.replaceAll("_", " ")}</span></div>
-    </div>}
-    <div className="vdesk-live-wave" aria-hidden="true">{Array.from({ length: 96 }, (_, i) => <i key={i} style={{ height: (8 + ((i * 19 + 11) % 34)) + "px", animationDelay: ((i % 17) * -0.11) + "s" }}/>)}</div>
-    <div className="vdesk-live-wave-line" aria-hidden="true"><i/><i/><i/></div>
-  </section>;
-}
-function Overview({ data, activeCall, occupancy, onNavigate }: { data: DeskData; activeCall?: CallRow; occupancy: number; onNavigate: (section: Section) => void }) {
-  const needsReview = data.reservations.filter((reservation) => reservation.status === "inquiry" || reservation.status === "pending");
-  const recentCalls = data.calls.slice(0, 3);
-  return <>
-    <LiveCallHero data={data} activeCall={activeCall}/>
-    <main className="vdesk-light-content">
-      <section className="vdesk-light-needs">
-        <div className="vdesk-light-section-title"><h2>Needs you</h2><span>Only real workspace records appear here.</span></div>
-        {needsReview.length ? needsReview.slice(0, 4).map((reservation) => {
-          const guest = data.guests.find((item) => item.id === reservation.guest_id);
-          const room = data.rooms.find((item) => item.id === reservation.room_id);
-          return <article className="vdesk-light-booking-card vdesk-live-booking" key={reservation.id}>
-            <div className="vdesk-light-booking-copy">
-              <div className="vdesk-light-tag-row"><span className="vdesk-light-eyebrow">BOOKING REQUEST</span><span className={"vdesk-light-status " + (reservation.status === "inquiry" ? "" : "pending")}>{reservation.status.replaceAll("_", " ")}</span></div>
-              <h3>{guest?.full_name || "Guest enquiry"}{room ? " · Room " + room.room_number : ""}</h3>
-              <p>{dateText(reservation.arrival_date)} to {dateText(reservation.departure_date)} · {reservation.adults} adults{reservation.children ? ", " + reservation.children + " children" : ""}</p>
-            </div>
-            <div className="vdesk-light-card-actions"><button type="button" onClick={() => onNavigate("Reservations")}>Review booking</button></div>
-          </article>;
-        }) : <div className="vdesk-light-empty"><span className="vdesk-light-empty-mark"><Check size={18}/></span><h3>Nothing waiting for review</h3><p>New enquiries and pending bookings will appear here when they are recorded in this workspace.</p></div>}
-        <div className="vdesk-light-section-title vdesk-live-secondary-title"><h2>Workspace at a glance</h2></div>
-        <div className="vdesk-live-stat-row">
-          <button type="button" onClick={() => onNavigate("Guests")}><span>Guest profiles</span><b>{data.guests.length}</b></button>
-          <button type="button" onClick={() => onNavigate("Reservations")}><span>Reservations</span><b>{data.reservations.length}</b></button>
-          <button type="button" onClick={() => onNavigate("Rooms")}><span>Occupied rooms</span><b>{data.metrics.occupied} / {data.metrics.rooms}</b></button>
-        </div>
-      </section>
-      <section className="vdesk-light-happening">
-        <h2>Happening now</h2>
-        {activeCall ? <article className="vdesk-light-live-card">
-          <div className="vdesk-light-live-top"><div><b>{activeCall.status === "ringing" ? "Incoming call" : "Call in progress"}</b><span><i/>{activeCall.guest_name || activeCall.caller_e164 || "Unknown caller"} · {timeText(activeCall.started_at)}</span></div><button type="button" onClick={() => onNavigate("Calls")}>Open call record</button></div>
-          <div className="vdesk-light-waveform">{Array.from({ length: 28 }, (_, j) => <i key={j} style={{ height: (7 + (j * 13) % 25) + "px" }}/>)}</div>
-          <b className="vdesk-light-live-topic">{activeCall.summary || "Live call session"}</b><p>{activeCall.direction} · {activeCall.status.replaceAll("_", " ")}</p>
-        </article> : <div className="vdesk-light-empty"><span className="vdesk-light-empty-mark"><Phone size={18}/></span><h3>No live calls</h3><p>When the voice provider sends a live call event, it will appear here.</p></div>}
-        <div className="vdesk-live-recent-heading"><b>Recent call records</b><button type="button" onClick={() => onNavigate("Calls")}>View all</button></div>
-        {recentCalls.length ? recentCalls.map((call) => <article className="vdesk-live-call-row" key={call.id}><div><b>{call.guest_name || call.caller_e164 || "Unknown caller"}</b><small>{call.direction} · {dateText(call.started_at)} · {timeText(call.started_at)}</small></div><span className={pill(call.status)}>{call.status.replaceAll("_", " ")}</span></article>) : <p className="vdesk-live-no-records">No call records have been received yet.</p>}
-        <div className="vdesk-light-background-card"><div><b>Room occupancy</b><span>{data.metrics.occupied} of {data.metrics.rooms} rooms</span></div><div className="vdesk-light-progress"><i className={occupancy > 0 ? "busy" : ""} style={{ flex: Math.max(occupancy, 2) }}/><i style={{ flex: Math.max(100 - occupancy, 2) }}/></div><p>{data.metrics.rooms ? occupancy + "% currently marked occupied" : "Room inventory has not been added yet."}</p></div>
-      </section>
-    </main>
-  </>;
-}
-
-
 function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) { return <label className="table-search"><Search size={16} /><input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} /></label>; }
 function CallsPage({ calls }: { calls: CallRow[] }) {
   const [query, setQuery] = useState("");
