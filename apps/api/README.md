@@ -148,7 +148,7 @@ The `typecheck` script runs `cf workers types` before strict TypeScript checking
 
 Set all bindings in local `.dev.vars`. Use Paystack test credentials and a non-production Supabase project for development. `SUPABASE_SERVICE_ROLE_KEY` is permitted only as a server-side secret for the verified webhook route; never place it in browser code, `VITE_*` variables, or client-visible configuration. Do not commit `.dev.vars`.
 
-Worker runtime tests now cover public health, exact-origin CORS allow/deny, preflight handling, missing bearer tokens and unsupported methods. Database authorization still requires integration tests with isolated owner/manager/operations/member identities and cross-tenant attempts.
+Worker runtime tests cover public health, exact-origin CORS allow/deny, preflight handling, missing bearer tokens, unsupported methods, Paystack webhook signature rejection, and the payment-return verification lifecycle. Payment tests mock Paystack and Supabase responses with dummy Miniflare-only bindings; no real credentials or provider transactions are used. Database authorization still requires integration tests with isolated owner/manager/operations/member identities and cross-tenant attempts.
 
 Before preview deployment:
 1. Extend Worker runtime tests for authentication, input validation, stable errors and route behavior.
