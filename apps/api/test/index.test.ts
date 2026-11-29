@@ -123,7 +123,7 @@ describe("VELLARA API edge behavior", () => {
     });
     expect(calls).toHaveLength(3);
     expect(calls[1].init?.headers).toMatchObject({
-      authorization: "Bearer sk_test_vellara",
+      authorization: "Bearer sk_test_only_for_worker_tests",
     });
     const applyArgs = JSON.parse(String(calls[2].init?.body)) as {
       p_transaction_id?: string;
@@ -165,14 +165,8 @@ describe("VELLARA API edge behavior", () => {
     });
     vi.stubGlobal("fetch", mockedFetch);
 
-    const env = {
-      SUPABASE_URL: "https://test-project.supabase.co",
-      SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
-      PAYSTACK_SECRET_KEY: "sk_test_vellara",
-    } as Parameters<typeof exports.default.fetch>[1];
     const response = await exports.default.fetch(
       new Request("https://api.example.test/v1/payments/verify?reference=" + reference),
-      env,
     );
 
     expect(response.status).toBe(200);
