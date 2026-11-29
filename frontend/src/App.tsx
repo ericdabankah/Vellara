@@ -79,6 +79,8 @@ function PaymentReturnPage() {
         setResult({ kind: "success", message: "Payment verified. Your reservation has been confirmed by VELLARA." });
       } else if (verified.payment_status === "success" || verified.review_required === true) {
         setResult({ kind: "review", message: "Paystack confirms the payment, but the reservation needs property review. Do not pay again. Contact the property with your payment reference." });
+      } else if (verified.verified && verified.retry_allowed === true) {
+        setResult({ kind: "not_success", message: verified.message || "Paystack verified this attempt as terminal. Contact the property for a fresh checkout link." });
       } else if (verified.verified) {
         setResult({ kind: "not_success", message: "Paystack currently reports this transaction as " + (verified.payment_status || "not successful") + ". This is not a reservation confirmation. Do not submit another payment until the property has resolved the status." });
       } else {
