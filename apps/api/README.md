@@ -23,6 +23,7 @@ No Supabase service-role credential is used by browser-facing commands. Every da
 | POST | /v1/organizations/{organizationId}/guests | Create a guest |
 | PATCH | /v1/organizations/{organizationId}/guests/{guestId} | Update guest fields with optimistic concurrency |
 | PATCH | /v1/organizations/{organizationId}/business-profile | Update approved business profile fields |
+| PATCH | /v1/organizations/{organizationId}/properties/{propertyId}/metadata | Update property metadata with audit and optimistic concurrency |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/rooms | Create a room from an active property room type |
 | POST | /v1/organizations/{organizationId}/rooms/{roomId}/status | Apply an allowed room operational status transition |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservation-enquiries | Create a reservation enquiry without allocating inventory |
