@@ -187,6 +187,7 @@ declare
   actor_id uuid := auth.uid();
   current_reservation public.reservations;
   guest_email text;
+  property_timezone text;
   existing_payment public.reservation_payments;
   created_payment public.reservation_payments;
   cached_response jsonb;
@@ -218,6 +219,17 @@ begin
   end if;
   if current_reservation.status <> 'pending' or current_reservation.room_id is null then
     raise exception 'A pending reservation with an assigned room is required' using errcode = '23514';
+  end if;
+  select coalesce(property.timezone_override,profile.timezone,'Africa/Accra')
+  into property_timezone
+  from public.properties property
+  left join public.business_profiles profile on profile.organization_id=property.organization_id
+  where property.id=p_property_id and property.organization_id=p_organization_id;
+  if property_timezone is null then
+    raise exception 'Property timezone could not be resolved' using errcode = '23503';
+  end if;
+  if current_reservation.arrival_date <= (pg_catalog.now() at time zone property_timezone)::date then
+    raise exception 'Payment cannot be requested after the reservation stay has started' using errcode = '23514';
   end if;
   if current_reservation.total_amount_minor is null or current_reservation.total_amount_minor < 1 then
     raise exception 'Set a valid reservation quote before requesting payment' using errcode = '23514';
@@ -452,6 +464,8 @@ declare
 begin
   if p_event_key is null or pg_catalog.length(p_event_key) not between 1 and 180
      or p_reference is null or p_transaction_id is null
+     or pg_catalog.length(p_transaction_id) not between 1 and 80
+     or p_transaction_id ~ '[^0-9]'
      or p_amount_minor is null or p_amount_minor < 1
      or p_currency is null or p_currency !~ '^[A-Z]{3}$'
      or p_event_payload is null or pg_catalog.jsonb_typeof(p_event_payload) <> 'object' then
@@ -484,7 +498,9 @@ begin
   if mismatch then
     update public.reservation_payments
     set status='review_required',provider_status='success',
-        provider_transaction_id=p_transaction_id,paid_at=coalesce(p_paid_at,pg_catalog.now()),
+        provider_transaction_id=p_transaction_id,
+        provider_channel=nullif(p_event_payload ->> 'channel',''),
+        paid_at=coalesce(p_paid_at,pg_catalog.now()),
         verified_at=pg_catalog.now(),fulfillment_status='review_required',
         metadata=metadata || pg_catalog.jsonb_build_object('verification_mismatch',true),
         updated_at=pg_catalog.now()
@@ -511,6 +527,7 @@ begin
 
   update public.reservation_payments
   set status='success',provider_status='success',provider_transaction_id=p_transaction_id,
+      provider_channel=nullif(p_event_payload ->> 'channel',''),
       paid_at=coalesce(p_paid_at,pg_catalog.now()),verified_at=pg_catalog.now(),
       updated_at=pg_catalog.now()
   where id=current_payment.id and organization_id=current_payment.organization_id;
