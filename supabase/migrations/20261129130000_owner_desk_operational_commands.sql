@@ -194,7 +194,7 @@ begin
   end if;
   if p_guest is null or pg_catalog.jsonb_typeof(p_guest) <> 'object'
      or exists (
-       select 1 from pg_catalog.jsonb_object_keys(p_guest) as key_name
+       select 1 from pg_catalog.jsonb_object_keys(p_guest) as keys(key_name)
        where key_name <> all(array['full_name','phone_e164','email','notes','tags']::text[])
      ) then
     raise exception 'Guest fields are invalid' using errcode = '22023';
@@ -220,13 +220,13 @@ begin
   if p_guest ? 'tags' then
     if pg_catalog.jsonb_typeof(p_guest -> 'tags') <> 'array'
        or pg_catalog.jsonb_array_length(p_guest -> 'tags') > 30
-       or exists (select 1 from pg_catalog.jsonb_array_elements(p_guest -> 'tags') item where pg_catalog.jsonb_typeof(item) <> 'string') then
+       or exists (select 1 from pg_catalog.jsonb_array_elements(p_guest -> 'tags') as items(value) where pg_catalog.jsonb_typeof(items.value) <> 'string') then
       raise exception 'Guest tags must be an array of at most 30 strings' using errcode = '22023';
     end if;
-    select coalesce(array_agg(pg_catalog.left(pg_catalog.btrim(value), 40)), '{}'::text[])
+    select coalesce(array_agg(pg_catalog.left(pg_catalog.btrim(items.value), 40)), '{}'::text[])
       into guest_tags
-    from pg_catalog.jsonb_array_elements_text(p_guest -> 'tags') as value
-    where pg_catalog.btrim(value) <> '';
+    from pg_catalog.jsonb_array_elements_text(p_guest -> 'tags') as items(value)
+    where pg_catalog.btrim(items.value) <> '';
   end if;
 
   cached_response := private.begin_owner_desk_command(
@@ -254,7 +254,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.owner_desk_create_guest(uuid, text, jsonb) from public, anon;
+revoke all on function public.owner_desk_create_guest(uuid, text, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.owner_desk_create_guest(uuid, text, jsonb) to authenticated;
 
 -- Guest update. Optimistic concurrency prevents overwriting another staff member's edit.
@@ -334,7 +334,7 @@ begin
   if p_guest ? 'tags' then
     if pg_catalog.jsonb_typeof(p_guest -> 'tags') <> 'array'
        or pg_catalog.jsonb_array_length(p_guest -> 'tags') > 30
-       or exists (select 1 from pg_catalog.jsonb_array_elements(p_guest -> 'tags') item where pg_catalog.jsonb_typeof(item) <> 'string') then
+       or exists (select 1 from pg_catalog.jsonb_array_elements(p_guest -> 'tags') as items(value) where pg_catalog.jsonb_typeof(items.value) <> 'string') then
       raise exception 'Guest tags must be an array of at most 30 strings' using errcode = '22023';
     end if;
     select coalesce(array_agg(pg_catalog.left(pg_catalog.btrim(value), 40)), '{}'::text[])
@@ -354,7 +354,7 @@ begin
 
   perform private.append_owner_desk_activity_event(
     p_organization_id, null, 'guest.updated', 'guest', updated_guest.id,
-    'Guest profile updated', pg_catalog.jsonb_build_object('updated_fields', pg_catalog.jsonb_object_keys(p_guest))
+    'Guest profile updated', pg_catalog.jsonb_build_object('updated_fields', (select pg_catalog.jsonb_agg(keys.key_name) from pg_catalog.jsonb_object_keys(p_guest) as keys(key_name)))
   );
 
   response := pg_catalog.jsonb_build_object('guest', pg_catalog.to_jsonb(updated_guest));
@@ -364,7 +364,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.owner_desk_update_guest(uuid, uuid, text, jsonb, timestamptz) from public, anon;
+revoke all on function public.owner_desk_update_guest(uuid, uuid, text, jsonb, timestamptz) from public, anon, authenticated, service_role;
 grant execute on function public.owner_desk_update_guest(uuid, uuid, text, jsonb, timestamptz) to authenticated;
 
 -- Business profile update. business_type is intentionally immutable through this command.
@@ -393,7 +393,7 @@ begin
   if p_fields is null or pg_catalog.jsonb_typeof(p_fields) <> 'object'
      or p_fields = '{}'::jsonb
      or exists (
-       select 1 from pg_catalog.jsonb_object_keys(p_fields) as key_name
+       select 1 from pg_catalog.jsonb_object_keys(p_fields) as keys(key_name)
        where key_name <> all(array[
          'display_name','legal_name','description','contact_email','contact_phone_e164',
          'website_url','country_code','timezone','currency','address_line_1',
@@ -443,7 +443,7 @@ begin
   perform private.append_owner_desk_activity_event(
     p_organization_id, null, 'business_profile.updated', 'business_profile', p_organization_id,
     'Business profile updated',
-    pg_catalog.jsonb_build_object('updated_fields', pg_catalog.jsonb_object_keys(p_fields))
+    pg_catalog.jsonb_build_object('updated_fields', (select pg_catalog.jsonb_agg(keys.key_name) from pg_catalog.jsonb_object_keys(p_fields) as keys(key_name)))
   );
 
   response := pg_catalog.jsonb_build_object('business_profile', pg_catalog.to_jsonb(updated_profile));
@@ -453,7 +453,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.owner_desk_update_business_profile(uuid, text, jsonb) from public, anon;
+revoke all on function public.owner_desk_update_business_profile(uuid, text, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.owner_desk_update_business_profile(uuid, text, jsonb) to authenticated;
 
 -- Room creation is property-scoped. A caller cannot choose the denormalized room type name.
@@ -575,7 +575,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.owner_desk_create_room(uuid, uuid, text, jsonb) from public, anon;
+revoke all on function public.owner_desk_create_room(uuid, uuid, text, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.owner_desk_create_room(uuid, uuid, text, jsonb) to authenticated;
 
 -- Room operational status transition with concurrency and checked-in guest protection.
@@ -668,7 +668,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.owner_desk_transition_room_status(uuid, uuid, text, text, timestamptz) from public, anon;
+revoke all on function public.owner_desk_transition_room_status(uuid, uuid, text, text, timestamptz) from public, anon, authenticated, service_role;
 grant execute on function public.owner_desk_transition_room_status(uuid, uuid, text, timestamptz) to authenticated;
 
 -- A reservation enquiry is not an inventory hold and never allocates a room.
@@ -735,7 +735,7 @@ begin
   requests := coalesce(p_enquiry ->> 'special_requests','');
 
   if arrival is null or departure is null or departure <= arrival
-     or arrival < pg_catalog.current_date
+     or arrival < current_date
      or adults_count not between 1 and 30
      or children_count not between 0 and 30
      or char_length(requests) > 2000 then
@@ -781,7 +781,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.owner_desk_create_reservation_enquiry(uuid, uuid, text, jsonb) from public, anon;
+revoke all on function public.owner_desk_create_reservation_enquiry(uuid, uuid, text, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.owner_desk_create_reservation_enquiry(uuid, uuid, text, jsonb) to authenticated;
 
 -- Reservation status transitions deliberately cannot mark a pending reservation confirmed.
@@ -865,5 +865,5 @@ begin
 end;
 $function$;
 
-revoke all on function public.owner_desk_transition_reservation(uuid, uuid, text, text, timestamptz) from public, anon;
+revoke all on function public.owner_desk_transition_reservation(uuid, uuid, text, text, timestamptz) from public, anon, authenticated, service_role;
 grant execute on function public.owner_desk_transition_reservation(uuid, uuid, text, text, timestamptz) to authenticated;
