@@ -74,6 +74,64 @@ export default function AuthGate({ children }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const authFrameRef = useRef<HTMLIFrameElement | null>(null);
 
+  const postAuthFrame = (payload: Record<string, unknown>) => {
+    authFrameRef.current?.contentWindow?.postMessage({ source: "vellara-parent", ...payload }, "*");
+  };
+  const sendAuthBootstrap = () => {
+    const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(amountMinor / 100);
+    const plans = signupPlans.map((plan) => {
+      const price = signupPrices.find((item) => item.plan_id === plan.id && item.billing_interval === "month") ?? signupPrices.find((item) => item.plan_id === plan.id);
+      return { id: plan.id, code: plan.code, name: plan.name, description: plan.description, priceLabel: price ? currencyLabel(price.currency, price.amount_minor) + " / " + (price.billing_interval === "year" ? "year" : "month") : "Pricing to be confirmed" };
+    });
+    postAuthFrame({ type: "bootstrap", plans, selectedPlanId, plansLoading, plansError });
+  };
+  useEffect(() => {
+    const onMessage = async (event: MessageEvent) => {
+      if (event.source !== authFrameRef.current?.contentWindow || !supabase) return;
+      const message = event.data as { source?: string; type?: string; email?: string; password?: string; name?: string; planId?: string | null };
+      if (message?.source !== "vellara-auth") return;
+      const emailValue = message.email?.trim().toLowerCase() ?? "";
+      const passwordValue = message.password ?? "";
+      const view = message.type === "signup" ? "up" : "in";
+      setErrorMessage(""); setNotice(""); setSubmitting(true);
+      postAuthFrame({ type: "status", view, submitting: true, message: "" });
+      try {
+        if (message.type === "signin") {
+          const { data, error } = await supabase.auth.signInWithPassword({ email: emailValue, password: passwordValue });
+          if (error) throw error;
+          if (data.session) setSession(data.session);
+          postAuthFrame({ type: "status", view: "in", message: "Signed in successfully.", submitting: false });
+        } else if (message.type === "signup") {
+          const name = message.name?.trim() ?? "";
+          const selectedPlan = signupPlans.find((plan) => plan.id === message.planId);
+          setPassword(passwordValue); setBusinessName(name); setSelectedPlanId(selectedPlan?.id ?? "");
+          const { data, error } = await supabase.auth.signUp({ email: emailValue, password: passwordValue, options: { data: { full_name: name, selected_plan_code: selectedPlan?.code ?? null }, emailRedirectTo: window.location.origin } });
+          if (error) throw error;
+          if (data.session) {
+            setSession(data.session);
+            postAuthFrame({ type: "status", view: "up", message: "Account created. Opening your workspace…", submitting: false });
+          } else {
+            postAuthFrame({ type: "status", view: "up", message: emailValue === DEVELOPER_TEST_EMAIL ? "Developer account created. Confirm your email, then sign in with this same account." : "Your account has been created. Check your email to confirm your address, then sign in.", submitting: false });
+          }
+        } else if (message.type === "magic") {
+          const { error } = await supabase.auth.signInWithOtp({ email: emailValue, options: { emailRedirectTo: window.location.origin, shouldCreateUser: false } });
+          if (error) throw error;
+          postAuthFrame({ type: "status", view: "in", message: "If that address belongs to an account, a secure sign-in link is on its way.", submitting: false });
+        } else if (message.type === "forgot") {
+          const { error } = await supabase.auth.resetPasswordForEmail(emailValue, { redirectTo: window.location.origin });
+          if (error) throw error;
+          postAuthFrame({ type: "status", view: "in", message: "If an account exists for that address, a password reset link has been sent.", submitting: false });
+        }
+      } catch (error) {
+        const messageText = error instanceof Error ? error.message : "We couldn't complete that request. Please try again.";
+        setErrorMessage(messageText); postAuthFrame({ type: "status", view, message: messageText, error: true, submitting: false });
+      } finally { setSubmitting(false); }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [signupPlans]);
+  useEffect(() => { sendAuthBootstrap(); }, [signupPlans, signupPrices, selectedPlanId]);
+
   useEffect(() => {
     if (!supabase) return;
     const client = supabase;
@@ -420,63 +478,6 @@ export default function AuthGate({ children }: Props) {
     );
   }
 
-  const postAuthFrame = (payload: Record<string, unknown>) => {
-    authFrameRef.current?.contentWindow?.postMessage({ source: "vellara-parent", ...payload }, "*");
-  };
-  const sendAuthBootstrap = () => {
-    const currencyLabel = (currency: string, amountMinor: number) => new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(amountMinor / 100);
-    const plans = signupPlans.map((plan) => {
-      const price = signupPrices.find((item) => item.plan_id === plan.id && item.billing_interval === "month") ?? signupPrices.find((item) => item.plan_id === plan.id);
-      return { id: plan.id, code: plan.code, name: plan.name, description: plan.description, priceLabel: price ? currencyLabel(price.currency, price.amount_minor) + " / " + (price.billing_interval === "year" ? "year" : "month") : "Pricing to be confirmed" };
-    });
-    postAuthFrame({ type: "bootstrap", plans, selectedPlanId, plansLoading, plansError });
-  };
-  useEffect(() => {
-    const onMessage = async (event: MessageEvent) => {
-      if (event.source !== authFrameRef.current?.contentWindow || !supabase) return;
-      const message = event.data as { source?: string; type?: string; email?: string; password?: string; name?: string; planId?: string | null };
-      if (message?.source !== "vellara-auth") return;
-      const emailValue = message.email?.trim().toLowerCase() ?? "";
-      const passwordValue = message.password ?? "";
-      const view = message.type === "signup" ? "up" : "in";
-      setErrorMessage(""); setNotice(""); setSubmitting(true);
-      postAuthFrame({ type: "status", view, submitting: true, message: "" });
-      try {
-        if (message.type === "signin") {
-          const { data, error } = await supabase.auth.signInWithPassword({ email: emailValue, password: passwordValue });
-          if (error) throw error;
-          if (data.session) setSession(data.session);
-          postAuthFrame({ type: "status", view: "in", message: "Signed in successfully.", submitting: false });
-        } else if (message.type === "signup") {
-          const name = message.name?.trim() ?? "";
-          const selectedPlan = signupPlans.find((plan) => plan.id === message.planId);
-          setPassword(passwordValue); setBusinessName(name); setSelectedPlanId(selectedPlan?.id ?? "");
-          const { data, error } = await supabase.auth.signUp({ email: emailValue, password: passwordValue, options: { data: { full_name: name, selected_plan_code: selectedPlan?.code ?? null }, emailRedirectTo: window.location.origin } });
-          if (error) throw error;
-          if (data.session) {
-            setSession(data.session);
-            postAuthFrame({ type: "status", view: "up", message: "Account created. Opening your workspace…", submitting: false });
-          } else {
-            postAuthFrame({ type: "status", view: "up", message: emailValue === DEVELOPER_TEST_EMAIL ? "Developer account created. Confirm your email, then sign in with this same account." : "Your account has been created. Check your email to confirm your address, then sign in.", submitting: false });
-          }
-        } else if (message.type === "magic") {
-          const { error } = await supabase.auth.signInWithOtp({ email: emailValue, options: { emailRedirectTo: window.location.origin, shouldCreateUser: false } });
-          if (error) throw error;
-          postAuthFrame({ type: "status", view: "in", message: "If that address belongs to an account, a secure sign-in link is on its way.", submitting: false });
-        } else if (message.type === "forgot") {
-          const { error } = await supabase.auth.resetPasswordForEmail(emailValue, { redirectTo: window.location.origin });
-          if (error) throw error;
-          postAuthFrame({ type: "status", view: "in", message: "If an account exists for that address, a password reset link has been sent.", submitting: false });
-        }
-      } catch (error) {
-        const messageText = error instanceof Error ? error.message : "We couldn't complete that request. Please try again.";
-        setErrorMessage(messageText); postAuthFrame({ type: "status", view, message: messageText, error: true, submitting: false });
-      } finally { setSubmitting(false); }
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [signupPlans]);
-  useEffect(() => { sendAuthBootstrap(); }, [signupPlans, signupPrices, selectedPlanId]);
   if (!session) return <iframe ref={authFrameRef} title="VELLARA sign in and account creation" src="/vellara-auth-experience.html" className="vellara-auth-experience-frame" onLoad={sendAuthBootstrap} />;
 
   if (!workspace) {
