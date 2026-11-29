@@ -350,3 +350,62 @@ Rollback must account for application/schema compatibility. Prefer forward corre
 | Product/business rules | Pending | Pending | Pending |
 
 **Release status:** Draft only. No code implementation, migration, grant change, storage change, deployment or merge is authorized by this document.
+
+
+## 9.1 Additional live ACL findings: column grants, PUBLIC and schema usage
+
+A second catalog pass was performed after the initial table-level export. It materially changes how the grant risk must be described:
+
+- PostgreSQL pseudo-role PUBLIC has no effective table-level privileges on any of the 19 public tables.
+- No explicit PUBLIC column privileges were found on those tables.
+- PUBLIC EXECUTE is effective on private.set_updated_at. The function is not SECURITY DEFINER and is trigger-oriented, but the inherited execute privilege should be explicitly reviewed.
+- Schema USAGE: anon, authenticated and service_role have USAGE on public. Only authenticated has USAGE on private; anon and service_role do not.
+- All 19 public tables have RLS enabled and relforcerowsecurity=false.
+- No sequences were found in public.
+- The Supabase Data API exposed-schema configuration was not available from the SQL catalog and remains unverified.
+
+### Column-level grant findings
+
+The following column-level INSERT/UPDATE grants are present for anon and/or authenticated even where the role has no matching RLS write policy. These grants do not override RLS today, but they create an unnecessarily broad privilege surface and can become active if a permissive policy is later introduced.
+
+| Table | anon column INSERT/UPDATE | authenticated column INSERT/UPDATE | Current RLS write policy |
+|---|---|---|---|
+| activity_events | All listed columns | All listed columns | None |
+| calls | All listed columns | All listed columns | None |
+| guests | All listed columns | All listed columns | Owner/manager/operations INSERT and UPDATE |
+| organization_phone_numbers | All listed columns | All listed columns | None |
+| organization_subscriptions | Most/all columns including provider references and billing state | Most/all columns including provider references and billing state | None |
+| phone_number_channels | All listed columns | All listed columns | None |
+| receptionist_instances | All listed columns | All listed columns | None |
+| receptionist_number_routes | All listed columns | All listed columns | None |
+| reservations | All listed columns including status, room, amount and dates | All listed columns including status, room, amount and dates | Owner/manager/operations INSERT and UPDATE |
+| rooms | All listed columns including status and nightly rate | All listed columns including status and nightly rate | Owner/manager/operations INSERT and UPDATE |
+| subscription_plan_entitlements | All listed entitlement columns | All listed entitlement columns | None |
+
+Additional narrow authenticated UPDATE column grants:
+- business_profiles: address_line_1, address_line_2, city, contact_email, contact_phone_e164, country_code, currency, description, display_name, legal_name, postal_code, region, timezone, website_url.
+- organizations: name only.
+- profiles: avatar_path, display_name, phone_e164.
+
+The exact column lists and per-role SELECT columns are recorded in the JSON matrix. In particular:
+- authenticated SELECT on organization_subscriptions is column-limited and excludes billing_provider, metadata, price_id and provider references.
+- anon currently has column-level SELECT grants on all organization_subscriptions columns, including provider_customer_ref and provider_subscription_ref, although there is no anon SELECT policy.
+- anon/authenticated have SELECT grants on subscription_prices.provider_price_ref. Product/security owners should confirm whether that provider reference is intended to be public.
+- subscription_plan_entitlements has column-level write grants for anon/authenticated despite having only a SELECT policy.
+
+### Interpretation and cutover guard
+
+RLS currently denies operations for roles without a matching policy, so these grants alone do not prove anonymous rows are readable or writable. However, table and column privileges should be least-privilege even when RLS is currently restrictive. TRUNCATE remains especially important because it is not filtered by RLS.
+
+Do not issue a blanket REVOKE based on this table. First:
+1. Map every current frontend and server caller.
+2. Preserve the narrow approved profile/business-profile/organization column contracts if those direct writes remain.
+3. Move guests, rooms and reservations to backend commands and remove their direct browser writes in the same coordinated release.
+4. Remove anon access to operational columns and remove latent authenticated writes from read-only operational tables.
+5. Review subscription and provider-reference column exposure.
+6. Preserve exact RPC and trigger dependencies, including the private SECURITY DEFINER membership helpers.
+7. Re-run effective table, column, function, schema and default-ACL checks under the actual migration execution roles.
+
+### JWT test status
+
+No real JWT/RLS test suite was run as part of this documentation-only audit. The matrix records the required JWT cases as NOT RUN. Static policy inspection is not a substitute for testing owner, manager, operations, ordinary member, anonymous and cross-tenant identities against the Data API.
