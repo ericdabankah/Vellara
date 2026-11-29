@@ -148,17 +148,17 @@ All organization-scoped routes require an authenticated actor and active members
 | ID-02 | GET /v1/organizations | List workspaces | Authenticated self | Active memberships only |
 | ID-03 | POST /v1/organizations | Create workspace | Authenticated | Calls existing atomic create_organization RPC; no client-supplied creator or membership role |
 | ID-04 | GET /v1/organizations/{organizationId}/context | Load workspace context | Active member | Verify membership; return only fields required by desk |
-| ID-05 | PATCH /v1/organizations/{organizationId}/business-profile | Update business profile | Owner/manager, approved field allowlist | Cannot change organization_id, owner, billing state or audit fields |
+| ID-05 | PATCH /v1/organizations/{organizationId}/business-profile | Update approved business profile fields | Owner/manager | Implemented in PR #38 draft; business_type, tenant, billing and audit fields excluded |
 | ID-06 | GET /v1/dashboard/summary?organization_id=... | Real dashboard summary | Active member | Derived from persisted data; no fabricated counts |
-| GU-01 | POST /v1/organizations/{organizationId}/guests | Create guest | Owner/manager/operations or separately approved role | Normalize phone; tenant from verified scope; dedupe policy must be defined |
-| GU-02 | PATCH /v1/organizations/{organizationId}/guests/{guestId} | Edit guest | Owner/manager/operations | Verify guest tenant; allowlist editable contact/profile fields; immutable tenant and audit fields |
-| RM-01 | POST /v1/organizations/{organizationId}/rooms | Create physical room | Owner/manager; operations only if explicitly permitted | Property and room type must belong to same tenant/property; validate active room type |
+| GU-01 | POST /v1/organizations/{organizationId}/guests | Create guest | Owner/manager/operations | Implemented in PR #38 draft; source/tenant/actor server-controlled, E.164 phone and idempotency enforced |
+| GU-02 | PATCH /v1/organizations/{organizationId}/guests/{guestId} | Edit guest | Owner/manager/operations | Implemented in PR #38 draft; allowlisted fields and If-Unmodified-Since concurrency check |
+| RM-01 | POST /v1/organizations/{organizationId}/properties/{propertyId}/rooms | Create physical room | Owner/manager/operations with property assignment | Implemented in PR #38 draft; active hospitality property/module/type required; room starts available |
 | RM-02 | PATCH /v1/organizations/{organizationId}/rooms/{roomId} | Edit room metadata | Owner/manager | No direct changes to tenant/property ownership or reservation allocation |
-| RM-03 | POST /v1/organizations/{organizationId}/rooms/{roomId}/status-transitions | Change operational room status | Role and property assignment policy | Validate allowed state transition, conflicts and maintenance/occupancy rules; append audit event |
-| RS-01 | POST /v1/organizations/{organizationId}/reservations | Staff-assisted reservation workflow | Owner/manager/operations | Uses availability/hold/reservation domain service; never blind INSERT |
-| RS-02 | POST /v1/organizations/{organizationId}/reservations/{reservationId}/transitions | Change reservation state | Role-specific permission | Validate transition, expected version, inventory/payment prerequisites and audit |
-| RS-03 | POST /v1/organizations/{organizationId}/reservations/{reservationId}/cancel | Cancel reservation | Role-specific permission | Apply cancellation policy, release inventory idempotently, preserve history |
-| RS-04 | POST /v1/organizations/{organizationId}/reservations/{reservationId}/modify | Modify reservation | Role-specific permission | Recheck inventory and price atomically; never mutate dates without availability validation |
+| RM-03 | POST /v1/organizations/{organizationId}/rooms/{roomId}/status | Change operational room status | Owner/manager/operations with property assignment | Implemented in PR #38 draft; allowed transition graph, stale-write check and checked-in guest guard |
+| RS-01 | POST /v1/organizations/{organizationId}/properties/{propertyId}/reservation-enquiries | Create reservation enquiry | Owner/manager/operations with property assignment | Implemented in PR #38 draft; inquiry only, room_id remains null, no inventory hold or payment |
+| RS-02 | POST /v1/organizations/{organizationId}/reservations/{reservationId}/status | Apply restricted reservation status transition | Owner/manager/operations with property assignment | Implemented in PR #38 draft; expected_updated_at and audit; pending-to-confirmed is intentionally blocked |
+| RS-03 | No separate route in first slice | Cancel an eligible enquiry/pending reservation through RS-02 | Owner/manager/operations with property assignment | Implemented in PR #38 draft only for inquiry/pending; confirmed cancellation waits for an approved cancellation-policy workflow |
+| RS-04 | Not implemented | Modify reservation | Pending inventory/price transaction design | Must recheck availability and price atomically; do not expose direct date changes |
 | RT-01 | POST /v1/organizations/{organizationId}/properties/{propertyId}/room-types | Create room type | Owner/manager | Validate vertical/module, property ownership, capacity and sellable configuration |
 | RT-02 | PATCH /v1/organizations/{organizationId}/room-types/{roomTypeId} | Edit room type | Owner/manager | Guard changes affecting active rooms, holds or future reservations |
 | RT-03 | POST /v1/organizations/{organizationId}/room-types/{roomTypeId}/archive | Archive room type | Owner/manager | Reject or stage if active rooms/holds/future reservations depend on it |
@@ -174,11 +174,11 @@ All organization-scoped routes require an authenticated actor and active members
 | AU-02 | POST /v1/internal/audit-events | Internal audit writer | Trusted internal caller only | Not a browser route; append-only and server-generated actor/context |
 | SR-01 | POST /v1/organizations/{organizationId}/service-recovery/actions | Record owner recovery action | Authorized owner/staff actor | Append-only, affected workflow, reason, evidence reference and validation result |
 
-The catalogue is an implementation backlog, not a statement that these routes currently exist.
+The catalogue distinguishes the initial draft implementation in PR #38 from the remaining backlog. PR #38 is not merged or deployed; its routes are not production endpoints until the stacked PR and preview release are approved.
 
 ## 6. Public property and booking API contract
 
-The frontend VELLARA API client already defines these route families under /v1. Preserve them as the intended public mini-site interface unless a reviewed contract change says otherwise:
+These route families are the intended public mini-site interface, not yet implemented by the current Worker command slice. Preserve them under /v1 unless a reviewed contract change says otherwise:
 
 | Method and route | Purpose | Required controls |
 |---|---|---|
