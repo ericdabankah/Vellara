@@ -16,6 +16,7 @@ create table public.reservation_payments (
     char_length(provider_reference) between 8 and 100
     and provider_reference !~ '[^A-Za-z0-9.=-]'
   ),
+  provider_transaction_id text,
   status text not null default 'initializing'
     check (status in ('initializing','pending','success','failed','abandoned','initialization_failed','review_required','refunded','reversed')),
   fulfillment_status text not null default 'awaiting_payment'
