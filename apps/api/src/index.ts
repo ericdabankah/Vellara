@@ -527,7 +527,7 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     return json(result);
   }
 
-  const propertyUpdate = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/metadata$/);
+  const propertyUpdate = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/metadata$/);
   if (request.method === "PATCH" && propertyUpdate) {
     const organizationId = pathUuid(propertyUpdate[1], "Organization ID");
     const propertyId = pathUuid(propertyUpdate[2], "Property ID");
