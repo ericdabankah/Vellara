@@ -480,7 +480,18 @@ begin
   on conflict(provider,event_key) do nothing
   returning id into event_id;
   if event_id is null then
-    return pg_catalog.jsonb_build_object('duplicate',true,'processed',true);
+    select * into current_payment
+    from public.reservation_payments
+    where provider='paystack' and provider_reference=p_reference
+    for update;
+    if not found then
+      return pg_catalog.jsonb_build_object('ignored',true,'reason','unknown_reference');
+    end if;
+    return pg_catalog.jsonb_build_object(
+      'duplicate',true,'processed',true,
+      'status',current_payment.status,
+      'fulfillment_status',current_payment.fulfillment_status
+    );
   end if;
 
   select * into current_payment
@@ -523,7 +534,11 @@ begin
     update public.reservation_payment_provider_events
     set processing_status='processed',processed_at=pg_catalog.now()
     where id=event_id;
-    return pg_catalog.jsonb_build_object('duplicate',true,'processed',true);
+    return pg_catalog.jsonb_build_object(
+      'duplicate',true,'processed',true,
+      'status',current_payment.status,
+      'fulfillment_status',current_payment.fulfillment_status
+    );
   end if;
 
   update public.reservation_payments
