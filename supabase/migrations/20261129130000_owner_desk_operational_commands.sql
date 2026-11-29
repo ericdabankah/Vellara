@@ -669,7 +669,7 @@ end;
 $function$;
 
 revoke all on function public.owner_desk_transition_room_status(uuid, uuid, text, text, timestamptz) from public, anon, authenticated, service_role;
-grant execute on function public.owner_desk_transition_room_status(uuid, uuid, text, timestamptz) to authenticated;
+grant execute on function public.owner_desk_transition_room_status(uuid, uuid, text, text, timestamptz) to authenticated;
 
 -- A reservation enquiry is not an inventory hold and never allocates a room.
 create or replace function public.owner_desk_create_reservation_enquiry(
