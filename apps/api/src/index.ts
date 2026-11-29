@@ -984,7 +984,7 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
         currency: payment.currency,
         reference: payment.reference,
         callback_url: callbackUrl,
-        metadata: { reservation_id: reservationId, organization_id: organizationId, property_id: propertyId },
+        metadata: JSON.stringify({ reservation_id: reservationId, organization_id: organizationId, property_id: propertyId }),
       }),
       redirect: "manual",
       signal: AbortSignal.timeout(10_000),
