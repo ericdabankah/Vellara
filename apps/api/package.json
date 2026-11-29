@@ -8,7 +8,6 @@
     "build": "cf build",
     "deploy": "cf deploy",
     "check": "cf workers types && vp check",
-    "test": "vp test",
     "typecheck": "cf workers types && vp check --no-fmt --no-lint"
   },
   "devDependencies": {
