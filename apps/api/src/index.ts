@@ -340,7 +340,7 @@ async function supabaseServiceRpc<T>(
   args: Record<string, unknown>,
 ): Promise<T> {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!serviceKey) throw new ApiError(500, "INTERNAL_ERROR", "Payment webhook service configuration is incomplete.");
+  if (!serviceKey) throw new ApiError(500, "INTERNAL_ERROR", "Payment verification service configuration is incomplete.");
   const endpoint = supabaseUrl(env, "/rest/v1/rpc/" + encodeURIComponent(functionName));
   let response: Response;
   try {
