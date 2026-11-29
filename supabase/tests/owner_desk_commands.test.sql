@@ -290,13 +290,17 @@ select ok(
 );
 
 select ok(
-  pg_catalog.pg_get_functiondef('private.create_reservation_inventory_hold(uuid,uuid,uuid,uuid,integer)'::regprocedure)
-    like '%security definer%'
+  (select prosecdef and coalesce(proconfig, '{}'::text[]) @> array['search_path=""']::text[]
+   from pg_catalog.pg_proc
+   where oid = 'private.create_reservation_inventory_hold(uuid,uuid,uuid,uuid,integer)'::regprocedure)
+  and has_function_privilege('authenticated','private.create_reservation_inventory_hold(uuid,uuid,uuid,uuid,integer)','EXECUTE')
+  and not has_function_privilege('anon','private.create_reservation_inventory_hold(uuid,uuid,uuid,uuid,integer)','EXECUTE')
+  and not has_function_privilege('service_role','private.create_reservation_inventory_hold(uuid,uuid,uuid,uuid,integer)','EXECUTE')
   and pg_catalog.pg_get_functiondef('private.create_reservation_inventory_hold(uuid,uuid,uuid,uuid,integer)'::regprocedure)
     like '%pg_advisory_xact_lock%'
   and pg_catalog.pg_get_functiondef('private.create_reservation_inventory_hold(uuid,uuid,uuid,uuid,integer)'::regprocedure)
     like '%expires_at%',
-  'private inventory hold writer uses a fixed definer boundary, room lock and expiry'
+  'private inventory hold writer uses a fixed definer boundary, authenticated-only execution, room lock and expiry'
 );
 
 select ok(
