@@ -32,6 +32,7 @@ type RoomType = {
   default_nightly_rate_minor: number | null;
   is_active: boolean;
   archived_at: string | null;
+  updated_at: string;
 };
 type Props = {
   workspaceId: string;
@@ -76,7 +77,7 @@ export default function PropertyWorkspace({ workspaceId, properties, profile, sc
     setError("");
     const db = supabase as unknown as SupabaseClient<any>;
     const result = await db.from("room_types")
-      .select("id,organization_id,property_id,name,description,default_capacity,bed_configuration,amenities,default_nightly_rate_minor,is_active,archived_at")
+      .select("id,organization_id,property_id,name,description,default_capacity,bed_configuration,amenities,default_nightly_rate_minor,is_active,archived_at,updated_at")
       .eq("organization_id", workspaceId).eq("property_id", propertyId)
       .order("name", { ascending: true });
     if (result.error) setError(result.error.message);
@@ -127,42 +128,57 @@ export default function PropertyWorkspace({ workspaceId, properties, profile, sc
     event.preventDefault();
     if (!supabase || !selected || selected.vertical !== "hospitality") return;
     const form = new FormData(event.currentTarget);
-    const bedConfiguration = Object.fromEntries(bedLabels.map(({ key }) => [key, Number(form.get("bed_" + key) ?? 0)] as const).filter(([, value]) => value > 0));
-    const amenities = String(form.get("amenities") ?? "").split(",").map((item) => item.trim()).filter(Boolean).slice(0, 40);
+    const bedConfiguration = Object.fromEntries(
+      bedLabels
+        .map(({ key }) => [key, Number(form.get("bed_" + key) ?? 0)] as const)
+        .filter(([, value]) => value > 0),
+    );
+    const amenities = String(form.get("amenities") ?? "")
+      .split(",").map((item) => item.trim()).filter(Boolean).slice(0, 40);
     const rateText = String(form.get("default_rate") ?? "").trim();
+    const rateValue = rateText ? Number(rateText) : null;
+    if (rateValue !== null && (!Number.isFinite(rateValue) || rateValue < 0 || !Number.isSafeInteger(Math.round(rateValue * 100)))) {
+      setError("Enter a valid non-negative nightly rate.");
+      return;
+    }
     const fields = {
       name: String(form.get("name") ?? "").trim(),
       description: String(form.get("description") ?? "").trim(),
       default_capacity: Number(form.get("default_capacity") ?? 2),
       bed_configuration: bedConfiguration,
       amenities,
-      default_nightly_rate_minor: rateText ? Math.round(Number(rateText) * 100) : null,
+      default_nightly_rate_minor: rateValue === null ? null : Math.round(rateValue * 100),
     };
     setSaving(true); setError(""); setNotice("");
-    const db = supabase as unknown as SupabaseClient<any>;
-    const result = editingType
-      ? await db.from("room_types").update(fields).eq("organization_id", workspaceId).eq("property_id", selected.id).eq("id", editingType.id).select("id").maybeSingle()
-      : await db.from("room_types").insert({ ...fields, organization_id: workspaceId, property_id: selected.id }).select("id").maybeSingle();
-    if (result.error) setError(result.error.message);
-    else if (!result.data) setError("The room type was not saved. Check your property access.");
-    else {
+    try {
+      if (editingType) {
+        await ownerDeskApi.updateRoomType(workspaceId, selected.id, editingType.id, fields, editingType.updated_at);
+      } else {
+        await ownerDeskApi.createRoomType(workspaceId, selected.id, fields);
+      }
       setNotice(editingType ? "Room type updated." : "Room type created.");
       setEditingType(null); setAddingType(false);
       await loadRoomTypes(selected.id);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "The room type could not be saved.");
     }
     setSaving(false);
   }
 
   async function archiveRoomType(type: RoomType) {
     if (!supabase || !selected) return;
-    if (!window.confirm("Archive “" + type.name + "”? Existing rooms will keep their history, but this type will no longer be available for new rooms.")) return;
+    const confirmed = window.confirm(
+      "Archive “" + type.name + "”? This is allowed only after all rooms using it are out of service and no current or future reservations depend on them."
+    );
+    if (!confirmed) return;
     setSaving(true); setError(""); setNotice("");
-    const db = supabase as unknown as SupabaseClient<any>;
-    const result = await db.from("room_types").update({ is_active: false, archived_at: new Date().toISOString() })
-      .eq("organization_id", workspaceId).eq("property_id", selected.id).eq("id", type.id).select("id").maybeSingle();
-    if (result.error) setError(result.error.message);
-    else if (!result.data) setError("The room type was not archived. Check your property access.");
-    else { setNotice("Room type archived. Existing room records are preserved."); await loadRoomTypes(selected.id); }
+    try {
+      await ownerDeskApi.archiveRoomType(workspaceId, selected.id, type.id, type.updated_at);
+      setNotice("Room type archived. Existing room and reservation history is preserved.");
+      await loadRoomTypes(selected.id);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "The room type could not be archived.");
+    }
     setSaving(false);
   }
 
@@ -186,7 +202,7 @@ export default function PropertyWorkspace({ workspaceId, properties, profile, sc
     </div><div className="settings-footer"><div><small>Effective currency: {currency} · {selected.currency_override ? "Custom override" : "Inherited from workspace"}</small><small>Effective timezone: {timezone} · {selected.timezone_override ? "Custom override" : "Inherited from workspace"}</small></div><button className="primary-button" disabled={saving}><Save size={14} />{saving ? "Saving…" : "Save property"}</button></div></form>}
     <div className="property-summary-grid"><article className="metric-card"><div className="metric-top"><span>Vertical</span><i><BedDouble /></i></div><strong>{selected.vertical === "hospitality" ? "Hospitality" : "Real estate"}</strong><small>Immutable after creation</small></article><article className="metric-card"><div className="metric-top"><span>Currency</span><i>₵</i></div><strong>{currency}</strong><small>{selected.currency_override ? "Property override" : "Inherited default"}</small></article><article className="metric-card"><div className="metric-top"><span>Timezone</span><i>◷</i></div><strong className="property-timezone-value">{timezone}</strong><small>{selected.timezone_override ? "Property override" : "Inherited default"}</small></article></div>
     {selected.vertical === "hospitality" && <section className="surface data-surface"><div className="table-toolbar"><div><h2>Room types</h2><p>Custom definitions for this property. Existing rooms retain their assigned type.</p></div><button className="primary-button" onClick={() => { setEditingType(null); setAddingType(true); }}><Plus size={15} />Add room type</button></div>
-      {loadingTypes ? <div className="loading-panel"><span className="loader" />Loading room types…</div> : roomTypes.length ? <div className="room-type-list">{roomTypes.map((type) => <article className={type.is_active ? "room-type-row" : "room-type-row room-type-archived"} key={type.id}><div className="room-type-icon"><BedDouble /></div><div className="room-type-main"><b>{type.name}</b><p>{type.description || "No description added."}</p><div className="room-type-tags"><span>{type.default_capacity} guests</span>{Object.entries(type.bed_configuration || {}).filter(([, count]) => count > 0).map(([bed, count]) => <span key={bed}>{count} × {bed}</span>)}{type.amenities.map((amenity) => <span key={amenity}>{amenity}</span>)}</div></div><div className="room-type-rate">{type.default_nightly_rate_minor == null ? "Rate not set" : new Intl.NumberFormat("en-GH", { style: "currency", currency }).format(type.default_nightly_rate_minor / 100)}</div><span className={type.is_active ? "status-pill status-active" : "status-pill status-archived"}>{type.is_active ? "Active" : "Archived"}</span><div className="room-type-actions"><button className="icon-button" title="Edit room type" onClick={() => { setEditingType(type); setAddingType(false); }}><Edit3 size={15} /></button>{type.is_active && <button className="icon-button" title="Archive room type" disabled={saving} onClick={() => void archiveRoomType(type)}><Archive size={15} /></button>}</div></article>)}</div> : <div className="property-type-empty"><BedDouble /><h3>No room types yet</h3><p>Create the room categories your property actually uses. VELLARA does not impose a fixed catalogue.</p><button className="secondary-button" onClick={() => setAddingType(true)}><Plus size={14} />Create first room type</button></div>}
+      {loadingTypes ? <div className="loading-panel"><span className="loader" />Loading room types…</div> : roomTypes.length ? <div className="room-type-list">{roomTypes.map((type) => <article className={type.is_active ? "room-type-row" : "room-type-row room-type-archived"} key={type.id}><div className="room-type-icon"><BedDouble /></div><div className="room-type-main"><b>{type.name}</b><p>{type.description || "No description added."}</p><div className="room-type-tags"><span>{type.default_capacity} guests</span>{Object.entries(type.bed_configuration || {}).filter(([, count]) => count > 0).map(([bed, count]) => <span key={bed}>{count} × {bed}</span>)}{type.amenities.map((amenity) => <span key={amenity}>{amenity}</span>)}</div></div><div className="room-type-rate">{type.default_nightly_rate_minor == null ? "Rate not set" : new Intl.NumberFormat("en-GH", { style: "currency", currency }).format(type.default_nightly_rate_minor / 100)}</div><span className={type.is_active ? "status-pill status-active" : "status-pill status-archived"}>{type.is_active ? "Active" : "Archived"}</span><div className="room-type-actions">{type.is_active && <><button className="icon-button" title="Edit room type" onClick={() => { setEditingType(type); setAddingType(false); }}><Edit3 size={15} /></button><button className="icon-button" title="Archive room type" disabled={saving} onClick={() => void archiveRoomType(type)}><Archive size={15} /></button></>}</div></article>)}</div> : <div className="property-type-empty"><BedDouble /><h3>No room types yet</h3><p>Create the room categories your property actually uses. VELLARA does not impose a fixed catalogue.</p><button className="secondary-button" onClick={() => setAddingType(true)}><Plus size={14} />Create first room type</button></div>}
     </section>}
     {selected.vertical === "real_estate" && <section className="surface property-type-empty"><ShieldCheck /><h3>Real-estate workspace foundation</h3><p>Property details are ready. Listings, viewings, offers, sales and rental workflows will be introduced as a separate real-estate domain, not as hotel room inventory.</p></section>}
     {(addingType || editingType) && <RoomTypeModal key={editingType?.id || "new"} type={editingType} currency={currency} saving={saving} onClose={() => { setAddingType(false); setEditingType(null); }} onSubmit={saveRoomType} />}
