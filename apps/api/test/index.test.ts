@@ -1,7 +1,8 @@
 import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("VELLARA API edge behavior", () => {
+  afterEach(() => vi.unstubAllGlobals());
   it("exposes a public liveness response without requiring a Supabase session", async () => {
     const response = await exports.default.fetch(new Request("https://api.example.test/health"));
 
@@ -73,6 +74,162 @@ describe("VELLARA API edge behavior", () => {
     );
 
     expect(response.status).toBe(401);
+  });
+
+  it("verifies successful Paystack returns and applies the exact provider transaction ID", async () => {
+    const reference = "vrl-0123456789abcdef0123456789abcdef";
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const mockedFetch = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, init });
+      if (url.includes("/rpc/owner_desk_paystack_payment_context")) {
+        return new Response(JSON.stringify({
+          id: "payment-id",
+          organization_id: "organization-id",
+          property_id: "property-id",
+          reservation_id: "reservation-id",
+          reference,
+          amount_minor: 125000,
+          currency: "GHS",
+          status: "pending",
+        }), { status: 200 });
+      }
+      if (url === "https://api.paystack.co/transaction/verify/" + reference) {
+        return new Response(
+          '{"status":true,"data":{"id":9223372036854775807,"status":"success","reference":"' + reference + '","amount":125000,"currency":"GHS","paid_at":"2026-11-29T12:00:00.000Z","channel":"card"}}',
+          { status: 200 },
+        );
+      }
+      if (url.includes("/rpc/owner_desk_apply_paystack_reservation_payment")) {
+        return new Response(JSON.stringify({
+          reservation_confirmed: true,
+          fulfillment_status: "applied",
+        }), { status: 200 });
+      }
+      throw new Error("Unexpected mocked fetch: " + url);
+    });
+    vi.stubGlobal("fetch", mockedFetch);
+
+    const env = {
+      SUPABASE_URL: "https://test-project.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+      PAYSTACK_SECRET_KEY: "sk_test_vellara",
+      WEB_ORIGINS: "http://localhost:5173",
+    } as Parameters<typeof exports.default.fetch>[1];
+    const response = await exports.default.fetch(
+      new Request("https://api.example.test/v1/payments/verify?reference=" + reference),
+      env,
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      verified: true,
+      payment_status: "success",
+      reservation_confirmed: true,
+      fulfillment_status: "applied",
+    });
+    expect(calls).toHaveLength(3);
+    expect(calls[1].init?.headers).toMatchObject({
+      authorization: "Bearer sk_test_vellara",
+    });
+    const applyArgs = JSON.parse(String(calls[2].init?.body)) as {
+      p_transaction_id?: string;
+      p_amount_minor?: number;
+      p_currency?: string;
+    };
+    expect(applyArgs).toMatchObject({
+      p_transaction_id: "9223372036854775807",
+      p_amount_minor: 125000,
+      p_currency: "GHS",
+    });
+  });
+
+  it("records only provider-verified failed or abandoned checkout attempts as retryable", async () => {
+    const reference = "vrl-abcdef0123456789abcdef0123456789";
+    const calls: string[] = [];
+    const mockedFetch = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes("/rpc/owner_desk_paystack_payment_context")) {
+        return new Response(JSON.stringify({ id: "payment-id", reference }), { status: 200 });
+      }
+      if (url === "https://api.paystack.co/transaction/verify/" + reference) {
+        return new Response(JSON.stringify({
+          status: true,
+          data: { id: 321, status: "failed", reference, amount: 125000, currency: "GHS" },
+        }), { status: 200 });
+      }
+      if (url.includes("/rpc/owner_desk_resolve_paystack_reservation_payment")) {
+        const args = JSON.parse(String(init?.body)) as { p_provider_status?: string };
+        expect(args.p_provider_status).toBe("failed");
+        return new Response(JSON.stringify({
+          status: "failed",
+          fulfillment_status: "not_applicable",
+          retry_allowed: true,
+        }), { status: 200 });
+      }
+      throw new Error("Unexpected mocked fetch: " + url);
+    });
+    vi.stubGlobal("fetch", mockedFetch);
+
+    const env = {
+      SUPABASE_URL: "https://test-project.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+      PAYSTACK_SECRET_KEY: "sk_test_vellara",
+    } as Parameters<typeof exports.default.fetch>[1];
+    const response = await exports.default.fetch(
+      new Request("https://api.example.test/v1/payments/verify?reference=" + reference),
+      env,
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      verified: true,
+      payment_status: "failed",
+      retry_allowed: true,
+      reservation_confirmed: false,
+    });
+    expect(calls).toHaveLength(3);
+  });
+
+  it("does not mutate payment records while Paystack still reports an ongoing transaction", async () => {
+    const reference = "vrl-0123456789abcdef0123456789abcdef";
+    const calls: string[] = [];
+    const mockedFetch = vi.fn(async (input: unknown) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes("/rpc/owner_desk_paystack_payment_context")) {
+        return new Response(JSON.stringify({ id: "payment-id", reference }), { status: 200 });
+      }
+      if (url === "https://api.paystack.co/transaction/verify/" + reference) {
+        return new Response(JSON.stringify({
+          status: true,
+          data: { id: 321, status: "ongoing", reference, amount: 125000, currency: "GHS" },
+        }), { status: 200 });
+      }
+      throw new Error("Unexpected mocked fetch: " + url);
+    });
+    vi.stubGlobal("fetch", mockedFetch);
+
+    const env = {
+      SUPABASE_URL: "https://test-project.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+      PAYSTACK_SECRET_KEY: "sk_test_vellara",
+    } as Parameters<typeof exports.default.fetch>[1];
+    const response = await exports.default.fetch(
+      new Request("https://api.example.test/v1/payments/verify?reference=" + reference),
+      env,
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      verified: true,
+      payment_status: "ongoing",
+      reservation_confirmed: false,
+    });
+    expect(calls).toHaveLength(2);
+    expect(calls.some((url) => url.includes("/rpc/owner_desk_apply_paystack_reservation_payment"))).toBe(false);
+    expect(calls.some((url) => url.includes("/rpc/owner_desk_resolve_paystack_reservation_payment"))).toBe(false);
   });
 
   it("rejects malformed public payment references before contacting Paystack", async () => {
