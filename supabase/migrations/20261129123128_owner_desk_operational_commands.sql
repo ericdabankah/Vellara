@@ -824,6 +824,8 @@ declare
   actor_id uuid := auth.uid();
   current_reservation public.reservations;
   updated_reservation public.reservations;
+  current_room public.rooms;
+  updated_room public.rooms;
   cached_response jsonb;
   request_payload jsonb;
   allowed boolean := false;
@@ -869,10 +871,69 @@ begin
     raise exception 'Reservation status transition is not allowed or requires payment verification' using errcode = '22023';
   end if;
 
+  if p_new_status in ('checked_in','checked_out') then
+    if current_reservation.room_id is null then
+      raise exception 'A physical room must be assigned before check-in or check-out' using errcode = '23514';
+    end if;
+
+    select * into current_room
+    from public.rooms
+    where id = current_reservation.room_id
+      and organization_id = p_organization_id
+      and property_id = current_reservation.property_id
+    for update;
+
+    if not found then
+      raise exception 'The reservation room was not found' using errcode = 'P0002';
+    end if;
+
+    if p_new_status = 'checked_in' and current_room.status <> 'available' then
+      raise exception 'The assigned room is not available for check-in' using errcode = '23514';
+    end if;
+    if p_new_status = 'checked_out' and current_room.status <> 'occupied' then
+      raise exception 'The assigned room is not marked occupied' using errcode = '23514';
+    end if;
+  end if;
+
+  if p_new_status = 'checked_in' then
+    update public.rooms
+    set status = 'occupied'
+    where id = current_reservation.room_id
+      and organization_id = p_organization_id
+    returning * into updated_room;
+
+    perform private.append_owner_desk_activity_event(
+      p_organization_id, current_reservation.property_id, 'room.status_changed',
+      'room', current_reservation.room_id, 'Room marked occupied at guest check-in',
+      pg_catalog.jsonb_build_object('from',current_room.status,'to',updated_room.status,'reservation_id',p_reservation_id)
+    );
+  end if;
+
   update public.reservations
   set status = p_new_status
   where id = p_reservation_id and organization_id = p_organization_id
   returning * into updated_reservation;
+
+  if p_new_status = 'checked_out' and not exists (
+    select 1 from public.reservations other_reservation
+    where other_reservation.organization_id = p_organization_id
+      and other_reservation.property_id = current_reservation.property_id
+      and other_reservation.room_id = current_reservation.room_id
+      and other_reservation.status = 'checked_in'
+      and other_reservation.id <> p_reservation_id
+  ) then
+    update public.rooms
+    set status = 'available'
+    where id = current_reservation.room_id
+      and organization_id = p_organization_id
+    returning * into updated_room;
+
+    perform private.append_owner_desk_activity_event(
+      p_organization_id, current_reservation.property_id, 'room.status_changed',
+      'room', current_reservation.room_id, 'Room marked available at guest check-out',
+      pg_catalog.jsonb_build_object('from','occupied','to',updated_room.status,'reservation_id',p_reservation_id)
+    );
+  end if;
 
   perform private.append_owner_desk_activity_event(
     p_organization_id, current_reservation.property_id, 'reservation.status_changed',
