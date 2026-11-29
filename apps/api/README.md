@@ -106,21 +106,26 @@ Do not revoke existing browser write grants until every corresponding frontend m
 
 ## Cloudflare project bootstrap and verification
 
-The repository now contains a typed Cloudflare `cf` CLI project scaffold and Worker build pipeline. No Worker is deployed by this feature branch.
+The repository now contains a typed Cloudflare `cf` CLI project scaffold and Worker build pipeline. It intentionally does not use Wrangler. No Worker is deployed by this feature branch.
 
-This new Worker project follows the connected Cloudflare cf CLI workflow, not Wrangler. From apps/api, run:
+From `apps/api`:
 
 ~~~sh
-cf init .
+npm install
+cp .dev.vars.example .dev.vars
+# Replace the example values with a dedicated non-production Supabase project.
+npm run dev
 ~~~
 
-Review the generated files. Configure the three bindings above without committing secret values, generate binding types using cf workers types, and enable structured Workers Logs and Traces in the generated project configuration. Do not add a Wrangler configuration file to this project.
+The `typecheck` script runs `cf workers types` before strict TypeScript checking. `npm run build` runs `cf build` and does not deploy. `npm run deploy` is a separate deployment command and must not be run against production without explicit approval.
+
+Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `WEB_ORIGINS` in local `.dev.vars`. The project configuration declares these as required environment bindings so each Cloudflare environment can target its own Supabase project and exact allowed browser origins. Do not commit `.dev.vars`, and never configure a Supabase service-role key.
 
 Before preview deployment:
 1. Add Worker runtime tests for authentication, CORS, input validation, stable errors and route behavior.
 2. Add isolated Supabase migration replay and pgTAP coverage for command authorization, idempotency, audit events, state transitions and cross-tenant attempts.
 3. Run typecheck, tests and build.
-4. Configure only an approved preview origin in WEB_ORIGINS.
+4. Configure only an approved preview origin in `WEB_ORIGINS`.
 5. Verify preview against a non-production Supabase environment.
 
 Production deployment, production migrations and privilege changes require separate explicit approval.
