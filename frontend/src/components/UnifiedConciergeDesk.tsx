@@ -35,7 +35,7 @@ export default function UnifiedConciergeDesk({ workspaceName, data, loading, onN
     function receive(event: MessageEvent) {
       if (event.source !== frame.current?.contentWindow || event.data?.source !== "vellara-concierge") return;
       if (event.data.type === "navigate") {
-        const allowed: Section[] = ["Overview", "Properties", "Calls", "Reservations", "Guests"];
+        const allowed: Section[] = ["Overview", "Properties", "Calls", "Reservations", "Guests", "Rooms", "Activity", "Numbers", "AI Receptionists", "Plans", "Settings"];
         if (allowed.includes(event.data.section)) onNavigate(event.data.section);
       } else if (event.data.type === "theme" && (event.data.theme === "light" || event.data.theme === "dark")) {
         onThemeChange(event.data.theme);
