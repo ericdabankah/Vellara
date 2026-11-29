@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Archive, BedDouble, Check, ChevronLeft, CircleHelp, Edit3, Plus, Save, ShieldCheck, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { ownerDeskApi } from "../lib/api";
 
 type Property = {
   id: string;
@@ -16,6 +17,7 @@ type Property = {
   region: string | null;
   timezone_override: string | null;
   currency_override: string | null;
+  updated_at: string;
 };
 type Profile = { currency: string; timezone: string } | null;
 type RoomType = {
@@ -99,8 +101,7 @@ export default function PropertyWorkspace({ workspaceId, properties, profile, sc
     if (!supabase || !selected) return;
     const form = new FormData(event.currentTarget);
     setSaving(true); setError(""); setNotice("");
-    const db = supabase as unknown as SupabaseClient<any>;
-    const result = await db.from("properties").update({
+    const result = await ownerDeskApi.updateProperty(workspaceId, selected.id, {
       name: String(form.get("name") ?? "").trim(),
       slug: String(form.get("slug") ?? "").trim().toLowerCase(),
       description: String(form.get("description") ?? "").trim(),
@@ -110,7 +111,8 @@ export default function PropertyWorkspace({ workspaceId, properties, profile, sc
       status: String(form.get("status") ?? "active"),
       timezone_override: String(form.get("timezone_override") ?? "").trim() || null,
       currency_override: String(form.get("currency_override") ?? "").trim().toUpperCase() || null,
-    }).eq("organization_id", workspaceId).eq("id", selected.id).select("id").maybeSingle();
+    }, selected.updated_at).then((value) => ({ data: value.property, error: null as null }))
+      .catch((error: unknown) => ({ data: null, error: error instanceof Error ? error : new Error("Property update failed.") }));
     if (result.error) setError(result.error.message);
     else if (!result.data) setError("The property was not updated. Your role may not have permission.");
     else {
