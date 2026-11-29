@@ -102,7 +102,6 @@ This command layer is an initial operational slice, not the complete VELLARA bac
 Not yet included:
 - inventory holds, physical room allocation and multi-room reservation items;
 - payment initiation, provider webhook verification and reconciliation;
-- room assignment and transfer commands;
 - phone-number provisioning, channel activation and receptionist routing;
 - real-estate listing/enquiry/viewing workflows;
 - staff invitations and assignment management;
