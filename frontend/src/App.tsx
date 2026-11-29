@@ -4,16 +4,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Activity, ArrowDownLeft, ArrowUpRight, BedDouble, Bell, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CreditCard, Headphones, LayoutDashboard, LogOut, Menu, MessageSquare, Phone, Plus, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Users, X, Zap } from "lucide-react";
 import AuthGate from "./auth/AuthGate";
 import PropertyWorkspace from "./components/PropertyWorkspace";
+import { ownerDeskApi } from "./lib/api";
 import { supabase } from "./lib/supabase";
 
 type Workspace = { id: string; name: string; businessType: string; role: string };
 type Section = "Overview" | "Properties" | "Calls" | "Reservations" | "Guests" | "Rooms" | "Activity" | "Numbers" | "AI Receptionists" | "Plans" | "Settings";
 type CallRow = { id: string; status: string; direction: string; caller_e164: string | null; guest_name: string | null; started_at: string; duration_seconds: number | null; outcome: string | null; summary: string };
-type GuestRow = { id: string; full_name: string; phone_e164: string | null; email: string | null; notes: string; source: string; created_at: string };
-type RoomRow = { id: string; property_id: string; room_type_id: string; room_number: string; room_type: string; capacity: number; status: string; nightly_rate_minor: number | null; currency: string; floor_label: string | null };
+type GuestRow = { id: string; full_name: string; phone_e164: string | null; email: string | null; notes: string; source: string; created_at: string; updated_at: string };
+type RoomRow = { id: string; property_id: string; room_type_id: string; room_number: string; room_type: string; capacity: number; status: string; nightly_rate_minor: number | null; currency: string; floor_label: string | null; updated_at: string };
 type RoomTypeRow = { id: string; property_id: string; name: string; default_capacity: number; default_nightly_rate_minor: number | null; is_active: boolean; archived_at: string | null };
 type PropertyRow = { id: string; address_line_1?: string | null; vertical: "hospitality" | "real_estate"; name: string; slug: string; description: string; status: string; city: string | null; region: string | null; timezone_override: string | null; currency_override: string | null; created_at: string };
-type ReservationRow = { id: string; property_id: string; guest_id: string | null; room_id: string | null; confirmation_code: string | null; status: string; source: string; arrival_date: string; departure_date: string; adults: number; children: number; total_amount_minor: number | null; currency: string; special_requests: string; created_at: string };
+type ReservationRow = { id: string; property_id: string; guest_id: string | null; room_id: string | null; confirmation_code: string | null; status: string; source: string; arrival_date: string; departure_date: string; adults: number; children: number; total_amount_minor: number | null; currency: string; special_requests: string; created_at: string; updated_at: string };
 type PhoneRow = { id: string; phone_e164: string; label: string; status: string; verification_status: string; phone_number_channels: { channel: string; status: string }[] };
 type ReceptionistRow = { id: string; display_name: string; description: string; status: string; language_code: string; timezone: string };
 type RouteRow = { id: string; phone_number_id: string; receptionist_instance_id: string; channel: string; priority: number; is_enabled: boolean };
@@ -81,9 +82,9 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
     const propertyDb = supabase as unknown as SupabaseClient<any>;
     const [calls, reservations, guests, rooms, phones, routes, receptionists, plans, entitlements, prices, activities, subscription, profile, callCount, reservationCount, guestCount, roomCount, occupiedCount] = await Promise.all([
       supabase.from("calls").select("id,status,direction,caller_e164,guest_name,started_at,duration_seconds,outcome,summary").eq("organization_id", workspace.id).order("started_at", { ascending: false }).limit(100),
-      supabase.from("reservations").select("id,property_id,guest_id,room_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at").eq("organization_id", workspace.id).order("arrival_date", { ascending: true }).limit(200),
-      supabase.from("guests").select("id,full_name,phone_e164,email,notes,source,created_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(200),
-      supabase.from("rooms").select("id,property_id,room_type_id,room_number,room_type,capacity,status,nightly_rate_minor,currency,floor_label").eq("organization_id", workspace.id).order("room_number", { ascending: true }).limit(500),
+      supabase.from("reservations").select("id,property_id,guest_id,room_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at,updated_at").eq("organization_id", workspace.id).order("arrival_date", { ascending: true }).limit(200),
+      supabase.from("guests").select("id,full_name,phone_e164,email,notes,source,created_at,updated_at").eq("organization_id", workspace.id).order("created_at", { ascending: false }).limit(200),
+      supabase.from("rooms").select("id,property_id,room_type_id,room_number,room_type,capacity,status,nightly_rate_minor,currency,floor_label,updated_at").eq("organization_id", workspace.id).order("room_number", { ascending: true }).limit(500),
       supabase.from("organization_phone_numbers").select("id,phone_e164,label,status,verification_status,phone_number_channels(channel,status)").eq("organization_id", workspace.id).order("created_at", { ascending: false }),
       supabase.from("receptionist_number_routes").select("id,phone_number_id,receptionist_instance_id,channel,priority,is_enabled").eq("organization_id", workspace.id).order("priority", { ascending: true }),
       supabase.from("receptionist_instances").select("id,display_name,description,status,language_code,timezone").eq("organization_id", workspace.id).order("created_at", { ascending: true }),
@@ -160,81 +161,93 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
 
   async function createRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !modal) return;
+    if (!modal) return;
     const form = new FormData(event.currentTarget);
     setSaving(true); setError(""); setNotice("");
-    let result: { error: { message: string } | null };
-    if (modal === "guest") {
-      result = await supabase.from("guests").insert({
-        organization_id: workspace.id, full_name: String(form.get("full_name") ?? "").trim(),
-        phone_e164: String(form.get("phone_e164") ?? "").trim() || null,
-        email: String(form.get("email") ?? "").trim() || null, notes: String(form.get("notes") ?? "").trim(), source: "owner_desk",
-      });
-    } else if (modal === "room") {
-      const propertyId = String(form.get("property_id") ?? "");
-      const roomTypeId = String(form.get("room_type_id") ?? "");
-      const selectedType = roomTypes.find((item) => item.id === roomTypeId && item.property_id === propertyId);
-      const property = properties.find((item) => item.id === propertyId && item.vertical === "hospitality" && item.status === "active");
-      const rate = String(form.get("nightly_rate") ?? "").trim();
-      if (!property || !selectedType) {
-        setError("Choose an active hospitality property and one of its active room types.");
-        setSaving(false);
-        return;
+    try {
+      if (modal === "guest") {
+        await ownerDeskApi.createGuest(workspace.id, {
+          full_name: String(form.get("full_name") ?? "").trim(),
+          phone_e164: String(form.get("phone_e164") ?? "").trim() || null,
+          email: String(form.get("email") ?? "").trim() || null,
+          notes: String(form.get("notes") ?? "").trim(),
+        });
+      } else if (modal === "room") {
+        const propertyId = String(form.get("property_id") ?? "");
+        const roomTypeId = String(form.get("room_type_id") ?? "");
+        const selectedType = roomTypes.find((item) => item.id === roomTypeId && item.property_id === propertyId);
+        const property = properties.find((item) => item.id === propertyId && item.vertical === "hospitality" && item.status === "active");
+        const rate = String(form.get("nightly_rate") ?? "").trim();
+        if (!property || !selectedType) {
+          setError("Choose an active hospitality property and one of its active room types.");
+          setSaving(false);
+          return;
+        }
+        await ownerDeskApi.createRoom(workspace.id, property.id, {
+          room_number: String(form.get("room_number") ?? "").trim(),
+          room_type_id: selectedType.id,
+          capacity: Number(form.get("capacity") ?? selectedType.default_capacity),
+          nightly_rate_minor: rate ? Math.round(Number(rate) * 100) : selectedType.default_nightly_rate_minor,
+          floor_label: String(form.get("floor_label") ?? "").trim() || null,
+        });
+      } else {
+        const propertyId = String(form.get("property_id") ?? "");
+        const property = properties.find((item) => item.id === propertyId && item.vertical === "hospitality" && item.status === "active");
+        if (!property) {
+          setError("Choose an active hospitality property.");
+          setSaving(false);
+          return;
+        }
+        await ownerDeskApi.createReservationEnquiry(workspace.id, property.id, {
+          guest_id: String(form.get("guest_id") ?? "") || null,
+          arrival_date: String(form.get("arrival_date") ?? ""),
+          departure_date: String(form.get("departure_date") ?? ""),
+          adults: Number(form.get("adults") ?? 1),
+          children: Number(form.get("children") ?? 0),
+          special_requests: String(form.get("special_requests") ?? "").trim(),
+        });
       }
-      result = await supabase.from("rooms").insert({
-        organization_id: workspace.id, property_id: property.id, room_type_id: selectedType.id,
-        room_number: String(form.get("room_number") ?? "").trim(), room_type: selectedType.name,
-        capacity: Number(form.get("capacity") ?? selectedType.default_capacity),
-        status: String(form.get("status") ?? "available"), nightly_rate_minor: rate ? Math.round(Number(rate) * 100) : selectedType.default_nightly_rate_minor,
-        currency: property.currency_override ?? data.profile?.currency ?? "GHS",
-        floor_label: String(form.get("floor_label") ?? "").trim() || null,
-      });
-    } else {
-      const roomId = String(form.get("room_id") ?? "") || null;
-      const selectedRoom = roomId ? data.rooms.find((item) => item.id === roomId) : null;
-      const propertyId = selectedRoom?.property_id || String(form.get("property_id") ?? "");
-      const property = properties.find((item) => item.id === propertyId && item.vertical === "hospitality" && item.status === "active");
-      if (!property || (selectedRoom && selectedRoom.property_id !== property.id)) {
-        setError("Choose an active hospitality property and a room belonging to that property, or leave the room unassigned.");
-        setSaving(false);
-        return;
-      }
-      result = await supabase.from("reservations").insert({
-        organization_id: workspace.id, property_id: property.id, guest_id: String(form.get("guest_id") ?? "") || null,
-        room_id: roomId, arrival_date: String(form.get("arrival_date") ?? ""),
-        departure_date: String(form.get("departure_date") ?? ""), adults: Number(form.get("adults") ?? 1),
-        children: Number(form.get("children") ?? 0), status: roomId ? "pending" : "inquiry", source: "owner_desk",
-        special_requests: String(form.get("special_requests") ?? "").trim(),
-        currency: property.currency_override ?? data.profile?.currency ?? "GHS",
-      });
+      setNotice(modal === "guest" ? "Guest added." : modal === "room" ? "Room added." : "Reservation enquiry created. No room has been allocated.");
+      setModal(null);
+      await reload(true);
+    } catch (commandError) {
+      setError(commandError instanceof Error ? commandError.message : "The operation could not be completed.");
+    } finally {
+      setSaving(false);
     }
-    if (result.error) setError(result.error.message);
-    else { setNotice(modal === "guest" ? "Guest added." : modal === "room" ? "Room added." : "Reservation created."); setModal(null); await reload(true); }
-    setSaving(false);
   }
-
   async function updateStatus(table: "rooms" | "reservations", id: string, status: string) {
-    if (!supabase) return;
     setError(""); setNotice("");
-    if (table === "reservations") {
-      const current = data.reservations.find((item) => item.id === id);
-      if (!current) { setError("Reservation not found in the current workspace. Refresh and try again."); return; }
-      if (!reservationNextStatuses(current.status).includes(status)) {
-        setError("That reservation status change is not allowed. Follow the available next step shown in the reservation ledger.");
-        return;
+    try {
+      if (table === "reservations") {
+        const current = data.reservations.find((item) => item.id === id);
+        if (!current) { setError("Reservation not found in the current workspace. Refresh and try again."); return; }
+        if (!reservationNextStatuses(current.status).includes(status)) {
+          setError("That reservation status change is not permitted by the current booking workflow.");
+          return;
+        }
+        await ownerDeskApi.transitionReservation(workspace.id, id, {
+          status,
+          expected_updated_at: current.updated_at,
+        });
+      } else {
+        const current = data.rooms.find((item) => item.id === id);
+        if (!current) { setError("Room not found in the current workspace. Refresh and try again."); return; }
+        if (!roomNextStatuses(current.status).includes(status)) {
+          setError("That room status change is not allowed. Refresh the room and choose an available next step.");
+          return;
+        }
+        await ownerDeskApi.transitionRoom(workspace.id, id, {
+          status,
+          expected_updated_at: current.updated_at,
+        });
       }
-    } else {
-      const current = data.rooms.find((item) => item.id === id);
-      if (!current) { setError("Room not found in the current workspace. Refresh and try again."); return; }
-      if (!roomNextStatuses(current.status).includes(status)) {
-        setError("That room status change is not allowed. Refresh the room and choose an available next step.");
-        return;
-      }
+      setNotice(table === "reservations" ? "Reservation status updated." : "Room operational status updated.");
+      await reload(true);
+    } catch (commandError) {
+      setError(commandError instanceof Error ? commandError.message : "The status change could not be completed.");
     }
-    const result = await supabase.from(table).update({ status }).eq("organization_id", workspace.id).eq("id", id).select("id").maybeSingle();
-    if (result.error) setError(result.error.message); else if (!result.data) setError("This change was not applied. Your workspace role may not have permission."); else { setNotice(table === "reservations" ? "Reservation status updated." : "Room operational status updated."); await reload(true); }
   }
-
   async function createProperty(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
@@ -266,15 +279,25 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
     if (!supabase) return;
     const form = new FormData(event.currentTarget);
     setSaving(true); setError(""); setNotice("");
-    const result = await supabase.from("business_profiles").update({
-      display_name: String(form.get("display_name") ?? "").trim(), business_type: String(form.get("business_type") ?? "hotel"),
-      legal_name: String(form.get("legal_name") ?? "").trim() || null, description: String(form.get("description") ?? "").trim() || null,
-      contact_email: String(form.get("contact_email") ?? "").trim() || null, contact_phone_e164: String(form.get("contact_phone_e164") ?? "").trim() || null,
-      website_url: String(form.get("website_url") ?? "").trim() || null, address_line_1: String(form.get("address_line_1") ?? "").trim() || null,
-      city: String(form.get("city") ?? "").trim() || null, region: String(form.get("region") ?? "").trim() || null,
-    }).eq("organization_id", workspace.id).select("organization_id").maybeSingle();
-    if (result.error) setError(result.error.message); else if (!result.data) setError("Your workspace role cannot update business settings."); else { setNotice("Business profile updated."); await reload(true); }
-    setSaving(false);
+    try {
+      await ownerDeskApi.updateBusinessProfile(workspace.id, {
+        display_name: String(form.get("display_name") ?? "").trim(),
+        legal_name: String(form.get("legal_name") ?? "").trim() || null,
+        description: String(form.get("description") ?? "").trim() || null,
+        contact_email: String(form.get("contact_email") ?? "").trim() || null,
+        contact_phone_e164: String(form.get("contact_phone_e164") ?? "").trim() || null,
+        website_url: String(form.get("website_url") ?? "").trim() || null,
+        address_line_1: String(form.get("address_line_1") ?? "").trim() || null,
+        city: String(form.get("city") ?? "").trim() || null,
+        region: String(form.get("region") ?? "").trim() || null,
+      });
+      setNotice("Business profile updated.");
+      await reload(true);
+    } catch (commandError) {
+      setError(commandError instanceof Error ? commandError.message : "Business profile could not be updated.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return <div className="app-shell">
@@ -369,8 +392,8 @@ function CallsPage({ calls }: { calls: CallRow[] }) {
 function reservationNextStatuses(status: string): string[] {
   const transitions: Record<string, string[]> = {
     inquiry: ["pending", "canceled"],
-    pending: ["confirmed", "inquiry", "canceled"],
-    confirmed: ["checked_in", "canceled", "no_show"],
+    pending: ["canceled"],
+    confirmed: ["checked_in", "no_show"],
     checked_in: ["checked_out"],
     checked_out: [],
     canceled: [],
@@ -449,19 +472,17 @@ function PlansPage({ plans, entitlements, prices, subscription }: { plans: PlanR
 }
 function SettingsPage({ profile, saving, onSubmit }: { profile: BusinessProfile | null; saving: boolean; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
   if (!profile) return <EmptyState title="Business profile unavailable" description="Check your workspace permissions or refresh the Owner Desk." />;
-  return <form className="surface settings-form" onSubmit={onSubmit}><div className="settings-section-heading"><div><h2>Business profile</h2><p>These details identify your property across the Owner Desk.</p></div><span className="settings-readonly"><ShieldCheck size={14} />Owner / manager access</span></div><div className="form-grid"><Field label="Business display name"><input name="display_name" defaultValue={profile.display_name} required minLength={2} maxLength={120} /></Field><Field label="Business type"><select name="business_type" defaultValue={profile.business_type}><option value="hotel">Hotel / hospitality</option><option value="real_estate">Real estate</option><option value="other">Other</option></select></Field><Field label="Legal business name"><input name="legal_name" defaultValue={profile.legal_name || ""} /></Field><Field label="Contact email"><input name="contact_email" type="email" defaultValue={profile.contact_email || ""} /></Field><Field label="Contact phone (E.164)"><input name="contact_phone_e164" defaultValue={profile.contact_phone_e164 || ""} placeholder="+233..." pattern="^\+[1-9][0-9]{7,14}$" /></Field><Field label="Website"><input name="website_url" type="url" defaultValue={profile.website_url || ""} placeholder="https://" /></Field><Field label="Address"><input name="address_line_1" defaultValue={profile.address_line_1 || ""} /></Field><Field label="City"><input name="city" defaultValue={profile.city || ""} /></Field><Field label="Region"><input name="region" defaultValue={profile.region || ""} /></Field><Field label="Business description" wide><textarea name="description" rows={4} defaultValue={profile.description || ""} /></Field></div><div className="settings-footer"><div><small>Timezone: {profile.timezone} · Currency: {profile.currency}</small><small>Managed by workspace configuration.</small></div><button className="primary-button" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button></div></form>;
+  return <form className="surface settings-form" onSubmit={onSubmit}><div className="settings-section-heading"><div><h2>Business profile</h2><p>These details identify your property across the Owner Desk.</p></div><span className="settings-readonly"><ShieldCheck size={14} />Owner / manager access</span></div><div className="form-grid"><Field label="Business display name"><input name="display_name" defaultValue={profile.display_name} required minLength={2} maxLength={120} /></Field><Field label="Business type"><select disabled defaultValue={profile.business_type}><option value="hotel">Hotel / hospitality</option><option value="real_estate">Real estate</option><option value="other">Other</option></select></Field><Field label="Legal business name"><input name="legal_name" defaultValue={profile.legal_name || ""} /></Field><Field label="Contact email"><input name="contact_email" type="email" defaultValue={profile.contact_email || ""} /></Field><Field label="Contact phone (E.164)"><input name="contact_phone_e164" defaultValue={profile.contact_phone_e164 || ""} placeholder="+233..." pattern="^\+[1-9][0-9]{7,14}$" /></Field><Field label="Website"><input name="website_url" type="url" defaultValue={profile.website_url || ""} placeholder="https://" /></Field><Field label="Address"><input name="address_line_1" defaultValue={profile.address_line_1 || ""} /></Field><Field label="City"><input name="city" defaultValue={profile.city || ""} /></Field><Field label="Region"><input name="region" defaultValue={profile.region || ""} /></Field><Field label="Business description" wide><textarea name="description" rows={4} defaultValue={profile.description || ""} /></Field></div><div className="settings-footer"><div><small>Timezone: {profile.timezone} · Currency: {profile.currency}</small><small>Managed by workspace configuration.</small></div><button className="primary-button" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button></div></form>;
 }
 function Field({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) { return <label className={wide ? "field field-wide" : "field"}><span>{label}</span>{children}</label>; }
 function RecordModal({ kind, guests, rooms, properties, roomTypes, profileCurrency, saving, onClose, onSubmit }: { kind: Exclude<ModalKind, null>; guests: GuestRow[]; rooms: RoomRow[]; properties: PropertyRow[]; roomTypes: RoomTypeRow[]; profileCurrency: string; saving: boolean; onClose: () => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void }) {
-  const title = kind === "guest" ? "Add a guest" : kind === "room" ? "Add a room" : "Create reservation";
+  const title = kind === "guest" ? "Add a guest" : kind === "room" ? "Add a room" : "Create reservation enquiry";
   const hospitalityProperties = properties.filter((property) => property.vertical === "hospitality" && property.status === "active");
   const [selectedPropertyId, setSelectedPropertyId] = useState(hospitalityProperties[0]?.id ?? "");
   const [selectedRoomTypeId, setSelectedRoomTypeId] = useState(roomTypes.find((type) => type.property_id === (hospitalityProperties[0]?.id ?? ""))?.id ?? "");
-  const [selectedRoomId, setSelectedRoomId] = useState("");
   const selectedProperty = hospitalityProperties.find((property) => property.id === selectedPropertyId);
   const availableRoomTypes = roomTypes.filter((type) => type.property_id === selectedPropertyId && type.is_active && !type.archived_at);
   const selectedRoomType = availableRoomTypes.find((type) => type.id === selectedRoomTypeId);
-  const availableRooms = rooms.filter((room) => room.property_id === selectedPropertyId && room.status === "available");
   const currency = selectedProperty?.currency_override ?? profileCurrency;
   const noProperties = hospitalityProperties.length === 0;
   const noRoomTypes = kind === "room" && availableRoomTypes.length === 0;
@@ -481,7 +502,7 @@ function RecordModal({ kind, guests, rooms, properties, roomTypes, profileCurren
     </div>}
     {kind === "reservation" && <div className="form-grid">
       {noProperties ? <div className="field field-wide"><span>No active hospitality property is available. Create or activate a property before recording a reservation or enquiry.</span></div> : <>
-        <Field label="Property"><select name="property_id" required value={selectedPropertyId} onChange={(event) => { setSelectedPropertyId(event.target.value); setSelectedRoomId(""); }}><option value="">Choose a property</option>{hospitalityProperties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}</select></Field>
+        <Field label="Property"><select name="property_id" required value={selectedPropertyId} onChange={(event) => setSelectedPropertyId(event.target.value)}><option value="">Choose a property</option>{hospitalityProperties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}</select></Field>
         <Field label="Guest"><select name="guest_id" defaultValue=""><option value="">Guest not assigned</option>{guests.map((guest) => <option key={guest.id} value={guest.id}>{guest.full_name}</option>)}</select></Field>
         <Field label="Room"><select name="room_id" value={selectedRoomId} onChange={(event) => setSelectedRoomId(event.target.value)}><option value="">Unassigned enquiry / room pending</option>{availableRooms.map((room) => <option key={room.id} value={room.id}>{room.room_number} · {room.room_type}</option>)}</select></Field>
         <Field label="Arrival date"><input name="arrival_date" type="date" required /></Field>
@@ -491,7 +512,7 @@ function RecordModal({ kind, guests, rooms, properties, roomTypes, profileCurren
         <Field label="Special requests" wide><textarea name="special_requests" rows={3} /></Field>
       </>}
     </div>}
-    <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button className="primary-button" disabled={saving || ((kind === "room" || kind === "reservation") && noProperties) || (kind === "room" && noRoomTypes)}>{saving ? "Saving…" : kind === "reservation" ? "Create reservation" : kind === "guest" ? "Add guest" : "Add room"}</button></div>
+    <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>Cancel</button><button className="primary-button" disabled={saving || ((kind === "room" || kind === "reservation") && noProperties) || (kind === "room" && noRoomTypes)}>{saving ? "Saving…" : kind === "reservation" ? "Create enquiry" : kind === "guest" ? "Add guest" : "Add room"}</button></div>
   </form></div>;
 }
 function EmptyState({ title, description }: { title: string; description: string }) { return <div className="empty-state table-empty"><div className="empty-icon"><CircleHelp /></div><h3>{title}</h3><p>{description}</p></div>; }
