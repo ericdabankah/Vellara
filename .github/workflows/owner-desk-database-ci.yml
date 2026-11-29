@@ -33,8 +33,9 @@ jobs:
           test -n "$probe"
           version="$(basename "$probe" | cut -d_ -f1)"
           generated="supabase/migrations/\${version}_owner_desk_operational_commands.sql"
-          test -f supabase/migrations/20261129130000_owner_desk_operational_commands.sql
-          mv supabase/migrations/20261129130000_owner_desk_operational_commands.sql "$generated"
+          current="$(find supabase/migrations -maxdepth 1 -type f -name '*_owner_desk_operational_commands.sql' -print -quit)"
+          test -n "$current"
+          mv "$current" "$generated"
           rm "$probe"
           echo "Supabase CLI generated migration path: $generated" | tee -a "$GITHUB_STEP_SUMMARY"
 
