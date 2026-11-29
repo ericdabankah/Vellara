@@ -319,7 +319,7 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut }: { work
           {active === "Overview" && <Overview data={data} activeCall={activeCall} occupancy={occupancy} onNavigate={setActive} />}
           {active === "Properties" && <PropertyWorkspace workspaceId={workspace.id} properties={properties} profile={data.profile} schemaReady={propertySchemaReady} schemaError={propertySchemaError} onRefresh={() => reload(true)} />}
           {active === "Calls" && <CallsPage calls={data.calls} />}
-          {active === "Reservations" && <ReservationsPage reservations={data.reservations} guests={data.guests} properties={properties} onStatus={updateStatus} />}
+          {active === "Reservations" && <ReservationsPage reservations={data.reservations} guests={data.guests} rooms={data.rooms} properties={properties} onStatus={updateStatus} />}
           {active === "Guests" && <GuestsPage guests={data.guests} reservations={data.reservations} rooms={data.rooms} properties={properties} /> }
           {active === "Rooms" && <RoomsPage rooms={data.rooms} properties={properties} onStatus={updateStatus} />}
           {active === "Activity" && <ActivityPage activities={data.activities} />}
