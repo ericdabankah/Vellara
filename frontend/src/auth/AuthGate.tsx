@@ -520,7 +520,7 @@ export default function AuthGate({ children }: Props) {
             </div>
             <div className="vellara-auth-brand-footer"><i/> SECURE WORKSPACE ACCESS <span>·</span> VELLARA</div>
           </aside>}
-          <main className={mode === "signin" ? "vellara-key-content" : "vellara-auth-form-panel"}>
+          <div className={mode === "signin" ? "vellara-key-content" : "vellara-auth-form-panel"}>
             {mode === "signin" && <>
               <section className="vellara-key-visual">
                 <div className="vellara-key-logo"><i>V</i><span>VELLARA</span></div>
@@ -588,7 +588,7 @@ export default function AuthGate({ children }: Props) {
               </form>
               <div className="vellara-auth-switch">Already have an account? <button type="button" onClick={() => setMode("signin")}>Sign in</button></div>
             </>}
-          </main>
+          </div>
         </section>
       </div>
     );
