@@ -481,6 +481,7 @@ declare
   room_rate bigint;
   room_notes text;
   room_currency char(3);
+  module_enabled boolean;
   response jsonb;
 begin
   if actor_id is null or not private.has_property_role(
@@ -505,12 +506,12 @@ begin
   if not found or target_property.vertical <> 'hospitality' or target_property.status <> 'active' then
     raise exception 'An active hospitality property is required' using errcode = '23514';
   end if;
-  if not exists (
-    select 1 from public.organization_modules module
-    where module.organization_id = p_organization_id
-      and module.module_key = 'hospitality'
-      and module.is_enabled
-  ) then
+  select module.is_enabled into module_enabled
+  from public.organization_modules module
+  where module.organization_id = p_organization_id
+    and module.module_key = 'hospitality'
+  for share;
+  if not found or module_enabled is distinct from true then
     raise exception 'The hospitality module is not enabled' using errcode = '23514';
   end if;
 
@@ -520,7 +521,8 @@ begin
     and organization_id = p_organization_id
     and property_id = p_property_id
     and is_active
-    and archived_at is null;
+    and archived_at is null
+  for share;
   if not found then
     raise exception 'An active room type for this property is required' using errcode = '23514';
   end if;
@@ -695,6 +697,7 @@ declare
   adults_count smallint;
   children_count smallint;
   requests text;
+  module_enabled boolean;
   response jsonb;
 begin
   if actor_id is null or not private.has_property_role(
@@ -714,16 +717,17 @@ begin
 
   select * into target_property from public.properties
   where id = p_property_id and organization_id = p_organization_id
-    and vertical = 'hospitality' and status = 'active';
+    and vertical = 'hospitality' and status = 'active'
+  for share;
   if not found then
     raise exception 'An active hospitality property is required' using errcode = '23514';
   end if;
-  if not exists (
-    select 1 from public.organization_modules module
-    where module.organization_id = p_organization_id
-      and module.module_key = 'hospitality'
-      and module.is_enabled
-  ) then
+  select module.is_enabled into module_enabled
+  from public.organization_modules module
+  where module.organization_id = p_organization_id
+    and module.module_key = 'hospitality'
+  for share;
+  if not found or module_enabled is distinct from true then
     raise exception 'The hospitality module is not enabled' using errcode = '23514';
   end if;
 
