@@ -730,6 +730,48 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     return json(result, 201);
   }
 
+  const reservationAllocation = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/reservations\/([^/]+)\/inventory-allocation$/);
+  if (request.method === "POST" && reservationAllocation) {
+    const organizationId = pathUuid(reservationAllocation[1], "Organization ID");
+    const propertyId = pathUuid(reservationAllocation[2], "Property ID");
+    const reservationId = pathUuid(reservationAllocation[3], "Reservation ID");
+    const body = await readJsonObject(request);
+    if (Object.keys(body).sort().join(",") !== "expected_updated_at,hold_id" ||
+        typeof body.hold_id !== "string" || !UUID_PATTERN.test(body.hold_id) ||
+        typeof body.expected_updated_at !== "string" || !Number.isFinite(Date.parse(body.expected_updated_at))) {
+      throw new ApiError(400, "VALIDATION_ERROR", "A valid hold_id and expected_updated_at are required.");
+    }
+    const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_allocate_held_room", {
+      p_organization_id: organizationId,
+      p_property_id: propertyId,
+      p_reservation_id: reservationId,
+      p_hold_id: body.hold_id,
+      p_idempotency_key: idempotencyKey(request),
+      p_expected_updated_at: body.expected_updated_at,
+    });
+    return json(result);
+  }
+
+  const reservationHoldRelease = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/reservations\/([^/]+)\/inventory-holds\/([^/]+)\/release$/);
+  if (request.method === "POST" && reservationHoldRelease) {
+    const organizationId = pathUuid(reservationHoldRelease[1], "Organization ID");
+    const propertyId = pathUuid(reservationHoldRelease[2], "Property ID");
+    const reservationId = pathUuid(reservationHoldRelease[3], "Reservation ID");
+    const holdId = pathUuid(reservationHoldRelease[4], "Hold ID");
+    const body = await readJsonObject(request);
+    if (Object.keys(body).length !== 0) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Hold release does not accept a request body.");
+    }
+    const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_release_reservation_hold", {
+      p_organization_id: organizationId,
+      p_property_id: propertyId,
+      p_reservation_id: reservationId,
+      p_hold_id: holdId,
+      p_idempotency_key: idempotencyKey(request),
+    });
+    return json(result);
+  }
+
   const reservationStatus = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/reservations\/([^/]+)\/status$/);
   if (request.method === "POST" && reservationStatus) {
     const organizationId = pathUuid(reservationStatus[1], "Organization ID");
