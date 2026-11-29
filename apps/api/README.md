@@ -28,6 +28,7 @@ No Supabase service-role credential is used by browser-facing commands. Every da
 | PATCH | /v1/organizations/{organizationId}/properties/{propertyId}/room-types/{roomTypeId} | Update a room type with optimistic concurrency |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/room-types/{roomTypeId}/archive | Archive a room type after inventory and reservation checks |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/rooms | Create a room from an active property room type |
+| POST | /v1/organizations/{organizationId}/properties/{propertyId}/rooms/{roomId}/room-type | Transfer an out-of-service room to another active room type |
 | POST | /v1/organizations/{organizationId}/rooms/{roomId}/status | Apply an allowed room operational status transition |
 | POST | /v1/organizations/{organizationId}/properties/{propertyId}/reservation-enquiries | Create a reservation enquiry without allocating inventory |
 | POST | /v1/organizations/{organizationId}/reservations/{reservationId}/status | Apply a restricted reservation lifecycle transition |
@@ -58,6 +59,8 @@ Guest updates require the exact updated_at value from the loaded row in X-Expect
 ### Rooms
 
 - Room creation requires an active hospitality property, enabled hospitality module, active room type and property-scoped authorization.
+- Room-type transfer requires the room to be out of service, an active target type in the same property, no checked-in or current/future reservation, and the exact loaded `updated_at` value. The room keeps its custom capacity and rate; only the type identity and denormalized type name change.
+- Reservation room assignment takes a shared lock on the room and rejects out-of-service rooms. A transfer takes an exclusive lock, serializing both operations.
 - The room type name and currency are derived from trusted database records.
 - New rooms start as available; callers cannot create a room directly in occupied, maintenance or out-of-service state.
 - Status transitions are checked against the domain transition graph.
