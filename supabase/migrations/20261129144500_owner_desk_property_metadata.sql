@@ -66,6 +66,11 @@ begin
     raise exception 'Property changed since it was loaded; refresh and retry' using errcode = '40001';
   end if;
 
+  if (p_fields ? 'name' and p_fields ->> 'name' is null)
+     or (p_fields ? 'slug' and p_fields ->> 'slug' is null)
+     or (p_fields ? 'status' and p_fields ->> 'status' is null) then
+    raise exception 'Property name, slug and status cannot be null' using errcode = '22023';
+  end if;
   if p_fields ? 'name' and char_length(pg_catalog.btrim(p_fields ->> 'name')) not between 2 and 120 then
     raise exception 'Property name must contain between 2 and 120 characters' using errcode = '22023';
   end if;
