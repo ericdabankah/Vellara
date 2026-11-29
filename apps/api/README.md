@@ -121,6 +121,7 @@ This command layer is an initial operational slice, not the complete VELLARA bac
 
 Not yet included:
 - refunds, chargebacks, payment reversals and manual payment reconciliation;
+- automated guest email/WhatsApp payment notifications and payment receipts;
 - multi-room reservation items;
 - phone-number provisioning, channel activation and receptionist routing;
 - real-estate listing/enquiry/viewing workflows;
