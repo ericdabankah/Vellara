@@ -121,9 +121,11 @@ The `typecheck` script runs `cf workers types` before strict TypeScript checking
 
 Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `WEB_ORIGINS` in local `.dev.vars`. The project configuration declares these as required environment bindings so each Cloudflare environment can target its own Supabase project and exact allowed browser origins. Do not commit `.dev.vars`, and never configure a Supabase service-role key.
 
+Worker runtime tests now cover the public health route, exact-origin CORS rejection and preflight handling. Authentication and database authorization still require integration tests with isolated test identities.
+
 Before preview deployment:
-1. Add Worker runtime tests for authentication, CORS, input validation, stable errors and route behavior.
-2. Add isolated Supabase migration replay and pgTAP coverage for command authorization, idempotency, audit events, state transitions and cross-tenant attempts.
+1. Extend Worker runtime tests for authentication, input validation, stable errors and route behavior.
+2. Extend isolated Supabase tests to cover command authorization, idempotency replay, audit events, state transitions and cross-tenant attempts.
 3. Run typecheck, tests and build.
 4. Configure only an approved preview origin in `WEB_ORIGINS`.
 5. Verify preview against a non-production Supabase environment.
