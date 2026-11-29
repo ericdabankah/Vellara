@@ -320,10 +320,10 @@
         }
       },
       "frontend_api_callers": [
-        "frontend/src/App.tsx",
-        "frontend/src/components/ActivityWorkspace.tsx"
+        "frontend/src/App.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "business_profiles",
@@ -389,7 +389,8 @@
         "frontend/src/App.tsx",
         "frontend/src/auth/AuthGate.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "call_capacity_reservations",
@@ -411,7 +412,8 @@
       "public_effective_privileges": [],
       "column_privileges": {},
       "frontend_api_callers": [],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "calls",
@@ -538,10 +540,10 @@
         }
       },
       "frontend_api_callers": [
-        "frontend/src/App.tsx",
-        "frontend/src/components/CallsWorkspace.tsx"
+        "frontend/src/App.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "guests",
@@ -636,10 +638,12 @@
         }
       },
       "frontend_api_callers": [
-        "frontend/src/App.tsx",
-        "frontend/src/components/GuestsWorkspace.tsx"
+        "frontend/src/App.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": [
+        "Property-feature branch PR #29 requires separate caller verification before integration"
+      ]
     },
     {
       "name": "organization_memberships",
@@ -679,7 +683,8 @@
       "frontend_api_callers": [
         "frontend/src/auth/AuthGate.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "organization_phone_numbers",
@@ -772,7 +777,8 @@
       "frontend_api_callers": [
         "frontend/src/App.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "organization_subscriptions",
@@ -912,7 +918,8 @@
         "frontend/src/App.tsx",
         "frontend/src/auth/AuthGate.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "organizations",
@@ -953,7 +960,8 @@
         "frontend/src/App.tsx",
         "frontend/src/auth/AuthGate.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "phone_number_channels",
@@ -1038,7 +1046,8 @@
       "frontend_api_callers": [
         "frontend/src/App.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "profiles",
@@ -1080,7 +1089,8 @@
       "frontend_api_callers": [
         "frontend/src/auth/AuthGate.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "receptionist_instances",
@@ -1181,7 +1191,8 @@
       "frontend_api_callers": [
         "frontend/src/App.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "receptionist_number_routes",
@@ -1270,7 +1281,8 @@
       "frontend_api_callers": [
         "frontend/src/App.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "reservations",
@@ -1389,10 +1401,12 @@
         }
       },
       "frontend_api_callers": [
-        "frontend/src/App.tsx",
-        "frontend/src/components/ReservationsWorkspace.tsx"
+        "frontend/src/App.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": [
+        "Property-feature branch PR #29 requires separate caller verification before integration"
+      ]
     },
     {
       "name": "rooms",
@@ -1491,10 +1505,12 @@
         }
       },
       "frontend_api_callers": [
-        "frontend/src/App.tsx",
-        "frontend/src/components/RoomsWorkspace.tsx"
+        "frontend/src/App.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": [
+        "Property-feature branch PR #29 requires separate caller verification before integration"
+      ]
     },
     {
       "name": "subscription_plan_entitlements",
@@ -1579,7 +1595,8 @@
       "frontend_api_callers": [
         "frontend/src/auth/AuthGate.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "subscription_plans",
@@ -1636,7 +1653,8 @@
       "frontend_api_callers": [
         "frontend/src/auth/AuthGate.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "subscription_prices",
@@ -1697,7 +1715,8 @@
       "frontend_api_callers": [
         "frontend/src/auth/AuthGate.tsx"
       ],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     },
     {
       "name": "subscription_provider_events",
@@ -1719,7 +1738,8 @@
       "public_effective_privileges": [],
       "column_privileges": {},
       "frontend_api_callers": [],
-      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL."
+      "migration_dependency_status": "Exact create/alter migration ownership mapping not yet reconciled against source files; consult migration_history_context before authoring executable SQL.",
+      "other_branch_callers": []
     }
   ],
   "functions": [
