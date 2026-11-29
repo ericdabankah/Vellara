@@ -55,7 +55,8 @@ with command_functions(signature) as (
     ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
-    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)')
+    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)')
 )
 select ok(
   to_regprocedure(signature) is not null,
@@ -73,7 +74,8 @@ with command_functions(signature) as (
     ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
-    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)')
+    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)')
 )
 select ok(
   not (select prosecdef from pg_catalog.pg_proc where oid = to_regprocedure(signature))
@@ -92,7 +94,8 @@ with command_functions(signature) as (
     ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
-    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)')
+    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)')
 )
 select ok(
   has_function_privilege('authenticated', signature, 'EXECUTE'),
@@ -110,7 +113,8 @@ with command_functions(signature) as (
     ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
     ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
-    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)')
+    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'),
+    ('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)')
 )
 select ok(
   not has_function_privilege('anon', signature, 'EXECUTE')
@@ -233,6 +237,39 @@ select ok(
       and not tgisinternal
   ),
   'room assignment trigger locks active room types to serialize against archiving'
+);
+
+select ok(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure),
+    'private.begin_owner_desk_command'
+  ) < pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure),
+    'from public.rooms'
+  ),
+  'room type assignment replays completed commands before reading mutable room state'
+);
+
+select ok(
+  pg_catalog.pg_get_functiondef('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%for update%'
+  and pg_catalog.pg_get_functiondef('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%out_of_service%'
+  and pg_catalog.pg_get_functiondef('public.owner_desk_assign_room_type(uuid,uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%from public.reservations%',
+  'room type transfer locks the room and blocks out-of-service violations and current/future reservations'
+);
+
+select ok(
+  pg_catalog.pg_get_functiondef('private.guard_reservation_room_assignment()'::regprocedure) like '%for share%'
+  and pg_catalog.pg_get_functiondef('private.guard_reservation_room_assignment()'::regprocedure) like '%out_of_service%'
+  and exists (
+    select 1 from pg_catalog.pg_trigger
+    where tgrelid = 'public.reservations'::regclass
+      and tgname = 'reservations_guard_room_assignment'
+      and not tgisinternal
+  ),
+  'reservation room assignment takes a shared room lock and rejects out-of-service rooms'
 );
 
 select * from finish();
