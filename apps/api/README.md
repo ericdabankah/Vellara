@@ -66,7 +66,7 @@ Guest updates require the exact updated_at value from the loaded row in X-Expect
 - It does not create an inventory hold, quote a final price, initiate payment or confirm a booking.
 - Reservation status transitions are deliberately restricted. A pending reservation cannot be marked confirmed through this Owner Desk command.
 - Confirmation must wait for the future atomic inventory-hold and authoritative payment-verification workflow.
-- Confirmed reservations may move to checked-in or no-show; checked-in reservations may move to checked-out. Confirmed cancellation remains blocked until a cancellation-policy workflow exists.
+- Confirmed reservations may move to checked-in or no-show; check-in requires an assigned room and atomically marks it occupied. Checked-in reservations may move to checked-out; the room returns to available only when no other checked-in reservation remains. Confirmed cancellation remains blocked until a cancellation-policy workflow exists.
 
 ### Business profile
 
