@@ -638,6 +638,28 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     return json(result);
   }
 
+  const roomTypeAssignment = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/rooms\\/([^/]+)\\/room-type$/);
+  if (request.method === "POST" && roomTypeAssignment) {
+    const organizationId = pathUuid(roomTypeAssignment[1], "Organization ID");
+    const propertyId = pathUuid(roomTypeAssignment[2], "Property ID");
+    const roomId = pathUuid(roomTypeAssignment[3], "Room ID");
+    const body = await readJsonObject(request);
+    if (Object.keys(body).sort().join(",") !== "expected_updated_at,room_type_id" ||
+        typeof body.room_type_id !== "string" || !UUID_PATTERN.test(body.room_type_id) ||
+        typeof body.expected_updated_at !== "string" || !Number.isFinite(Date.parse(body.expected_updated_at))) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Room type assignment fields are invalid.");
+    }
+    const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_assign_room_type", {
+      p_organization_id: organizationId,
+      p_property_id: propertyId,
+      p_room_id: roomId,
+      p_room_type_id: body.room_type_id,
+      p_idempotency_key: idempotencyKey(request),
+      p_expected_updated_at: body.expected_updated_at,
+    });
+    return json(result);
+  }
+
   const roomCreate = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/properties\/([^/]+)\/rooms$/);
   if (request.method === "POST" && roomCreate) {
     const organizationId = pathUuid(roomCreate[1], "Organization ID");
