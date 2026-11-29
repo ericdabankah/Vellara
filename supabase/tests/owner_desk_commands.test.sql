@@ -223,5 +223,17 @@ select ok(
   'room type archive locks the type and checks active inventory plus current/future reservations'
 );
 
+
+select ok(
+  pg_catalog.pg_get_functiondef('private.enforce_active_room_type()'::regprocedure) like '%for share%'
+  and exists (
+    select 1 from pg_catalog.pg_trigger
+    where tgrelid = 'public.rooms'::regclass
+      and tgname = 'rooms_require_active_room_type'
+      and not tgisinternal
+  ),
+  'room assignment trigger locks active room types to serialize against archiving'
+);
+
 select * from finish();
 rollback;
