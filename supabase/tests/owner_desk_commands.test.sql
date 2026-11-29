@@ -53,7 +53,9 @@ with command_functions(signature) as (
     ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
     ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
-    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)')
+    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)')
 )
 select ok(
   to_regprocedure(signature) is not null,
@@ -69,7 +71,9 @@ with command_functions(signature) as (
     ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
     ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
-    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)')
+    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)')
 )
 select ok(
   not (select prosecdef from pg_catalog.pg_proc where oid = to_regprocedure(signature))
@@ -86,7 +90,9 @@ with command_functions(signature) as (
     ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
     ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
-    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)')
+    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)')
 )
 select ok(
   has_function_privilege('authenticated', signature, 'EXECUTE'),
@@ -102,7 +108,9 @@ with command_functions(signature) as (
     ('public.owner_desk_transition_room_status(uuid,uuid,text,text,timestamp with time zone)'),
     ('public.owner_desk_create_reservation_enquiry(uuid,uuid,text,jsonb)'),
     ('public.owner_desk_transition_reservation(uuid,uuid,text,text,timestamp with time zone)'),
-    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)')
+    ('public.owner_desk_update_property(uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'),
+    ('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)')
 )
 select ok(
   not has_function_privilege('anon', signature, 'EXECUTE')
@@ -180,6 +188,39 @@ select ok(
     'from public.properties'
   ),
   'property update replays before reading mutable property state'
+);
+
+
+select ok(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'::regprocedure),
+    'private.begin_owner_desk_command'
+  ) < pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_save_room_type(uuid,uuid,uuid,text,jsonb,timestamp with time zone)'::regprocedure),
+    'from public.room_types'
+  ),
+  'room type updates replay completed commands before reading mutable room type state'
+);
+
+select ok(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure),
+    'private.begin_owner_desk_command'
+  ) < pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure),
+    'from public.room_types'
+  ),
+  'room type archive replays completed commands before reading mutable room type state'
+);
+
+select ok(
+  pg_catalog.pg_get_functiondef('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%for update%'
+  and pg_catalog.pg_get_functiondef('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%from public.rooms%'
+  and pg_catalog.pg_get_functiondef('public.owner_desk_archive_room_type(uuid,uuid,uuid,text,timestamp with time zone)'::regprocedure)
+    like '%from public.reservations%',
+  'room type archive locks the type and checks active inventory plus current/future reservations'
 );
 
 select * from finish();
