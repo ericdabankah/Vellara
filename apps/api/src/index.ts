@@ -461,7 +461,7 @@ function extractPaystackTransactionId(rawResponse: string): string | null {
   }
   if (objectEnd < 0) return null;
   const dataObject = rawResponse.slice(objectStart, objectEnd + 1);
-  const idMatch = dataObject.match(/"id"\\s*:\\s*(?:"([0-9]+)"|([0-9]+))/);
+  const idMatch = dataObject.match(/"id"\s*:\s*(?:"([0-9]+)"|([0-9]+))/);
   return idMatch?.[1] ?? idMatch?.[2] ?? null;
 }
 
