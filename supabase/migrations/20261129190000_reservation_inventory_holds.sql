@@ -96,6 +96,15 @@ begin
     raise exception 'Only an open reservation enquiry can receive a temporary room hold' using errcode = '23514';
   end if;
 
+  select coalesce(target_property.timezone_override, profile.timezone, 'Africa/Accra')
+    into property_timezone
+  from public.business_profiles profile
+  where profile.organization_id = p_organization_id;
+  property_timezone := coalesce(property_timezone, target_property.timezone_override, 'Africa/Accra');
+  if target_reservation.arrival_date < (pg_catalog.now() at time zone property_timezone)::date then
+    raise exception 'A room hold cannot be created for a stay that has already started' using errcode = '22023';
+  end if;
+
   select * into target_room
   from public.rooms
   where id = p_room_id and organization_id = p_organization_id and property_id = p_property_id
@@ -318,7 +327,7 @@ security invoker
 set search_path = ''
 as $function$
 begin
-  if new.status <> 'available' and old.status = 'available'
+  if new.status in ('maintenance','out_of_service') and new.status is distinct from old.status
      and exists (
        select 1 from public.reservation_inventory_holds hold
        where hold.organization_id = old.organization_id and hold.room_id = old.id
@@ -344,3 +353,17 @@ drop trigger if exists rooms_guard_active_inventory_holds on public.rooms;
 create trigger rooms_guard_active_inventory_holds
 before update of status, room_type_id on public.rooms
 for each row execute function private.guard_room_against_active_inventory_holds();
+
+do $block$
+begin
+  if exists (select 1 from pg_catalog.pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_catalog.pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'reservation_inventory_holds'
+     ) then
+    alter publication supabase_realtime add table public.reservation_inventory_holds;
+  end if;
+end
+$block$;
