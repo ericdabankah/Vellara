@@ -106,7 +106,7 @@ Do not revoke existing browser write grants until every corresponding frontend m
 
 ## Cloudflare project bootstrap and verification
 
-The repository currently contains Worker source but no generated Cloudflare project scaffold or deployed Worker. This feature branch does not deploy anything.
+The repository now contains a typed Cloudflare `cf` CLI project scaffold and Worker build pipeline. No Worker is deployed by this feature branch.
 
 This new Worker project follows the connected Cloudflare cf CLI workflow, not Wrangler. From apps/api, run:
 
