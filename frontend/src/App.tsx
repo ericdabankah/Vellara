@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Activity, ArrowDownLeft, ArrowUpRight, BedDouble, Bell, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CreditCard, Headphones, LayoutDashboard, LogOut, Menu, MessageSquare, Phone, Plus, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Users, X, Zap } from "lucide-react";
 import AuthGate from "./auth/AuthGate";
 import PropertyWorkspace from "./components/PropertyWorkspace";
-import { ownerDeskApi } from "./lib/api";
+import { ownerDeskApi, verifyPublicPayment } from "./lib/api";
 import { supabase } from "./lib/supabase";
 
 type Workspace = { id: string; name: string; businessType: string; role: string };
@@ -61,14 +61,54 @@ export default function App() {
 
 function PaymentReturnPage() {
   const reference = new URLSearchParams(window.location.search).get("reference");
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState<{ kind: "pending" | "success" | "review" | "not_success" | "error"; message: string }>({
+    kind: "pending",
+    message: "VELLARA is checking the transaction directly with Paystack.",
+  });
+
+  const checkPayment = useCallback(async () => {
+    if (!reference) {
+      setResult({ kind: "error", message: "The payment reference was not included in the return link. Keep your Paystack receipt and contact the property." });
+      return;
+    }
+    setChecking(true);
+    try {
+      const verified = await verifyPublicPayment(reference);
+      if (verified.payment_status === "success" && verified.reservation_confirmed === true) {
+        setResult({ kind: "success", message: "Payment verified. Your reservation has been confirmed by VELLARA." });
+      } else if (verified.payment_status === "success" || verified.review_required === true) {
+        setResult({ kind: "review", message: "Paystack confirms the payment, but the reservation needs property review. Do not pay again. Contact the property with your payment reference." });
+      } else if (verified.verified) {
+        setResult({ kind: "not_success", message: "Paystack currently reports this transaction as " + (verified.payment_status || "not successful") + ". This is not a reservation confirmation. Do not submit another payment until the property has resolved the status." });
+      } else {
+        setResult({ kind: "pending", message: "The payment has not been confirmed yet. Please wait for the provider update and check again." });
+      }
+    } catch (error) {
+      setResult({ kind: "pending", message: error instanceof Error ? error.message : "Payment verification is temporarily unavailable. Please check again." });
+    } finally {
+      setChecking(false);
+    }
+  }, [reference]);
+
+  useEffect(() => { void checkPayment(); }, [checkPayment]);
+
+  const heading = result.kind === "success" ? "Your payment is confirmed." :
+    result.kind === "review" ? "Payment received. Review needed." :
+    result.kind === "not_success" ? "Payment not confirmed yet." :
+    "We’re checking your payment.";
+
   return <main className="payment-return-shell">
     <section className="payment-return-card">
       <div className="payment-return-brand"><span>V</span><b>VELLARA</b></div>
       <span className="payment-return-kicker">PAYMENT UPDATE</span>
-      <h1>We’re checking your payment.</h1>
-      <p>Your return from Paystack is not proof of a successful payment. VELLARA verifies the transaction directly with the payment provider before confirming the reservation.</p>
-      {reference ? <div className="payment-return-reference"><small>PAYMENT REFERENCE</small><strong>{reference}</strong></div> : <div className="payment-return-warning">The payment reference was not included in the return link. Keep your Paystack receipt and contact the property if you need help.</div>}
-      <div className="payment-return-note">Please do not submit another payment while this one is being checked. Your booking is confirmed only when the property issues a confirmation code.</div>
+      <h1>{heading}</h1>
+      <p>{result.message}</p>
+      {reference ? <div className="payment-return-reference"><small>PAYMENT REFERENCE</small><strong>{reference}</strong></div> : null}
+      <div className="payment-return-note">A return from Paystack alone is not proof of payment. VELLARA verifies the transaction with the provider. Do not make another payment while the status is pending or under review.</div>
+      <button className="payment-return-check" type="button" onClick={() => void checkPayment()} disabled={checking}>
+        {checking ? "Checking with Paystack…" : "Check payment status again"}
+      </button>
       <a href="/">Return to VELLARA</a>
     </section>
   </main>;
