@@ -131,22 +131,29 @@ The following are candidate direct reads only. Keep them only if the exact colum
 
 The browser must not query private schema objects. Realtime subscriptions, if used, must apply the same tenant and row visibility rules and must not become a second authorization channel.
 
-### 4.2 Mutations that must move behind backend commands
+### 4.2 Mutation inventory and current migration status
 
-| Current frontend action | Current observed pattern | Required boundary |
+The operational frontend source was inspected across its current TypeScript/TSX files. The remaining direct mutation calls are listed below.
+
+| Frontend action | Current caller/path | Current status and required boundary |
 |---|---|---|
-| Create guest | Direct INSERT to guests | POST guest command |
-| Update guest | Direct UPDATE to guests | PATCH guest command with field allowlist |
-| Create room | Direct INSERT to rooms | POST room command |
-| Change room status | Direct UPDATE to rooms | Dedicated room operational-status command |
-| Create reservation | Direct INSERT to reservations in the property branch | Reservation workflow command; no direct browser insert |
-| Change reservation status | Direct UPDATE to reservations | State-transition command with expected version and audit |
-| Edit property | Direct UPDATE in property branch | Property configuration command |
-| Create/edit/archive room type | Direct writes in property branch | Room-type domain commands |
-| Configure phone/channel/receptionist routing | Must not be inferred from read-only UI | Backend command after provider and permission contract approval |
-| Publish property | Existing frontend API client defines publishProperty | Authenticated publication command with completeness checks |
-| Change payment/entitlement state | Never browser-authoritative | Provider-verified server command/reconciliation only |
-| Write activity/audit event | Never browser-authored authoritative history | Append-only server-side audit writer |
+| Create workspace | AuthGate.tsx calls existing create_organization RPC | Existing atomic RPC foundation; idempotency upgrade remains outstanding |
+| Create property | App.tsx calls existing create_property RPC | Existing database command; verify role checks and audit coverage |
+| Create guest | App.tsx | Moved to Worker command in PR #38 draft |
+| Update guest | No edit form currently wired | Worker route/RPC added in PR #38 draft; UI still pending |
+| Create room | App.tsx | Moved to Worker command in PR #38 draft |
+| Change room status | App.tsx | Moved to Worker command in PR #38 draft |
+| Create reservation | App.tsx | Moved to reservation-enquiry command in PR #38 draft; no room allocation or inventory hold |
+| Change reservation status | App.tsx | Moved to restricted Worker transition command in PR #38 draft |
+| Update business profile | App.tsx | Moved to Worker command in PR #38 draft |
+| Edit property metadata | PropertyWorkspace.tsx direct UPDATE | Still direct; next command slice |
+| Create/edit/archive room type | PropertyWorkspace.tsx direct INSERT/UPDATE | Still direct; next command slice |
+| Configure phone/channel/receptionist routing | No corresponding mutation found in the inspected frontend source | Future provider-aware backend commands |
+| Publish property | No publication mutation found in the inspected operational frontend source | Future authenticated publication command |
+| Change payment/entitlement state | No browser-authoritative mutation permitted | Provider-verified server command/reconciliation only |
+| Write activity/audit event | No browser-authored authoritative event permitted | Append-only server-side audit writer |
+
+PR #38 does not revoke any browser grants. Direct property and room-type writes remain a release blocker for a future least-privilege cutover. The command migration and frontend cutover must ship before their existing direct write privileges are removed.
 
 A browser-side transition check is a UX aid, not an authorization control. The backend and database must validate the same transition.
 
