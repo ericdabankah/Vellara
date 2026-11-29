@@ -644,19 +644,7 @@ declare
   current_payment public.reservation_payments;
   event_id uuid;
 begin
-  if p_reference is null or p_reference !~ '^vrl-[A-Za-z0-9.=-]{32,96}
-begin
-  if exists (select 1 from pg_catalog.pg_publication where pubname='supabase_realtime')
-     and not exists (
-       select 1 from pg_catalog.pg_publication_tables
-       where pubname='supabase_realtime' and schemaname='public' and tablename='reservation_payments'
-     ) then
-    alter publication supabase_realtime add table public.reservation_payments;
-  end if;
-end;
-$publication$;
-
-
+  if p_reference is null or p_reference !~ '^vrl-[A-Za-z0-9.=-]{32,96}$'
      or p_provider_status is null or p_provider_status not in ('failed','abandoned')
      or p_event_key is null or pg_catalog.length(p_event_key) not between 1 and 180
      or p_event_payload is null or pg_catalog.jsonb_typeof(p_event_payload) <> 'object' then
@@ -762,7 +750,6 @@ revoke all on function public.owner_desk_resolve_paystack_reservation_payment(te
   from public,anon,authenticated,service_role;
 grant execute on function public.owner_desk_resolve_paystack_reservation_payment(text,text,text,jsonb)
   to service_role;
-
 do $publication$
 begin
   if exists (select 1 from pg_catalog.pg_publication where pubname='supabase_realtime')
