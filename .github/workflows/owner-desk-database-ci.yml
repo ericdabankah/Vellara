@@ -27,7 +27,7 @@ jobs:
       - name: Inspect generated Supabase configuration path
         run: |
           pwd
-          find . -maxdepth 4 -type f \\( -name 'config.toml' -o -name 'config.jsonc' \\) -print
+          find . -maxdepth 4 -type f \( -name 'config.toml' -o -name 'config.jsonc' \) -print
           ls -la supabase || true
 
       - name: Use an isolated database port
