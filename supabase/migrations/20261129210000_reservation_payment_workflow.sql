@@ -386,6 +386,44 @@ $function$;
 revoke all on function public.owner_desk_paystack_payment_context(text) from public,anon,authenticated,service_role;
 grant execute on function public.owner_desk_paystack_payment_context(text) to service_role;
 
+-- Provider webhooks have no auth.uid(). This separate audit writer is not callable by
+-- browser roles and records a null human actor rather than impersonating an owner.
+create or replace function private.append_verified_payment_activity_event(
+  p_organization_id uuid,
+  p_property_id uuid,
+  p_event_type text,
+  p_reservation_id uuid,
+  p_summary text,
+  p_metadata jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare event_id uuid;
+begin
+  if p_organization_id is null or p_property_id is null or p_reservation_id is null
+     or p_event_type is null or pg_catalog.length(p_event_type) not between 2 and 100
+     or p_summary is null or pg_catalog.length(p_summary) not between 1 and 500
+     or p_metadata is null or pg_catalog.jsonb_typeof(p_metadata) <> 'object' then
+    raise exception 'Verified payment activity event is invalid' using errcode = '22023';
+  end if;
+  insert into public.activity_events(
+    organization_id,actor_user_id,event_type,entity_type,entity_id,summary,metadata
+  )
+  values(
+    p_organization_id,null,p_event_type,'reservation',p_reservation_id,p_summary,p_metadata
+  )
+  returning id into event_id;
+  return event_id;
+end;
+$function$;
+revoke all on function private.append_verified_payment_activity_event(uuid,uuid,text,uuid,text,jsonb)
+  from public,anon,authenticated,service_role;
+grant execute on function private.append_verified_payment_activity_event(uuid,uuid,text,uuid,text,jsonb)
+  to service_role;
+
 -- Persist only provider-verified transaction facts. This function is callable only by the
 -- server's service-role webhook path after raw-body signature and Verify Transaction checks.
 create or replace function private.apply_verified_paystack_reservation_payment(
@@ -450,9 +488,9 @@ begin
         metadata=metadata || pg_catalog.jsonb_build_object('verification_mismatch',true),
         updated_at=pg_catalog.now()
     where id=current_payment.id and organization_id=current_payment.organization_id;
-    perform private.append_owner_desk_activity_event(
+    perform private.append_verified_payment_activity_event(
       current_payment.organization_id,current_payment.property_id,'reservation.payment_review_required',
-      'reservation',current_payment.reservation_id,'Verified Paystack payment does not match the stored quote',
+      current_payment.reservation_id,'Verified Paystack payment does not match the stored quote',
       pg_catalog.jsonb_build_object('payment_id',current_payment.id,'reference',p_reference,
         'expected_amount_minor',current_payment.amount_minor,'received_amount_minor',p_amount_minor,
         'expected_currency',current_payment.currency,'received_currency',p_currency)
@@ -505,10 +543,10 @@ begin
       updated_at=pg_catalog.now()
   where id=current_payment.id and organization_id=current_payment.organization_id;
 
-  perform private.append_owner_desk_activity_event(
+  perform private.append_verified_payment_activity_event(
     current_payment.organization_id,current_payment.property_id,
     case when applied then 'reservation.payment_verified' else 'reservation.payment_review_required' end,
-    'reservation',current_payment.reservation_id,
+    current_payment.reservation_id,
     case when applied then 'Paystack payment verified and reservation confirmed'
       else 'Paystack payment verified; reservation requires owner review' end,
     pg_catalog.jsonb_build_object('payment_id',current_payment.id,'reference',p_reference,
