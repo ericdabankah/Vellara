@@ -706,6 +706,30 @@ async function handleRoute(request: Request, env: Env, url: URL): Promise<Respon
     return json(result, 201);
   }
 
+  const reservationRoomHold = url.pathname.match(/^\\/v1\\/organizations\\/([^/]+)\\/properties\\/([^/]+)\\/reservations\\/([^/]+)\\/inventory-hold$/);
+  if (request.method === "POST" && reservationRoomHold) {
+    const organizationId = pathUuid(reservationRoomHold[1], "Organization ID");
+    const propertyId = pathUuid(reservationRoomHold[2], "Property ID");
+    const reservationId = pathUuid(reservationRoomHold[3], "Reservation ID");
+    const body = await readJsonObject(request);
+    if (Object.keys(body).sort().join(",") !== "expected_updated_at,hold_minutes,room_id" ||
+        typeof body.room_id !== "string" || !UUID_PATTERN.test(body.room_id) ||
+        !Number.isInteger(body.hold_minutes) || Number(body.hold_minutes) < 5 || Number(body.hold_minutes) > 30 ||
+        typeof body.expected_updated_at !== "string" || !Number.isFinite(Date.parse(body.expected_updated_at))) {
+      throw new ApiError(400, "VALIDATION_ERROR", "Room ID, a 5-30 minute hold duration, and expected_updated_at are required.");
+    }
+    const result = await rpcCommand<Record<string, unknown>>(env, token, "owner_desk_hold_reservation_room", {
+      p_organization_id: organizationId,
+      p_property_id: propertyId,
+      p_reservation_id: reservationId,
+      p_room_id: body.room_id,
+      p_hold_minutes: body.hold_minutes,
+      p_idempotency_key: idempotencyKey(request),
+      p_expected_updated_at: body.expected_updated_at,
+    });
+    return json(result, 201);
+  }
+
   const reservationStatus = url.pathname.match(/^\/v1\/organizations\/([^/]+)\/reservations\/([^/]+)\/status$/);
   if (request.method === "POST" && reservationStatus) {
     const organizationId = pathUuid(reservationStatus[1], "Organization ID");
