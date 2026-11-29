@@ -400,6 +400,11 @@ function validatePropertyFields(body: Record<string, unknown>): Record<string, u
   const allowed = ["name", "slug", "description", "address_line_1", "city", "region", "status", "timezone_override", "currency_override"] as const;
   assertOnlyKeys(body, allowed);
   if (Object.keys(body).length === 0) throw new ApiError(400, "VALIDATION_ERROR", "At least one property field is required.");
+  for (const key of ["name", "slug", "status"] as const) {
+    if (Object.prototype.hasOwnProperty.call(body, key) && body[key] === null) {
+      throw new ApiError(400, "VALIDATION_ERROR", key + " cannot be null.");
+    }
+  }
   for (const [key, value] of Object.entries(body)) {
     if (value !== null && typeof value !== "string") throw new ApiError(400, "VALIDATION_ERROR", key + " must be a string or null.");
   }
