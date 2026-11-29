@@ -25,6 +25,16 @@ select ok(
 );
 
 select ok(
+  (select prosecdef from pg_catalog.pg_proc where oid = 'private.begin_owner_desk_command(uuid,text,text,jsonb)'::regprocedure)
+  and (select prosecdef from pg_catalog.pg_proc where oid = 'private.finish_owner_desk_command(uuid,text,text,jsonb)'::regprocedure)
+  and (select prosecdef from pg_catalog.pg_proc where oid = 'private.append_owner_desk_activity_event(uuid,uuid,text,text,uuid,text,jsonb)'::regprocedure)
+  and (select coalesce(proconfig, '{}'::text[]) @> array['search_path=""']::text[] from pg_catalog.pg_proc where oid = 'private.begin_owner_desk_command(uuid,text,text,jsonb)'::regprocedure)
+  and (select coalesce(proconfig, '{}'::text[]) @> array['search_path=""']::text[] from pg_catalog.pg_proc where oid = 'private.finish_owner_desk_command(uuid,text,text,jsonb)'::regprocedure)
+  and (select coalesce(proconfig, '{}'::text[]) @> array['search_path=""']::text[] from pg_catalog.pg_proc where oid = 'private.append_owner_desk_activity_event(uuid,uuid,text,text,uuid,text,jsonb)'::regprocedure),
+  'private helpers are SECURITY DEFINER with fixed empty search_path'
+);
+
+select ok(
   has_function_privilege('authenticated', 'private.begin_owner_desk_command(uuid,text,text,jsonb)', 'EXECUTE')
   and has_function_privilege('authenticated', 'private.finish_owner_desk_command(uuid,text,text,jsonb)', 'EXECUTE')
   and has_function_privilege('authenticated', 'private.append_owner_desk_activity_event(uuid,uuid,text,text,uuid,text,jsonb)', 'EXECUTE')
