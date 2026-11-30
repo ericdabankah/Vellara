@@ -62,7 +62,7 @@ select is(
   'business_profiles accepts valid E.164 value'
 );
 select throws_ok(
-  $$ update public.business_profiles set contact_phone_e164=chr(92)||'233501234567' where organization_id='92000000-0000-4000-8000-000000000002' $$,
+  $$ update public.business_profiles set contact_phone_e164=chr(92)||'233501234567' where organization_id=(select id from public.organizations where name='E164 Test Organization') $$,
   '23514',
   null,
   'business_profiles rejects a leading backslash'
