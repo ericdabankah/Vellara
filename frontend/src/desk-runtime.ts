@@ -26,9 +26,9 @@ if (!root || !db) {
     if (caption) caption.textContent = label;
   };
 
-  const emptyCard = (title: string, detail: string) => {
+  const emptyCard = (title: string, detail: string, height = 116) => {
     const card = document.createElement("div");
-    card.style.cssText = "background:#fff;border:1px dashed #D8D2C5;border-radius:16px;box-sizing:border-box;padding:20px;min-height:92px;display:flex;flex-direction:column;justify-content:center;gap:7px";
+    card.style.cssText = `background:#fff;border:1px dashed #D8D2C5;border-radius:16px;box-sizing:border-box;padding:20px;height:${height}px;display:flex;flex-direction:column;justify-content:center;gap:7px`;
     const heading = document.createElement("div");
     heading.textContent = title;
     heading.style.cssText = "font-size:15px;font-weight:600;color:#14201C";
@@ -39,9 +39,9 @@ if (!root || !db) {
     return card;
   };
 
-  const recordCard = (eyebrow: string, title: string, detail: string, status?: string) => {
+  const recordCard = (eyebrow: string, title: string, detail: string, status?: string, height = 116) => {
     const card = document.createElement("div");
-    card.style.cssText = "background:#fff;border:1px solid #E2DCCD;border-radius:16px;box-sizing:border-box;padding:16px 18px;display:flex;gap:12px;align-items:center;min-height:88px";
+    card.style.cssText = `background:#fff;border:1px solid #E2DCCD;border-radius:16px;box-sizing:border-box;padding:20px;display:flex;gap:24px;align-items:center;height:${height}px`;
     const content = document.createElement("div");
     content.style.cssText = "flex:1;min-width:0";
     const label = document.createElement("div");
@@ -168,21 +168,21 @@ if (!root || !db) {
         const reservationDate = reservation.arrival_date
           ? "Arrival " + formatDate(reservation.arrival_date)
           : "Received " + formatDate(reservation.created_at);
-        needs.push(recordCard("RESERVATION REQUEST", reservation.confirmation_code || "New reservation request", reservationDate, String(reservation.status || "pending")));
+        needs.push(recordCard("RESERVATION REQUEST", reservation.confirmation_code || "New reservation request", reservationDate, String(reservation.status || "pending"), 196));
       }
     } else {
-      needs.push(emptyCard("RESERVATION REQUEST", "New reservation requests will appear here when guests submit them."));
+      needs.push(emptyCard("RESERVATION REQUEST", "New reservation requests will appear here when guests submit them.", 196));
     }
     needs.push(sectionLabel("NEEDS A HUMAN"));
     if (humanEvents.length) {
       for (const event of humanEvents.slice(0, 3)) {
-        needs.push(recordCard("Human attention", event.summary, formatDate(event.created_at), "Needs review"));
+        needs.push(recordCard("Human attention", event.summary, formatDate(event.created_at), "Needs review", 116));
       }
     } else {
-      needs.push(emptyCard("Nothing needs a human", "Explicit handoff and escalation events will appear here when recorded."));
+      needs.push(emptyCard("Nothing needs a human", "Explicit handoff and escalation events will appear here when recorded.", 116));
     }
     needs.push(sectionLabel("PAYMENT CHECK"));
-    needs.push(emptyCard("Payment verification not connected", "There is no payment-verification table or event workflow in the current database yet. No payment status is being guessed."));
+    needs.push(emptyCard("Payment verification not connected", "There is no payment-verification table or event workflow in the current database yet. No payment status is being guessed.", 116));
 
     const live: HTMLElement[] = [];
     const lineTitles = ["LINE 1 · RESERVATIONS", "LINE 2 · VIEWINGS"];
@@ -190,7 +190,7 @@ if (!root || !db) {
       live.push(sectionLabel(lineTitles[index]));
       const number = numberRows[index];
       if (!number) {
-        live.push(emptyCard("No phone line configured", "Add and connect a business number to activate this line."));
+        live.push(emptyCard("No phone line configured", "Add and connect a business number to activate this line.", 176));
         continue;
       }
       const numberChannels = channelRows.filter((x: Row) => x.phone_number_id === number.id);
@@ -202,17 +202,17 @@ if (!root || !db) {
         : "No channel connected";
       const detail = [number.label || number.phone_e164, channelSummary, receptionist?.display_name || (route ? "Receptionist unavailable" : "No receptionist route")].filter(Boolean).join(" · ");
       const status = receptionist?.status || number.status || number.verification_status || "not connected";
-      live.push(recordCard("Business phone line", number.phone_e164, detail, String(status)));
+      live.push(recordCard("Business phone line", number.phone_e164, detail, String(status), 176));
     }
 
     live.push(sectionLabel("BACKGROUND WORK"));
     const backgroundEvents = eventRows.filter((event: Row) => !/^(human_required|handoff_requested|manual_review_required|escalation_created)$/i.test(String(event.event_type || "")));
     if (backgroundEvents.length) {
       for (const event of backgroundEvents.slice(0, 4)) {
-        live.push(recordCard(String(event.event_type || "System activity").replaceAll("_", " "), event.summary, formatDate(event.created_at)));
+        live.push(recordCard(String(event.event_type || "System activity").replaceAll("_", " "), event.summary, formatDate(event.created_at), undefined, 112));
       }
     } else {
-      live.push(emptyCard("No background activity yet", "Automated confirmations, updates and system events will appear here when recorded."));
+      live.push(emptyCard("No background activity yet", "Automated confirmations, updates and system events will appear here when recorded.", 112));
     }
     if (callRows.length) {
       live.push(sectionLabel("LIVE CALLS"));
