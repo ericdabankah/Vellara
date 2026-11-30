@@ -10,9 +10,6 @@ if (!root || !db) {
   const hero = root.children[0] as HTMLElement;
   const summary = hero.children[2] as HTMLElement;
   const main = root.children[2] as HTMLElement;
-  const businessLabel = undefined;
-  const receptionist = undefined;
-  const guestButton = null;
   const stats = summary.children[1] as HTMLElement;
   const needsColumn = main.children[0] as HTMLElement;
   const liveColumn = main.children[1] as HTMLElement;
@@ -77,9 +74,6 @@ if (!root || !db) {
   };
 
   const showNoSession = () => {
-    if (businessLabel) businessLabel.textContent = "Workspace not signed in";
-    if (receptionist) receptionist.textContent = "Receptionist status unavailable";
-    if (guestButton) guestButton.disabled = true;
     setMetric(0, "0", "calls live now");
     setMetric(1, "0", "bookings");
     setMetric(2, "0", "need attention");
@@ -107,8 +101,6 @@ if (!root || !db) {
     if (membership.error) throw membership.error;
     const orgIds = (membership.data || []).map((item: Row) => item.organization_id);
     if (!orgIds.length) {
-      if (businessLabel) businessLabel.textContent = "No workspace access";
-      if (receptionist) receptionist.textContent = "Not connected";
       setMetric(0, "0", "calls live now");
       setMetric(1, "0", "bookings");
       setMetric(2, "0", "need attention");
@@ -154,19 +146,10 @@ if (!root || !db) {
     setCardValue("desk-card-guests", String(guests.data?.length || 0));
     setCardValue("desk-card-bookings", String(allBookings.count || 0));
     setCardValue("desk-card-rooms", String(rooms.data?.length || 0));
-    if (businessLabel) businessLabel.textContent = business.data?.display_name || organization.name;
     const activeInstances = new Set((instances.data || []).filter((x: Row) => x.status === "active").map((x: Row) => x.id));
     const verifiedPhones = new Set((phones.data || []).filter((x: Row) => x.status === "active" && x.verification_status === "verified").map((x: Row) => x.id));
     const voiceChannels = new Set((channels.data || []).filter((x: Row) => x.channel === "voice" && x.status === "active").map((x: Row) => x.phone_number_id));
     const voiceRoutes = (routes.data || []).some((x: Row) => x.channel === "voice" && x.is_enabled && activeInstances.has(x.receptionist_instance_id) && verifiedPhones.has(x.phone_number_id) && voiceChannels.has(x.phone_number_id));
-    if (receptionist) receptionist.textContent = voiceRoutes ? "Receptionist on" : "Receptionist not connected";
-    if (guestButton) {
-      const url = business.data?.website_url;
-      const valid = typeof url === "string" && /^https?:\/\//i.test(url);
-      guestButton.disabled = !valid;
-      guestButton.onclick = () => { if (valid) window.open(url, "_blank", "noopener,noreferrer"); };
-    }
-
     const guestMap = new Map((guests.data || []).map((x: Row) => [x.id, x.full_name]));
     const roomMap = new Map((rooms.data || []).map((x: Row) => [x.id, x.room_number ? "Room " + x.room_number : x.room_type]));
     const pendingCards = (bookings.data || []).map((booking: Row) => {
@@ -196,8 +179,6 @@ if (!root || !db) {
       await loadWorkspace(user);
     } catch (error) {
       console.error("VELLARA desk data load failed:", error);
-      if (businessLabel) businessLabel.textContent = "Workspace data unavailable";
-      if (receptionist) receptionist.textContent = "Connection issue";
       setMetric(0, "—", "calls live now");
       setMetric(1, "—", "bookings");
       setMetric(2, "—", "need attention");
