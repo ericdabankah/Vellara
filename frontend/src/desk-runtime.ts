@@ -111,9 +111,29 @@ async function loadWorkspaces(user:any):Promise<void>{
  nav.hidden=false;signOut.hidden=false;state.workspace=state.workspaces.find(w=>w.id===state.workspace?.id)||state.workspaces[0];workSelect.replaceChildren();state.workspaces.forEach(w=>{const o=el("option","",w.name) as HTMLOptionElement;o.value=w.id;workSelect.appendChild(o);});workSelect.value=state.workspace.id;workSelect.hidden=state.workspaces.length<2;await loadData();subscribe();
 }
 function subscribe():void{if(!state.workspace)return;if(state.channel)db.removeChannel(state.channel);const org=state.workspace.id;let ch=db.channel("owner-desk-"+org);["calls","guests","reservations","rooms","activity_events","receptionist_instances","organization_phone_numbers"].forEach(t=>{ch=ch.on("postgres_changes",{event:"*",schema:"public",table:t,filter:"organization_id=eq."+org},()=>void loadData());});state.channel=ch.subscribe();if(state.timer!==null)clearInterval(state.timer);state.timer=window.setInterval(()=>void loadData(),30000);}
-function authHeader():void{nav.hidden=true;signOut.hidden=true;workSelect.hidden=true;if(businessLabel)businessLabel.textContent="VELLARA";if(receptionist)receptionist.textContent="Sign in required";heroTitle.textContent="Your reception, under your control.";Array.from(stats.children).forEach(x=>{const n=x as HTMLElement;if(n.children[0])(n.children[0] as HTMLElement).textContent="—";if(n.children[1])(n.children[1] as HTMLElement).textContent="Awaiting sign in";});}
-function signInScreen(message=""):void{authHeader();main.replaceChildren();const box=el("section","desk-auth");box.append(el("h1","","Welcome back."),el("p","","Sign in to open your business workspace. Only records your account is authorised to access will appear here."));const form=el("form") as HTMLFormElement,ef=el("div","desk-field");ef.appendChild(el("label","","Email address"));const email=el("input","desk-input") as HTMLInputElement;email.type="email";email.required=true;ef.appendChild(email);const pf=el("div","desk-field");pf.appendChild(el("label","","Password"));const pass=el("input","desk-input") as HTMLInputElement;pass.type="password";pass.required=true;pf.appendChild(pass);const submit=el("button","desk-action desk-action-primary","Sign in") as HTMLButtonElement;submit.type="submit";const msg=el("p","desk-error",message);msg.hidden=!message;form.append(ef,pf,submit,msg);form.addEventListener("submit",async e=>{e.preventDefault();submit.disabled=true;const r=await db.auth.signInWithPassword({email:email.value.trim(),password:pass.value});if(r.error){msg.textContent=r.error.message;msg.hidden=false;submit.disabled=false;return;}await loadUser(r.data.user);});box.appendChild(form);main.appendChild(box);}
-function noWorkspace():void{nav.hidden=true;signOut.hidden=false;if(businessLabel)businessLabel.textContent="No workspace";if(receptionist)receptionist.textContent="Workspace setup needed";main.replaceChildren();const box=el("section","desk-auth");box.append(el("h1","","Create your workspace."),el("p","","Your account is signed in, but it is not linked to an active business workspace yet."));const form=el("form") as HTMLFormElement,nf=el("div","desk-field");nf.appendChild(el("label","","Business name"));const name=el("input","desk-input") as HTMLInputElement;name.required=true;nf.appendChild(name);const tf=el("div","desk-field");tf.appendChild(el("label","","Business type"));const type=el("select","desk-input") as HTMLSelectElement;[["hotel","Hotel / hospitality"],["real_estate","Real estate"],["other","Other"]].forEach(([v,l])=>{const o=el("option","",l) as HTMLOptionElement;o.value=v;type.appendChild(o);});tf.appendChild(type);const submit=el("button","desk-action desk-action-primary","Create workspace") as HTMLButtonElement;submit.type="submit";const msg=el("p","desk-error");msg.hidden=true;form.append(nf,tf,submit,msg);form.addEventListener("submit",async e=>{e.preventDefault();submit.disabled=true;const r=await db.rpc("create_organization",{p_name:name.value.trim(),p_business_type:type.value,p_timezone:"Africa/Accra",p_currency:"GHS"});if(r.error){msg.textContent=r.error.message;msg.hidden=false;submit.disabled=false;return;}await loadWorkspaces(state.user);});box.appendChild(form);main.appendChild(box);}
-async function loadUser(user:any):Promise<void>{state.user=user;if(!user){if(state.channel)db.removeChannel(state.channel);if(state.timer!==null)clearInterval(state.timer);state.channel=null;state.timer=null;state.workspace=null;state.data=null;signInScreen();document.body.dataset.vellaraReady="true";return;}try{await loadWorkspaces(user);}catch(e){signInScreen(e instanceof Error?e.message:"Workspace could not be loaded.");}document.body.dataset.vellaraReady="true";}
-async function boot():Promise<void>{if(!isSupabaseConfigured||!db){signInScreen("Supabase is not configured for this deployment.");document.body.dataset.vellaraReady="true";return;}const s=await db.auth.getSession();if(s.error){signInScreen(s.error.message);document.body.dataset.vellaraReady="true";return;}await loadUser(s.data.session?.user||null);db.auth.onAuthStateChange((_e:string,session:any)=>window.setTimeout(()=>void loadUser(session?.user||null),0));}
+function previewMode():void{
+ nav.hidden=false;signOut.hidden=true;workSelect.hidden=true;
+ if(receptionist)receptionist.textContent="Preview mode";
+ if(guestButton)guestButton.disabled=true;
+ document.body.dataset.vellaraReady="true";
+}
+async function loadUser(user:any):Promise<void>{
+ state.user=user;
+ if(!user){
+  if(state.channel)db.removeChannel(state.channel);
+  if(state.timer!==null)clearInterval(state.timer);
+  state.channel=null;state.timer=null;state.workspace=null;state.data=null;
+  previewMode();return;
+ }
+ try{await loadWorkspaces(user);}
+ catch(e){console.error("VELLARA workspace load failed:",e);previewMode();}
+ document.body.dataset.vellaraReady="true";
+}
+async function boot():Promise<void>{
+ if(!isSupabaseConfigured||!db){previewMode();return;}
+ const s=await db.auth.getSession();
+ if(s.error){console.error("VELLARA session check failed:",s.error);previewMode();return;}
+ await loadUser(s.data.session?.user||null);
+ db.auth.onAuthStateChange((_e:string,session:any)=>window.setTimeout(()=>void loadUser(session?.user||null),0));
+}
 void boot();
