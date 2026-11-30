@@ -130,9 +130,8 @@ async function loadUser(user:any):Promise<void>{
  document.body.dataset.vellaraReady="true";
 }
 function boot():void{
- // Temporary desk-preview mode: render the supplied owner desk without an
- // authentication gate. Authentication and live workspace wiring will be
- // enabled only after the owner explicitly provides the next-step direction.
- previewMode();
+ // Temporary desk-preview mode: clear any prior workspace state and show
+ // the supplied owner desk without rendering or requiring a login screen.
+ void loadUser(null);
 }
 boot();
