@@ -114,16 +114,9 @@ select is(
   0::bigint,
   'operations member cannot read another user profile'
 );
-select is(
-  (with updated as (
-    update public.business_profiles
-    set display_name='Unauthorized Change'
-    where organization_id=(select id from public.organizations where name='Core Test Hotel')
-    returning 1
-  ) select count(*)::bigint from updated),
-  0::bigint,
-  'operations member cannot update business profile'
-);
+update public.business_profiles
+set display_name='Unauthorized Change'
+where organization_id=(select id from public.organizations where name='Core Test Hotel');
 select throws_ok(
   $$
     insert into public.organization_memberships (organization_id,user_id,role,status)
@@ -145,6 +138,12 @@ select throws_ok(
   'operations member cannot promote their own role'
 );
 reset role;
+
+select is(
+  (select display_name from public.business_profiles where organization_id=(select id from public.organizations where name='Core Test Hotel')),
+  'Core Test Hotel Updated',
+  'operations member cannot update business profile'
+);
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000003',true);
