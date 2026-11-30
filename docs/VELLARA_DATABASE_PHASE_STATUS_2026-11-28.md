@@ -87,9 +87,10 @@ Still to confirm with backend/payment integration before SQL:
 
 - Reconcile the exact five-migration chain and dependencies.
 - Replay the full chain against a fresh isolated Supabase database.
-- Include populated legacy fixtures, not only an empty database.
+- Include populated legacy fixtures before the property migration, including normalized room-type consolidation and room-less reservation backfill.
 - Verify room-type reuse, room-number normalization, property backfill and unassigned reservations.
 - Test owner, manager, operations and verification role behavior with authenticated JWT claims.
+- Test legacy room/reservation backfill using pre-property fixtures. Concurrency tests remain outstanding.
 - Verify `has_table_privilege` and `has_column_privilege`, including that TRUNCATE/MAINTAIN and non-allowlisted UPDATE are denied.
 - Test the SECURITY DEFINER helper owner, fixed search path, private schema exposure and effective EXECUTE grants.
 - Run Supabase security and performance advisors.
