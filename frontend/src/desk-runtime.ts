@@ -8,7 +8,6 @@ if (!root || !db) {
   console.error("VELLARA desk data connection is unavailable.");
 } else {
   const hero = root.children[0] as HTMLElement;
-  const navRow = hero.children[1] as HTMLElement;
   const summary = hero.children[2] as HTMLElement;
   const main = root.children[2] as HTMLElement;
   const businessLabel = undefined;
