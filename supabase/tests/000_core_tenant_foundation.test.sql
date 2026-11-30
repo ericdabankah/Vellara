@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(28);
 
 insert into auth.users (
   id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -29,6 +29,36 @@ select ok(
   (select relrowsecurity from pg_class where oid='public.business_profiles'::regclass),
   'business_profiles has RLS enabled'
 );
+
+select ok(
+  exists(
+    select 1 from pg_event_trigger
+    where evtname='ensure_rls'
+      and evtevent='ddl_command_end'
+      and evtenabled='O'
+      and evtfoid='public.rls_auto_enable()'::regprocedure
+      and evttags @> array['CREATE TABLE']
+  ),
+  'ensure_rls event trigger is enabled for public table creation'
+);
+select ok(
+  not has_function_privilege('anon','public.rls_auto_enable()','EXECUTE'),
+  'anon cannot execute the RLS auto-enable helper'
+);
+select ok(
+  not has_function_privilege('authenticated','public.rls_auto_enable()','EXECUTE'),
+  'authenticated cannot execute the RLS auto-enable helper'
+);
+select ok(
+  has_function_privilege('service_role','public.rls_auto_enable()','EXECUTE'),
+  'service_role can execute the RLS auto-enable helper'
+);
+create table public.rls_auto_enable_probe (id integer);
+select ok(
+  (select relrowsecurity from pg_class where oid='public.rls_auto_enable_probe'::regclass),
+  'new public tables automatically receive RLS'
+);
+drop table public.rls_auto_enable_probe;
 
 select is(
   (select display_name from public.profiles where id='91000000-0000-4000-8000-000000000001'),
