@@ -153,7 +153,7 @@ if (!root || !db) {
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
     const routeRows: Row[] = routes.data || [];
-    const receptionistMap = new Map((receptionists.data || []).map((x: Row) => [x.id, x]));
+    const receptionistMap = new Map<string, Row>((receptionists.data || []).map((x: Row) => [String(x.id), x] as [string, Row]));
     const eventRows: Row[] = events.data || [];
 
     setMetric(0, String(callRows.length), "calls live now");
