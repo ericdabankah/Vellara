@@ -37,6 +37,8 @@ The connected production project currently has 19 public application tables, all
 
 Until this stack is applied through the approved migration workflow, the live project does not expose `properties`, `organization_modules`, `property_staff_assignments`, or `room_types`, and the Owner Desk must keep property management visibly gated. Do not mark the property workspace as ready based only on the presence of frontend code or isolated CI success.
 
+The latest applied migration (`20261128181613`) has a newer timestamp than the last pending property migration (`20261128100000`). Before rollout, compare local and remote history with `supabase migration list`, inspect `supabase db push --dry-run`, and confirm the CLI will apply every missing property migration in timestamp order. Do not use `migration repair` to mark these migrations applied because their SQL has not run.
+
 The live data inspection on 2026-11-30 found one organization, one active membership and one profile, with no guest, room or reservation rows. The property migration's legacy-inventory preflight therefore has no existing room/reservation rows to backfill at this snapshot. Re-run the preflight against the live database immediately before applying the migration; do not rely on this historical count.
 
 Supabase's security advisor currently reports leaked-password protection disabled. Enable it if the project's plan supports the feature; Supabase documents it as available on Pro and above. The performance advisor reports unused indexes only, which is expected before application traffic and is not a reason to remove indexes.
