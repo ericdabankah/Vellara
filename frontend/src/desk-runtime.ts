@@ -26,49 +26,155 @@ if (!root || !db) {
     if (caption) caption.textContent = label;
   };
 
+  const el = (tag: string, text?: string, css = "") => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (css) node.style.cssText = css;
+    return node;
+  };
+
+  const cardShell = (height: number) =>
+    el("div", undefined, `background:#fff;border:1px solid #E2DCCD;border-radius:16px;box-sizing:border-box;padding:20px;height:${height}px;min-width:0;overflow:hidden`);
+
+  const pill = (text: string, tone: "gold" | "red" | "green" = "gold") => {
+    const styles = {
+      gold: "color:#8A5A00;background:#FBEFD5",
+      red: "color:#B42318;background:#FCE4E2",
+      green: "color:#17634F;background:#E1F1EA"
+    };
+    return el("span", text, `display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:600;white-space:nowrap;${styles[tone]}`);
+  };
+
+  const actionButton = (text: string, primary = true, disabled = true) => {
+    const button = el("button", text, `height:44px;width:100%;border-radius:11px;padding:0 14px;border:1px solid ${primary ? "#1F6250" : "#CFC7B7"};background:${primary ? "#1F6250" : "#fff"};color:${primary ? "#fff" : "#14201C"};font-size:13px;font-weight:600;cursor:not-allowed;opacity:${disabled ? "0.82" : "1"}`) as HTMLButtonElement;
+    button.disabled = disabled;
+    button.title = "This action will be enabled when the workflow is connected.";
+    return button;
+  };
+
   const emptyCard = (title: string, detail: string, height = 116) => {
-    const card = document.createElement("div");
-    card.style.cssText = `background:#fff;border:1px dashed #D8D2C5;border-radius:16px;box-sizing:border-box;padding:20px;height:${height}px;display:flex;flex-direction:column;justify-content:center;gap:7px`;
-    const heading = document.createElement("div");
-    heading.textContent = title;
-    heading.style.cssText = "font-size:15px;font-weight:600;color:#14201C";
-    const copy = document.createElement("div");
-    copy.textContent = detail;
-    copy.style.cssText = "font-size:13px;line-height:1.5;color:#68736B";
-    card.append(heading, copy);
+    const card = cardShell(height);
+    card.style.display = "flex";
+    card.style.flexDirection = "column";
+    card.style.justifyContent = "center";
+    card.style.gap = "7px";
+    card.append(
+      el("div", title, "font-size:15px;font-weight:700;color:#14201C"),
+      el("div", detail, "font-size:13px;line-height:1.5;color:#68736B")
+    );
     return card;
   };
 
-  const recordCard = (eyebrow: string, title: string, detail: string, status?: string, height = 116) => {
-    const card = document.createElement("div");
-    card.style.cssText = `background:#fff;border:1px solid #E2DCCD;border-radius:16px;box-sizing:border-box;padding:20px;display:flex;gap:24px;align-items:center;height:${height}px`;
-    const content = document.createElement("div");
-    content.style.cssText = "flex:1;min-width:0";
-    const label = document.createElement("div");
-    label.textContent = eyebrow.toUpperCase();
-    label.style.cssText = "font-size:10px;font-weight:700;letter-spacing:.8px;color:#8A5A00";
-    const name = document.createElement("div");
-    name.textContent = title;
-    name.style.cssText = "font-size:15px;font-weight:600;color:#14201C;margin-top:5px;overflow-wrap:anywhere";
-    const note = document.createElement("div");
-    note.textContent = detail;
-    note.style.cssText = "font-size:12px;color:#5E675F;margin-top:4px;line-height:1.45";
-    content.append(label, name, note);
-    card.appendChild(content);
-    if (status) {
-      const badge = document.createElement("span");
-      badge.textContent = status.replaceAll("_", " ");
-      badge.style.cssText = "font-size:11px;font-weight:600;color:#8A5A00;background:#FBEFD5;border-radius:999px;padding:5px 9px;white-space:nowrap";
-      card.appendChild(badge);
-    }
+  const stepper = (activeStage: number) => {
+    const labels = ["Request", "Availability", "Payment", "Verified", "Confirmed"];
+    const wrap = el("div", undefined, "display:flex;align-items:flex-start;justify-content:space-between;gap:4px;margin-top:13px;max-width:100%");
+    labels.forEach((label, index) => {
+      const item = el("div", undefined, "position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px");
+      const circle = el("span", index < activeStage ? "✓" : index === activeStage ? "•" : "•",
+        `width:29px;height:29px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid ${index < activeStage ? "#1F6250" : index === activeStage ? "#A66B00" : "#A3A39B"};background:${index < activeStage ? "#1F6250" : "#fff"};color:${index < activeStage ? "#fff" : index === activeStage ? "#A66B00" : "#9A9A91"};font-size:15px;font-weight:700;z-index:1`);
+      const caption = el("span", label, "font-size:11px;color:#14201C;text-align:center;white-space:nowrap");
+      item.append(circle, caption);
+      if (index < labels.length - 1) {
+        const line = el("span", undefined, `position:absolute;top:13px;left:calc(50% + 15px);width:calc(100% - 26px);height:2px;background:${index < activeStage ? "#1F6250" : "#D8D4CA"}`);
+        item.append(line);
+      }
+      wrap.append(item);
+    });
+    return wrap;
+  };
+
+  const reservationCard = (reservation?: Row) => {
+    const card = cardShell(196);
+    const layout = el("div", undefined, "height:100%;display:flex;align-items:center;gap:24px;min-width:0");
+    const content = el("div", undefined, "flex:1;min-width:0");
+    const eyebrow = el("div", undefined, "display:flex;align-items:center;gap:8px;flex-wrap:wrap");
+    eyebrow.append(el("span", "RESERVATION REQUEST", "font-size:10px;font-weight:700;letter-spacing:.8px;color:#8A5A00"));
+    eyebrow.append(pill(reservation ? String(reservation.status || "Pending").replaceAll("_", " ") : "Waiting"));
+    const title = reservation
+      ? (reservation.confirmation_code || "New reservation request")
+      : "No pending reservation requests";
+    const detail = reservation
+      ? (reservation.arrival_date ? "Arrival " + formatDate(reservation.arrival_date) : "Received " + formatDate(reservation.created_at))
+      : "New guest requests will appear here when they are saved to your workspace.";
+    content.append(
+      eyebrow,
+      el("div", title, "font-size:18px;font-weight:650;color:#14201C;margin-top:6px;overflow-wrap:anywhere"),
+      el("div", detail, "font-size:13px;color:#5E675F;margin-top:3px;line-height:1.4"),
+      stepper(reservation ? 1 : 0)
+    );
+    const actions = el("div", undefined, "width:150px;flex:0 0 150px;display:flex;flex-direction:column;gap:8px");
+    actions.append(actionButton("Confirm", true), actionButton("Decline", false));
+    layout.append(content, actions);
+    card.append(layout);
     return card;
   };
 
-  const sectionLabel = (title: string) => {
-    const el = document.createElement("div");
-    el.textContent = title;
-    el.style.cssText = "font-size:12px;font-weight:700;letter-spacing:.8px;color:#8A5A00;padding:7px 2px 0";
-    return el;
+  const needsHumanCard = (event?: Row) => {
+    const card = cardShell(116);
+    const layout = el("div", undefined, "height:100%;display:flex;align-items:center;gap:24px");
+    const content = el("div", undefined, "flex:1;min-width:0");
+    content.append(
+      el("div", "NEEDS A HUMAN", "font-size:10px;font-weight:700;letter-spacing:.8px;color:#8A5A00"),
+      el("div", event?.summary || "No requests need a human", "font-size:17px;font-weight:650;color:#14201C;margin-top:6px;overflow-wrap:anywhere"),
+      el("div", event ? formatDate(event.created_at) : "Owner handoffs and escalations will appear here when recorded.", "font-size:13px;color:#5E675F;margin-top:3px;line-height:1.4")
+    );
+    layout.append(content, actionButton("Take over chat"));
+    card.append(layout);
+    return card;
+  };
+
+  const paymentCard = () => {
+    const card = cardShell(116);
+    const layout = el("div", undefined, "height:100%;display:flex;align-items:center;gap:24px");
+    const content = el("div", undefined, "flex:1;min-width:0");
+    const top = el("div", undefined, "display:flex;align-items:center;gap:8px;flex-wrap:wrap");
+    top.append(el("span", "PAYMENT CHECK", "font-size:10px;font-weight:700;letter-spacing:.8px;color:#8A5A00"), pill("Not connected", "red"));
+    content.append(
+      top,
+      el("div", "Payment verification is not connected", "font-size:17px;font-weight:650;color:#14201C;margin-top:6px"),
+      el("div", "No payment status will be shown until a verification record exists.", "font-size:13px;color:#5E675F;margin-top:3px;line-height:1.4")
+    );
+    layout.append(content, actionButton("Check with provider", true));
+    card.append(layout);
+    return card;
+  };
+
+  const waveform = () => {
+    const wrap = el("div", undefined, "height:18px;display:flex;align-items:center;gap:3px;margin:10px 0 8px");
+    const heights = [5,8,11,7,14,9,16,8,12,6,14,10,7,13,9,15,6,11,8,5];
+    heights.forEach((height) => wrap.append(el("span", undefined, `width:4px;height:${height}px;border-radius:3px;background:#1F6250`)));
+    return wrap;
+  };
+
+  const lineCard = (index: number, number?: Row, call?: Row, receptionist?: Row, channels: Row[] = []) => {
+    const card = cardShell(176);
+    const top = el("div", undefined, "display:flex;align-items:flex-start;justify-content:space-between;gap:12px");
+    const heading = el("div", undefined, "min-width:0");
+    const title = index === 0 ? "Line 1 · Reservations" : "Line 2 · Viewings";
+    heading.append(el("div", title, "font-size:15px;font-weight:650;color:#14201C"));
+    const status = el("div", undefined, "display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:#68736B");
+    status.append(el("span", undefined, `width:9px;height:9px;border-radius:50%;background:${call ? "#B43A32" : "#9A9A91"}`));
+    status.append(document.createTextNode(call ? "Live call · " + formatDate(call.started_at) : number ? String(number.status || "Configured").replaceAll("_", " ") : "Not configured"));
+    heading.append(status);
+    top.append(heading, actionButton("Take over"));
+    const detailTitle = call ? (call.summary || "Live guest conversation") : number ? (number.label || number.phone_e164 || "Phone line ready") : "No phone line configured";
+    const detail = call ? (call.guest_name || call.caller_e164 || "Guest on the line") : number ? (channels.length ? channels.map((x) => x.channel + " · " + x.status).join(" / ") : "Connect a channel to start receiving guest conversations.") : "Add a business number to activate this line.";
+    card.append(top, waveform(), el("div", detailTitle, "font-size:14px;font-weight:650;color:#14201C"), el("div", detail, "font-size:13px;color:#68736B;margin-top:3px;line-height:1.35"));
+    return card;
+  };
+
+  const backgroundCard = (events: Row[]) => {
+    const card = cardShell(112);
+    const header = el("div", undefined, "display:flex;align-items:center;justify-content:space-between;gap:12px");
+    header.append(el("div", "Background work", "font-size:15px;font-weight:650;color:#14201C"));
+    header.append(el("div", events.length ? `${events.length} recent events` : "No active tasks", "font-size:12px;color:#68736B"));
+    const bar = el("div", undefined, "display:flex;gap:5px;margin:12px 0 9px");
+    for (let i = 0; i < 10; i++) bar.append(el("span", undefined, `height:11px;flex:1;border-radius:3px;background:${i < Math.min(events.length, 10) ? "#1F6250" : "#E3DED2"}`));
+    const summary = events.length
+      ? events.slice(0, 3).map((event) => event.summary || String(event.event_type || "").replaceAll("_", " ")).join(" · ")
+      : "Automated confirmations and updates will appear here when recorded.";
+    card.append(header, bar, el("div", summary, "font-size:13px;color:#68736B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
+    return card;
   };
 
   const formatDate = (value: string | null | undefined) => {
@@ -88,18 +194,13 @@ if (!root || !db) {
     setMetric(1, "0", "bookings");
     setMetric(2, "0", "need attention");
     mount([
-      emptyCard("RESERVATION REQUEST", "New reservation requests will appear here when guests submit them.", 196),
-      sectionLabel("NEEDS A HUMAN"),
-      emptyCard("No human handoffs yet", "Requests that need an owner's attention will appear here."),
-      sectionLabel("PAYMENT CHECK"),
-      emptyCard("Payment verification not connected", "Payment checks will appear here once the payment verification workflow is connected.")
+      reservationCard(),
+      needsHumanCard(),
+      paymentCard()
     ], [
-      sectionLabel("LINE 1 · RESERVATIONS"),
-      emptyCard("Workspace session required", "Sign in to see the reservation line and its connection status.", 176),
-      sectionLabel("LINE 2 · VIEWINGS"),
-      emptyCard("Workspace session required", "Sign in to see the viewing line and its connection status.", 176),
-      sectionLabel("BACKGROUND WORK"),
-      emptyCard("No activity loaded", "Automated tasks and system events will appear here.", 112)
+      lineCard(0),
+      lineCard(1),
+      backgroundCard([])
     ]);
   };
 
@@ -162,64 +263,27 @@ if (!root || !db) {
     setMetric(2, String(humanEvents.length), "need attention");
 
     const reservationRows: Row[] = bookings.data || [];
-    const needs: HTMLElement[] = [];
-    if (reservationRows.length) {
-      for (const reservation of reservationRows.slice(0, 3)) {
-        const reservationDate = reservation.arrival_date
-          ? "Arrival " + formatDate(reservation.arrival_date)
-          : "Received " + formatDate(reservation.created_at);
-        needs.push(recordCard("RESERVATION REQUEST", reservation.confirmation_code || "New reservation request", reservationDate, String(reservation.status || "pending"), 196));
-      }
-    } else {
-      needs.push(emptyCard("RESERVATION REQUEST", "New reservation requests will appear here when guests submit them.", 196));
-    }
-    needs.push(sectionLabel("NEEDS A HUMAN"));
-    if (humanEvents.length) {
-      for (const event of humanEvents.slice(0, 3)) {
-        needs.push(recordCard("Human attention", event.summary, formatDate(event.created_at), "Needs review", 116));
-      }
-    } else {
-      needs.push(emptyCard("Nothing needs a human", "Explicit handoff and escalation events will appear here when recorded.", 116));
-    }
-    needs.push(sectionLabel("PAYMENT CHECK"));
-    needs.push(emptyCard("Payment verification not connected", "There is no payment-verification table or event workflow in the current database yet. No payment status is being guessed.", 116));
+    const needs: HTMLElement[] = [
+      reservationCard(reservationRows[0]),
+      needsHumanCard(humanEvents[0]),
+      paymentCard()
+    ];
 
+    const liveCalls: Row[] = callRows;
     const live: HTMLElement[] = [];
-    const lineTitles = ["LINE 1 · RESERVATIONS", "LINE 2 · VIEWINGS"];
     for (let index = 0; index < 2; index++) {
-      live.push(sectionLabel(lineTitles[index]));
       const number = numberRows[index];
-      if (!number) {
-        live.push(emptyCard("No phone line configured", "Add and connect a business number to activate this line.", 176));
-        continue;
-      }
-      const numberChannels = channelRows.filter((x: Row) => x.phone_number_id === number.id);
-      const numberRoutes = routeRows.filter((x: Row) => x.phone_number_id === number.id);
+      const numberChannels = number ? channelRows.filter((x: Row) => x.phone_number_id === number.id) : [];
+      const numberRoutes = number ? routeRows.filter((x: Row) => x.phone_number_id === number.id) : [];
       const route = numberRoutes[0];
       const receptionist = route ? receptionistMap.get(route.receptionist_instance_id) : null;
-      const channelSummary = numberChannels.length
-        ? numberChannels.map((x: Row) => x.channel + ": " + x.status.replaceAll("_", " ")).join(" · ")
-        : "No channel connected";
-      const detail = [number.label || number.phone_e164, channelSummary, receptionist?.display_name || (route ? "Receptionist unavailable" : "No receptionist route")].filter(Boolean).join(" · ");
-      const status = receptionist?.status || number.status || number.verification_status || "not connected";
-      live.push(recordCard("Business phone line", number.phone_e164, detail, String(status), 176));
+      const call = liveCalls[index];
+      live.push(lineCard(index, number, call, receptionist, numberChannels));
     }
 
-    live.push(sectionLabel("BACKGROUND WORK"));
     const backgroundEvents = eventRows.filter((event: Row) => !/^(human_required|handoff_requested|manual_review_required|escalation_created)$/i.test(String(event.event_type || "")));
-    if (backgroundEvents.length) {
-      for (const event of backgroundEvents.slice(0, 4)) {
-        live.push(recordCard(String(event.event_type || "System activity").replaceAll("_", " "), event.summary, formatDate(event.created_at), undefined, 112));
-      }
-    } else {
-      live.push(emptyCard("No background activity yet", "Automated confirmations, updates and system events will appear here when recorded.", 112));
-    }
-    if (callRows.length) {
-      live.push(sectionLabel("LIVE CALLS"));
-      for (const call of callRows.slice(0, 3)) {
-        live.push(recordCard("Live call · " + (call.direction || "Call"), call.guest_name || call.caller_e164 || "Caller unavailable", call.summary || ("Started " + formatDate(call.started_at)), call.status));
-      }
-    }
+    live.push(backgroundCard(backgroundEvents));
+    
     mount(needs, live);
   }
 
