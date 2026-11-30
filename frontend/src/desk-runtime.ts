@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase } from "./lib/supabase";
+import { supabase } from "./lib/supabase";
 type R=Record<string,any>; type W={id:string;name:string;role:string}; type V="calls"|"inbox"|"bookings"|"properties";
 type D={calls:R[];guests:R[];bookings:R[];rooms:R[];activity:R[];instances:R[];phones:R[];routes:R[];channels:R[];business:R|null;counts:{calls:number;live:number;guests:number;bookings:number;rooms:number};errors:Record<string,string>};
 const db:any=supabase, root=document.querySelector("[data-canvas-width]") || document.querySelector("[data-document-role=\"page\"]") as HTMLElement|null;
@@ -129,11 +129,10 @@ async function loadUser(user:any):Promise<void>{
  catch(e){console.error("VELLARA workspace load failed:",e);previewMode();}
  document.body.dataset.vellaraReady="true";
 }
-async function boot():Promise<void>{
- if(!isSupabaseConfigured||!db){previewMode();return;}
- const s=await db.auth.getSession();
- if(s.error){console.error("VELLARA session check failed:",s.error);previewMode();return;}
- await loadUser(s.data.session?.user||null);
- db.auth.onAuthStateChange((_e:string,session:any)=>window.setTimeout(()=>void loadUser(session?.user||null),0));
+function boot():void{
+ // Temporary desk-preview mode: render the supplied owner desk without an
+ // authentication gate. Authentication and live workspace wiring will be
+ // enabled only after the owner explicitly provides the next-step direction.
+ previewMode();
 }
-void boot();
+boot();
