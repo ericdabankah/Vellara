@@ -69,7 +69,8 @@ if (!root || !db) {
   };
 
   const actionButton = (text: string, primary = true, disabled = true) => {
-    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #183F35;background:#183F35;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:${disabled ? "0.76" : "1"}`) as HTMLButtonElement;\n    button.classList.add("vellara-desk-action");
+    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #183F35;background:#183F35;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:${disabled ? "0.76" : "1"}`) as HTMLButtonElement;
+    button.classList.add("vellara-desk-action");
     button.disabled = disabled;
     button.title = "This action will be enabled when the workflow is connected.";
     return button;
@@ -112,7 +113,7 @@ if (!root || !db) {
       el("div", detail, "font-size:13px;color:#5E675F;margin-top:3px;line-height:1.4"),
       stepper(reservation ? 1 : 0)
     );
-    const actions = el("div", undefined, "width:160px;flex:0 0 160px;display:flex;flex-direction:column;gap:8px");
+    const actions = el("div", undefined, "width:172px;flex:0 0 172px;display:flex;flex-direction:column;gap:8px");
     actions.append(actionButton("Confirm", true), actionButton("Decline", false));
     layout.append(content, actions);
     card.append(layout);
@@ -150,7 +151,8 @@ if (!root || !db) {
   };
 
   const waveform = () => {
-    const wrap = el("div", undefined, "height:18px;display:flex;align-items:center;gap:3px;margin:10px 0 8px");\n    wrap.classList.add("vellara-desk-wave");
+    const wrap = el("div", undefined, "height:18px;display:flex;align-items:center;gap:3px;margin:10px 0 8px");
+    wrap.classList.add("vellara-desk-wave");
     const heights = [5,8,11,7,14,9,16,8,12,6,14,10,7,13,9,15,6,11,8,5];
     heights.forEach((height) => wrap.append(el("span", undefined, `width:4px;height:${height}px;border-radius:3px;background:#183F35`)));
     return wrap;
