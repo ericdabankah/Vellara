@@ -61,7 +61,8 @@ These tests must be run after replaying the complete migration chain, including 
 | AUTH-03 | Manager reads assigned property | Allowed |
 | AUTH-04 | Manager reads a property in same organization without an active assignment | No row visible |
 | AUTH-05 | Manager creates property while matching module is enabled | Allowed; creator assignment created atomically |
-| AUTH-06 | Manager creates property through `create_property` while matching module is disabled | Allowed; module is re-enabled and property is created in the same transaction |\n| AUTH-06A | Manager bypasses the RPC and directly inserts a property while its module is disabled | Denied by the property INSERT policy |
+| AUTH-06 | Manager creates property through `create_property` while matching module is disabled | Allowed; module is re-enabled and property is created in the same transaction |
+| AUTH-06A | Manager bypasses the RPC and directly inserts a property while its module is disabled | Denied by the property INSERT policy |
 | AUTH-07 | Manager attempts to insert or revoke a staff assignment | Denied |
 | AUTH-08 | Owner assigns an active organization member | Allowed |
 | AUTH-09 | Owner attempts to assign a non-member or inactive organization member | Denied |
@@ -79,7 +80,8 @@ These tests must be run after replaying the complete migration chain, including 
 | INV-03 | Insert room whose room type belongs to another property | Rejected by trigger/composite FK |
 | INV-04 | Insert reservation whose room belongs to another property | Rejected by composite FK |
 | INV-05 | Insert unassigned enquiry with a valid property | Allowed if all other reservation constraints pass |
-| INV-06 | Insert unassigned enquiry without property | Rejected by NOT NULL/FK |\n| INV-07 | Legacy rooms contain room numbers that collide after lower/trim normalization | Migration preflight aborts with an actionable collision count before adding the normalized unique index |
+| INV-06 | Insert unassigned enquiry without property | Rejected by NOT NULL/FK |
+| INV-07 | Legacy rooms contain room numbers that collide after lower/trim normalization | Migration preflight aborts with an actionable collision count before adding the normalized unique index |
 | GRANT-01 | Anonymous role accesses tenant-owned operational tables | Denied |
 | GRANT-02 | Authenticated role attempts DELETE/TRUNCATE/MAINTAIN/REFERENCES/TRIGGER on tenant-owned tables | Denied |
 | GRANT-03 | Authenticated role writes to read-only tenant tables | Denied at SQL privilege layer |
@@ -104,7 +106,7 @@ Also test concurrent reservation inserts and existing overlap constraints. Do no
 
 The connected Supabase project was queried read-only while reviewing the proposed migration stack:
 
-- Migration history contains 11 applied migrations; none of the proposed property migrations is recorded as applied.
+- Migration history contains 12 applied migrations, including `20261128181613_restrict_public_subscription_catalog_grants`; none of the proposed property-domain migrations is recorded as applied.
 - The prerequisite objects exist: `public.rooms`, `public.reservations`, `public.business_profiles`, `public.organization_memberships`, `private.touch_updated_at()`, `private.has_organization_role(uuid,text[])`, and `private.is_organization_member(uuid)`.
 - `organization_memberships` has the required unique constraint on `(organization_id, user_id)`, so the proposed composite foreign key from property staff assignments has a valid referenced key.
 - Authenticated users can read organization memberships under the existing self-or-admin policy; this supports the owner-only staff-assignment insert check without granting membership writes.
