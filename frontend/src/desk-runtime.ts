@@ -16,9 +16,8 @@ if (!root || !db) {
   const receptionist = controls.querySelectorAll("span")[1] as HTMLElement | undefined;
   const guestButton = controls.querySelector("button") as HTMLButtonElement | null;
   const stats = summary.children[1] as HTMLElement;
-  const columns = main.children[0] as HTMLElement;
-  const needsColumn = columns.children[0] as HTMLElement;
-  const liveColumn = columns.children[1] as HTMLElement;
+  const needsColumn = main.children[0] as HTMLElement;
+  const liveColumn = main.children[1] as HTMLElement;
   const needsHeading = needsColumn.children[0] as HTMLElement;
   const liveHeading = liveColumn.children[0] as HTMLElement;
 
