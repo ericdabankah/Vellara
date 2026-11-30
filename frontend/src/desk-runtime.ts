@@ -235,25 +235,21 @@ if (!root || !db) {
   async function refreshDesk() {
     if (!activeOrgId) return;
     const orgId = activeOrgId;
-    const [calls, bookings, allBookings, numbers, channels, routes, receptionists, events] = await Promise.all([
+    const [calls, bookings, allBookings, numbers, channels, events] = await Promise.all([
       db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).in("status", ["ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
       db.from("reservations").select("id,status,arrival_date,departure_date,created_at,confirmation_code").eq("organization_id", orgId).in("status", ["inquiry", "pending"]).order("created_at", { ascending: false }).limit(5),
       db.from("reservations").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
       db.from("organization_phone_numbers").select("id,label,phone_e164,status,verification_status,created_at").eq("organization_id", orgId).order("created_at", { ascending: true }).limit(10),
       db.from("phone_number_channels").select("phone_number_id,channel,status,connected_at").eq("organization_id", orgId),
-      db.from("receptionist_number_routes").select("phone_number_id,receptionist_instance_id,channel,is_enabled,priority").eq("organization_id", orgId).eq("is_enabled", true),
-      db.from("receptionist_instances").select("id,display_name,status").eq("organization_id", orgId),
       db.from("activity_events").select("id,event_type,summary,entity_type,created_at,metadata").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(12)
     ]);
-    for (const result of [calls, bookings, allBookings, numbers, channels, routes, receptionists, events]) {
+    for (const result of [calls, bookings, allBookings, numbers, channels, events]) {
       if (result.error) throw result.error;
     }
 
     const callRows: Row[] = calls.data || [];
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
-    const routeRows: Row[] = routes.data || [];
-    const receptionistMap = new Map<string, Row>((receptionists.data || []).map((x: Row) => [String(x.id), x] as [string, Row]));
     const eventRows: Row[] = events.data || [];
 
     setMetric(0, String(callRows.length), "calls live now");
@@ -273,8 +269,6 @@ if (!root || !db) {
     for (let index = 0; index < 2; index++) {
       const number = numberRows[index];
       const numberChannels = number ? channelRows.filter((x: Row) => x.phone_number_id === number.id) : [];
-      const numberRoutes = number ? routeRows.filter((x: Row) => x.phone_number_id === number.id) : [];
-      const route = numberRoutes[0];
       const call = liveCalls[index];
       live.push(lineCard(index, number, call, numberChannels));
     }
