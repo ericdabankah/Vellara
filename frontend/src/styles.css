@@ -411,3 +411,5 @@ td>small{font-size:9px;color:#9ba49d;margin-top:4px}
   opacity: .65;
   cursor: wait;
 }
+
+.guest-profile-actions{display:flex;align-items:center;gap:8px}.guest-edit-form{padding:18px 0 4px}.guest-edit-form .form-grid{gap:12px}.guest-edit-form .modal-actions{margin-top:15px}
