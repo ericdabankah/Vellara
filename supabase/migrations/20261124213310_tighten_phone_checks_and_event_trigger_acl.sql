@@ -13,10 +13,10 @@ alter table public.business_profiles
 -- but prevent direct RPC invocation by API roles.
 -- Hosted Supabase installs this helper with its managed DDL event trigger.
 -- The local CLI stack may not include it, so keep fresh local replays portable.
-do $
+do $rls_guard$
 begin
   if to_regprocedure('public.rls_auto_enable()') is not null then
     execute 'revoke execute on function public.rls_auto_enable() from public, anon, authenticated';
   end if;
 end;
-$;
+$rls_guard$;
