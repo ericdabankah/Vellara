@@ -192,8 +192,9 @@ h1 em.out{opacity:0;transform:translateY(14px);filter:blur(6px)}
 const $=id=>document.getElementById(id);
 const reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 let availablePlans=[],selectedPlanId="",busy=false;
-const parentOrigin=window.location.origin;\nconst post=(type,payload={})=>window.parent.postMessage({source:"vellara-auth",type,...payload},parentOrigin);
-const emailValid=value=>/^\\S+@\\S+\\.\\S+$/.test(value);
+const parentOrigin=window.location.origin;
+const post=(type,payload={})=>window.parent.postMessage({source:"vellara-auth",type,...payload},parentOrigin);
+const emailValid=value=>/^\S+@\S+\.\S+$/.test(value);
 const showError=(view,message)=>{const el=$(view==="up"?"serr":"err");el.textContent=message||"";el.style.display=message?"block":"none";};
 const setKey=(label,title,sub)=>{$("ks").textContent=label;$("kr").textContent=title;$("kl").textContent=sub;};
 const selectedPlan=()=>availablePlans.find(p=>p.id===selectedPlanId);
