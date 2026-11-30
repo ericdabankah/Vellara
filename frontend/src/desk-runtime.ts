@@ -10,11 +10,10 @@ if (!root || !db) {
   const hero = root.children[0] as HTMLElement;
   const navRow = hero.children[1] as HTMLElement;
   const summary = hero.children[2] as HTMLElement;
-  const main = root.children[1] as HTMLElement;
-  const controls = navRow.children[1] as HTMLElement;
-  const businessLabel = controls.querySelectorAll("span")[0] as HTMLElement | undefined;
-  const receptionist = controls.querySelectorAll("span")[1] as HTMLElement | undefined;
-  const guestButton = controls.querySelector("button") as HTMLButtonElement | null;
+  const main = root.children[2] as HTMLElement;
+  const businessLabel = undefined;
+  const receptionist = undefined;
+  const guestButton = null;
   const stats = summary.children[1] as HTMLElement;
   const needsColumn = main.children[0] as HTMLElement;
   const liveColumn = main.children[1] as HTMLElement;
@@ -28,6 +27,11 @@ if (!root || !db) {
     const caption = item.children[1] as HTMLElement;
     if (number) number.textContent = value;
     if (caption) caption.textContent = label;
+  };
+
+  const setCardValue = (id: string, value: string) => {
+    const target = document.getElementById(id);
+    if (target) target.textContent = value;
   };
 
   const emptyCard = (title: string, detail: string) => {
@@ -80,6 +84,10 @@ if (!root || !db) {
     setMetric(0, "0", "calls live now");
     setMetric(1, "0", "bookings");
     setMetric(2, "0", "need attention");
+    setCardValue("desk-card-calls", "—");
+    setCardValue("desk-card-guests", "—");
+    setCardValue("desk-card-bookings", "—");
+    setCardValue("desk-card-rooms", "—");
     const sub = needsHeading.children[1] as HTMLElement | undefined;
     if (sub) sub.textContent = "Only verified workspace records appear here.";
     showEmpty("A workspace session is required to load private business records. No sample records are displayed.");
@@ -143,6 +151,10 @@ if (!root || !db) {
     setMetric(0, String(callCount), "calls live now");
     setMetric(1, String(allBookings.count || 0), "bookings");
     setMetric(2, String(pendingCount), "need attention");
+    setCardValue("desk-card-calls", String(callCount));
+    setCardValue("desk-card-guests", String(guests.data?.length || 0));
+    setCardValue("desk-card-bookings", String(allBookings.count || 0));
+    setCardValue("desk-card-rooms", String(rooms.data?.length || 0));
     if (businessLabel) businessLabel.textContent = business.data?.display_name || organization.name;
     const activeInstances = new Set((instances.data || []).filter((x: Row) => x.status === "active").map((x: Row) => x.id));
     const verifiedPhones = new Set((phones.data || []).filter((x: Row) => x.status === "active" && x.verification_status === "verified").map((x: Row) => x.id));
