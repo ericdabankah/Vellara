@@ -160,7 +160,19 @@ if (!root || !db) {
     const humanEvents = eventRows.filter((event: Row) => /^(human_required|handoff_requested|manual_review_required|escalation_created)$/i.test(String(event.event_type || "")));
     setMetric(2, String(humanEvents.length), "need attention");
 
-    const needs: HTMLElement[] = [sectionLabel("NEEDS A HUMAN")];
+    const reservationRows: Row[] = bookings.data || [];
+    const needs: HTMLElement[] = [];
+    if (reservationRows.length) {
+      for (const reservation of reservationRows.slice(0, 3)) {
+        const reservationDate = reservation.arrival_date
+          ? "Arrival " + formatDate(reservation.arrival_date)
+          : "Received " + formatDate(reservation.created_at);
+        needs.push(recordCard("RESERVATION REQUEST", reservation.confirmation_code || "New reservation request", reservationDate, String(reservation.status || "pending")));
+      }
+    } else {
+      needs.push(emptyCard("RESERVATION REQUEST", "New reservation requests will appear here when guests submit them."));
+    }
+    needs.push(sectionLabel("NEEDS A HUMAN"));
     if (humanEvents.length) {
       for (const event of humanEvents.slice(0, 3)) {
         needs.push(recordCard("Human attention", event.summary, formatDate(event.created_at), "Needs review"));
