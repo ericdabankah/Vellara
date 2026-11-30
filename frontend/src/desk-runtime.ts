@@ -120,18 +120,13 @@ if (!root || !db) {
     }
     const orgId = organization.id;
 
-    const [business, calls, bookings, guests, rooms, instances, phones, routes, channels] = await Promise.all([
-      db.from("business_profiles").select("display_name,website_url").eq("organization_id", orgId).maybeSingle(),
+    const [calls, bookings, guests, rooms] = await Promise.all([
       db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,ended_at").eq("organization_id", orgId).in("status", ["ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
       db.from("reservations").select("id,guest_id,room_id,status,arrival_date,departure_date,source,confirmation_code").eq("organization_id", orgId).in("status", ["inquiry", "pending"]).order("created_at", { ascending: false }).limit(5),
       db.from("guests").select("id,full_name").eq("organization_id", orgId),
-      db.from("rooms").select("id,room_number,room_type").eq("organization_id", orgId),
-      db.from("receptionist_instances").select("id,status").eq("organization_id", orgId),
-      db.from("organization_phone_numbers").select("id,status,verification_status").eq("organization_id", orgId),
-      db.from("receptionist_number_routes").select("phone_number_id,receptionist_instance_id,channel,is_enabled").eq("organization_id", orgId),
-      db.from("phone_number_channels").select("phone_number_id,channel,status").eq("organization_id", orgId)
+      db.from("rooms").select("id,room_number,room_type").eq("organization_id", orgId)
     ]);
-    for (const result of [business, calls, bookings, guests, rooms, instances, phones, routes, channels]) {
+    for (const result of [calls, bookings, guests, rooms]) {
       if (result.error) throw result.error;
     }
 
@@ -146,10 +141,6 @@ if (!root || !db) {
     setCardValue("desk-card-guests", String(guests.data?.length || 0));
     setCardValue("desk-card-bookings", String(allBookings.count || 0));
     setCardValue("desk-card-rooms", String(rooms.data?.length || 0));
-    const activeInstances = new Set((instances.data || []).filter((x: Row) => x.status === "active").map((x: Row) => x.id));
-    const verifiedPhones = new Set((phones.data || []).filter((x: Row) => x.status === "active" && x.verification_status === "verified").map((x: Row) => x.id));
-    const voiceChannels = new Set((channels.data || []).filter((x: Row) => x.channel === "voice" && x.status === "active").map((x: Row) => x.phone_number_id));
-    const voiceRoutes = (routes.data || []).some((x: Row) => x.channel === "voice" && x.is_enabled && activeInstances.has(x.receptionist_instance_id) && verifiedPhones.has(x.phone_number_id) && voiceChannels.has(x.phone_number_id));
     const guestMap = new Map((guests.data || []).map((x: Row) => [x.id, x.full_name]));
     const roomMap = new Map((rooms.data || []).map((x: Row) => [x.id, x.room_number ? "Room " + x.room_number : x.room_type]));
     const pendingCards = (bookings.data || []).map((booking: Row) => {
