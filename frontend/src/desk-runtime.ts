@@ -88,6 +88,7 @@ if (!root || !db) {
     setMetric(1, "0", "bookings");
     setMetric(2, "0", "need attention");
     mount([
+      emptyCard("RESERVATION REQUEST", "New reservation requests will appear here when guests submit them."),
       sectionLabel("NEEDS A HUMAN"),
       emptyCard("No human handoffs yet", "Requests that need an owner's attention will appear here."),
       sectionLabel("PAYMENT CHECK"),
@@ -238,6 +239,7 @@ if (!root || !db) {
       setMetric(1, "—", "bookings");
       setMetric(2, "—", "need attention");
       mount([
+        emptyCard("RESERVATION REQUEST", "Reservation requests will appear here when workspace data is available."),
         sectionLabel("NEEDS A HUMAN"),
         emptyCard("Workspace data unavailable", "VELLARA could not read human handoff events."),
         sectionLabel("PAYMENT CHECK"),
