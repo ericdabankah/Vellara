@@ -82,6 +82,7 @@ These tests must be run after replaying the complete migration chain, including 
 | INV-05 | Insert unassigned enquiry with a valid property | Allowed if all other reservation constraints pass |
 | INV-06 | Insert unassigned enquiry without property | Rejected by NOT NULL/FK |
 | INV-07 | Legacy rooms contain room numbers that collide after lower/trim normalization | Migration preflight aborts with an actionable collision count before adding the normalized unique index |
+| INV-08 | Existing room/date overlap guard rejects a second overlapping confirmed reservation | Rejected with SQLSTATE `23P01` |
 | GRANT-01 | Anonymous role accesses tenant-owned operational tables | Denied |
 | GRANT-02 | Authenticated role attempts DELETE/TRUNCATE/MAINTAIN/REFERENCES/TRIGGER on tenant-owned tables | Denied |
 | GRANT-03 | Authenticated role writes to read-only tenant tables | Denied at SQL privilege layer |
@@ -93,7 +94,7 @@ These tests must be run after replaying the complete migration chain, including 
 | FN-02 | Authenticated caller invokes helper with arbitrary organization/property IDs | Returns true for an active owner of the supplied organization; for non-owners, only for an allowed role with an active assignment to that exact organization/property tuple |
 | FN-03 | Trigger functions execute with empty search path and fully qualified object references | Verified by catalog inspection |
 
-Also test concurrent reservation inserts and existing overlap constraints. Do not infer concurrency safety from the property RLS tests.
+The existing room/date overlap guard is covered by the isolated test suite. A true simultaneous two-session race test remains outstanding; do not infer concurrency safety from the sequential overlap assertion.
 
 ## 5. Decisions to confirm before release
 
