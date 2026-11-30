@@ -1,3 +1,5 @@
+-- Repair the E.164 constraints with a single literal escape for the leading plus.
+-- This migration is additive because the original migrations have already been applied.
 
 alter table public.profiles
   drop constraint profiles_phone_e164_format,
