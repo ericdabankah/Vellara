@@ -16,7 +16,7 @@ on conflict (id) do nothing;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','92000000-0000-4000-8000-000000000001',true);
 select lives_ok(
-  $ select public.create_organization('E164 Test Organization','hotel','Africa/Accra','GHS') $,
+  $lives$ select public.create_organization('E164 Test Organization','hotel','Africa/Accra','GHS') $lives$,
   'test organization and business profile are created through the authenticated RPC'
 );
 reset role;
@@ -57,7 +57,7 @@ update public.business_profiles
 set contact_phone_e164='+233501234567'
 where organization_id=(select id from public.organizations where name='E164 Test Organization');
 select is(
-  (select contact_phone_e164 from public.business_profiles where organization_id='92000000-0000-4000-8000-000000000002'),
+  (select contact_phone_e164 from public.business_profiles where organization_id=(select id from public.organizations where name='E164 Test Organization')),
   '+233501234567',
   'business_profiles accepts valid E.164 value'
 );
