@@ -9,7 +9,7 @@ if (!root || !db) {
 } else {
   const hero = root.children[0] as HTMLElement;
   const summary = hero.children[2] as HTMLElement;
-  const main = root.children[2] as HTMLElement;
+  const main = root.children[1] as HTMLElement;
   const stats = summary.children[1] as HTMLElement;
   const needsColumn = main.children[0] as HTMLElement;
   const liveColumn = main.children[1] as HTMLElement;
