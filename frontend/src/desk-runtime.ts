@@ -26,6 +26,29 @@ if (!root || !db) {
     if (caption) caption.textContent = label;
   };
 
+  const motionStyles = document.createElement("style");
+  motionStyles.textContent = `
+    .vellara-desk-card { transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease, border-color 220ms ease; will-change: transform; }
+    .vellara-desk-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20,45,35,.09); border-color: #D69B2D !important; }
+    .vellara-desk-action { transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#183F35 !important; border-color:#183F35 !important; color:#fff !important; border-radius:12px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(15,48,38,.12); cursor:pointer !important; }
+    .vellara-desk-action:hover:not(:disabled) { background:#102F28 !important; border-color:#102F28 !important; transform:translateY(-2px); box-shadow:0 7px 16px rgba(15,48,38,.2); }
+    .vellara-desk-action:active:not(:disabled) { transform:translateY(0) scale(.985); box-shadow:0 2px 5px rgba(15,48,38,.16); }
+    .vellara-desk-action:focus-visible { outline:3px solid rgba(224,169,59,.55); outline-offset:3px; }
+    .vellara-desk-action:disabled { opacity:.76; cursor:not-allowed !important; box-shadow:none; }
+    .vellara-desk-wave span { animation:vellara-signal 1.05s ease-in-out infinite alternate; transform-origin:center; }
+    .vellara-desk-wave span:nth-child(3n) { animation-delay:-.35s; }
+    .vellara-desk-wave span:nth-child(3n + 1) { animation-delay:-.7s; }
+    @keyframes vellara-signal { from { transform:scaleY(.48); opacity:.68; } to { transform:scaleY(1); opacity:1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .vellara-desk-card,.vellara-desk-action,.vellara-desk-wave span { transition:none !important; animation:none !important; }
+      .vellara-desk-card:hover,.vellara-desk-action:hover:not(:disabled) { transform:none !important; }
+    }
+    @media (max-width: 760px) {
+      .vellara-desk-action { width:100% !important; min-width:0 !important; }
+    }
+  `;
+  document.head.append(motionStyles);
+
   const el = (tag: string, text?: string, css = "") => {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
@@ -34,7 +57,7 @@ if (!root || !db) {
   };
 
   const cardShell = (height: number) =>
-    el("div", undefined, `background:#fff;border:1px solid #E0A93B;border-radius:16px;box-sizing:border-box;padding:20px;height:${height}px;min-width:0;overflow:hidden`);
+    (() => { const card = el("div", undefined, `background:#fff;border:1px solid #E0A93B;border-radius:16px;box-sizing:border-box;padding:20px;height:${height}px;min-width:0;overflow:hidden`); card.classList.add("vellara-desk-card"); return card; })();
 
   const pill = (text: string, tone: "gold" | "red" | "green" = "gold") => {
     const styles = {
@@ -46,7 +69,7 @@ if (!root || !db) {
   };
 
   const actionButton = (text: string, primary = true, disabled = true) => {
-    const button = el("button", text, `height:44px;width:160px;min-width:160px;flex:0 0 160px;box-sizing:border-box;border-radius:11px;padding:0 14px;border:1px solid ${primary ? "#1F6250" : "#CFC7B7"};background:${primary ? "#1F6250" : "#fff"};color:${primary ? "#fff" : "#14201C"};font-size:13px;font-weight:600;cursor:not-allowed;opacity:${disabled ? "0.82" : "1"}`) as HTMLButtonElement;
+    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #183F35;background:#183F35;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:${disabled ? "0.76" : "1"}`) as HTMLButtonElement;\n    button.classList.add("vellara-desk-action");
     button.disabled = disabled;
     button.title = "This action will be enabled when the workflow is connected.";
     return button;
@@ -58,11 +81,11 @@ if (!root || !db) {
     labels.forEach((label, index) => {
       const item = el("div", undefined, "position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px");
       const circle = el("span", index < activeStage ? "✓" : index === activeStage ? "•" : "•",
-        `width:29px;height:29px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid ${index < activeStage ? "#1F6250" : index === activeStage ? "#A66B00" : "#A3A39B"};background:${index < activeStage ? "#1F6250" : "#fff"};color:${index < activeStage ? "#fff" : index === activeStage ? "#A66B00" : "#9A9A91"};font-size:15px;font-weight:700;z-index:1`);
+        `width:29px;height:29px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid ${index < activeStage ? "#183F35" : index === activeStage ? "#A66B00" : "#A3A39B"};background:${index < activeStage ? "#183F35" : "#fff"};color:${index < activeStage ? "#fff" : index === activeStage ? "#A66B00" : "#9A9A91"};font-size:15px;font-weight:700;z-index:1`);
       const caption = el("span", label, "font-size:11px;color:#14201C;text-align:center;white-space:nowrap");
       item.append(circle, caption);
       if (index < labels.length - 1) {
-        const line = el("span", undefined, `position:absolute;top:13px;left:calc(50% + 15px);width:calc(100% - 26px);height:2px;background:${index < activeStage ? "#1F6250" : "#D8D4CA"}`);
+        const line = el("span", undefined, `position:absolute;top:13px;left:calc(50% + 15px);width:calc(100% - 26px);height:2px;background:${index < activeStage ? "#183F35" : "#D8D4CA"}`);
         item.append(line);
       }
       wrap.append(item);
@@ -127,9 +150,9 @@ if (!root || !db) {
   };
 
   const waveform = () => {
-    const wrap = el("div", undefined, "height:18px;display:flex;align-items:center;gap:3px;margin:10px 0 8px");
+    const wrap = el("div", undefined, "height:18px;display:flex;align-items:center;gap:3px;margin:10px 0 8px");\n    wrap.classList.add("vellara-desk-wave");
     const heights = [5,8,11,7,14,9,16,8,12,6,14,10,7,13,9,15,6,11,8,5];
-    heights.forEach((height) => wrap.append(el("span", undefined, `width:4px;height:${height}px;border-radius:3px;background:#1F6250`)));
+    heights.forEach((height) => wrap.append(el("span", undefined, `width:4px;height:${height}px;border-radius:3px;background:#183F35`)));
     return wrap;
   };
 
@@ -156,7 +179,7 @@ if (!root || !db) {
     header.append(el("div", "Background work", "font-size:15px;font-weight:650;color:#14201C"));
     header.append(el("div", events.length ? `${events.length} recent events` : "No active tasks", "font-size:12px;color:#68736B"));
     const bar = el("div", undefined, "display:flex;gap:5px;margin:12px 0 9px");
-    for (let i = 0; i < 10; i++) bar.append(el("span", undefined, `height:11px;flex:1;border-radius:3px;background:${i < Math.min(events.length, 10) ? "#1F6250" : "#E3DED2"}`));
+    for (let i = 0; i < 10; i++) bar.append(el("span", undefined, `height:11px;flex:1;border-radius:3px;background:${i < Math.min(events.length, 10) ? "#183F35" : "#E3DED2"}`));
     const summary = events.length
       ? events.slice(0, 3).map((event) => event.summary || String(event.event_type || "").replaceAll("_", " ")).join(" · ")
       : "Automated confirmations and updates will appear here when recorded.";
