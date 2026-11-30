@@ -213,7 +213,7 @@ document.querySelectorAll("[data-go]").forEach(link=>link.addEventListener("clic
 function renderPlans(plans,loading,error){
  const root=$("plans-list");root.replaceChildren();
  if(loading){const p=document.createElement("p");p.className="pd";p.textContent="Loading available plans…";root.append(p);return;}
- if(error||!plans.length){const p=document.createElement("p");p.className="pd";p.textContent="Plans are being finalized. You can create your account now and choose a plan later.";root.append(p);setPlanKey();return;}
+ if(error||!plans.length){const p=document.createElement("p");p.className="pd";p.textContent=error?"Plan details are temporarily unavailable. You can create your account now and choose a plan later.":"Plans are being finalized. You can create your account now and choose a plan later.";root.append(p);setPlanKey();return;}
  plans.forEach((plan,index)=>{
   const label=document.createElement("label");label.className="plan";
   const input=document.createElement("input");input.type="radio";input.name="plan";input.value=plan.id;input.checked=plan.id===selectedPlanId;
