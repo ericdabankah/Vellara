@@ -52,19 +52,6 @@ if (!root || !db) {
     return button;
   };
 
-  const emptyCard = (title: string, detail: string, height = 116) => {
-    const card = cardShell(height);
-    card.style.display = "flex";
-    card.style.flexDirection = "column";
-    card.style.justifyContent = "center";
-    card.style.gap = "7px";
-    card.append(
-      el("div", title, "font-size:15px;font-weight:700;color:#14201C"),
-      el("div", detail, "font-size:13px;line-height:1.5;color:#68736B")
-    );
-    return card;
-  };
-
   const stepper = (activeStage: number) => {
     const labels = ["Request", "Availability", "Payment", "Verified", "Confirmed"];
     const wrap = el("div", undefined, "display:flex;align-items:flex-start;justify-content:space-between;gap:4px;margin-top:13px;max-width:100%");
