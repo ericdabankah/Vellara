@@ -149,7 +149,6 @@ if (!root || !db) {
     }
 
     const callRows: Row[] = calls.data || [];
-    const bookingRows: Row[] = bookings.data || [];
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
     const routeRows: Row[] = routes.data || [];
