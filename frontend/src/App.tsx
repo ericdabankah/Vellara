@@ -370,7 +370,7 @@ function CallsPage({ calls }: { calls: CallRow[] }) {
 function reservationNextStatuses(status: string): string[] {
   const transitions: Record<string, string[]> = {
     inquiry: ["pending", "canceled"],
-    pending: ["confirmed", "inquiry", "canceled"],
+    pending: ["inquiry", "canceled"],
     confirmed: ["checked_in", "canceled", "no_show"],
     checked_in: ["checked_out"],
     checked_out: [],
