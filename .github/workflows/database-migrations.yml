@@ -28,8 +28,14 @@ jobs:
         run: |
           supabase start --exclude realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
-      - name: Replay every migration from an empty database
-        run: supabase db reset
+      - name: Replay baseline migrations from an empty database
+        run: supabase db reset --version 20261125174736 --no-seed
+
+      - name: Seed legacy inventory before property migration
+        run: supabase db query --local --file supabase/fixtures/legacy_property_backfill.sql
+
+      - name: Apply all remaining migrations, including property backfill
+        run: supabase migration up --local
 
       - name: Run database tests
         run: supabase test db
