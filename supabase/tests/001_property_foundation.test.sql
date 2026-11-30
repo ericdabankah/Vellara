@@ -50,9 +50,9 @@ select ok(exists (select 1 from pg_trigger where tgrelid = 'public.rooms'::regcl
 
 -- The subscription catalog is intentionally read-only to browser roles.
 select ok(has_table_privilege('anon', 'public.subscription_plans', 'SELECT'), 'anon can read subscription plans');
-select ok(not has_table_privilege('anon', 'public.subscription_plans', 'INSERT,UPDATE,DELETE'), 'anon cannot mutate subscription plans');
+select ok(not (has_table_privilege('anon', 'public.subscription_plans', 'INSERT') or has_table_privilege('anon', 'public.subscription_plans', 'UPDATE') or has_table_privilege('anon', 'public.subscription_plans', 'DELETE')), 'anon cannot mutate subscription plans');
 select ok(has_table_privilege('authenticated', 'public.subscription_prices', 'SELECT'), 'authenticated can read subscription prices');
-select ok(not has_table_privilege('authenticated', 'public.subscription_prices', 'INSERT,UPDATE,DELETE'), 'authenticated cannot mutate subscription prices');
+select ok(not (has_table_privilege('authenticated', 'public.subscription_prices', 'INSERT') or has_table_privilege('authenticated', 'public.subscription_prices', 'UPDATE') or has_table_privilege('authenticated', 'public.subscription_prices', 'DELETE')), 'authenticated cannot mutate subscription prices');
 
 select * from finish();
 rollback;
