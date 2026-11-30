@@ -5,6 +5,12 @@ on:
     paths:
       - "supabase/**"
       - ".github/workflows/owner-desk-database-ci.yml"
+  push:
+    branches:
+      - feat/owner-desk-operational-commands
+    paths:
+      - "supabase/**"
+      - ".github/workflows/owner-desk-database-ci.yml"
   workflow_dispatch:
 
 jobs:
