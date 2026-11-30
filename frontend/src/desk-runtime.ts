@@ -30,12 +30,12 @@ if (!root || !db) {
   motionStyles.textContent = `
     .vellara-desk-card { transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease, border-color 220ms ease; will-change: transform; }
     .vellara-desk-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20,45,35,.09); border-color: #D69B2D !important; }
-    .vellara-desk-action { transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#183F35 !important; border-color:#183F35 !important; color:#fff !important; border-radius:12px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(15,48,38,.12); cursor:pointer !important; }
+    .vellara-desk-action { display:inline-flex !important; align-items:center !important; justify-content:center !important; height:44px !important; min-height:44px !important; max-height:44px !important; width:172px !important; min-width:172px !important; max-width:172px !important; flex:0 0 44px !important; box-sizing:border-box !important; padding:0 16px !important; line-height:1 !important; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#183F35 !important; border:1px solid #183F35 !important; color:#fff !important; border-radius:12px !important; font-size:13px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(15,48,38,.12); cursor:pointer !important; }
     .vellara-desk-action:hover:not(:disabled) { background:#102F28 !important; border-color:#102F28 !important; transform:translateY(-2px); box-shadow:0 7px 16px rgba(15,48,38,.2); }
     .vellara-desk-action:active:not(:disabled) { transform:translateY(0) scale(.985); box-shadow:0 2px 5px rgba(15,48,38,.16); }
     .vellara-desk-action:focus-visible { outline:3px solid rgba(224,169,59,.55); outline-offset:3px; }
     .vellara-desk-action:disabled { opacity:.76; cursor:not-allowed !important; box-shadow:none; }
-    .vellara-desk-wave span { animation:vellara-signal 1.05s ease-in-out infinite alternate; transform-origin:center; }
+    .vellara-desk-wave span { display:block; flex:0 0 4px; animation:vellara-signal 1.05s ease-in-out infinite alternate; transform-origin:center; }
     .vellara-desk-wave span:nth-child(3n) { animation-delay:-.35s; }
     .vellara-desk-wave span:nth-child(3n + 1) { animation-delay:-.7s; }
     @keyframes vellara-signal { from { transform:scaleY(.48); opacity:.68; } to { transform:scaleY(1); opacity:1; } }
@@ -44,7 +44,7 @@ if (!root || !db) {
       .vellara-desk-card:hover,.vellara-desk-action:hover:not(:disabled) { transform:none !important; }
     }
     @media (max-width: 760px) {
-      .vellara-desk-action { width:100% !important; min-width:0 !important; }
+      .vellara-desk-action { width:100% !important; min-width:0 !important; max-width:100% !important; flex:0 0 44px !important; }
     }
   `;
   document.head.append(motionStyles);
