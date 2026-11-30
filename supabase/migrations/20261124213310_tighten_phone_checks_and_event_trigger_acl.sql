@@ -8,6 +8,7 @@ alter table public.business_profiles
   add constraint business_profiles_contact_phone_format
     check (contact_phone_e164 is null or contact_phone_e164 ~ '^\\+[1-9][0-9]{7,14}$');
 
--- Keep the existing DDL event trigger that automatically enables RLS,
--- but prevent direct RPC invocation by API roles.
-revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+-- RLS is enabled explicitly by the version-controlled migrations on each
+-- application table. Do not revoke a function that is not created by this
+-- migration history: fresh database replays must not depend on dashboard-only
+-- DDL event triggers or manually installed functions.
