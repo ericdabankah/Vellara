@@ -143,7 +143,7 @@ export default function AuthGate({ children }: Props) {
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [signupPlans]);
-  useEffect(() => { sendAuthBootstrap(); }, [signupPlans, signupPrices, selectedPlanId]);
+  useEffect(() => { sendAuthBootstrap(); }, [signupPlans, signupPrices, selectedPlanId, plansLoading, plansError]);
 
   useEffect(() => {
     if (!supabase) return;
