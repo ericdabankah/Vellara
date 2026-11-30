@@ -23,6 +23,25 @@ Applied migration history:
 | 20261125174634 | `subscription_snapshot_and_channel_integrity` |
 | 20261125174644 | `limit_browser_billing_column_visibility` |
 | 20261125174736 | `enforce_one_live_call_per_receptionist` |
+| 20261128181613 | `restrict_public_subscription_catalog_grants` |
+
+## Property foundation status (checked 2026-11-30)
+
+The connected production project currently has 19 public application tables, all with row-level security enabled. The property-management migration stack below exists in the repository and passed the isolated migration replay/pgTAP workflow (98 assertions), but these migrations are **not yet recorded as applied** in the connected project:
+
+- `20261126120000_property_management_foundation`
+- `20261127130000_atomic_property_creation`
+- `20261127140000_enforce_active_property_inventory`
+- `20261127150000_restrict_inventory_table_privileges`
+- `20261128100000_restrict_property_table_update_privileges`
+
+Until this stack is applied through the approved migration workflow, the live project does not expose `properties`, `organization_modules`, `property_staff_assignments`, or `room_types`, and the Owner Desk must keep property management visibly gated. Do not mark the property workspace as ready based only on the presence of frontend code or isolated CI success.
+
+The live data inspection on 2026-11-30 found one organization, one active membership and one profile, with no guest, room or reservation rows. The property migration's legacy-inventory preflight therefore has no existing room/reservation rows to backfill at this snapshot. Re-run the preflight against the live database immediately before applying the migration; do not rely on this historical count.
+
+Supabase's security advisor currently reports leaked-password protection disabled. Enable it if the project's plan supports the feature; Supabase documents it as available on Pro and above. The performance advisor reports unused indexes only, which is expected before application traffic and is not a reason to remove indexes.
+
+New public-schema tables are no longer automatically exposed through the Supabase Data API as of 2026-10-30. Every future migration must explicitly grant the required roles and enable RLS with tenant-scoped policies. The property migration stack includes explicit grants and RLS policies; keep this requirement in the review checklist.
 
 ## Tenant foundation retained
 
