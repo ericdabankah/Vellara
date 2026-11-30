@@ -158,3 +158,15 @@ Before preview deployment:
 5. Verify preview against a non-production Supabase environment.
 
 Production deployment, production migrations and privilege changes require separate explicit approval.
+
+
+## Receptionist provider boundary
+
+The provider-independent receptionist core is now included under `src/receptionist`:
+- Normalized voice/WhatsApp event and conversation contracts.
+- Strict event candidate validation with bounded identifiers/content and canonical E.164 participant addresses.
+- Retell HMAC verification with a five-minute timestamp window.
+- Meta raw-body HMAC verification and GET subscription challenge validation.
+- Tests for provider/channel mismatch, malformed timestamps, oversized content, tenant-ID injection, invalid signatures, replay-window expiry and challenge tokens.
+
+These helpers are not wired to live webhook routes yet. They do not resolve tenant ownership, persist/deduplicate events, check channel entitlements, or authorize business tools. The provider-event inbox and connection-registry document remains design-only. No provider secrets or live webhook endpoints are configured.
