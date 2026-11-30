@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Activity, ArrowDownLeft, ArrowUpRight, BedDouble, Bell, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CreditCard, Headphones, LayoutDashboard, LogOut, Menu, MessageSquare, Phone, Plus, RefreshCw, Search, Settings, ShieldCheck, Sparkles, Users, X, Zap } from "lucide-react";
 import AuthGate from "./auth/AuthGate";
 import PropertyWorkspace from "./components/PropertyWorkspace";
+import UnifiedConciergeDesk from "./components/UnifiedConciergeDesk";
 import PhoneInput from "./components/PhoneInput";
 import { supabase } from "./lib/supabase";
 
@@ -277,6 +278,27 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut, refreshW
     }).eq("organization_id", workspace.id).select("organization_id").maybeSingle();
     if (result.error) setError(result.error.message); else if (!result.data) setError("Your workspace role cannot update business settings."); else { setNotice("Business profile updated."); await reload(true); }
     setSaving(false);
+  }
+
+  const handleDeskNavigate = useCallback((section: Section) => setActive(section), []);
+  const handleDeskThemeChange = useCallback((nextTheme: "light" | "dark") => {
+    window.localStorage.setItem("vellara-owner-desk-theme", nextTheme);
+  }, []);
+  const handleDeskSignOut = useCallback(() => { void signOut(); }, [signOut]);
+  const handleDeskRefresh = useCallback(() => { void reload(true); }, [reload]);
+  const overviewFallback = <Overview data={data} activeCall={activeCall} occupancy={occupancy} onNavigate={setActive} />;
+
+  if (active === "Overview") {
+    return <UnifiedConciergeDesk
+      workspaceName={workspace.name}
+      data={data}
+      loading={loading}
+      onNavigate={handleDeskNavigate}
+      onThemeChange={handleDeskThemeChange}
+      onSignOut={handleDeskSignOut}
+      onRefresh={handleDeskRefresh}
+      fallback={overviewFallback}
+    />;
   }
 
   return <div className="app-shell">
