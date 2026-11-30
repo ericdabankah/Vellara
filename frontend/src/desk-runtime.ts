@@ -295,18 +295,13 @@ if (!root || !db) {
       setMetric(1, "—", "bookings");
       setMetric(2, "—", "need attention");
       mount([
-        emptyCard("RESERVATION REQUEST", "Reservation requests will appear here when workspace data is available."),
-        sectionLabel("NEEDS A HUMAN"),
-        emptyCard("Workspace data unavailable", "VELLARA could not read human handoff events."),
-        sectionLabel("PAYMENT CHECK"),
-        emptyCard("Payment verification not connected", "The current database has no payment verification workflow.")
+        reservationCard(),
+        needsHumanCard(),
+        paymentCard()
       ], [
-        sectionLabel("LINE 1 · RESERVATIONS"),
-        emptyCard("Workspace data unavailable", "Phone line status could not be loaded."),
-        sectionLabel("LINE 2 · VIEWINGS"),
-        emptyCard("Workspace data unavailable", "Phone line status could not be loaded."),
-        sectionLabel("BACKGROUND WORK"),
-        emptyCard("Workspace data unavailable", "Activity events could not be loaded.")
+        lineCard(0),
+        lineCard(1),
+        backgroundCard([])
       ]);
     }
   }
