@@ -1,3 +1,5 @@
+do $fixture$
+begin
 -- Seed legacy hospitality records after the baseline migrations but before
 -- the property foundation migration. This exercises the real backfill path.
 
@@ -44,3 +46,5 @@ insert into public.reservations (
  ('84000000-0000-4000-8000-000000000002','82000000-0000-4000-8000-000000000001',null,'inquiry','owner_desk',current_date + 32,current_date + 33,1,0,'GHS'),
  ('84000000-0000-4000-8000-000000000003','82000000-0000-4000-8000-000000000002',null,'inquiry','owner_desk',current_date + 34,current_date + 35,1,0,'GHS')
 on conflict (id) do nothing;
+end;
+$fixture$;
