@@ -288,7 +288,7 @@ function OwnerDesk({ workspace, workspaces, onWorkspaceChange, signOut, refreshW
   const handleDeskRefresh = useCallback(() => { void reload(true); }, [reload]);
   const overviewFallback = <Overview data={data} activeCall={activeCall} occupancy={occupancy} onNavigate={setActive} />;
 
-  if (active === "Overview") {
+  if (active === "Overview" && !error) {
     return <UnifiedConciergeDesk
       workspaceName={workspace.name}
       data={data}
