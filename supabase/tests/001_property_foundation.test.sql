@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(28);
+select plan(32);
 
 -- Property-domain objects must be created by the complete migration stack.
 select ok(to_regclass('public.organization_modules') is not null, 'organization_modules exists');
@@ -47,6 +47,12 @@ select ok(has_function_privilege('authenticated', 'private.has_property_role(uui
 -- Trigger guards must exist on property creation and active inventory.
 select ok(exists (select 1 from pg_trigger where tgrelid = 'public.properties'::regclass and tgname = 'properties_assign_creator' and not tgisinternal), 'property creator assignment trigger exists');
 select ok(exists (select 1 from pg_trigger where tgrelid = 'public.rooms'::regclass and tgname = 'rooms_require_active_room_type' and not tgisinternal), 'room active-room-type guard exists');
+
+-- The subscription catalog is intentionally read-only to browser roles.
+select ok(has_table_privilege('anon', 'public.subscription_plans', 'SELECT'), 'anon can read subscription plans');
+select ok(not has_table_privilege('anon', 'public.subscription_plans', 'INSERT,UPDATE,DELETE'), 'anon cannot mutate subscription plans');
+select ok(has_table_privilege('authenticated', 'public.subscription_prices', 'SELECT'), 'authenticated can read subscription prices');
+select ok(not has_table_privilege('authenticated', 'public.subscription_prices', 'INSERT,UPDATE,DELETE'), 'authenticated cannot mutate subscription prices');
 
 select * from finish();
 rollback;
