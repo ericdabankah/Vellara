@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 insert into auth.users (
   id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -13,21 +13,13 @@ values (
 )
 on conflict (id) do nothing;
 
-insert into public.organizations (id,name,slug,created_by)
-values (
- '92000000-0000-4000-8000-000000000002',
- 'E164 Test Organization',
- 'e164-test-organization',
- '92000000-0000-4000-8000-000000000001'
-)
-on conflict (id) do nothing;
-
-insert into public.business_profiles (organization_id,business_type,display_name,timezone,currency)
-values (
- '92000000-0000-4000-8000-000000000002',
- 'hotel','E164 Test Hotel','Africa/Accra','GHS'
-)
-on conflict (organization_id) do nothing;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','92000000-0000-4000-8000-000000000001',true);
+select lives_ok(
+  $ select public.create_organization('E164 Test Organization','hotel','Africa/Accra','GHS') $,
+  'test organization and business profile are created through the authenticated RPC'
+);
+reset role;
 
 select ok(
   exists(select 1 from pg_constraint where conrelid='public.profiles'::regclass and conname='profiles_phone_e164_format' and contype='c'),
@@ -63,7 +55,7 @@ select throws_ok(
 
 update public.business_profiles
 set contact_phone_e164='+233501234567'
-where organization_id='92000000-0000-4000-8000-000000000002';
+where organization_id=(select id from public.organizations where name='E164 Test Organization');
 select is(
   (select contact_phone_e164 from public.business_profiles where organization_id='92000000-0000-4000-8000-000000000002'),
   '+233501234567',
