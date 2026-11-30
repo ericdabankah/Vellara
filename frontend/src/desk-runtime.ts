@@ -88,18 +88,18 @@ if (!root || !db) {
     setMetric(1, "0", "bookings");
     setMetric(2, "0", "need attention");
     mount([
-      emptyCard("RESERVATION REQUEST", "New reservation requests will appear here when guests submit them."),
+      emptyCard("RESERVATION REQUEST", "New reservation requests will appear here when guests submit them.", 196),
       sectionLabel("NEEDS A HUMAN"),
       emptyCard("No human handoffs yet", "Requests that need an owner's attention will appear here."),
       sectionLabel("PAYMENT CHECK"),
       emptyCard("Payment verification not connected", "Payment checks will appear here once the payment verification workflow is connected.")
     ], [
       sectionLabel("LINE 1 · RESERVATIONS"),
-      emptyCard("Workspace session required", "Sign in to see the reservation line and its connection status."),
+      emptyCard("Workspace session required", "Sign in to see the reservation line and its connection status.", 176),
       sectionLabel("LINE 2 · VIEWINGS"),
-      emptyCard("Workspace session required", "Sign in to see the viewing line and its connection status."),
+      emptyCard("Workspace session required", "Sign in to see the viewing line and its connection status.", 176),
       sectionLabel("BACKGROUND WORK"),
-      emptyCard("No activity loaded", "Automated tasks and system events will appear here.")
+      emptyCard("No activity loaded", "Automated tasks and system events will appear here.", 112)
     ]);
   };
 
