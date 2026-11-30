@@ -6,7 +6,7 @@
 
 ## 1. Current live database baseline
 
-The connected production database has 19 public tables and 11 recorded migrations. The existing live foundation covers:
+The connected production database has 19 public tables and 12 recorded migrations. The live migration ledger includes `20261128181613_restrict_public_subscription_catalog_grants`; its exact SQL has been restored to the repository on the base release branch so fresh replays reproduce the production catalog grants. The existing live foundation covers:
 
 - Profiles, organizations and organization memberships.
 - Business profiles and tenant-level roles.
@@ -17,7 +17,7 @@ The connected production database has 19 public tables and 11 recorded migration
 
 The live database does **not** yet contain the property-domain tables, room-type inventory model, real-estate workflows, property media, customer booking-payment ledger or channel-neutral WhatsApp conversations/messages.
 
-No property migration in the candidate stack is recorded in the live migration history.
+No property-domain migration in the candidate stack is recorded in the live migration history. The restored subscription-catalog migration is separate from the property-domain migration chain.
 
 ## 2. Property foundation candidate
 
@@ -45,7 +45,7 @@ The legacy room-number preflight groups by `lower(btrim(room_number))`, but the 
 
 ### Property foundation status
 
-**Drafted, not live, not release-verified.**
+**Drafted, not live.** The isolated migration replay and both structural and JWT authorization suites are now in CI; do not mark release-ready until the latest run completes successfully and populated legacy backfill fixtures are added.
 
 Static review and read-only prerequisite checks exist. The chain has not been replayed against an isolated database. Authorization, grant and concurrency tests have not passed in an isolated environment. PR #31 remains draft.
 
