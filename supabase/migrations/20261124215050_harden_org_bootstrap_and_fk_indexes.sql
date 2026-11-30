@@ -1,6 +1,5 @@
-
--- Keep the PostgREST entrypoint invoker-rights. The privileged implementation
--- lives in the non-exposed private schema and is callable only by authenticated.
+-- Move the privileged tenant bootstrap implementation out of the exposed API schema.
+-- Keep the public PostgREST RPC as a SECURITY INVOKER wrapper.
 alter function public.create_organization(text, text, text, text)
   set schema private;
 
