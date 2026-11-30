@@ -93,7 +93,7 @@ export default function AuthGate({ children }: Props) {
       const emailValue = message.email?.trim().toLowerCase() ?? "";
       const passwordValue = message.password ?? "";
       const view = message.type === "signup" ? "up" : "in";
-      const validEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(emailValue) && emailValue.length <= 254;
+      const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue) && emailValue.length <= 254;
       if (!validEmail) {
         postAuthFrame({ type: "status", view, message: "Enter a valid email address.", error: true, submitting: false });
         return;
