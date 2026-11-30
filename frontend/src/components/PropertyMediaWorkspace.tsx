@@ -69,13 +69,12 @@ export default function PropertyMediaWorkspace({ propertyName, propertyStatus }:
   }
 
   function removeAsset(id: string) {
-    setAssets((current) => {
-      const removed = current.find((asset) => asset.id === id);
-      if (removed) URL.revokeObjectURL(removed.previewUrl);
-      const next = current.filter((asset) => asset.id !== id);
-      setSelectedId(next[0]?.id ?? "");
-      return next;
-    });
+    // Keep the state updater pure: React may invoke updater functions more than once in development.
+    const removed = assets.find((asset) => asset.id === id);
+    if (removed) URL.revokeObjectURL(removed.previewUrl);
+    const next = assets.filter((asset) => asset.id !== id);
+    setAssets(next);
+    setSelectedId(next[0]?.id ?? "");
   }
 
   return <div className="property-media">
