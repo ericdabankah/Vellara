@@ -250,7 +250,7 @@ if (!root || !db) {
     }
   });
 
-  const realtime = db.channel("vellara-owner-desk-live")
+  db.channel("vellara-owner-desk-live")
     .on("postgres_changes", { event: "*", schema: "public", table: "calls" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "activity_events" }, () => void refreshDesk())
