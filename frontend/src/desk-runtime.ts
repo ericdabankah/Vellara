@@ -34,7 +34,7 @@ if (!root || !db) {
   };
 
   const cardShell = (height: number) =>
-    el("div", undefined, `background:#fff;border:1px solid #E2DCCD;border-radius:16px;box-sizing:border-box;padding:20px;height:${height}px;min-width:0;overflow:hidden`);
+    el("div", undefined, `background:#fff;border:1px solid #E0A93B;border-radius:16px;box-sizing:border-box;padding:20px;height:${height}px;min-width:0;overflow:hidden`);
 
   const pill = (text: string, tone: "gold" | "red" | "green" = "gold") => {
     const styles = {
@@ -46,7 +46,7 @@ if (!root || !db) {
   };
 
   const actionButton = (text: string, primary = true, disabled = true) => {
-    const button = el("button", text, `height:44px;width:100%;border-radius:11px;padding:0 14px;border:1px solid ${primary ? "#1F6250" : "#CFC7B7"};background:${primary ? "#1F6250" : "#fff"};color:${primary ? "#fff" : "#14201C"};font-size:13px;font-weight:600;cursor:not-allowed;opacity:${disabled ? "0.82" : "1"}`) as HTMLButtonElement;
+    const button = el("button", text, `height:44px;width:160px;min-width:160px;flex:0 0 160px;box-sizing:border-box;border-radius:11px;padding:0 14px;border:1px solid ${primary ? "#1F6250" : "#CFC7B7"};background:${primary ? "#1F6250" : "#fff"};color:${primary ? "#fff" : "#14201C"};font-size:13px;font-weight:600;cursor:not-allowed;opacity:${disabled ? "0.82" : "1"}`) as HTMLButtonElement;
     button.disabled = disabled;
     button.title = "This action will be enabled when the workflow is connected.";
     return button;
@@ -89,7 +89,7 @@ if (!root || !db) {
       el("div", detail, "font-size:13px;color:#5E675F;margin-top:3px;line-height:1.4"),
       stepper(reservation ? 1 : 0)
     );
-    const actions = el("div", undefined, "width:150px;flex:0 0 150px;display:flex;flex-direction:column;gap:8px");
+    const actions = el("div", undefined, "width:160px;flex:0 0 160px;display:flex;flex-direction:column;gap:8px");
     actions.append(actionButton("Confirm", true), actionButton("Decline", false));
     layout.append(content, actions);
     card.append(layout);
