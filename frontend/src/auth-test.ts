@@ -6,7 +6,6 @@ const passwordInput = document.querySelector<HTMLInputElement>("#password");
 const submitButton = document.querySelector<HTMLButtonElement>("#submit");
 const statusPanel = document.querySelector<HTMLElement>("#status");
 const signOutButton = document.querySelector<HTMLButtonElement>("#sign-out");
-const deskLink = document.querySelector<HTMLAnchorElement>("#desk-link");
 
 function showStatus(message: string, kind: "info" | "success" | "error" = "info") {
   if (!statusPanel) return;
