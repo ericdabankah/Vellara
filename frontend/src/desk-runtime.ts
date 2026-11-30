@@ -1,7 +1,7 @@
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 type R=Record<string,any>; type W={id:string;name:string;role:string}; type V="calls"|"inbox"|"bookings"|"properties";
 type D={calls:R[];guests:R[];bookings:R[];rooms:R[];activity:R[];instances:R[];phones:R[];routes:R[];channels:R[];business:R|null;counts:{calls:number;live:number;guests:number;bookings:number;rooms:number};errors:Record<string,string>};
-const db:any=supabase, root=document.querySelector("x-dc > div[data-canvas-width]") as HTMLElement|null;
+const db:any=supabase, root=document.querySelector("[data-canvas-width]") || document.querySelector("[data-document-role=\"page\"]") as HTMLElement|null;
 if(!root){document.body.dataset.vellaraReady="true";throw new Error("VELLARA desk root missing");}
 const hero=root.children[0] as HTMLElement, navRow=hero.children[1] as HTMLElement, summary=hero.children[2] as HTMLElement, main=root.children[1] as HTMLElement;
 const brandNav=navRow.children[0] as HTMLElement, nav=brandNav.children[1] as HTMLElement, controls=navRow.children[1] as HTMLElement;
