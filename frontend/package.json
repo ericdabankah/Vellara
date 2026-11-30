@@ -1,5 +1,5 @@
 {
-  "name": "vellara-owner-desk",
+  "name": "vellara-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -11,12 +11,8 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
-    "framer-motion": "^12.23.0",
-    "lucide-react": "^0.468.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "react-router-dom": "^7.9.0",
-    "libphonenumber-js": "^1.11.20"
+    "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@types/react": "^19.1.0",
