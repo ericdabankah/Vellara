@@ -1829,7 +1829,7 @@ document.head.append(propertyFormThemeStyles);
         selectedRoomId="";
         if(activeTab==="properties")renderPropertiesWorkspace();
         dismiss();
-        if(propertyMediaAvailable)openPropertyMediaUploader(created);
+        if(propertyMediaAvailable)openPropertyMediaUploader({...created,vertical:category.value});
       }catch(refreshError){
         console.error("Property was created but the desk refresh failed:",refreshError);
         message.textContent="Property created successfully, but the desk could not refresh. Reload the page to continue.";
@@ -2034,7 +2034,7 @@ document.head.append(propertyFormThemeStyles);
     addRoom.title=addRoom.disabled?"Create a property before adding rooms.":"Add a room to an active property";
     addRoom.addEventListener("click",()=>openRoomForm());
     tools.append(search,filter,addProperty,addRoom);header.append(title,tools);
-    const rooms=allRoomRows,available=rooms.filter(r=>r.status==="available").length,occupied=rooms.filter(r=>r.status==="occupied").length,maintenance=rooms.filter(r=>["maintenance","out_of_service"].includes(String(r.status))).length;
+    const rooms=allRoomRows,propertyRooms=selectedProperty?rooms.filter(r=>r.property_id===selectedProperty.id):rooms,totalCapacity=propertyRooms.reduce((sum,r)=>sum+Math.max(0,Number(r.capacity)||0),0),available=propertyRooms.filter(r=>r.status==="available").length,occupied=propertyRooms.filter(r=>r.status==="occupied").length,maintenance=propertyRooms.filter(r=>["maintenance","out_of_service"].includes(String(r.status))).length;
     const priorPropertyChoice=(tabWorkspace.querySelector("[data-property-photo-target]") as HTMLSelectElement|null)?.value||"";
     const selectedProperty=allPropertyRows.find(property=>property.id===priorPropertyChoice)||allPropertyRows[0]||null;
     const propertyGallery=el("section",undefined,"vellara-data-panel");
@@ -2051,7 +2051,7 @@ document.head.append(propertyFormThemeStyles);
     if(propertyPhotos.length){const propertyGrid=el("div",undefined,"vellara-room-gallery-grid");propertyGrid.style.padding="0 16px 16px";propertyPhotos.forEach(item=>{const tile=el("div",undefined,"vellara-room-gallery-item");const img=el("img") as HTMLImageElement;img.alt=item.alt_text||"Property photo";img.loading="lazy";tile.append(img);if(item.is_cover)tile.append(el("span","Cover","vellara-room-gallery-cover"));propertyGrid.append(tile);void db.storage.from("property-assets").createSignedUrl(item.storage_path,3600).then((result:Row)=>{if(result.data?.signedUrl&&img.isConnected)img.src=result.data.signedUrl;}).catch(()=>{});});propertyGallery.append(propertyGrid);}else{const empty=el("div",undefined,"vellara-room-gallery-empty");empty.style.margin="0 16px 16px";empty.textContent=selectedProperty?"No property photos have been added yet. Add exterior, reception and facility images.":"No active property is available for photo uploads.";propertyGallery.append(empty);}
     
     const metrics=el("div",undefined,"vellara-call-metrics");
-    [["Registered rooms",rooms.length,"Rooms in inventory"],["Available",available,"Marked available"],["Occupied",occupied,"Marked occupied"],["Maintenance",maintenance,"Unavailable for guests"]].forEach(([a,b,d])=>{const m=el("div",undefined,"vellara-call-metric");m.append(el("div",String(a),"vellara-call-metric-label"),el("div",String(b),"vellara-call-metric-value"),el("div",String(d),"vellara-call-metric-note"));metrics.append(m);});
+    [["Registered rooms",propertyRooms.length,"Rooms in selected property"],["Guest capacity",totalCapacity,"Total guests across saved rooms"],["Available",available,"Marked available"],["Occupied",occupied,"Marked occupied"]].forEach(([a,b,d])=>{const m=el("div",undefined,"vellara-call-metric");m.append(el("div",String(a),"vellara-call-metric-label"),el("div",String(b),"vellara-call-metric-value"),el("div",String(d),"vellara-call-metric-note"));metrics.append(m);});
     const panel=el("section",undefined,"vellara-data-panel"),panelHead=el("div",undefined,"vellara-panel-heading");panelHead.append(el("strong","Room inventory"),el("span",rooms.length+" rooms"));panel.append(panelHead);
     const grid=el("div",undefined,"vellara-property-grid");grid.style.padding="16px";const q=search.value.trim().toLowerCase(),status=filter.value;
     const filtered=rooms.filter(r=>[r.room_number,r.room_type,r.floor_label,r.status].join(" ").toLowerCase().includes(q)&&(status==="all"||r.status===status)).sort((a,b)=>String(a.room_number||"").localeCompare(String(b.room_number||""),undefined,{numeric:true}));
