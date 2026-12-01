@@ -1640,7 +1640,7 @@ if (!root || !db) {
       if(userError||!userData?.user?.id){message.textContent="Your sign-in session could not be verified. Sign in again and retry.";return;}
       save.disabled=true;picker.disabled=true;cancel.disabled=true;close.disabled=true;save.textContent="Uploading…";
       const prior=allPropertyMedia.filter(item=>item.room_id===room.id).length;
-      let uploaded=0;
+      let uploaded=0,allSaved=true;
       for(let index=0;index<chosen.length;index++){
         const file=chosen[index];
         const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"} as Record<string,string>)[file.type];
@@ -1650,10 +1650,10 @@ if (!root || !db) {
         if(storageError){message.textContent="Uploaded "+uploaded+" of "+chosen.length+" photos. "+storageError.message+" Select the remaining photos again to retry.";break;}
         const mediaPayload:Row={id:mediaId,organization_id:activeOrgId,property_id:room.property_id,room_id:room.id,real_estate_unit_id:null,bucket_id:"property-assets",storage_path:storagePath,mime_type:file.type,file_size_bytes:file.size,alt_text:room.room_type+" · "+room.room_number,display_order:prior+uploaded,is_cover:prior===0&&uploaded===0,uploaded_by:userData.user.id};
         const {data:mediaRow,error:mediaError}=await db.from("property_media").insert(mediaPayload).select("id,organization_id,property_id,room_id,storage_path,mime_type,file_size_bytes,alt_text,display_order,is_cover,created_at").single();
-        if(mediaError){message.textContent="The image uploaded but its listing record could not be saved. Contact workspace support before retrying this image. "+mediaError.message;uploaded++;break;}
+        if(mediaError){message.textContent="This image reached private storage, but its listing record could not be saved. It has been skipped from retry; workspace support will need to clean up that orphaned upload. "+mediaError.message;uploaded++;allSaved=false;break;}
         allPropertyMedia.push(mediaRow);uploaded++;
       }
-      if(uploaded===chosen.length){
+      if(allSaved&&uploaded===chosen.length){
         await refreshDesk();renderPropertiesWorkspace();dismiss();
       }else{
         chosen=chosen.slice(uploaded);picker.disabled=false;cancel.disabled=false;close.disabled=false;save.disabled=chosen.length===0;save.textContent="Retry remaining photos";renderPreviews();
