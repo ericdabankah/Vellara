@@ -28,6 +28,7 @@ if (!root) {
   let allPropertyRows: Row[] = [];
   let allPropertyMedia: Row[] = [];
   let propertyMediaAvailable = false;
+  let propertyLoadError = false;
   let activeReceptionist: Row | null = null;
   let selectedReservationId = "";
   let selectedRoomId = "";
@@ -2132,10 +2133,11 @@ if (!root) {
     allPropertyRows = [];
     allPropertyMedia = [];
     propertyMediaAvailable = false;
+    propertyLoadError = false;
     try {
       const propertyResult = await db.from("properties").select("id,organization_id,vertical,status,name,address_line_1,city,region,country_code,created_at").eq("organization_id",orgId).eq("vertical","hospitality").eq("status","active").order("created_at",{ascending:true});
-      if (!propertyResult.error) allPropertyRows = propertyResult.data || [];
-    } catch (propertyError) { console.warn("VELLARA property context is not available yet.",propertyError); }
+      if (!propertyResult.error) allPropertyRows = propertyResult.data || []; else propertyLoadError = true;
+    } catch (propertyError) { propertyLoadError = true; console.warn("VELLARA property context is not available yet.",propertyError); }
     try {
       const roomPropertyResult = await db.from("rooms").select("id,property_id").eq("organization_id",orgId);
       if (!roomPropertyResult.error) {
@@ -2259,7 +2261,7 @@ if (!root) {
         },
         calls:pageCalls,guests:pageGuests,rooms:pageRooms,attn:pageAttention,props:pageProperties,days,settings:{greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en"),timezone:String(activeReceptionist?.timezone||"")}
       });
-      const states:Record<string,[string,string]>={calls:[pageCalls.length?"":"empty","No call records have been saved yet."],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[allPropertyRows.length?"":"empty","No active hospitality properties have been saved yet."],settings:[activeReceptionist?"":"empty","No receptionist settings record is available for this workspace."]};
+      const states:Record<string,[string,string]>={calls:[pageCalls.length?"":"empty","No call records have been saved yet."],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[propertyLoadError?"error":allPropertyRows.length?"":"empty",propertyLoadError?"Property records could not be loaded. Check workspace access and refresh.":"No active hospitality properties have been saved yet."],settings:[activeReceptionist?"":"empty","No receptionist settings record is available for this workspace."]};
       Object.entries(states).forEach(([key,value])=>vp.setState(key,value[0]||null,value[1]));
     }
     renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || [], todayCallRows);
