@@ -1298,7 +1298,7 @@ if (!root || !db) {
   };
 
   const showNoSession = () => {
-    if (window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
+    if (window.location.pathname !== "/" && window.location.pathname !== "/index.html" && window.location.pathname !== "/desk.html") {
       window.location.replace("/");
       return;
     }
