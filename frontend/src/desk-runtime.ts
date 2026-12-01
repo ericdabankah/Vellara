@@ -1238,10 +1238,12 @@ if (!root) {
       el("div", event?.summary || "No requests need a human", "font-size:17px;font-weight:650;color:#14201C;margin-top:6px;overflow-wrap:anywhere"),
       el("div", event ? formatDate(event.created_at) : "Owner handoffs and escalations will appear here when recorded.", "font-size:13px;color:#5E675F;margin-top:3px;line-height:1.4")
     );
-    const review=actionButton("Review calls",!event);
-    if(event)review.addEventListener("click",()=>{if(event.entity_type==="call"&&event.entity_id)selectedCallId=String(event.entity_id);setActiveTab("calls");});
+    const destination=event?.entity_type==="reservation"?"bookings":event?.entity_type==="guest"?"inbox":"calls";
+    const review=actionButton(event?"Review "+(destination==="calls"?"calls":destination==="inbox"?"guest":"booking"):"Review calls",!event);
+    const openRelated=()=>{if(!event)return;if(destination==="calls")selectedCallId=String(event.entity_id||"");if(destination==="inbox")selectedGuestId=String(event.entity_id||"");if(destination==="bookings")selectedReservationId=String(event.entity_id||"");setActiveTab(destination);};
+    if(event)review.addEventListener("click",openRelated);
     layout.append(content,review);card.append(layout);
-    if(event)makeNavigable(card,"Review handoff in call records",()=>{if(event.entity_type==="call"&&event.entity_id)selectedCallId=String(event.entity_id);setActiveTab("calls");});
+    if(event)makeNavigable(card,"Review handoff in "+destination,openRelated);
     return card;
   };
 
