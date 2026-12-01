@@ -82,6 +82,7 @@ if (!root || !db) {
   const legendItem = (color: string, label: string) => { const item = el("span"); const swatch = el("i", undefined, `background:${color}`); item.append(swatch, document.createTextNode(label)); return item; };
   roomAllocationLegend.append(legendItem("#E9E5DA", "Available"), legendItem("#D9A43B", "Booked"), legendItem("#243B2B", "Allocating"));
   const roomAllocationMapWrap = el("div", undefined, "display:flex;align-items:center;justify-content:space-between;gap:14px;flex:1;min-width:0");
+  roomAllocationMapWrap.className = "vellara-room-map-wrap";
   roomAllocationMapWrap.append(roomAllocationMap, roomAllocationLegend);
   roomAllocationPanel.append(roomAllocationMeta, roomAllocationMapWrap);
   root.insertBefore(roomAllocationPanel, main);
@@ -91,7 +92,7 @@ if (!root || !db) {
     const latestStart = allocationEvents.find((event) => /^room_allocation_started$/i.test(String(event.event_type || "")));
     if (!latestStart) { roomAllocationPanel.hidden = true; return; }
     const allocationId = latestStart.metadata?.allocation_id;
-    const relatedEvents = allocationEvents.filter((event) => allocationId ? event.metadata?.allocation_id === allocationId : new Date(event.created_at).getTime() >= new Date(latestStart.created_at).getTime());
+    const relatedEvents = allocationEvents.filter((event) => new Date(event.created_at).getTime() >= new Date(latestStart.created_at).getTime() && (allocationId ? event.metadata?.allocation_id === allocationId : true));
     const terminal = relatedEvents.find((event) => /^(room_allocation_completed|room_allocation_cancelled)$/i.test(String(event.event_type || "")));
     if (terminal) { roomAllocationPanel.hidden = true; return; }
     roomAllocationPanel.hidden = false;
