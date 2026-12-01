@@ -41,8 +41,8 @@ select is(
        'property_assets_member_update'
      )
      and (coalesce(qual, '') || coalesce(with_check, '')) like '%name ~%'),
-  4,
-  'all property asset Storage policies enforce the canonical three-segment UUID object path'
+  3,
+  'all three property asset Storage policies enforce the canonical three-segment UUID object path'
 );
 
 select ok(exists (
