@@ -1,6 +1,6 @@
 # VELLARA frontend
 
-The approved VELLARA Owner Desk is the exact owner-supplied HTML file at `frontend/index.html`. It is served as the frontend entry point without recreating its layout in React or wrapping it in an iframe.
+The supplied VELLARA authenticator is served at `/` from `public/index.html`. After authentication, the approved Owner Desk is served from `public/desk.html`. The desk remains the exact owner-supplied HTML source, served without recreating its layout in React or wrapping it in an iframe.
 
 ## Local development
 
@@ -22,4 +22,4 @@ Never put a Supabase service-role or secret key in Vite variables.
 
 ## UI ownership rule
 
-The supplied Owner Desk HTML is the visual source of truth. Do not add a second dashboard, React shell, fallback screen, iframe wrapper, or replacement CSS. Future work must connect the approved desk's actual controls to the existing API and authentication layer while preserving its appearance. The current prototype still contains sample/demo content; do not represent sample values as live business data.
+The supplied authenticator HTML is the visual source of truth for `/`. The approved Owner Desk HTML remains the visual source of truth for `/desk.html`. Do not add a second dashboard, React shell, fallback screen, iframe wrapper, or replacement CSS. Future work must connect the approved desk's actual controls to the existing API and authentication layer while preserving its appearance. The desk prototype still contains sample/demo content; do not represent sample values as live business data.
