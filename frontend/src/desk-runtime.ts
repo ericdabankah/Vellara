@@ -169,7 +169,7 @@ if (!root || !db) {
   operationalOverview.className = "vellara-ops-overview";
   root.insertBefore(operationalOverview, main.nextSibling);
 
-  const renderOperationalOverview = (rooms: Row[], reservations: Row[], guests: Row[], recentCalls: Row[]) => {
+  const renderOperationalOverview = (rooms: Row[], reservations: Row[], recentCalls: Row[]) => {
     operationalOverview.hidden = false;
     const now = new Date();
     const dateKey = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
@@ -412,7 +412,7 @@ if (!root || !db) {
     const channelRows: Row[] = channels.data || [];
     const eventRows: Row[] = events.data || [];
     renderRoomAllocation(rooms.data || [], allocationReservations.data || [], eventRows);
-    renderOperationalOverview(rooms.data || [], allocationReservations.data || [], [], recentCalls.data || []);
+    renderOperationalOverview(rooms.data || [], allocationReservations.data || [], recentCalls.data || []);
 
     setMetric(0, String(callRows.length), "calls live now");
     setMetric(1, String(allBookings.count || 0), "bookings");
@@ -457,7 +457,7 @@ if (!root || !db) {
       setMetric(1, "—", "bookings");
       setMetric(2, "—", "need attention");
       renderRoomAllocation([], [], []);
-      renderOperationalOverview([], [], [], []);
+      renderOperationalOverview([], [], []);
       mount([
         reservationCard(),
         needsHumanCard(),
