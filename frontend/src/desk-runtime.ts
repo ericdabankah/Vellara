@@ -28,6 +28,7 @@ if (!root) {
   let allPropertyRows: Row[] = [];
   let allPropertyMedia: Row[] = [];
   let propertyMediaAvailable = false;
+  let activeReceptionist: Row | null = null;
   let selectedReservationId = "";
   let selectedRoomId = "";
   const isNativeConcierge = root.hasAttribute("data-concierge-native");
@@ -1398,6 +1399,7 @@ if (!root) {
       notice.setAttribute("role", "alert");
       hero.parentElement?.insertBefore(notice, hero);
     }
+    const pagesApi=(window as any).VP;if(pagesApi){["calls","guests","bookings","properties","settings"].forEach(key=>pagesApi.setState(key,"error","Workspace data could not be loaded. Refresh the desk or sign in again."));}
     const detail = error instanceof Error ? error.message : "Unknown database connection error.";
     notice.replaceChildren();
     const heading = document.createElement("strong");
@@ -1445,6 +1447,16 @@ if (!root) {
     tabWorkspace.style.minWidth = "0";
   }
   main.after(tabWorkspace);
+  const ownerPagesRoot = document.createElement('div');
+  ownerPagesRoot.id = 'vp-root';
+  ownerPagesRoot.className = 'vp';
+  ownerPagesRoot.hidden = true;
+  const topBar = main.querySelector('.top');
+  if (isNativeConcierge && topBar) {
+    topBar.after(ownerPagesRoot);
+    const pagesApi = (window as any).VP;
+    if (pagesApi && !pagesApi.root) pagesApi.mount(ownerPagesRoot);
+  }
 
   const renderCallWorkspace = (rows: Row[]) => {
     const statuses = (row: Row) => String(row.status || "unknown").toLowerCase().replaceAll("_", " ");
@@ -2020,14 +2032,25 @@ if (!root) {
   const setActiveTab = (tab: string) => {
     activeTab = tab;
     const label=root.querySelector("#ddl");
-    if(label)label.textContent=({command:"Command centre",calls:"AI calls & records",inbox:"Guest inbox",bookings:"Bookings",properties:"Properties",settings:"Settings"} as Record<string,string>)[tab]||"Command centre";
+    if(label)label.textContent=({command:"Command centre",calls:"AI calls & records",inbox:"Guest inbox",guests:"Guest profiles",bookings:"Bookings",properties:"Properties",settings:"Settings"} as Record<string,string>)[tab]||"Command centre";
     const isCommand = tab === "command";
-    main.style.display = isCommand ? "grid" : "none";
     operationalOverview.hidden = true;
-    tabWorkspace.hidden = isCommand;
-    if (isNativeConcierge && tab === "settings") renderSettingsWorkspace();
-    else if (isNativeConcierge && tab !== "command") renderNativeWorkspace(tab);
-    else {
+    if (isNativeConcierge) {
+      const consoleHero = main.querySelector("#hero") as HTMLElement | null;
+      const consoleGrid = main.querySelector(".grid") as HTMLElement | null;
+      if (consoleHero) consoleHero.hidden = !isCommand;
+      if (consoleGrid) consoleGrid.hidden = !isCommand;
+      main.style.display = "";
+      ownerPagesRoot.hidden = isCommand;
+      tabWorkspace.hidden = true;
+      if (!isCommand) {
+        const pagesApi = (window as any).VP;
+        const page = tab === "inbox" ? "guests" : tab;
+        if (pagesApi) pagesApi.go(page);
+      }
+    } else {
+      main.style.display = isCommand ? "grid" : "none";
+      tabWorkspace.hidden = isCommand;
       if (tab === "calls") renderCallWorkspace(allCallRows);
       if (tab === "inbox") renderGuestWorkspace();
       if (tab === "bookings") renderBookingsWorkspace();
@@ -2115,7 +2138,7 @@ if (!root) {
   async function refreshDesk() {
     if (!activeOrgId) return;
     const orgId = activeOrgId;
-    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations, todayCalls] = await Promise.all([
+    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations, todayCalls, receptionistInstances] = await Promise.all([
       db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).in("status", ["queued","ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
       db.from("reservations").select("id,status,arrival_date,departure_date,created_at,confirmation_code").eq("organization_id", orgId).in("status", ["inquiry", "pending"]).order("created_at", { ascending: false }).limit(5),
       db.from("reservations").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
@@ -2128,10 +2151,11 @@ if (!root) {
       db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).order("started_at", { ascending: false }).limit(100),
       db.from("guests").select("id,full_name,phone_e164,email,notes,tags,source,last_seen_at,created_at,updated_at").eq("organization_id", orgId).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200),
       db.from("reservations").select("id,guest_id,confirmation_code,status,arrival_date,departure_date,created_at").eq("organization_id", orgId).not("guest_id","is",null).order("created_at", { ascending: false }).limit(250),
-      db.from("reservations").select("id,guest_id,room_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at,updated_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(500),
-      db.from("calls").select("id,started_at,status").eq("organization_id",orgId).gte("started_at",new Date(new Date().setHours(0,0,0,0)).toISOString()).lt("started_at",new Date(new Date().setHours(24,0,0,0)).toISOString()).order("started_at",{ascending:true})
+      db.from("reservations").select("id,guest_id,room_id,property_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at,updated_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(500),
+      db.from("calls").select("id,started_at,status").eq("organization_id",orgId).gte("started_at",new Date(new Date().setHours(0,0,0,0)).toISOString()).lt("started_at",new Date(new Date().setHours(24,0,0,0)).toISOString()).order("started_at",{ascending:true}),
+      db.from("receptionist_instances").select("id,display_name,status,greeting,language_code,timezone,configuration").eq("organization_id",orgId).order("created_at",{ascending:true}).limit(1)
     ]);
-    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations, todayCalls]) {
+    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations, todayCalls, receptionistInstances]) {
       if (result.error) throw result.error;
     }
 
@@ -2144,7 +2168,7 @@ if (!root) {
     allPropertyMedia = [];
     propertyMediaAvailable = false;
     try {
-      const propertyResult = await db.from("properties").select("id,organization_id,vertical,status,name").eq("organization_id",orgId).eq("vertical","hospitality").eq("status","active").order("created_at",{ascending:true});
+      const propertyResult = await db.from("properties").select("id,organization_id,vertical,status,name,address_line_1,city,region,country_code,created_at").eq("organization_id",orgId).eq("vertical","hospitality").eq("status","active").order("created_at",{ascending:true});
       if (!propertyResult.error) allPropertyRows = propertyResult.data || [];
     } catch (propertyError) { console.warn("VELLARA property context is not available yet.",propertyError); }
     try {
@@ -2164,16 +2188,11 @@ if (!root) {
       if (!mediaResult.error) { allPropertyMedia = mediaResult.data || []; propertyMediaAvailable = true; }
       else console.warn("VELLARA property photo metadata is not available yet.",mediaResult.error);
     } catch (mediaError) { console.warn("VELLARA property photo metadata is not available yet.",mediaError); }
-    if (activeTab !== "command") {
-      if (isNativeConcierge) {
-        if (activeTab === "settings") renderSettingsWorkspace();
-        else renderNativeWorkspace(activeTab);
-      } else {
-        if (activeTab === "calls") renderCallWorkspace(allCallRows);
-        if (activeTab === "inbox") renderGuestWorkspace();
-        if (activeTab === "bookings") renderBookingsWorkspace();
-        if (activeTab === "properties") renderPropertiesWorkspace();
-      }
+    if (activeTab !== "command" && !isNativeConcierge) {
+      if (activeTab === "calls") renderCallWorkspace(allCallRows);
+      if (activeTab === "inbox") renderGuestWorkspace();
+      if (activeTab === "bookings") renderBookingsWorkspace();
+      if (activeTab === "properties") renderPropertiesWorkspace();
     }
     const callRows: Row[] = calls.data || [];
     callExperience.render(callRows, allCallRows);
@@ -2183,6 +2202,101 @@ if (!root) {
     const eventRows: Row[] = events.data || [];
     const humanEvents = eventRows.filter((event: Row) => /^(human_required|handoff_requested|manual_review_required|escalation_created)$/i.test(String(event.event_type || "")));
     const todayCallRows: Row[] = todayCalls.data || [];
+    activeReceptionist = receptionistInstances.data?.[0] || null;
+    (window as any).__vellaraSaveOwnerSettings = async (values: { greeting: string; language_code: string }) => {
+      if (!activeOrgId || !activeReceptionist?.id) throw new Error("No receptionist settings record is available to save.");
+      const saved = await db.from("receptionist_instances")
+        .update({ greeting: values.greeting, language_code: values.language_code, updated_at: new Date().toISOString() })
+        .eq("organization_id", activeOrgId).eq("id", activeReceptionist.id)
+        .select("id,display_name,status,greeting,language_code,timezone,configuration").single();
+      if (saved.error) throw saved.error;
+      activeReceptionist = saved.data;
+    };
+    if (isNativeConcierge && (window as any).VP) {
+      const vp = (window as any).VP;
+      const money = (minor: number, currency = "GHS") => {
+        if (!Number.isFinite(minor)) return "—";
+        try { return new Intl.NumberFormat("en-GH", { style: "currency", currency: String(currency || "GHS").trim(), maximumFractionDigits: 0 }).format(minor / 100); }
+        catch { return String(Math.round(minor / 100)); }
+      };
+      const shortMoney = (minor: number) => Number.isFinite(minor) ? (minor / 100).toLocaleString("en-GH", { maximumFractionDigits: 0 }) : "0";
+      const dateLabel = (value: string) => value ? new Date(value + (value.length === 10 ? "T00:00:00" : "")).toLocaleDateString("en-GH", { day: "numeric", month: "short" }) : "—";
+      const timeLabel = (value: string) => value ? new Date(value).toLocaleTimeString("en-GH", { hour: "2-digit", minute: "2-digit" }) : "—";
+      const weekStart = new Date(); weekStart.setHours(0,0,0,0); weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+      const dayMs = 86400000;
+      const days = Array.from({length:7},(_,i)=>{const d=new Date(weekStart.getTime()+i*dayMs);return {date:d.toISOString().slice(0,10),label:d.toLocaleDateString("en-GH",{weekday:"short",day:"numeric"})};});
+      const reservationsForGuest = (guestId:string) => allReservationRows.filter(row=>row.guest_id===guestId);
+      const pageCalls = allCallRows.map(row=>{
+        const status=String(row.status||"").toLowerCase();
+        const missed=["missed","no_answer","failed"].includes(status);
+        const summary=String(row.summary||row.outcome||"Call record saved");
+        const duration=Number(row.duration_seconds||0);
+        const durationLabel=duration?String(Math.floor(duration/60))+":"+String(duration%60).padStart(2,"0"):"—";
+        return {t:timeLabel(row.started_at),n:String(row.guest_name||row.caller_e164||"Unknown caller"),i:summary,d:durationLabel,by:missed?"x":"g",o:String(row.outcome||status||"Recorded"),x:[["g","Summary",summary]],next:summary};
+      });
+      const pageGuests = allGuestRows.map(guest=>{
+        const reservations=reservationsForGuest(String(guest.id));
+        const spend=reservations.reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
+        const tags=Array.isArray(guest.tags)?guest.tags.map(String):[];
+        const isVip=tags.some(tag=>/vip/i.test(tag));
+        const kind=isVip?"vip":reservations.length>1?"ret":"new";
+        const history=reservations.slice(0,8).map(row=>[dateLabel(row.arrival_date||row.created_at),String(row.status||"Reservation").replaceAll("_"," ")+" · "+String(row.confirmation_code||"Reservation")]);
+        return {n:String(guest.full_name||guest.phone_e164||"Guest"),g:kind,s:reservations.length,sp:shortMoney(spend),currency:reservations[0]?.currency||"GHS",l:guest.last_seen_at?timeLabel(guest.last_seen_at):"No recent activity",like:tags,h:history};
+      });
+      const pageRooms = allRoomRows.map(room=>{
+        const bookingsForRoom=allReservationRows.filter(row=>row.room_id===room.id).map(row=>{
+          const arrival=new Date(String(row.arrival_date||row.created_at||"").slice(0,10)+"T00:00:00");
+          const departure=new Date(String(row.departure_date||row.arrival_date||"").slice(0,10)+"T00:00:00");
+          const start=Math.max(0,Math.floor((arrival.getTime()-weekStart.getTime())/dayMs));
+          const end=Math.min(7,Math.max(start+1,Math.ceil((departure.getTime()-weekStart.getTime())/dayMs)));
+          if(!Number.isFinite(arrival.getTime())||!Number.isFinite(departure.getTime())||end<=0||start>=7)return null;
+          const guest=allGuestRows.find(item=>item.id===row.guest_id);
+          const label=guest?.full_name||row.confirmation_code||"Reserved";
+          const pending=/payment/i.test(String(row.status||""));
+          return [String(label),start,end,pending?"p":""];
+        }).filter(Boolean);
+        return [String(room.room_number||room.room_type||"Room"),bookingsForRoom];
+      });
+      const pendingReservations=allReservationRows.filter(row=>/payment/i.test(String(row.status||"")));
+      const pageAttention=pendingReservations.slice(0,8).map(row=>{
+        const guest=allGuestRows.find(item=>item.id===row.guest_id);
+        return ["p",String(guest?.full_name||row.confirmation_code||"Reservation"),String(row.status||"").replaceAll("_"," ")+" · "+dateLabel(row.arrival_date)];
+      });
+      const pageProperties=allPropertyRows.map(property=>{
+        const roomsForProperty=allRoomRows.filter(room=>room.property_id===property.id);
+        const propertyReservations=allReservationRows.filter(row=>row.property_id===property.id||roomsForProperty.some(room=>room.id===row.room_id));
+        const occupancyForDay=(date:string)=>roomsForProperty.filter(room=>propertyReservations.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=date&&String(row.departure_date||"")>date)).length;
+        const occupancy=roomsForProperty.length?Math.round(occupancyForDay(days[0].date)/roomsForProperty.length*100):0;
+        const weekRevenue=propertyReservations.filter(row=>String(row.created_at||"").slice(0,10)>=days[0].date).reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
+        const currency=propertyReservations.find(row=>row.currency)?.currency||"GHS";
+        const address=[property.city,property.region].filter(Boolean).join(" · ")||property.address_line_1||"Address not recorded";
+        const trend=days.map(day=>roomsForProperty.length?Math.round(occupancyForDay(day.date)/roomsForProperty.length*10):0);
+        const rates=roomsForProperty.map(room=>Number(room.nightly_rate_minor||0)).filter(value=>value>0);
+        const adr=rates.length?money(rates.reduce((sum,value)=>sum+value,0)/rates.length,currency):"—";
+        return [String(property.name||"Property"),address+" · "+roomsForProperty.length+" rooms",occupancy,adr,String(numberRows[0]?.phone_e164||"Not connected"),trend,money(weekRevenue,currency),null,null];
+      });
+      const todayCount=todayCallRows.length;
+      const missedCount=allCallRows.filter(row=>["missed","no_answer","failed"].includes(String(row.status||"").toLowerCase())).length;
+      const pickupSamples=allCallRows.filter(row=>row.started_at&&row.answered_at).map(row=>(new Date(row.answered_at).getTime()-new Date(row.started_at).getTime())/1000).filter(value=>value>=0);
+      const avgPickup=pickupSamples.length?(pickupSamples.reduce((sum,value)=>sum+value,0)/pickupSamples.length).toFixed(1)+"s":"—";
+      const totalSpend=allReservationRows.reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
+      const guestIds=new Set(allReservationRows.map(row=>row.guest_id).filter(Boolean));
+      const returningGuests=pageGuests.filter(guest=>guest.g==="ret").length;
+      const weeklyReservations=allReservationRows.filter(row=>String(row.created_at||"").slice(0,10)>=days[0].date);
+      const weeklyRevenue=weeklyReservations.reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
+      const occupiedNow=allRoomRows.filter(room=>allReservationRows.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=days[0].date&&String(row.departure_date||"")>days[0].date)).length;
+      const awaitingPayment=pendingReservations.length;
+      vp.setData({
+        kpi:{
+          calls:[["Calls today",String(todayCount),"Saved call records",[]],["Answered by AI","—","Not tracked in call records",[]],["Avg pickup",avgPickup,pickupSamples.length?"From recorded answer timestamps":"Not tracked",[]],["Missed",String(missedCount),"Missed / failed records",[]]],
+          guests:[["Guests",String(allGuestRows.length),"Saved profiles",[]],["VIP",String(pageGuests.filter(guest=>guest.g==="vip").length),"Based on saved guest tags",[]],["Return rate",guestIds.size?String(Math.round(returningGuests/guestIds.size*100))+"%":"—","Derived from linked reservations",[]],["Guest spend",money(totalSpend,allReservationRows.find(row=>row.currency)?.currency||"GHS"),"Recorded reservation totals",[]]],
+          bookings:[["Revenue · 7 days",money(weeklyRevenue,weeklyReservations.find(row=>row.currency)?.currency||"GHS"),"Recorded reservation totals",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",[]],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
+        },
+        calls:pageCalls,guests:pageGuests,rooms:pageRooms,attn:pageAttention,props:pageProperties,days,settings:{greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en"),timezone:String(activeReceptionist?.timezone||"")}
+      });
+      const states:Record<string,[string,string]>={calls:[pageCalls.length?"":"empty","No call records have been saved yet."],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[allPropertyRows.length?"":"empty","No active hospitality properties have been saved yet."],settings:[activeReceptionist?"":"empty","No receptionist settings record is available for this workspace."]};
+      Object.entries(states).forEach(([key,value])=>vp.setState(key,value[0]||null,value[1]));
+    }
     renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || [], todayCallRows);
     setMetric(0, String(todayCallRows.length), "calls today");
     setMetric(1, String(allBookings.count || 0), "bookings");
