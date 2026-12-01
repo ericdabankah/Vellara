@@ -105,6 +105,7 @@ Voice and WhatsApp on the same E.164 number are channel records attached to one 
 - Activated subscription entitlement snapshots are immutable. A plan change requires a new subscription version rather than mutating the historical entitlement record.
 - Browser billing reads are column-restricted: provider customer/subscription references, provider price references, and internal billing metadata are not selectable by browser roles.
 - The frontend uses a Supabase publishable key. A service-role or secret key must never be exposed through Vite environment variables.
+- After the production property/media migrations were applied, `frontend/src/lib/database.types.ts` was regenerated directly from the live production schema and committed to the feature branch.
 
 ## Capacity enforcement functions
 
