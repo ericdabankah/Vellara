@@ -392,7 +392,7 @@ if (!root || !db) {
   async function refreshDesk() {
     if (!activeOrgId) return;
     const orgId = activeOrgId;
-    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations] = await Promise.all([
+    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, guests, recentCalls] = await Promise.all([
       db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).in("status", ["ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
       db.from("reservations").select("id,status,arrival_date,departure_date,created_at,confirmation_code").eq("organization_id", orgId).in("status", ["inquiry", "pending"]).order("created_at", { ascending: false }).limit(5),
       db.from("reservations").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
@@ -400,9 +400,11 @@ if (!root || !db) {
       db.from("phone_number_channels").select("phone_number_id,channel,status,connected_at").eq("organization_id", orgId),
       db.from("activity_events").select("id,event_type,summary,entity_type,entity_id,created_at,metadata").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(40),
       db.from("rooms").select("id,room_number,room_type,status").eq("organization_id", orgId).order("room_number", { ascending: true }),
-      db.from("reservations").select("id,room_id,status,arrival_date,departure_date,confirmation_code,guest_id").eq("organization_id", orgId).limit(250)
+      db.from("reservations").select("id,room_id,status,arrival_date,departure_date,confirmation_code,guest_id,created_at").eq("organization_id", orgId).limit(250),
+      db.from("guests").select("id,full_name").eq("organization_id", orgId).limit(500),
+      db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).in("status", ["completed","missed","transferred"]).order("ended_at", { ascending: false }).limit(1)
     ]);
-    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations]) {
+    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, guests, recentCalls]) {
       if (result.error) throw result.error;
     }
 
@@ -410,7 +412,7 @@ if (!root || !db) {
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
     const eventRows: Row[] = events.data || [];
-    renderRoomAllocation(rooms.data || [], allocationReservations.data || [], eventRows);
+    renderRoomAllocation(rooms.data || [], allocationReservations.data || [], eventRows);\n    renderOperationalOverview(rooms.data || [], allocationReservations.data || [], guests.data || [], recentCalls.data || []);
 
     setMetric(0, String(callRows.length), "calls live now");
     setMetric(1, String(allBookings.count || 0), "bookings");
@@ -453,7 +455,7 @@ if (!root || !db) {
       console.error("VELLARA desk data load failed:", error);
       setMetric(0, "—", "calls live now");
       setMetric(1, "—", "bookings");
-      setMetric(2, "—", "need attention");
+      setMetric(2, "—", "need attention");\n      renderRoomAllocation([], [], []);\n      renderOperationalOverview([], [], [], []);
       mount([
         reservationCard(),
         needsHumanCard(),
