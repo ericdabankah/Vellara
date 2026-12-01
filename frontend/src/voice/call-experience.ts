@@ -1,5 +1,5 @@
 type CallRow = {
-  id: string;
+  id?: string;
   guest_name?: string | null;
   caller_e164?: string | null;
   called_e164?: string | null;
@@ -153,7 +153,7 @@ export function mountCallExperience(
     const guest = call.guest_name || (call.direction === "outbound" ? "Outgoing call" : "Unknown caller");
     const status = String(call.status || "");
     const labels: Record<string, string> = {
-      ringing: "Incoming call",
+      ringing: call.direction === "outbound" ? "Calling guest" : "Incoming call",
       queued: "Connecting",
       in_progress: "Live call",
       transferred: "Human takeover",
@@ -162,9 +162,9 @@ export function mountCallExperience(
       failed: "Call failed"
     };
     const descriptions: Record<string, string> = {
-      ringing: "is calling the desk",
+      ringing: call.direction === "outbound" ? "The desk is placing an outbound call" : "is calling the desk",
       queued: "is being connected to the receptionist",
-      in_progress: "Your AI receptionist is handling this call",
+      in_progress: "The call is connected and in progress",
       transferred: "The call was transferred for human handling",
       completed: call.summary || call.outcome || "The call has ended and its record is saved",
       missed: "Nobody answered. Review the call record for follow-up",
@@ -196,7 +196,7 @@ export function mountCallExperience(
       ? Number(call.duration_seconds ?? (call.ended_at && call.started_at ? (Date.parse(call.ended_at) - Date.parse(call.started_at)) / 1000 : elapsedSince(call.started_at)))
       : elapsedSince(call.started_at);
     timer.textContent = formatElapsed(elapsed);
-    timeLabel.textContent = status === "ringing" ? "Ringing" : status === "queued" ? "Connecting" : status === "in_progress" ? "On call" : "Duration";
+    timeLabel.textContent = status === "ringing" ? (call.direction === "outbound" ? "Dialling" : "Ringing") : status === "queued" ? "Connecting" : status === "in_progress" ? "On call" : "Duration";
     actions.replaceChildren();
     if (status === "ringing") {
       actions.append(button("Answer call", false, true), button("Decline", false));
@@ -205,7 +205,8 @@ export function mountCallExperience(
     } else if (status === "in_progress") {
       actions.append(button("Hold", false), button("Take over", false), button("End call", false));
     } else {
-      actions.append(button("View call record", true, false, () => openCallRecord(call.id)));
+      const callId = call.id;
+      actions.append(button("View call record", Boolean(callId), false, callId ? () => openCallRecord(callId) : undefined));
     }
     note.textContent = status === "ringing" || status === "queued" || status === "in_progress"
       ? "Call controls will activate when the voice provider control endpoint is connected."
@@ -223,12 +224,12 @@ export function mountCallExperience(
   const render = (activeCalls: CallRow[], latestCalls: CallRow[]) => {
     const active = [...activeCalls].sort((a, b) => Date.parse(b.started_at || "") - Date.parse(a.started_at || ""))[0] || null;
     if (active) {
-      previousActiveId = active.id;
+      previousActiveId = active.id || "";
       previousActiveCall = active;
       terminalCall = null;
       terminalUntil = 0;
       const status = String(active.status || "");
-      const state = status === "ringing" ? "incoming" : status === "queued" ? "connecting" : "live";
+      const state = status === "ringing" ? (active.direction === "outbound" ? "connecting" : "incoming") : status === "queued" ? "connecting" : "live";
       paint(active, state);
       return;
     }
@@ -258,6 +259,11 @@ export function mountCallExperience(
   window.setInterval(() => {
     const state = stage.dataset.state;
     if (!state || state === "idle" || !stage.classList.contains("is-visible")) return;
+    if (["ended","missed","failed","transferred"].includes(state) && terminalUntil > 0 && Date.now() >= terminalUntil) {
+      terminalCall = null;
+      idle();
+      return;
+    }
     const currentTime = timer.textContent || "";
     const [minutes, seconds] = currentTime.split(":").map(Number);
     if (!Number.isFinite(minutes) || !Number.isFinite(seconds)) return;
