@@ -1721,125 +1721,7 @@ document.head.append(propertyFormThemeStyles);
     if(fi)fi.addEventListener("change",()=>renderBookingsWorkspace());
   };
 
-  const openPropertyForm = () => {
-    if (!activeOrgId) { window.alert("Your business workspace is not connected. Please sign in again."); return; }
-    if (!propertyMediaAvailable) { window.alert("Property photo storage is not ready for this workspace."); return; }
-    const style=(document.getElementById("vellara-ap-style") as HTMLStyleElement)||document.createElement("style");
-    style.id="vellara-ap-style";
-    style.textContent=`.ap-shell{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:1080px;margin:0 auto;padding:18px 24px 0}.ap-shell small{color:var(--mut)}
-.ap-stage{max-width:1080px;margin:18px auto 60px;padding:0 24px}
-.ap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);border:1px solid var(--line);border-radius:28px;background:linear-gradient(180deg,var(--s1),var(--s0));box-shadow:var(--sh);overflow:hidden}@media(max-width:860px){.ap{grid-template-columns:1fr}}
-.ap-l{padding:28px 30px 0;min-width:0}.ap-r{padding:28px 26px;border-left:1px solid var(--line);background:rgba(var(--apt),.05)}@media(max-width:860px){.ap-r{border-left:0;border-top:1px solid var(--line)}}
-.ap-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:6px}.ap-hd h1{margin:0;font-size:32px;line-height:1.05}.ap-hd p{margin:8px 0 0;color:var(--mut);font-size:14px}
-.ap-x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--s0);font-size:18px;cursor:pointer;flex:none}
-.ap-sec{padding:22px 0;border-top:1px solid var(--line);margin-top:18px}.ap-sec>h2{margin:0 0 14px;font-size:17px;display:flex;align-items:center;gap:10px}.ap-sec>h2 i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px inherit;background:var(--glow);color:var(--gold)}
-.ap-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ap-g .w{grid-column:1/-1}
-.ap label,.ap .lb{display:block;font-size:13px;font-weight:600;margin-bottom:6px}.ap .h{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:5px}
-.ap input[type=text],.ap input[type=number],.ap textarea{width:100%;border:1px solid var(--line);background:var(--s0);color:var(--tx);border-radius:13px;padding:11px 14px;min-height:44px;font:inherit}.ap textarea{resize:vertical;min-height:92px}
-.ap input:focus,.ap textarea:focus,.ap button:focus-visible{outline:2px solid var(--g2);outline-offset:2px}.ap .bad{border-color:#D65C50!important}.ap .er{color:#C9544A;font-size:12.5px;margin-top:5px;min-height:0}
-.ap-pre{position:relative}.ap-pre b{position:absolute;left:14px;top:12px;color:var(--mut);font-weight:600;font-size:14px}.ap-pre input{padding-left:52px!important}
-.ap-ch{display:flex;flex-wrap:wrap;gap:8px}.ap-ch button{border:1px solid var(--line);background:var(--s0);color:var(--mut);border-radius:99px;padding:8px 15px;font:600 13px inherit;cursor:pointer;transition:.2s}.ap-ch button:hover{border-color:var(--gold)}.ap-ch .a{background:var(--glow);border-color:var(--gold);color:var(--gold)}
-.ap-st{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--s0);border-radius:13px;padding:6px 8px;width:fit-content}.ap-st button{width:34px;height:34px;border-radius:10px;border:0;background:var(--glow);color:var(--gold);font-size:18px;cursor:pointer}.ap-st b{min-width:30px;text-align:center;font-size:16px}
-.ap-dz{border:1.5px dashed var(--hbd);border-radius:20px;padding:26px;text-align:center;background:var(--glow);cursor:pointer;transition:.2s}.ap-dz:hover,.ap-dz.o{background:rgba(var(--apt),.14);transform:translateY(-1px)}.ap-dz b{display:block;font-size:15px}.ap-dz span{color:var(--mut);font-size:13px}.ap-dz svg{width:30px;height:30px;color:var(--gold);margin-bottom:6px}
-.ap-th{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:12px}.ap-th div{position:relative;aspect-ratio:1;border-radius:14px;background-size:cover;background-position:center;border:1px solid var(--line)}.ap-th em{position:absolute;left:6px;bottom:6px;font-style:normal;font-size:11px;font-weight:700;background:#F0D9A4;color:#1A1306;border-radius:99px;padding:2px 9px}.ap-th button{position:absolute;right:5px;top:5px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(7,9,10,.65);color:#fff;cursor:pointer}
-.ap-sw{display:flex;justify-content:space-between;align-items:center;gap:16px}.ap-sw b{font-size:14px}.ap-sw small{display:block;color:var(--mut);font-size:12.5px}
-.ap-tg{width:46px;height:26px;border-radius:99px;border:0;background:var(--line);position:relative;cursor:pointer;transition:.2s;flex:none}.ap-tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}.ap-tg.on{background:var(--gold)}.ap-tg.on::after{left:23px}
-.ap-ft{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:0 -30px;padding:16px 30px;border-top:1px solid var(--line);background:linear-gradient(180deg,var(--s0),var(--s1));backdrop-filter:blur(14px)}.ap-ft span{margin-right:auto;color:var(--mut);font-size:13px}
-.ap-pv h3{margin:0 0 4px;font-size:17px}.ap-pv>small{color:var(--mut);display:block;margin-bottom:14px;font-size:12.5px}
-.ap-cd{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--s1);box-shadow:var(--sh)}.ap-cv{position:relative;aspect-ratio:4/3;display:flex;align-items:flex-end;padding:14px;background-size:cover;background-position:center;color:#FFF8E6}.ap-cv i{position:absolute;right:16px;top:4px;font:500 84px/1 Georgia,serif;opacity:.22;font-style:normal}.ap-cv span{background:rgba(7,9,10,.55);backdrop-filter:blur(6px);border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:600}
-.ap-cb{padding:16px 18px 18px}.ap-cb h4{margin:0;font-size:19px}.ap-cb small{color:var(--mut)}.ap-sp{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:8px 0 12px}.ap-pr{display:flex;justify-content:space-between;align-items:baseline}.ap-pr b{font-size:20px}.ap-na{color:#C9544A;font-weight:600;font-size:13px}.ap-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.ap-tags span{background:var(--glow);color:var(--gold);border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600}
-.ap-ok{margin-top:14px;padding:14px;border-radius:16px;background:var(--glow);color:var(--gold);font-weight:600;display:none}.ap-ok.on{display:block}
-.ap{--apt:176,126,36}:root[data-theme="dark"] .ap{--apt:240,217,164}
-.ap-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,7,6,.76);backdrop-filter:blur(10px)}
-.ap-stage{width:min(1080px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:calc(100dvh - 40px);height:auto;overflow:auto;margin:auto;padding:0;border-radius:28px}
-.ap{width:100%;max-width:100%;max-height:none;min-width:0}
-.ap-ft{z-index:2}
-.ap-ft .btn{min-height:36px;padding:0 15px;border-radius:11px;border:1px solid var(--line);background:linear-gradient(180deg,#F5E2B4,#C9A15B);color:#1A1306;font-weight:700;font-size:13px;transition:.2s}
-.ap-ft .btn.o{background:var(--s0);color:var(--tx)}
-.ap-ft .btn:disabled{opacity:.55;cursor:wait}
-.ap-msg{margin-top:12px;color:var(--mut);font-size:12px;min-height:18px}
-@media(max-width:860px){.ap-stage{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px)}}
-@media(max-width:560px){.ap-overlay{padding:8px}.ap-stage{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}}`;
-    document.head.append(style);
-    const overlay=el("div",undefined,"ap-overlay"),stage=el("div",undefined,"ap-stage"),dialog=el("section",undefined,"ap");
-    dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","aph");
-    dialog.innerHTML="\n<div class=\"ap-l\">\n<div class=\"ap-hd\"><div><h1 class=\"serif\" id=\"aph\">Add a property</h1><p>Guests will see this on the booking site as soon as you publish.</p></div><button class=\"ap-x\" aria-label=\"Close\">×</button></div>\n<div class=\"ap-sec\"><h2 class=\"serif\"><i>1</i>Photos</h2><div class=\"ap-dz\" id=\"dz\" tabindex=\"0\" role=\"button\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"/><circle cx=\"9\" cy=\"10\" r=\"1.8\"/><path d=\"m4 18 5-5 4 4 3-3 4 4\"/></svg><b>Drop photos here or click to browse</b><span>JPG or PNG. The first photo becomes the cover.</span></div><input type=\"file\" id=\"fi\" accept=\"image/jpeg,image/png,image/webp,image/avif\" multiple hidden><div class=\"ap-th\" id=\"th2\"></div></div>\n<div class=\"ap-sec\"><h2 class=\"serif\"><i>2</i>Basics</h2><div class=\"ap-g\"><div class=\"w\"><label for=\"nm\">Property name</label><input type=\"text\" id=\"nm\" placeholder=\"Garden Suite\" data-k=\"name\"><div class=\"er\" id=\"e-nm\" data-err=\"name\"></div></div><div class=\"w\"><span class=\"lb\">Type</span><div class=\"ap-ch\" id=\"ty\" data-types><button type=\"button\" data-type=\"Room\">Room</button><button type=\"button\" data-type=\"Studio\">Studio</button><button type=\"button\" data-type=\"Suite\">Suite</button><button type=\"button\" data-type=\"Apartment\">Apartment</button><button type=\"button\" data-type=\"Villa\">Villa</button></div></div><div class=\"w\"><label for=\"lc\">Area</label><input type=\"text\" id=\"lc\" placeholder=\"East Legon, Accra\" data-k=\"loc\"></div><div class=\"w\"><label for=\"ds\">Description</label><textarea id=\"ds\" placeholder=\"What makes this place worth booking?\" data-k=\"desc\"></textarea><span class=\"h\">Two or three sentences work best.</span></div></div></div>\n<div class=\"ap-sec\"><h2 class=\"serif\"><i>3</i>Capacity and size</h2><div class=\"ap-g\"><div><span class=\"lb\">Guests</span><div class=\"ap-st\" data-k=\"cap\"><button aria-label=\"Fewer\">−</button><b>2</b><button aria-label=\"More\">+</button></div></div><div><span class=\"lb\">Bedrooms</span><div class=\"ap-st\" data-k=\"beds\"><button aria-label=\"Fewer\">−</button><b>1</b><button aria-label=\"More\">+</button></div></div><div><span class=\"lb\">Bathrooms</span><div class=\"ap-st\" data-k=\"baths\"><button aria-label=\"Fewer\">−</button><b>1</b><button aria-label=\"More\">+</button></div></div><div><label for=\"sz\">Size</label><div class=\"ap-pre\"><input type=\"number\" id=\"sz\" min=\"0\" placeholder=\"0\" style=\"padding-left:14px!important\" data-k=\"size\"></div><span class=\"h\">In square metres</span></div></div></div>\n<div class=\"ap-sec\"><h2 class=\"serif\"><i>4</i>Price</h2><div class=\"ap-g\"><div><label for=\"pr\">Price per night</label><div class=\"ap-pre\"><b>GHS</b><input type=\"number\" id=\"pr\" min=\"0\" placeholder=\"0\" data-k=\"price\"></div><div class=\"er\" id=\"e-pr\" data-err=\"price\"></div></div></div></div>\n<div class=\"ap-sec\"><h2 class=\"serif\"><i>5</i>Amenities</h2><div class=\"ap-ch\" id=\"am\" data-amenities><button type=\"button\" data-a=\"Wi-Fi\">Wi-Fi</button><button type=\"button\" data-a=\"Air conditioning\">Air conditioning</button><button type=\"button\" data-a=\"Pool\">Pool</button><button type=\"button\" data-a=\"Parking\">Parking</button><button type=\"button\" data-a=\"Kitchen\">Kitchen</button><button type=\"button\" data-a=\"Breakfast\">Breakfast</button><button type=\"button\" data-a=\"Airport pickup\">Airport pickup</button><button type=\"button\" data-a=\"Generator\">Generator</button><button type=\"button\" data-a=\"Security\">Security</button><button type=\"button\" data-a=\"Laundry\">Laundry</button></div></div>\n<div class=\"ap-sec\"><div class=\"ap-sw\"><div><b>Available to book</b><small>Turn off to show it as booked out.</small></div><button class=\"ap-tg on\" id=\"av\" aria-pressed=\"true\" aria-label=\"Available to book\"></button></div></div>\n<div class=\"ap-msg\" role=\"status\" aria-live=\"polite\"></div><div class=\"ap-ft\"><span id=\"st\">Not saved yet</span><button class=\"btn o vellara-room-form-cancel\" id=\"cn\" type=\"button\">Cancel</button><button class=\"btn vellara-desk-action\" id=\"pb\" type=\"button\">Publish property</button></div>\n</div>\n<div class=\"ap-r\"><div class=\"ap-pv\"><h3 class=\"serif\">What guests will see</h3><small>Updates as you type</small><div class=\"ap-cd\" id=\"cd\"><div class=\"ap-cv\"><i>P</i><span>Room</span></div><div class=\"ap-cb\"><h4>Property name</h4><small>Area, Accra</small><div class=\"ap-sp\"><span>2 guests</span><span>1 bed</span><span>1 bath</span></div><div class=\"ap-pr\"><span><b>GHS 0</b> <small>a night</small></span></div></div></div><div class=\"ap-ok\" id=\"ok\">Published. Guests can now find and book this property.</div></div></div>\n";
-    stage.append(dialog);overlay.append(stage);document.body.append(overlay);
-    const opener=document.activeElement as HTMLElement|null;
-    const q=(sel:string)=>dialog.querySelector(sel) as HTMLElement;
-    const inp=(key:string)=>dialog.querySelector('[data-k="'+key+'"]') as HTMLInputElement|HTMLTextAreaElement;
-    const state={name:"",type:"Room",loc:"",desc:"",cap:2,beds:1,baths:1,size:"",price:"",am:[] as string[],avail:true,imgs:[] as File[]};
-    const previewUrls=new Map<File,string>();
-    let savedProperty:Row|null=null,detailsSaved=false,uploadedCount=0;
-    let busy=false;const status=q(".ap-msg"),save=q(".ap-ft .vellara-desk-action") as HTMLButtonElement;
-    const close=()=>{previewUrls.forEach(url=>URL.revokeObjectURL(url));previewUrls.clear();overlay.remove();if(opener?.isConnected)opener.focus();};
-    const money=(n:number)=>"GHS "+Math.round(n).toLocaleString("en-GH");
-    const render=()=>{
-      const previews=q(".ap-th");previews.replaceChildren();
-      state.imgs.forEach((file,i)=>{const card=el("div"),url=previewUrls.get(file)||"";card.style.backgroundImage='url("'+url+'")';card.dataset.objectUrl=url;if(i===0)card.append(el("em","Cover"));const rm=el("button","×") as HTMLButtonElement;rm.type="button";rm.addEventListener("click",()=>{const old=previewUrls.get(file);if(old)URL.revokeObjectURL(old);previewUrls.delete(file);state.imgs.splice(i,1);render();});card.append(rm);previews.append(card);});
-      dialog.querySelectorAll("[data-type]").forEach(n=>n.classList.toggle("a",(n as HTMLElement).dataset.type===state.type));
-      dialog.querySelectorAll("[data-a]").forEach(n=>n.classList.toggle("a",state.am.includes((n as HTMLElement).dataset.a||"")));
-      dialog.querySelectorAll(".ap-st").forEach(n=>{const k=(n as HTMLElement).dataset.k as "cap"|"beds"|"baths";n.querySelector("b")!.textContent=String(state[k]);});
-      const cover=q(".ap-cv") as HTMLElement;cover.style.backgroundImage=state.imgs.length?'url("'+(previewUrls.get(state.imgs[0])||"")+'")':"linear-gradient(135deg,#3A2E1B,#B8872F)";
-      q(".ap-cb h4").textContent=state.name||"Property name";q(".ap-cb>small").textContent=state.loc||"Area, Accra";q(".ap-cv span").textContent=state.type;q(".ap-cv i").textContent=(state.name||"P").slice(0,1).toUpperCase();
-      const specs=q(".ap-sp");specs.replaceChildren(...[state.cap+" guests",state.beds+" beds",state.baths+" baths"].concat(state.size?[state.size+" m²"]:[]).map(t=>el("span",t)));
-      q(".ap-pr").innerHTML="<span><b>"+money(Number(state.price)||0)+"</b> <small>a night</small></span>"+(state.avail?"":"<span class='ap-na'>Booked out</span>");
-      const old=q(".ap-tags");if(old)old.remove();if(state.am.length){const tags=el("div",undefined,"ap-tags");state.am.slice(0,5).forEach(a=>tags.append(el("span",a)));if(state.am.length>5)tags.append(el("span","+"+(state.am.length-5)));q(".ap-cb").append(tags);}
-      q(".ap-tg").classList.toggle("on",state.avail);q(".ap-tg").setAttribute("aria-pressed",String(state.avail));
-    };
-    const read=()=>{state.name=inp("name").value.trim();state.loc=inp("loc").value.trim();state.desc=inp("desc").value.trim();state.size=inp("size").value;state.price=inp("price").value;};
-    ["name","loc","desc","size","price"].forEach(k=>inp(k).addEventListener("input",()=>{read();const e=dialog.querySelector('[data-err="'+k+'"]');if(e)e.textContent="";render();}));
-    q("[data-types]").addEventListener("click",ev=>{const b=(ev.target as HTMLElement).closest("[data-type]") as HTMLElement|null;if(b){state.type=b.dataset.type||"Room";render();}});
-    q("[data-amenities]").addEventListener("click",ev=>{const b=(ev.target as HTMLElement).closest("[data-a]") as HTMLElement|null;if(b){const a=b.dataset.a||"";state.am=state.am.includes(a)?state.am.filter(x=>x!==a):state.am.concat(a);render();}});
-    dialog.querySelectorAll(".ap-st").forEach(n=>n.addEventListener("click",ev=>{const w=n as HTMLElement,b=(ev.target as HTMLElement).closest("button");if(!b)return;const k=w.dataset.k as "cap"|"beds"|"baths";state[k]=Math.max(k==="cap"?1:0,Math.min(30,state[k]+(b===w.firstElementChild?-1:1)));render();}));
-    q(".ap-tg").addEventListener("click",()=>{state.avail=!state.avail;render();});
-    const picker=dialog.querySelector('input[type="file"]') as HTMLInputElement,drop=q(".ap-dz");
-    const addFiles=(files:FileList|File[])=>{const incoming=Array.from(files);if(state.imgs.length+incoming.length>10){status.textContent="Choose no more than 10 photos.";return;}const ok=["image/jpeg","image/png","image/webp","image/avif"];if(incoming.some(f=>!ok.includes(f.type)||f.size<1||f.size>20*1024*1024)){status.textContent="Use JPG, PNG, WebP or AVIF images up to 20 MB each.";return;}incoming.forEach(file=>{state.imgs.push(file);previewUrls.set(file,URL.createObjectURL(file));});status.textContent="";render();};
-    drop.addEventListener("click",()=>picker.click());drop.addEventListener("keydown",ev=>{const e=ev as KeyboardEvent;if(e.key==="Enter"||e.key===" "){e.preventDefault();picker.click();}});
-    drop.addEventListener("dragover",ev=>{ev.preventDefault();drop.classList.add("o");});drop.addEventListener("dragleave",()=>drop.classList.remove("o"));drop.addEventListener("drop",ev=>{const e=ev as DragEvent;e.preventDefault();drop.classList.remove("o");if(e.dataTransfer)addFiles(e.dataTransfer.files);});
-    picker.addEventListener("change",()=>{if(picker.files)addFiles(picker.files);picker.value="";});
-    const publish=async()=>{
-      if(busy)return;read();let valid=true;
-      if(state.name.length<2||state.name.length>120){dialog.querySelector('[data-err="name"]')!.textContent="Give the property a name (2 to 120 characters).";valid=false;}
-      if(!(Number(state.price)>0)){dialog.querySelector('[data-err="price"]')!.textContent="Add a price per night greater than zero.";valid=false;}
-      if(!valid)return;
-      busy=true;save.disabled=true;save.textContent="Publishing…";q(".ap-ft span").textContent="Saving property and photos…";status.textContent="";
-      if(!savedProperty){
-        const slug=state.name.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-        const estate=state.type==="Apartment"||state.type==="Villa",vertical=estate?"real_estate":"hospitality",propertyType=estate?state.type.toLowerCase():"hotel";
-        const {data,error}=await db.rpc("create_property",{p_organization_id:activeOrgId,p_vertical:vertical,p_property_type:propertyType,p_name:state.name,p_slug:slug,p_description:state.desc,p_city:state.loc||null,p_region:null,p_timezone_override:"Africa/Accra",p_currency_override:"GHS"});
-        if(error){status.textContent=/duplicate|unique/i.test(error.message||"")?"That property URL is already in use. Change the property name.":(error.message||"The property could not be created.");busy=false;save.disabled=false;save.textContent="Publish property";q(".ap-ft span").textContent="Not saved yet";return;}
-        savedProperty=Array.isArray(data)?data[0]:data;
-        if(!savedProperty?.id){status.textContent="The database returned no property ID. Refresh and try again.";savedProperty=null;busy=false;save.disabled=false;return;}
-      }
-      if(!detailsSaved){
-        const details={listing_type:state.type,nightly_price_minor:Math.round(Number(state.price)*100),guest_capacity:state.cap,bedrooms:state.beds,bathrooms:state.baths,size_sqm:Number(state.size)||null,amenities:state.am,is_available:state.avail};
-        const {error:detailError}=await db.from("properties").update(details).eq("id",savedProperty.id).eq("organization_id",activeOrgId);
-        if(detailError){status.textContent="Property created, but listing details failed to save: "+detailError.message;busy=false;save.disabled=false;save.textContent="Retry details";q(".ap-ft span").textContent="Property created";return;}
-        detailsSaved=true;
-      }
-      const {data:userData,error:userError}=await db.auth.getUser();
-      if(userError||!userData?.user?.id){status.textContent="Details saved, but your session expired before photos uploaded. Sign in again to add them.";busy=false;save.disabled=false;save.textContent="Retry photos";q(".ap-ft span").textContent="Property saved";return;}
-      let uploadError="";
-      for(let index=uploadedCount;index<state.imgs.length;index++){
-        const file=state.imgs[index],ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"} as Record<string,string>)[file.type];
-        const mediaId=crypto.randomUUID(),storagePath=activeOrgId+"/"+savedProperty.id+"/"+mediaId+"."+ext;
-        const {error:storageError}=await db.storage.from("property-assets").upload(storagePath,file,{contentType:file.type,cacheControl:"3600",upsert:false});
-        if(storageError){uploadError=storageError.message;break;}
-        const payload:Row={id:mediaId,organization_id:activeOrgId,property_id:savedProperty.id,room_id:null,real_estate_unit_id:null,bucket_id:"property-assets",storage_path:storagePath,mime_type:file.type,file_size_bytes:file.size,alt_text:state.name+" · Property photo",display_order:uploadedCount,is_cover:uploadedCount===0,uploaded_by:userData.user.id};
-        const {error:mediaError}=await db.from("property_media").insert(payload);
-        if(mediaError){const cleanup=await db.functions.invoke("cleanup-orphan-property-upload",{body:{organizationId:activeOrgId,propertyId:savedProperty.id,storagePath}});uploadError=mediaError.message+(cleanup.error?" · Temporary file cleanup also failed: "+cleanup.error.message:"");break;}
-        uploadedCount++;
-      }
-      try{await refreshDesk();if(activeTab==="properties")renderPropertiesWorkspace();}catch(refreshError){console.error("Property saved but refresh failed:",refreshError);}
-      if(uploadError){status.textContent="Property details saved. "+uploadedCount+" of "+state.imgs.length+" photos uploaded. "+uploadError;busy=false;save.disabled=false;save.textContent="Retry photos";q(".ap-ft span").textContent="Property saved";return;}
-      q(".ap-ok").classList.add("on");q(".ap-ft span").textContent="Published and saved";save.textContent="Published";window.setTimeout(()=>close(),700);
-    };
-    save.addEventListener("click",()=>void publish());q(".ap-x").addEventListener("click",()=>{if(!busy)close();});q(".ap-ft .vellara-room-form-cancel").addEventListener("click",()=>{if(!busy)close();});overlay.addEventListener("click",ev=>{if(ev.target===overlay&&!busy)close();});dialog.addEventListener("keydown",ev=>{const e=ev as KeyboardEvent;if(e.key==="Escape"&&!busy){e.preventDefault();close();}});
-    inp("name").focus();render();
-  };
-  (window as any).__vellaraOpenPropertyForm = openPropertyForm;
-  const openRoomForm = (preferredPropertyId?:string) => {
+const openRoomForm = (preferredPropertyId?:string) => {
     const overlay=el("div",undefined,"vellara-room-form-overlay");
     overlay.setAttribute("role","presentation");
     const dialog=el("section",undefined,"vellara-room-form-dialog");
@@ -2025,7 +1907,7 @@ document.head.append(propertyFormThemeStyles);
     addProperty.setAttribute("aria-label","Create a property");
     addProperty.disabled=!activeOrgId;
     addProperty.title=addProperty.disabled?"Sign in to your workspace to create a property.":"Create a property record";
-    addProperty.addEventListener("click",()=>openPropertyForm());
+    addProperty.addEventListener("click",()=>{window.location.href="/add-property.html";});
     const addRoom=el("button","+ Add room") as HTMLButtonElement;
     addRoom.type="button";addRoom.className="vellara-desk-action vellara-add-room-button";
     addRoom.setAttribute("aria-label","Add room to property inventory");
