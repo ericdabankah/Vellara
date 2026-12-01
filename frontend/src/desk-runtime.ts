@@ -1376,9 +1376,7 @@ if (!root) {
     if (membership.error) throw membership.error;
     const orgIds = (membership.data || []).map((item: Row) => item.organization_id);
     if (!orgIds.length) {
-      activeOrgId = "";
-      showNoSession();
-      return;
+      throw new Error("You are signed in, but this account has no active VELLARA workspace membership. The sign-in page remains available. Check that your account is linked to an active organization.");
     }
 
     const organizations = await db.from("organizations")
@@ -1389,9 +1387,7 @@ if (!root) {
     const preferredOrganizationId = window.localStorage.getItem("vellara.activeWorkspaceId");
     const organization = (organizations.data || []).find((item: Row) => item.id === preferredOrganizationId) || (organizations.data || [])[0];
     if (!organization) {
-      activeOrgId = "";
-      showNoSession();
-      return;
+      throw new Error("Your account has workspace membership, but none of its organizations is active. Activate the organization or contact VELLARA support.");
     }
     activeOrgId = organization.id;
     (window as any).__vellaraWorkspaceName = organization.name || "Your workspace";
