@@ -170,7 +170,6 @@ if (!root || !db) {
     operationalOverview.hidden = false;
     const now=new Date();
     const dateKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
-    const roomById=new Map(rooms.map((room)=>[room.id,room]));
     const occupied=new Set<string>();
     reservations.forEach((r)=>{const status=String(r.status||"").toLowerCase();if(r.room_id&&["confirmed","booked","checked_in","occupied","in_house"].includes(status)&&r.arrival_date&&r.departure_date&&r.arrival_date<=dateKey&&r.departure_date>dateKey)occupied.add(r.room_id);});
     rooms.forEach((r)=>{if(String(r.status||"").toLowerCase()==="occupied")occupied.add(r.id);});
@@ -191,7 +190,6 @@ if (!root || !db) {
     if(call){/* recent call is rendered in its own segment below */}
     const arrivalsCell=section("ARRIVALS TODAY",String(arrivals.length),arrivals.length?arrivals.slice(0,2).map((r)=>r.confirmation_code||"Guest arrival").join(" · "):"No arrivals scheduled today");
     const recentCell=section("RECENT CALL RECORD",call?(call.guest_name||call.caller_e164||"Guest call"):"—",call?formatDate(call.started_at)+" · "+String(call.status||"completed").replaceAll("_"," "):"No completed calls recorded yet");
-    const allocationEvents=Array.from(operationalOverview.querySelectorAll("[data-allocation-state]"));
     const roomStatus=roomAllocationMeta.children[1]?.textContent||"Waiting for an assignment";
     const roomDetail=roomAllocationMeta.children[2]?.textContent||(activeOrgId?total+" rooms in inventory":"Workspace not connected");
     roomCell.replaceChildren(el("div","ROOM ALLOCATION","font-size:10px;font-weight:700;letter-spacing:1.1px;color:#75613D;text-transform:uppercase;white-space:nowrap"),el("div",roomStatus,"font:500 24px Fraunces,serif;line-height:1.1;color:#17382D;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),el("div",roomDetail,"font-size:12px;line-height:1.45;color:#68736B;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
