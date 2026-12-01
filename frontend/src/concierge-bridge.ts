@@ -73,7 +73,12 @@ const heroCaption = document.getElementById("mt");
 if (heroCaption) heroCaption.textContent = "Connecting to your live workspace records";
 const heroTimerLabel = document.getElementById("tl");
 if (heroTimerLabel) heroTimerLabel.textContent = "Checking workspace";
-for (const id of ["lines", "need", "recs", "arrivals", "chart"]) {
+const arrivalsList = document.querySelector<HTMLElement>(".arr");
+if (arrivalsList) {
+  arrivalsList.id = "arrivals";
+  arrivalsList.replaceChildren();
+}
+for (const id of ["lines", "need", "recs", "chart"]) {
   document.getElementById(id)?.replaceChildren();
 }
 for (const id of ["ln", "nn", "cvn"]) {
