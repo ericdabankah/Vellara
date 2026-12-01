@@ -18,11 +18,12 @@ Never put a Supabase service-role or secret key in Vite variables.
 - The typed API boundary remains in `src/lib/api.ts`.
 - Existing call lifecycle domain types and event reducer remain in `src/voice/call-state.ts`.
 - Supabase authentication and workspace operations remain as headless functions in `src/auth/auth-service.ts`: sign-in, account creation, magic links, email password recovery, password updates, session tracking, workspace loading/switching, module refresh, signup plan loading, and workspace creation.
+- The supplied sign-in panel is wired by `src/auth-panel.ts` to those existing services. Plan cards load current public GHS monthly prices from the database; signup captures the business type and selected plan as account metadata. Selecting a plan does not charge or activate a subscription.
 - Database schema, migrations, RLS policies, SQL functions, tests, and backend contracts are not changed by this frontend cleanup.
 
 ## Authentication redirect configuration
 
-The authenticator sends email confirmation, magic-link, and password-reset callbacks to the current site origin. Add the exact production origin and the required local/Cloudflare Pages preview origins to Supabase Auth URL Configuration before testing email flows. Keep the production redirect exact and limit preview wildcards to the VELLARA Pages host.
+The authenticator sends email confirmation and magic-link callbacks to the current site origin. Set the Supabase Auth Site URL to `https://vellara-37a.pages.dev` and add `https://vellara-37a.pages.dev/**` to Redirect URLs before enabling production email flows. Keep preview builds isolated: do not configure production Supabase credentials in the Pages preview environment.
 
 The selected plan is stored as signup preference metadata only. It does not create a subscription, charge a customer, or activate billing; those actions require the approved billing workflow.
 
