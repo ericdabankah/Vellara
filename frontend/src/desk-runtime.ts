@@ -1995,8 +1995,6 @@ if (!root) {
 
   const setActiveTab = (tab: string) => {
     activeTab = tab;
-    const label=root.querySelector("#ddl");
-    if(label)label.textContent=({command:"Command centre",calls:"AI calls & records",inbox:"Guest inbox",guests:"Guest profiles",bookings:"Bookings",properties:"Properties",settings:"Settings"} as Record<string,string>)[tab]||"Command centre";
     const isCommand = tab === "command";
     operationalOverview.hidden = true;
     if (isNativeConcierge) {
