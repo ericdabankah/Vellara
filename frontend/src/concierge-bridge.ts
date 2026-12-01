@@ -1,3 +1,4 @@
+// @ts-expect-error Browser-side page module exposes its API through window.VP.
 import "./owner-pages";
 import "./lib/supabase";
 
