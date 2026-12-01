@@ -161,7 +161,7 @@ async function openWorkspace(user: User) {
   }
   window.localStorage.setItem("vellara.activeWorkspaceId", workspaces[0].id);
   byId("stage").classList.add("granted");
-  byId("key").classList.add("granted");
+  byId("go").classList.add("ok");
   byId("ks").textContent = "ACCESS GRANTED";
   byId("kr").textContent = workspaces[0].name;
   byId("kl").textContent = "Opening your desk…";
@@ -188,7 +188,7 @@ if (!isSupabaseConfigured) {
     clearStatus("err");
     const email = byId<HTMLInputElement>("em").value.trim();
     const password = byId<HTMLInputElement>("pw").value;
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email)) return showStatus("err", "Enter a valid email address.");
+    if (!/^\S+@\S+\.\S+$/.test(email)) return showStatus("err", "Enter a valid email address.");
     if (password.length < 8) return showStatus("err", "Password needs at least 8 characters.");
     setBusy(signInButton, true, "Sign in");
     try {
@@ -211,7 +211,7 @@ if (!isSupabaseConfigured) {
     const planCode = selectedPlanCode();
     if (name.length < 2) return showStatus("serr", "Enter your business or property name.");
     if (!["hotel", "real_estate", "other"].includes(businessType)) return showStatus("serr", "Choose your business type.");
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email)) return showStatus("serr", "Enter a valid email address.");
+    if (!/^\S+@\S+\.\S+$/.test(email)) return showStatus("serr", "Enter a valid email address.");
     if (password.length < 8) return showStatus("serr", "Use a password with at least 8 characters.");
     if (!planCode) return showStatus("serr", "Choose an available plan before creating your account.");
     setBusy(signupButton, true, "Open my desk");
@@ -235,7 +235,7 @@ if (!isSupabaseConfigured) {
   magicLinkButton.onclick = async () => {
     clearStatus("err");
     const email = byId<HTMLInputElement>("em").value.trim();
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email)) return showStatus("err", "Enter your email first, then request a magic link.");
+    if (!/^\S+@\S+\.\S+$/.test(email)) return showStatus("err", "Enter your email first, then request a magic link.");
     magicLinkButton.disabled = true;
     try {
       await requestMagicLink(email, redirectUrl());
