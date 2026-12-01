@@ -1756,6 +1756,7 @@ if (!root) {
     name.input.focus();
   };
 
+  (window as any).__vellaraOpenPropertyForm = openPropertyForm;
   const openRoomForm = () => {
     const overlay=el("div",undefined,"vellara-room-form-overlay");
     overlay.setAttribute("role","presentation");
@@ -2040,7 +2041,7 @@ if (!root) {
       const consoleGrid = main.querySelector(".grid") as HTMLElement | null;
       if (consoleHero) consoleHero.hidden = !isCommand;
       if (consoleGrid) consoleGrid.hidden = !isCommand;
-      main.style.display = "";
+      main.style.display = "grid";
       ownerPagesRoot.hidden = isCommand;
       tabWorkspace.hidden = true;
       if (!isCommand) {
@@ -2138,6 +2139,8 @@ if (!root) {
   async function refreshDesk() {
     if (!activeOrgId) return;
     const orgId = activeOrgId;
+    const pagesApi=(window as any).VP;
+    if (isNativeConcierge && activeTab !== "command" && pagesApi) pagesApi.setState(activeTab === "inbox" ? "guests" : activeTab,"loading","Loading live workspace records…");
     const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations, todayCalls, receptionistInstances] = await Promise.all([
       db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).in("status", ["queued","ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
       db.from("reservations").select("id,status,arrival_date,departure_date,created_at,confirmation_code").eq("organization_id", orgId).in("status", ["inquiry", "pending"]).order("created_at", { ascending: false }).limit(5),
@@ -2145,7 +2148,7 @@ if (!root) {
       db.from("organization_phone_numbers").select("id,label,phone_e164,status,verification_status,created_at").eq("organization_id", orgId).order("created_at", { ascending: true }).limit(10),
       db.from("phone_number_channels").select("phone_number_id,channel,status,connected_at").eq("organization_id", orgId),
       db.from("activity_events").select("id,event_type,summary,entity_type,entity_id,created_at,metadata").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(40),
-      db.from("rooms").select("id,property_id,room_type_id,room_number,room_type,status").eq("organization_id", orgId).order("room_number", { ascending: true }),
+      db.from("rooms").select("id,property_id,room_type_id,room_number,room_type,status,nightly_rate_minor,currency,capacity").eq("organization_id", orgId).order("room_number", { ascending: true }),
       db.from("reservations").select("id,room_id,status,arrival_date,departure_date,confirmation_code,guest_id,created_at").eq("organization_id", orgId).limit(250),
       db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).in("status", ["completed","missed","transferred","failed"]).order("started_at", { ascending: false }).limit(1),
       db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).order("started_at", { ascending: false }).limit(100),
