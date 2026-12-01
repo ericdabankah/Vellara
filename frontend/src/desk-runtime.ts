@@ -50,7 +50,7 @@ if (!root || !db) {
     .vellara-desk-action:hover:not(:disabled) { background:#192D21 !important; border-color:#192D21 !important; transform:translateY(-2px); box-shadow:0 7px 16px rgba(25,45,33,.2); }
     .vellara-desk-action:active:not(:disabled) { transform:translateY(0) scale(.985); box-shadow:0 2px 5px rgba(25,45,33,.16); }
     .vellara-desk-action:focus-visible { outline:3px solid rgba(224,169,59,.55); outline-offset:3px; }
-    .vellara-desk-action:disabled { opacity:.76; cursor:not-allowed !important; box-shadow:none; }
+    .vellara-desk-action:disabled { opacity:1 !important; cursor:not-allowed !important; box-shadow:none; }
     .vellara-desk-wave span { display:block; flex:0 0 4px; animation:vellara-signal 1.05s ease-in-out infinite alternate; transform-origin:center; }
     .vellara-desk-wave span:nth-child(3n) { animation-delay:-.35s; }
     .vellara-desk-wave span:nth-child(3n + 1) { animation-delay:-.7s; }
@@ -97,20 +97,22 @@ if (!root || !db) {
   const renderRoomAllocation = (rooms: Row[], reservations: Row[], events: Row[]) => {
     const allocationEvents = events.filter((event) => /^room_allocation_(started|room_selected|completed|cancelled)$/i.test(String(event.event_type || "")));
     const latestStart = allocationEvents.find((event) => /^room_allocation_started$/i.test(String(event.event_type || "")));
-    if (!latestStart) { roomAllocationPanel.hidden = true; return; }
-    const allocationId = latestStart.metadata?.allocation_id;
-    const relatedEvents = allocationEvents.filter((event) => new Date(event.created_at).getTime() >= new Date(latestStart.created_at).getTime() && (allocationId ? event.metadata?.allocation_id === allocationId : true));
+    const isActive = Boolean(latestStart);
+    const allocationId = latestStart?.metadata?.allocation_id;
+    const relatedEvents = latestStart
+      ? allocationEvents.filter((event) => new Date(event.created_at).getTime() >= new Date(latestStart.created_at).getTime() && (allocationId ? event.metadata?.allocation_id === allocationId : true))
+      : [];
     const terminal = relatedEvents.find((event) => /^(room_allocation_completed|room_allocation_cancelled)$/i.test(String(event.event_type || "")));
     if (terminal) { roomAllocationPanel.hidden = true; return; }
     roomAllocationPanel.hidden = false;
     const selectedEvent = relatedEvents.find((event) => /^room_allocation_room_selected$/i.test(String(event.event_type || "")));
-    const selectedRoomId = selectedEvent?.metadata?.room_id || latestStart.metadata?.room_id || null;
-    const reservationId = latestStart.metadata?.reservation_id || null;
+    const selectedRoomId = selectedEvent?.metadata?.room_id || latestStart?.metadata?.room_id || null;
+    const reservationId = latestStart?.metadata?.reservation_id || null;
     const reservation = reservations.find((item) => item.id === reservationId);
     roomAllocationMeta.replaceChildren(
-      el("div", "ROOM ALLOCATION · LIVE", "font-size:9px;font-weight:800;letter-spacing:.8px;color:#8A5A00"),
-      el("div", reservation?.confirmation_code || "Assigning a room", "font-size:13px;font-weight:700;color:#14201C;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),
-      el("div", `${rooms.length} rooms · live assignment`, "font-size:10px;color:#68736B;margin-top:2px")
+      el("div", isActive ? "ROOM ALLOCATION · LIVE" : "ROOM ALLOCATION", "font-size:9px;font-weight:800;letter-spacing:.8px;color:#8A5A00"),
+      el("div", isActive ? (reservation?.confirmation_code || "Assigning a room") : "Waiting for an assignment", "font-size:13px;font-weight:700;color:#14201C;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),
+      el("div", isActive ? `${rooms.length} rooms · live assignment` : `${rooms.length} rooms in inventory`, "font-size:10px;color:#68736B;margin-top:2px")
     );
     roomAllocationMap.replaceChildren();
     const bookedStatuses = new Set(["confirmed", "booked", "checked_in", "occupied", "in_house"]);
@@ -153,7 +155,7 @@ if (!root || !db) {
   };
 
   const actionButton = (text: string, disabled = true) => {
-    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #243B2B;background:#243B2B;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:${disabled ? "0.76" : "1"}`) as HTMLButtonElement;
+    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #243B2B;background:#243B2B;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:1`) as HTMLButtonElement;
     button.classList.add("vellara-desk-action");
     button.disabled = disabled;
     button.title = "This action will be enabled when the workflow is connected.";
