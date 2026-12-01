@@ -1,0 +1,69 @@
+name: Owner Desk Database Commands CI
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/owner-desk-database-ci.yml"
+  push:
+    branches:
+      - feat/owner-desk-operational-commands
+    paths:
+      - "supabase/**"
+      - ".github/workflows/owner-desk-database-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  migration-and-acl-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+
+      - name: Generate isolated local Supabase configuration
+        run: supabase init --force
+
+
+      - name: Use an isolated database port
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          config = Path("supabase/config.jsonc")
+          content = config.read_text()
+          if "54322" not in content:
+              raise SystemExit("Supabase CLI config did not contain the expected local database port.")
+          config.write_text(content.replace("54322", "55432"))
+          PY
+
+      - name: Generate migration version with Supabase CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration new owner_desk_command_timestamp_probe
+          probe="$(find supabase/migrations -maxdepth 1 -type f -name '*_owner_desk_command_timestamp_probe.sql' -print -quit)"
+          test -n "$probe"
+          version="$(basename "$probe" | cut -d_ -f1)"
+          generated="supabase/migrations/${version}_owner_desk_operational_commands.sql"
+          current="$(find supabase/migrations -maxdepth 1 -type f -name '*_owner_desk_operational_commands.sql' -print -quit)"
+          test -n "$current"
+          mv "$current" "$generated"
+          rm "$probe"
+          echo "Supabase CLI generated migration path: $generated" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Start local Supabase stack
+        run: supabase start --exclude rest,realtime,storage,functions,studio,mail,inbucket,analytics,pooler
+
+      - name: Replay migrations from an empty local database
+        run: supabase db reset
+
+      - name: Run database command ACL tests
+        run: supabase test db
+
+      - name: Lint local database functions
+        run: supabase db lint --level error

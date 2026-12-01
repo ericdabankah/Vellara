@@ -1,0 +1,12 @@
+# Copy this file to .dev.vars and supply local/test values.
+# Never add .dev.vars or service-role credentials to Git.
+SUPABASE_URL=https://YOUR_TEST_PROJECT_REF.supabase.co
+SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+WEB_ORIGINS=http://localhost:5173
+
+# Server-only Paystack credentials. Never expose these through VITE_ variables.
+PAYSTACK_SECRET_KEY=sk_test_REPLACE_WITH_TEST_SECRET
+PAYSTACK_WEBHOOK_SECRET=whsec_REPLACE_WITH_TEST_WEBHOOK_SECRET
+PAYSTACK_CALLBACK_URL=https://your-test-app.example/payments/return
+# Server-side payment verification only: signed webhook and high-entropy public return reference routes.
+SUPABASE_SERVICE_ROLE_KEY=REPLACE_WITH_TEST_SERVICE_ROLE_KEY

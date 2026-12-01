@@ -166,9 +166,9 @@ create table public.room_types (
   check (archived_at is null or not is_active)
 );
 create unique index room_types_property_name_unique
-  on public.room_types (organization_id, property_id, lower(btrim(name)));
+  on public.room_types (organization_id, property_id, lower(name));
 create index room_types_property_active_idx
-  on public.room_types (organization_id, property_id, is_active, lower(btrim(name)));
+  on public.room_types (organization_id, property_id, is_active, lower(name));
 
 -- Preflight legacy records before creating or assigning any property data.
 -- Never guess when an organization already has multiple hospitality properties.
@@ -185,23 +185,6 @@ begin
     raise exception
       'Property migration stopped: % legacy room(s) have a blank room_type. Resolve these explicitly before replay.',
       blank_room_type_count
-      using errcode = '23514';
-  end if;
-
-  -- The property-scoped unique index normalizes room numbers. Detect legacy
-  -- collisions before adding it so operators get a clear remediation message.
-  select count(*) into ambiguous_org_count
-  from (
-    select organization_id, lower(btrim(room_number))
-    from public.rooms
-    group by organization_id, lower(btrim(room_number))
-    having count(*) > 1
-  ) duplicate_room_numbers;
-
-  if ambiguous_org_count > 0 then
-    raise exception
-      'Property migration stopped: % organization/room-number groups collide after case and whitespace normalization. Resolve these explicitly before replay.',
-      ambiguous_org_count
       using errcode = '23514';
   end if;
 
@@ -260,14 +243,9 @@ where not exists (
     and property.vertical = 'hospitality'
 );
 
--- Clean up a leftover temp table if a prior non-transactional replay failed
--- after creating it on this same migration connection.
-drop table if exists pg_temp.vellara_legacy_property_map;
-
 -- Freeze one unambiguous organization-to-property mapping for this migration.
--- Do not depend on the migration runner wrapping this file in one transaction.
--- Keep the mapping for this migration session and explicitly drop it after the backfill.
 create temporary table vellara_legacy_property_map
+on commit drop
 as
 select property.organization_id, max(property.id::text)::uuid as property_id
 from public.properties property
@@ -352,8 +330,6 @@ from vellara_legacy_property_map mapping
 where reservation.property_id is null
   and mapping.organization_id = reservation.organization_id;
 
-drop table vellara_legacy_property_map;
-
 -- Existing data is assigned before these columns become mandatory.
 alter table public.rooms alter column property_id set not null;
 alter table public.rooms alter column room_type_id set not null;
@@ -385,7 +361,7 @@ alter table public.rooms
     references public.room_types(organization_id, property_id, id) on delete restrict;
 
 create unique index rooms_property_room_number_unique
-  on public.rooms (organization_id, property_id, lower(btrim(room_number)));
+  on public.rooms (organization_id, property_id, lower(room_number));
 create index rooms_property_status_idx
   on public.rooms (organization_id, property_id, status);
 
