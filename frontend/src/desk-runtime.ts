@@ -612,6 +612,182 @@ if (!root || !db) {
   `;
   document.head.append(proMaxWorkspaceStyles);
 
+  const roomFormProMaxStyles = document.createElement("style");
+  roomFormProMaxStyles.textContent = `
+    /* Pro Max refinement: consistent, calm, high-clarity room-entry form */
+    .vellara-room-form-overlay {
+      padding:24px;
+      background:rgba(14,31,24,.56);
+      backdrop-filter:blur(7px);
+    }
+    .vellara-room-form-dialog {
+      width:min(660px,100%);
+      max-height:min(88dvh,780px);
+      padding:28px;
+      border:1px solid rgba(185,154,98,.9);
+      border-radius:20px;
+      background:linear-gradient(180deg,#FFFEFB 0%,#FBFAF6 100%);
+      box-shadow:0 28px 80px rgba(12,29,22,.3),0 4px 16px rgba(12,29,22,.08);
+      animation:vellara-room-dialog-in 190ms cubic-bezier(.2,.75,.25,1) both;
+    }
+    @keyframes vellara-room-dialog-in {
+      from { opacity:0; transform:translateY(8px) scale(.985); }
+      to { opacity:1; transform:translateY(0) scale(1); }
+    }
+    .vellara-room-form-head {
+      align-items:flex-start;
+      padding-bottom:20px;
+      border-bottom:1px solid #EAE4D9;
+    }
+    .vellara-room-form-head .vellara-workspace-kicker {
+      margin-bottom:7px;
+      font-size:9px;
+      letter-spacing:1.25px;
+    }
+    .vellara-room-form-title {
+      font-size:27px;
+      line-height:1.12;
+      letter-spacing:-.45px;
+    }
+    .vellara-room-form-intro {
+      max-width:470px;
+      margin:8px 0 0;
+      color:#68766D;
+      font:400 12px/1.6 Inter,sans-serif;
+    }
+    .vellara-room-form-close {
+      flex:0 0 38px;
+      width:38px;
+      height:38px;
+      border-color:#E4DED2;
+      background:#F7F5EF;
+      transition:background .16s ease,border-color .16s ease,transform .16s ease;
+    }
+    .vellara-room-form-close:hover {
+      background:#EFECE3;
+      border-color:#B99A62;
+      transform:rotate(4deg);
+    }
+    .vellara-room-form {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:17px 16px;
+      padding-top:22px;
+    }
+    .vellara-room-form-field {
+      gap:7px;
+      color:#45584D;
+      font:650 10px/1.35 Inter,sans-serif;
+      letter-spacing:.35px;
+      text-transform:none;
+    }
+    .vellara-room-form-field > span:first-child {
+      display:block;
+      min-height:14px;
+      color:#46594E;
+      font-size:10px;
+      font-weight:700;
+      letter-spacing:.25px;
+    }
+    .vellara-room-form-required { color:#A66B19; font-weight:800; }
+    .vellara-room-form-field input,
+    .vellara-room-form-field select,
+    .vellara-room-form-field textarea {
+      box-sizing:border-box;
+      width:100%;
+      min-width:0;
+      min-height:46px;
+      padding:11px 13px;
+      border:1px solid #D8D2C6;
+      border-radius:10px;
+      background:#FFF;
+      color:#203B30;
+      font:500 13px/1.4 Inter,sans-serif;
+      box-shadow:inset 0 1px 2px rgba(23,56,45,.025);
+      transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+    }
+    .vellara-room-form-field input::placeholder,
+    .vellara-room-form-field textarea::placeholder { color:#929990; opacity:1; }
+    .vellara-room-form-field input:hover,
+    .vellara-room-form-field select:hover,
+    .vellara-room-form-field textarea:hover { border-color:#B9B6A9; }
+    .vellara-room-form-field input:focus,
+    .vellara-room-form-field select:focus,
+    .vellara-room-form-field textarea:focus {
+      border-color:#1F5C4A;
+      background:#FFFFFF;
+      box-shadow:0 0 0 3px rgba(31,92,74,.12);
+      outline:none;
+    }
+    .vellara-room-form-field textarea {
+      min-height:88px;
+      resize:vertical;
+      line-height:1.55;
+    }
+    .vellara-room-form-hint {
+      margin-top:-2px;
+      color:#7A847C;
+      font:400 10px/1.45 Inter,sans-serif;
+      letter-spacing:0;
+    }
+    .vellara-room-form-notes,
+    .vellara-room-form-message,
+    .vellara-room-form-actions { grid-column:1/-1; }
+    .vellara-room-form-message {
+      min-height:16px;
+      margin-top:-3px;
+      color:#A13D31;
+      font:500 11px/1.5 Inter,sans-serif;
+    }
+    .vellara-room-form-actions {
+      display:flex;
+      justify-content:flex-end;
+      align-items:center;
+      gap:10px;
+      padding-top:15px;
+      border-top:1px solid #EAE4D9;
+    }
+    .vellara-room-form-cancel {
+      min-width:104px;
+      height:44px;
+      border-radius:10px;
+      border-color:#D8D1C3;
+      background:#FFFEFB;
+      color:#53675B;
+      font:650 12px Inter,sans-serif;
+      transition:background .16s ease,border-color .16s ease;
+    }
+    .vellara-room-form-cancel:hover { background:#F4F1E9; border-color:#B9B2A0; }
+    .vellara-room-form-actions .vellara-desk-action {
+      width:150px !important;
+      min-width:150px !important;
+      max-width:150px !important;
+      flex:0 0 44px !important;
+    }
+    .vellara-room-form-close:focus-visible,
+    .vellara-room-form-cancel:focus-visible,
+    .vellara-room-form-actions .vellara-desk-action:focus-visible {
+      outline:3px solid rgba(185,154,98,.55);
+      outline-offset:3px;
+    }
+    @media(max-width:600px) {
+      .vellara-room-form-overlay { padding:12px; align-items:center; }
+      .vellara-room-form-dialog { padding:20px 17px; border-radius:16px; max-height:92dvh; }
+      .vellara-room-form-title { font-size:24px; }
+      .vellara-room-form { grid-template-columns:minmax(0,1fr); gap:14px; }
+      .vellara-room-form-notes,
+      .vellara-room-form-message,
+      .vellara-room-form-actions { grid-column:1; }
+      .vellara-room-form-actions { flex-direction:column-reverse; align-items:stretch; }
+      .vellara-room-form-actions .vellara-desk-action,
+      .vellara-room-form-cancel { width:100% !important; min-width:0 !important; max-width:none !important; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .vellara-room-form-dialog { animation:none; }
+      .vellara-room-form-close,.vellara-room-form-cancel { transition:none; }
+    }
+  `;
+  document.head.append(roomFormProMaxStyles);
+
   const vellaraMotionSystemStyles = document.createElement("style");
   vellaraMotionSystemStyles.textContent = `
     /* One motion language across the VELLARA owner desk */
@@ -1330,11 +1506,11 @@ if (!root || !db) {
     const dialog=el("section",undefined,"vellara-room-form-dialog");
     dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","vellara-room-form-title");
     const top=el("div",undefined,"vellara-room-form-head");
-    const heading=el("div");heading.append(el("div","PROPERTY INVENTORY","vellara-workspace-kicker"));const formTitle=el("h2","Add room / unit","vellara-room-form-title");formTitle.id="vellara-room-form-title";heading.append(formTitle);
+    const heading=el("div");heading.append(el("div","PROPERTY INVENTORY","vellara-workspace-kicker"));const formTitle=el("h2","Add room / unit","vellara-room-form-title");formTitle.id="vellara-room-form-title";heading.append(formTitle,el("p","Create a room record and set the details your reception team needs. Fields marked * are required.","vellara-room-form-intro"));
     const close=el("button","×") as HTMLButtonElement;close.type="button";close.className="vellara-room-form-close";close.setAttribute("aria-label","Close form");
     const form=el("form",undefined,"vellara-room-form");
     const field=(label:string,name:string,type="text",placeholder="",required=false)=>{
-      const wrap=el("label",undefined,"vellara-room-form-field");wrap.append(el("span",label));
+      const wrap=el("label",undefined,"vellara-room-form-field");const labelNode=el("span",label);if(required){const mark=el("span"," *","vellara-room-form-required");mark.setAttribute("aria-hidden","true");labelNode.append(mark);}wrap.append(labelNode);
       const input=el("input") as HTMLInputElement;input.name=name;input.type=type;input.placeholder=placeholder;input.required=required;
       if(type==="number"){input.min="0";input.step="1";}
       wrap.append(input);return {wrap,input};
@@ -1343,7 +1519,7 @@ if (!root || !db) {
     const kind=field("Room / unit type","room_type","text","e.g. Deluxe suite",true);
     const floor=field("Floor / location","floor_label","text","e.g. First floor");
     const capacity=field("Guest capacity","capacity","number","2",true);capacity.input.value="2";capacity.input.min="1";capacity.input.max="30";
-    const rate=field("Nightly rate (GHS)","nightly_rate","number","Optional");rate.input.min="0";rate.input.step="0.01";
+    const rate=field("Nightly rate (GHS)","nightly_rate","number","e.g. 450.00");rate.input.min="0";rate.input.step="0.01";const rateHint=el("small","Optional. Leave blank if pricing is managed elsewhere.","vellara-room-form-hint");rate.wrap.append(rateHint);
     const statusWrap=el("label",undefined,"vellara-room-form-field");statusWrap.append(el("span","Availability status"));
     const status=el("select") as HTMLSelectElement;status.name="status";[["available","Available"],["occupied","Occupied"],["maintenance","Maintenance"],["out_of_service","Out of service"]].forEach(([v,l])=>{const o=el("option",l) as HTMLOptionElement;o.value=v;status.append(o);});statusWrap.append(status);
     const notes=el("label",undefined,"vellara-room-form-field vellara-room-form-notes");notes.append(el("span","Notes"));const note=el("textarea") as HTMLTextAreaElement;note.name="notes";note.rows=3;note.placeholder="Optional details about this room or unit";notes.append(note);
@@ -1352,8 +1528,9 @@ if (!root || !db) {
     const save=el("button","Save room") as HTMLButtonElement;save.type="submit";save.className="vellara-desk-action";actions.append(cancel,save);
     form.append(number.wrap,kind.wrap,floor.wrap,capacity.wrap,rate.wrap,statusWrap,notes,message,actions);
     top.append(heading,close);dialog.append(top,form);overlay.append(dialog);document.body.append(overlay);
-    const dismiss=()=>overlay.remove();close.addEventListener("click",dismiss);cancel.addEventListener("click",dismiss);
+    const opener=document.activeElement as HTMLElement|null;const dismiss=()=>{overlay.remove();if(opener?.isConnected)opener.focus();};close.addEventListener("click",dismiss);cancel.addEventListener("click",dismiss);
     overlay.addEventListener("click",(event)=>{if(event.target===overlay)dismiss();});
+    dialog.addEventListener("keydown",(event)=>{const keyEvent=event as KeyboardEvent;if(keyEvent.key==="Escape"){keyEvent.preventDefault();dismiss();return;}if(keyEvent.key!=="Tab")return;const focusable=Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])'));if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(keyEvent.shiftKey&&document.activeElement===first){keyEvent.preventDefault();last.focus();}else if(!keyEvent.shiftKey&&document.activeElement===last){keyEvent.preventDefault();first.focus();}});
     form.addEventListener("submit",async(event)=>{
       event.preventDefault();if(!activeOrgId){message.textContent="Your business workspace is not connected. Please sign in again.";return;}
       const roomNumber=number.input.value.trim(),roomType=kind.input.value.trim(),capacityValue=Number(capacity.input.value);
