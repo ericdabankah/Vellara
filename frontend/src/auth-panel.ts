@@ -117,7 +117,7 @@ async function syncPlanCatalogue() {
     });
 
     const availableInputs = Array.from(host.querySelectorAll<HTMLInputElement>('input[name="plan"]'))
-      .filter((input) => !input.closest(".plan")?.hidden);
+      .filter((input) => !input.closest<HTMLLabelElement>(".plan")?.hidden);
     if (!availableInputs.length) throw new Error("No plans are currently available for signup.");
 
     const preferred = availableInputs.find((input) => input.dataset.planCode === "growth") ?? availableInputs[0];
