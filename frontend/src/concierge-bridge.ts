@@ -21,6 +21,44 @@ nav.querySelectorAll<HTMLButtonElement>("button").forEach((button, index) => {
   button.dataset.deskTab = destinations[index] ?? "command";
 });
 
+const settingsButton = document.createElement("button");
+settingsButton.type = "button";
+settingsButton.className = "vellara-settings-nav";
+settingsButton.title = "Settings";
+settingsButton.setAttribute("aria-label", "Settings");
+settingsButton.dataset.deskTab = "settings";
+settingsButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="3"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4m8.8 8.8 1.4 1.4m0-11.6-1.4 1.4m-8.8 8.8-1.4 1.4"/></svg>';
+nav.append(settingsButton);
+
+const conciergeStyle = document.createElement("style");
+conciergeStyle.textContent = `
+  .rail{position:relative}
+  .rail .vellara-settings-nav{margin-top:auto}
+  .rail button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .rail button[aria-current="page"]{color:var(--gold);background:var(--s1)}
+  @media(max-width:720px){
+    .app{grid-template-columns:1fr}
+    .rail{display:flex!important;position:fixed;z-index:50;left:12px;right:12px;bottom:12px;top:auto;height:62px;width:auto;flex-direction:row;justify-content:space-around;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);box-shadow:var(--sh)}
+    .rail .logo{display:none}
+    .rail .vellara-settings-nav{margin-top:0}
+    main{padding-bottom:92px!important}
+  }
+`;
+document.head.append(conciergeStyle);
+
+const workspaceTitle = document.querySelector<HTMLElement>(".top h2");
+if (workspaceTitle) workspaceTitle.textContent = "Your workspace";
+const receptionistStatus = document.querySelector<HTMLElement>(".top .tr > .pill:last-child");
+if (receptionistStatus) receptionistStatus.hidden = true;
+
+const occupancyRate = document.querySelector<HTMLElement>(".gauge .v");
+if (occupancyRate) occupancyRate.id = "occupancy-rate";
+const occupancyStats = document.querySelectorAll<HTMLElement>(".gs b");
+if (occupancyStats[0]) occupancyStats[0].id = "occupancy-rooms";
+if (occupancyStats[1]) occupancyStats[1].id = "occupancy-adr";
+if (occupancyStats[2]) occupancyStats[2].id = "occupancy-arrivals";
+
+
 // The prototype's local call simulator is not an operational control surface.
 // Real call state is rendered from Supabase by desk-runtime.ts.
 const controls = document.getElementById("ac");
