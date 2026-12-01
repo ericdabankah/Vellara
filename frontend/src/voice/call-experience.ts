@@ -198,7 +198,9 @@ export function mountCallExperience(
     timer.textContent = formatElapsed(elapsed);
     timeLabel.textContent = status === "ringing" ? (call.direction === "outbound" ? "Dialling" : "Ringing") : status === "queued" ? "Connecting" : status === "in_progress" ? "On call" : "Duration";
     actions.replaceChildren();
-    if (status === "ringing") {
+    if (status === "ringing" && call.direction === "outbound") {
+      actions.append(button("Cancel call", false));
+    } else if (status === "ringing") {
       actions.append(button("Answer call", false, true), button("Decline", false));
     } else if (status === "queued") {
       actions.append(button("Cancel", false));
