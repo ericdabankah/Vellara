@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VELLARA · Owner Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090A; --ink:#0A0C0B; --sand:#F3EEE3; --coral:#C9A15B; --gtext:#7A5516; --muted:#6E695C; --line:#D9CDB2; --ac1:#D4A24A; --ac2:#B0802C; --ac3:#7A5516; --acd:7,9,10; --acglow:255,236,190; --actx:#7A5516; --acconf:#F0D9A4;
+  --serif:'Fraunces',Georgia,serif; --sans:'DM Sans',system-ui,-apple-system,Segoe UI,sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+:root[data-accent=wine]{--ac1:#9B3350; --ac2:#64172F; --ac3:#35081B; --acd:30,5,14; --acglow:236,140,168; --actx:#6B1731; --acconf:#F0A3BA}
+:root[data-accent=emerald]{--ac1:#1A8A68; --ac2:#0C5E47; --ac3:#05352A; --acd:3,22,16; --acglow:116,224,184; --actx:#0C5E47; --acconf:#8CE8C4}
+:root[data-accent=sapphire]{--ac1:#2762C4; --ac2:#133F93; --ac3:#071C52; --acd:5,16,46; --acglow:125,178,255; --actx:#16408F; --acconf:#8DBBFF;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:var(--bg);font-family:var(--sans);color:var(--ink);display:grid;place-items:center;padding:32px 20px;position:relative;overflow-x:hidden}
+.noise{position:fixed;inset:0;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");z-index:0}
+.ghost{position:fixed;left:50%;top:50%;transform:translate(calc(-50% + var(--gx,0px)),calc(-50% + var(--gy,0px)));font:600 clamp(120px,24vw,360px)/1 var(--serif);letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1px rgba(243,238,227,.09);white-space:nowrap;pointer-events:none;transition:transform .4s ease-out}
+.orb{position:fixed;border-radius:50%;pointer-events:none;filter:blur(10px)}
+.o1{width:700px;height:700px;left:-220px;bottom:-320px;background:radial-gradient(circle,rgba(201,161,91,.38),transparent 65%);animation:drift 14s ease-in-out infinite}
+.o2{width:560px;height:560px;right:-180px;top:-200px;background:radial-gradient(circle,rgba(240,217,164,.2),transparent 65%);animation:drift 18s ease-in-out infinite reverse}
+@keyframes drift{50%{transform:translate(50px,-40px) scale(1.08)}}
+.shell{position:relative;z-index:1;width:100%;max-width:1040px;display:grid;grid-template-columns:1fr 1fr;border-radius:34px;overflow:hidden;background:var(--sand);box-shadow:0 60px 140px -30px rgba(0,0,0,.8),0 0 0 1px rgba(214,176,106,.18);animation:in 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes in{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:none}}
+.rv{opacity:0;transform:translateY(18px);animation:up .8s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(.35s + var(--i,0)*.09s)}
+@keyframes up{to{opacity:1;transform:none}}
+/* ---- left ---- */
+.keys{background:linear-gradient(160deg,var(--ac1) 0%,var(--ac2) 48%,var(--ac3) 100%);color:var(--sand);padding:44px;display:flex;flex-direction:column;justify-content:space-between;gap:26px;position:relative;overflow:hidden;min-height:600px}
+.keys::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,244,214,.14) 22px 23px)}
+.keys::after{content:"";position:absolute;inset:0;background:radial-gradient(420px circle at var(--mx,70%) var(--my,20%),rgba(var(--acglow),.5),transparent 62%);pointer-events:none}
+.logo{position:relative;z-index:2;display:flex;align-items:center;gap:12px;font-weight:600;letter-spacing:.3em;font-size:14px}
+.logo i{width:36px;height:36px;border-radius:50%;background:linear-gradient(145deg,#F5E2B4,#C9A15B);color:var(--ink);display:grid;place-items:center;font:600 19px var(--serif);font-style:normal;letter-spacing:0}
+h1{position:relative;z-index:2;font:400 clamp(36px,4.2vw,54px)/1.02 var(--serif);letter-spacing:-.025em}
+h1 em{color:#F0D9A4;font-style:italic;display:inline-block;transition:opacity .35s,transform .35s,filter .35s}
+h1 em.out{opacity:0;transform:translateY(14px);filter:blur(6px)}
+.stage{position:relative;z-index:2;align-self:center;width:100%;max-width:340px;perspective:1000px}
+.float{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px)}}
+.key{aspect-ratio:1.586;border-radius:22px;background:linear-gradient(145deg,#1B1A15,var(--ink));color:var(--sand);padding:22px;display:flex;flex-direction:column;justify-content:space-between;transform:rotate(-6deg) rotateX(calc(8deg + var(--rx,0deg))) rotateY(var(--ry,0deg));transition:transform .25s ease-out;box-shadow:0 40px 60px -25px rgba(0,0,0,.8),inset 0 0 0 1px rgba(240,217,164,.5);position:relative;overflow:hidden}
+.key::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.2) 50%,transparent 62%);background-size:260% 100%;animation:sheen 4.5s ease-in-out infinite;z-index:3;pointer-events:none}
+@keyframes sheen{0%{background-position:130% 0}60%,100%{background-position:-60% 0}}
+.key::after{content:"";position:absolute;left:0;right:0;top:46%;height:34px;background:#050605}
+.kt{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.22em;color:rgba(243,238,227,.6);position:relative;z-index:2}
+.nfc{width:26px;height:26px}
+.nfc path{fill:none;stroke:var(--coral);stroke-width:2.2;stroke-linecap:round;animation:wave 2s infinite;opacity:.2}
+.nfc path:nth-child(2){animation-delay:.25s}.nfc path:nth-child(3){animation-delay:.5s}
+@keyframes wave{0%,100%{opacity:.2}40%{opacity:1}}
+.rm{font:400 46px/1 var(--serif);position:relative;z-index:2}
+.rm small{display:block;font:500 10px var(--sans);letter-spacing:.22em;color:var(--coral);margin-bottom:6px}
+.kb{font-size:11px;color:rgba(243,238,227,.65);display:flex;align-items:center;gap:8px;position:relative;z-index:2}
+.ping{width:8px;height:8px;border-radius:50%;background:var(--coral);position:relative;flex:none}
+.ping::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--coral);animation:ring 2s infinite}
+@keyframes ring{to{transform:scale(3.6);opacity:0}}
+.granted .key{box-shadow:0 0 0 3px var(--sand),0 0 60px 8px rgba(243,238,227,.45)}
+.burst{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:2px solid var(--sand);opacity:0;z-index:4;pointer-events:none}
+.granted .burst{animation:burst 1.1s ease-out}
+@keyframes burst{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(14)}}
+/* floating notifications */
+.toast{position:absolute;z-index:5;background:var(--sand);color:var(--ink);font-size:12px;font-weight:500;padding:10px 14px;border-radius:14px;box-shadow:0 14px 30px -10px rgba(0,0,0,.45);opacity:0;white-space:nowrap;animation:toast 9s infinite}
+.toast b{color:var(--actx)}
+.t1{right:-14px;top:-8px}.t2{left:-18px;top:46%;animation-delay:3s}.t3{right:-6px;bottom:-14px;animation-delay:6s}
+@keyframes toast{0%{opacity:0;transform:translateY(10px) scale(.92)}6%,28%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-8px) scale(.96)}}
+.live{position:relative;z-index:2;font-size:13px;font-weight:500;background:rgba(var(--acd),.9);color:var(--sand);padding:13px 16px;border-radius:16px;display:flex;gap:11px;align-items:center;backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(240,217,164,.2)}
+.live b{color:var(--coral);font-variant-numeric:tabular-nums}
+/* ---- right ---- */
+.form{padding:58px 54px;display:flex;flex-direction:column;justify-content:center;position:relative}
+.hi{font:400 42px/1.05 var(--serif);letter-spacing:-.02em}
+.hi em{font-style:italic;color:var(--actx)}
+.sub{margin:12px 0 34px;color:var(--muted);font-size:15px;line-height:1.5}
+.f{position:relative;margin-bottom:22px}
+.f input{width:100%;border:0;border-bottom:1.5px solid var(--line);background:none;padding:22px 52px 10px 0;font:500 17px var(--sans);color:var(--ink);outline:0}
+.f select{width:100%;border:0;border-bottom:1.5px solid var(--line);background:transparent;padding:22px 52px 10px 0;font:500 17px var(--sans);color:var(--ink);outline:0;appearance:none;cursor:pointer}
+.f select+label{top:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--muted)}
+.f select:focus+label{color:var(--actx)}
+.f select option{background:var(--sand);color:var(--ink)}
+.f label{position:absolute;left:0;top:22px;font-size:16px;color:var(--muted);pointer-events:none;transition:.18s}
+.f input:focus+label,.f input:not(:placeholder-shown)+label{top:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--actx)}
+.f::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--coral);transition:width .4s cubic-bezier(.2,.8,.2,1)}
+.f:focus-within::after{width:100%}
+.eye{position:absolute;right:0;bottom:8px;border:0;background:none;font:600 12px var(--sans);color:var(--ink);cursor:pointer;letter-spacing:.08em;padding:6px 0}
+.err{color:#9B2C20;font-size:13px;margin:-8px 0 14px;display:none}
+.go{margin-top:8px;width:100%;height:62px;border:0;border-radius:999px;background:var(--ink);color:var(--sand);font:600 16px var(--sans);cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 30px;position:relative;overflow:hidden;transition:transform .25s ease-out,box-shadow .3s}
+.go::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(201,161,91,.45) 50%,transparent 65%);background-size:250% 100%;background-position:150% 0;animation:shim 3.5s ease-in-out infinite 1.5s}
+@keyframes shim{0%{background-position:150% 0}50%,100%{background-position:-50% 0}}
+.go:hover{box-shadow:0 22px 40px -14px rgba(201,161,91,.7)}
+.go span{position:relative}
+.go .o{width:48px;height:48px;border-radius:50%;background:var(--coral);color:var(--ink);display:grid;place-items:center;font-size:20px;transition:transform .35s}
+.go:hover .o{transform:rotate(-45deg)}
+.go.ok .o{background:var(--sand)}
+.magic{margin-top:16px;width:100%;height:50px;border-radius:999px;border:1.5px solid var(--line);background:none;font:500 14px var(--sans);color:var(--ink);cursor:pointer;transition:.25s}
+.magic:hover{border-color:var(--coral);background:rgba(var(--acd),.05)}
+.alt{display:flex;justify-content:space-between;margin-top:20px;font-size:13px;color:var(--muted)}
+.alt a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--coral)}
+.sec{margin-top:24px;font-size:12px;color:var(--muted);text-align:center}
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr;max-width:480px}
+  .keys{min-height:0;padding:28px;gap:16px}
+  .stage,.live{display:none}
+  h1{font-size:34px}
+  .form{padding:32px 28px 36px}
+}
+.view{display:none}.view.on{display:block}
+.step{font-size:11px;letter-spacing:.2em;font-weight:600;color:var(--actx);margin-bottom:12px}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+.plan{position:relative;cursor:pointer;display:block}
+.plan input{position:absolute;opacity:0;inset:0}
+.pc{height:100%;display:flex;flex-direction:column;gap:4px;padding:18px 16px 16px;border-radius:18px;border:1.5px solid var(--line);background:rgba(255,255,255,.35);transition:transform .25s,border-color .2s,background .25s,color .25s,box-shadow .25s;position:relative}
+.pn{font:400 22px/1 var(--serif)}
+.pp{font-size:12px;color:var(--muted);margin-top:6px}.pp b{font:600 18px var(--sans);color:var(--ink);letter-spacing:-.01em}
+.pd{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.35}
+.plan:hover .pc{transform:translateY(-3px);border-color:var(--ink)}
+.plan input:checked+.pc{background:linear-gradient(160deg,#2B2315,#07090A);color:var(--sand);border-color:var(--coral);box-shadow:0 18px 30px -14px rgba(var(--acd),.8)}
+.plan input:checked+.pc .pp b{color:var(--coral)}
+.plan input:checked+.pc .pp,.plan input:checked+.pc .pd{color:rgba(243,238,227,.65)}
+.plan input:focus-visible+.pc{outline:2px solid var(--coral);outline-offset:3px}
+.badge{position:absolute;top:-10px;right:12px;font-style:normal;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;background:var(--coral);color:var(--ink);padding:4px 9px;border-radius:999px}
+.chip{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:rgba(var(--acd),.07);font-size:14px;margin-bottom:26px}
+.chip a{color:var(--ink);font-weight:600;font-size:13px;text-decoration:none;border-bottom:1.5px solid var(--coral)}
+.view .f{margin-bottom:20px}
+@media (max-width:860px){.plans{gap:10px}.pc{padding:16px 14px 14px}}
+@media (max-width:420px){.plans{grid-template-columns:1fr}}
+
+.pc::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(150px circle at var(--px,50%) var(--py,0),rgba(201,161,91,.24),transparent 70%);opacity:0;transition:opacity .25s;pointer-events:none}
+.plan:hover .pc::after{opacity:1}
+.conf{position:fixed;width:8px;height:13px;border-radius:2px;pointer-events:none;z-index:60;animation:conf 1.4s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes conf{to{transform:translate(var(--dx),calc(var(--dy) + 180px)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="noise"></div><div class="ghost" id="ghost">VELLARA</div><div class="orb o1"></div><div class="orb o2"></div>
+<div class="shell" id="shell">
+  <section class="keys" id="keys">
+    <div class="logo rv" style="--i:0"><i>V</i>VELLARA</div>
+    <h1 class="rv" style="--i:1">Your door is <em id="rot">always open.</em></h1>
+    <div class="stage rv" style="--i:2" id="stage">
+      <div class="toast t1">🛎 <b>New booking</b> · Room 3</div>
+      <div class="toast t2">💬 Guest: “Check-out time?”</div>
+      <div class="toast t3">✓ <b>Payment</b> confirmed</div>
+      <div class="float"><div class="key" id="key">
+        <span class="burst"></span>
+        <div class="kt"><span>OWNER DESK</span>
+          <svg class="nfc" viewBox="0 0 24 24"><path d="M8 7a7 7 0 0 1 0 10"/><path d="M12 4a11 11 0 0 1 0 16"/><path d="M16 1a15 15 0 0 1 0 22"/></svg></div>
+        <div class="rm"><small id="ks">ACCESS</small><span id="kr">Suite 204</span></div>
+        <div class="kb"><span class="ping"></span><span id="kl">Vellara is on the line</span></div>
+      </div></div>
+    </div>
+    <div class="live rv" style="--i:3"><span class="ping"></span><span><b id="cnt">0</b> guests greeted while you slept</span></div>
+  </section>
+
+  <section class="form">
+    <!-- SIGN IN -->
+    <div class="view on" id="v-in">
+      <h2 class="hi rv" style="--i:1">Welcome <em>back.</em></h2>
+      <p class="sub rv" style="--i:2">Your front desk kept the lights on. Sign in to see who came knocking while you were away.</p>
+      <form id="f" novalidate>
+        <div class="f rv" style="--i:3"><input id="em" type="email" placeholder=" " autocomplete="email" required><label for="em">Email address</label></div>
+        <div class="f rv" style="--i:4"><input id="pw" type="password" placeholder=" " autocomplete="current-password" required><label for="pw">Password</label><button class="eye" data-eye="pw" type="button" aria-label="Show password">SHOW</button></div>
+        <div class="err" id="err"></div>
+        <button class="go rv" style="--i:5" id="go" type="submit"><span id="gl">Sign in</span><span class="o" id="ar">→</span></button>
+      </form>
+      <button class="magic rv" style="--i:6" id="ml" type="button">✉ Skip the password. Email me a magic key</button>
+      <div class="alt rv" style="--i:7"><a href="#forgot">Forgot password?</a><span>New here? <a href="#plans" data-go="plan">Create an account</a></span></div>
+      <p class="sec rv" style="--i:8">🔒 Secure access powered by Supabase</p>
+    </div>
+
+    <!-- STEP 1: PLANS -->
+    <div class="view" id="v-plan">
+      <div class="step rv" style="--i:0">STEP 1 OF 2</div>
+      <h2 class="hi rv" style="--i:1">Choose your <em>key.</em></h2>
+      <p class="sub rv" style="--i:2">Every plan opens the door. Pick how wide you want it, and change it any time.</p>
+      <div class="plans rv" style="--i:3" role="radiogroup" aria-label="Subscription plan">
+        <label class="plan"><input type="radio" name="plan" value="Starter" data-price="2,000"><div class="pc"><span class="pn">Starter</span><span class="pp"><b>GH₵2,000</b>/month</span><span class="pd">One property, one calm front desk</span></div></label>
+        <label class="plan"><input type="radio" name="plan" value="Growth" data-price="3,000" checked><div class="pc"><i class="badge">Most popular</i><span class="pn">Growth</span><span class="pp"><b>GH₵3,000</b>/month</span><span class="pd">More guests, more conversations</span></div></label>
+        <label class="plan"><input type="radio" name="plan" value="Premium" data-price="5,000"><div class="pc"><span class="pn">Premium</span><span class="pp"><b>GH₵5,000</b>/month</span><span class="pd">Round-the-clock, full-service stays</span></div></label>
+        <label class="plan"><input type="radio" name="plan" value="Enterprise" data-price="7,000"><div class="pc"><span class="pn">Enterprise</span><span class="pp"><b>GH₵7,000</b>/month</span><span class="pd">Many properties, one command centre</span></div></label>
+      </div>
+      <div class="err" id="planserr"></div>
+      <button class="go rv" style="--i:4" id="next" type="button"><span>Continue with this key</span><span class="o">→</span></button>
+      <div class="alt rv" style="--i:5"><span></span><span>Already have a key? <a href="#signin" data-go="in">Sign in</a></span></div>
+      <p class="sec rv" style="--i:6">🔒 Secure access powered by Supabase</p>
+    </div>
+
+    <!-- STEP 2: CREATE ACCOUNT -->
+    <div class="view" id="v-up">
+      <div class="step rv" style="--i:0">STEP 2 OF 2</div>
+      <h2 class="hi rv" style="--i:1">Let’s open your <em>desk.</em></h2>
+      <p class="sub rv" style="--i:2">Four details, and Vellara starts greeting your guests tonight.</p>
+      <div class="chip rv" style="--i:3"><span><b id="cpn">Growth</b> · GH₵<span id="cpp">3,000</span>/month</span><a href="#plans" data-go="plan">Change</a></div>
+      <form id="f2" novalidate>
+        <div class="f rv" style="--i:4"><input id="sn" placeholder=" " autocomplete="organization" required><label for="sn">Business or property name</label></div>
+        <div class="f rv" style="--i:5"><select id="sb" required aria-label="Business type"><option value="" selected disabled>Choose your business type</option><option value="hotel">Hotel / hospitality</option><option value="real_estate">Real estate</option><option value="other">Other</option></select><label for="sb">Business type</label></div>
+        <div class="f rv" style="--i:6"><input id="se" type="email" placeholder=" " autocomplete="email" required><label for="se">Email address</label></div>
+        <div class="f rv" style="--i:7"><input id="sp" type="password" placeholder=" " autocomplete="new-password" minlength="8" required><label for="sp">Password (at least 8 characters)</label><button class="eye" data-eye="sp" type="button" aria-label="Show password">SHOW</button></div>
+        <div class="err" id="serr"></div>
+        <button class="go rv" style="--i:8" id="sgo" type="submit"><span id="sgl">Open my desk</span><span class="o" id="sar">→</span></button>
+      </form>
+      <div class="alt rv" style="--i:9"><span></span><span>Already have a key? <a href="#signin" data-go="in">Sign in</a></span></div>
+      <p class="sec rv" style="--i:10">🔒 Secure access powered by Supabase</p>
+    </div>
+  </section>
+</div>
+<script>
+const $=i=>document.getElementById(i), reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const _a=new URLSearchParams(location.search).get('accent');if(['sapphire','wine','emerald'].includes(_a))document.documentElement.dataset.accent=_a;
+/* rotating headline word */
+const words=['always open.','never asleep.','always answering.','always yours.'];let wi=0;
+setInterval(()=>{const r=$('rot');r.classList.add('out');setTimeout(()=>{wi=(wi+1)%words.length;r.textContent=words[wi];r.classList.remove('out')},380)},2800);
+/* live counter */
+let n=0;const target=12,cn=$('cnt');
+const tick=setInterval(()=>{n++;cn.textContent=n;if(n>=target){clearInterval(tick);setInterval(()=>{n++;cn.textContent=n},6500)}},120);
+/* pointer effects */
+if(!reduce){
+  const keys=$('keys'),key=$('key'),go=$('go');
+  keys.addEventListener('pointermove',e=>{const b=keys.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+    keys.style.setProperty('--mx',x+'px');keys.style.setProperty('--my',y+'px');
+    key.style.setProperty('--ry',((x/b.width-.5)*18)+'deg');key.style.setProperty('--rx',(-(y/b.height-.5)*14)+'deg')});
+  keys.addEventListener('pointerleave',()=>{key.style.setProperty('--ry','0deg');key.style.setProperty('--rx','0deg')});
+  document.addEventListener('pointermove',e=>{const g=$('ghost').style;g.setProperty('--gx',((e.clientX/innerWidth-.5)*-30)+'px');g.setProperty('--gy',((e.clientY/innerHeight-.5)*-20)+'px')});
+  go.addEventListener('pointermove',e=>{const b=go.getBoundingClientRect();go.style.transform=`translate(${(e.clientX-b.left-b.width/2)*.04}px,${(e.clientY-b.top-b.height/2)*.12-2}px)`});
+  go.addEventListener('pointerleave',()=>go.style.transform='');
+}
+/* views */
+const views={in:$('v-in'),plan:$('v-plan'),up:$('v-up')};
+function show(v){Object.entries(views).forEach(([k,el])=>el.classList.toggle('on',k===v));
+  if(v==='in')setKey('ACCESS','Suite 204','Vellara is on the line');else setPlanKey();}
+document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();show(a.dataset.go)});
+const sel=()=>document.querySelector('input[name=plan]:checked');
+function setKey(a,b,c){$('ks').textContent=a;$('kr').textContent=b;$('kl').textContent=c}
+function setPlanKey(){const p=sel();setKey('YOUR KEY',p.value,'GH₵'+p.dataset.price+' / month');$('cpn').textContent=p.value;$('cpp').textContent=p.dataset.price}
+document.querySelectorAll('input[name=plan]').forEach(r=>r.onchange=setPlanKey);
+$('next').onclick=()=>show('up');
+/* shared */
+document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'HIDE':'SHOW'});
+const valid=v=>/^\S+@\S+\.\S+$/.test(v);
+const fail=(id,m)=>{const e=$(id);e.textContent=m;e.style.display='block'};
+function granted(gl,ar,label,after){
+  $('stage').classList.add('granted');gl.parentElement.classList.add('ok');
+  setKey('ACCESS GRANTED','Welcome in','Opening your desk…');if(label==='Desk is open')confetti();gl.textContent=label;ar.textContent='✓';
+  setTimeout(()=>{$('stage').classList.remove('granted');gl.parentElement.classList.remove('ok');ar.textContent='→';after()},3200)}
+$('f').onsubmit=e=>{
+  e.preventDefault();$('err').style.display='none';
+  if(!valid($('em').value))return fail('err','Enter a valid email address.');
+  if($('pw').value.length<8)return fail('err','Password needs at least 8 characters.');
+  $('gl').textContent='Turning your key…';
+  // TODO Supabase: supabase.auth.signInWithPassword({email:$('em').value,password:$('pw').value})
+  setTimeout(()=>granted($('gl'),$('ar'),'Welcome in',()=>{$('gl').textContent='Sign in';setKey('ACCESS','Suite 204','Vellara is on the line')}),1100)};
+$('f2').onsubmit=e=>{
+  e.preventDefault();$('serr').style.display='none';
+  if(!$('sn').value.trim())return fail('serr','Tell us your property or full name.');
+  if(!valid($('se').value))return fail('serr','Enter a valid email address.');
+  if($('sp').value.length<8)return fail('serr','Password needs at least 8 characters.');
+  $('sgl').textContent='Cutting your key…';
+  // TODO Supabase: supabase.auth.signUp({email:$('se').value,password:$('sp').value,options:{data:{name:$('sn').value,plan:sel().value}}})
+  setTimeout(()=>granted($('sgl'),$('sar'),'Desk is open',()=>{$('sgl').textContent='Open my desk';setPlanKey()}),1100)};
+$('ml').onclick=()=>{
+  if(!valid($('em').value))return fail('err','Enter your email first, then tap magic link.');
+  $('err').style.display='none';$('ml').textContent='✓ Check your inbox';
+  // TODO Supabase: supabase.auth.signInWithOtp({email:$('em').value})
+};
+
+/* plan card spotlight + confetti */
+document.querySelectorAll('.plan').forEach(p=>p.addEventListener('pointermove',e=>{const b=p.getBoundingClientRect();p.style.setProperty('--px',(e.clientX-b.left)+'px');p.style.setProperty('--py',(e.clientY-b.top)+'px')}));
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const b=$('key').getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,AC=getComputedStyle(document.documentElement).getPropertyValue('--acconf').trim()||'#F3EEE3',cols=['#C9A15B','#F3EEE3','#F0D9A4',AC,'#ffffff'];
+  for(let i=0;i<48;i++){const c=document.createElement('i'),a=Math.random()*Math.PI*2,d=120+Math.random()*260;
+    c.className='conf';c.style.cssText=`left:${x}px;top:${y}px;background:${cols[i%5]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-60}px;--r:${Math.random()*720-360}deg`;
+    document.body.appendChild(c);setTimeout(()=>c.remove(),1500)}}
+</script>
+<script type="module" src="/auth-panel.js"></script>
+</body>
+</html>

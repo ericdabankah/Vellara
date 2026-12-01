@@ -1,66 +1,32 @@
-# VELLARA Owner Desk
+# VELLARA frontend
 
-Production-oriented React, TypeScript, and Vite application for VELLARA workspace owners.
+The supplied VELLARA authenticator is served at `/` from `public/index.html`. After authentication, the approved Owner Desk is served from `public/desk.html`. The desk remains the exact owner-supplied HTML source, served without recreating its layout in React or wrapping it in an iframe.
 
 ## Local development
 
 1. Use Node.js 22.12 or newer.
 2. Run `npm install` in this directory.
 3. Copy `.env.example` to `.env.local`.
-4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the VELLARA Supabase project.
+4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 5. Run `npm run dev`.
 
-A legacy `VITE_SUPABASE_ANON_KEY` is accepted temporarily, but new deployments should use the publishable key. Never put a Supabase service-role or secret key in Vite variables.
+Never put a Supabase service-role or secret key in Vite variables.
 
-## Implemented owner workflows
+## Preserved integration layer
 
-- Email/password owner signup and sign-in, email confirmation return, password reset, and password update.
-- Authenticated workspace creation through the existing `public.create_organization` RPC.
-- Workspace-scoped Overview, Calls, Reservations, Guests, Rooms, Numbers, AI Receptionists, Plans, and Settings screens.
-- Live reads from the organization-scoped Supabase tables, including realtime refresh for calls, reservations, guests, rooms, and activity.
-- Guest creation, room creation/status updates, reservation creation/status updates, and business profile editing under RLS.
-- New workspaces open the Plans screen until a subscription record exists.
-- The four public plan cards are Starter, Growth, Premium, and Enterprise. Pending prices and unapproved Growth/Premium limits are not fabricated.
-- Incoming-call controls remain disabled until the backend voice provider and call-control endpoints are connected.
+- Supabase browser client configuration and generated database types remain in `src/lib`.
+- The typed API boundary remains in `src/lib/api.ts`.
+- Existing call lifecycle domain types and event reducer remain in `src/voice/call-state.ts`.
+- Supabase authentication and workspace operations remain as headless functions in `src/auth/auth-service.ts`: sign-in, account creation, magic links, email password recovery, password updates, session tracking, workspace loading/switching, module refresh, signup plan loading, and workspace creation.
+- The supplied sign-in panel is wired by `src/auth-panel.ts` to those existing services. Plan cards load current public GHS monthly prices from the database; signup captures the business type and selected plan as account metadata. Selecting a plan does not charge or activate a subscription.
+- Database schema, migrations, RLS policies, SQL functions, tests, and backend contracts are not changed by this frontend cleanup.
 
-## Database and tenancy
+## Authentication redirect configuration
 
-The production Supabase project contains the core tenant foundation plus the VELLARA SaaS domain tables:
+The authenticator sends email confirmation and magic-link callbacks to the current site origin. Set the Supabase Auth Site URL to `https://vellara-37a.pages.dev` and add `https://vellara-37a.pages.dev/**` to Redirect URLs before enabling production email flows. Keep preview builds isolated: do not configure production Supabase credentials in the Pages preview environment.
 
-- Subscription catalogue, entitlement definitions, prices, organization subscriptions, and server-only provider event inbox.
-- Organization phone numbers and channel attachments. A shared E.164 number with voice and WhatsApp is one number identity and consumes one number slot.
-- AI receptionist instances and number/channel routing.
-- Calls, call-capacity leases, guests, rooms, reservations, and activity events.
+The selected plan is stored as signup preference metadata only. It does not create a subscription, charge a customer, or activate billing; those actions require the approved billing workflow.
 
-All new tables have RLS enabled. Browser clients can read only tenant-scoped records through membership policies. Subscription state, billing events, phone-number registration, receptionist provisioning, call-capacity leases, and provider writes are server-owned. Capacity RPCs are executable only by `service_role`; no service-role credential is shipped to the browser.
+## UI ownership rule
 
-Room reservations are protected against overlapping date ranges by a database trigger using a transaction-scoped advisory lock. Phone-number slots, receptionist slots, and concurrent call capacity are checked atomically by server-only database functions.
-
-## Backend integration boundary
-
-The backend remains a separate implementation responsibility. It must:
-
-- Verify payment-provider webhook signatures and process provider event IDs idempotently.
-- Create/update organization subscriptions and immutable entitlement snapshots only after verified billing events.
-- Verify phone-number ownership before calling `register_verified_phone_number`.
-- Provision receptionist instances through `create_receptionist_instance`.
-- Create call records before reserving capacity with `reserve_call_capacity`, renew leases during active calls, and call `release_call_capacity` when calls finish.
-- Send normalized, tenant-scoped call events and activity records.
-- Expose authenticated call-control endpoints before enabling Answer, Decline, End, or Handoff controls.
-
-Do not bypass these boundaries by inserting subscription, phone, receptionist, or call-capacity records from browser code.
-
-## Design and accessibility
-
-- Approved palette: forest green `#0F2B23`, gold `#E0A93B`, ivory `#F4F1EA`.
-- Responsive Owner Desk layout.
-- Reduced-motion preferences respected.
-- Metrics are based on persisted records. No demo data or invented KPI values are seeded.
-
-## Validation still required
-
-- Production email confirmation and password recovery with real owner inboxes.
-- Two-user cross-tenant RLS acceptance tests.
-- Cloudflare Pages environment configuration and deployed redirect URL verification.
-- Backend payment, phone verification, voice event, and call-control integration.
-- Growth/Premium capacity limits, prices, billing provider, tax/trial, cancellation, and grace-period decisions.
+The supplied authenticator HTML is the visual source of truth for `/`. The approved Owner Desk HTML remains the visual source of truth for `/desk.html`. Do not add a second dashboard, React shell, fallback screen, iframe wrapper, or replacement CSS. Future work must connect the approved desk's actual controls to the existing API and authentication layer while preserving its appearance. The desk prototype still contains sample/demo content; do not represent sample values as live business data.

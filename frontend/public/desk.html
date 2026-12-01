@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080B09">
+  <title>VELLARA · Owner Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#080B09;--surface:rgba(255,255,255,.045);--surface2:rgba(255,255,255,.07);--line:rgba(240,217,164,.15);--text:#F2EEE4;--muted:#92988F;--gold:#D6B06A;--gold2:#F0D9A4;--green:#1F5C4A;--green2:#2F765E;--shadow:0 24px 60px -34px #000;--hero:linear-gradient(135deg,#151B16 0%,#0C120E 56%,#11150F 100%);--heroText:#F3EEE3;--card:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.025)}
+    :root[data-theme="light"]{color-scheme:light;--bg:#EEE9DE;--surface:rgba(255,252,244,.78);--surface2:#FFFCF5;--line:rgba(117,83,24,.2);--text:#1B1A14;--muted:#756F61;--gold:#9A7428;--gold2:#B98B3F;--shadow:0 22px 44px -28px rgba(84,56,10,.35);--hero:radial-gradient(60% 120% at 15% 50%,#FFFEF8 0%,transparent 70%),linear-gradient(135deg,#FCF8EC,#F0E2BF 100%);--heroText:#1B160C;--card:linear-gradient(180deg,rgba(255,253,247,.98),rgba(255,251,240,.8))}
+    *{box-sizing:border-box}html{min-height:100%;scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(900px 520px at 12% -5%,rgba(214,176,106,.1),transparent),var(--bg);color:var(--text);font:500 14px/1.5 Manrope,system-ui,sans-serif;transition:background .4s,color .4s}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400}
+    .app{width:100%;max-width:1800px;margin:0 auto;padding:24px 30px 54px 112px;display:block}
+    .rail{position:fixed;z-index:20;left:22px;top:22px;bottom:22px;width:68px;padding:15px 9px;display:flex;flex-direction:column;align-items:center;gap:10px;border:1px solid var(--line);border-radius:22px;background:rgba(13,17,14,.86);backdrop-filter:blur(18px);box-shadow:0 16px 40px rgba(0,0,0,.22)}
+    :root[data-theme="light"] .rail{background:rgba(255,252,244,.9)}
+    .brandmark{width:42px;height:42px;border:1px solid rgba(214,176,106,.42);border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#25271E,#0C100C);box-shadow:0 0 24px -8px rgba(214,176,106,.5);margin-bottom:16px}
+    .rail nav{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}.rail nav button{width:48px;min-height:48px;border:1px solid transparent;border-radius:14px;background:transparent;color:var(--muted);display:grid;place-items:center;gap:2px;transition:transform .2s,background .2s,color .2s,border-color .2s}.rail nav button svg{width:19px;height:19px;display:block}.rail nav button span{font-size:8px;line-height:1.1;font-weight:700;letter-spacing:.03em}.rail nav button:hover{color:var(--gold2);background:var(--surface2);transform:translateY(-2px)}.rail nav button.on{color:var(--gold2);background:rgba(214,176,106,.11);border-color:rgba(214,176,106,.2);box-shadow:0 5px 18px rgba(0,0,0,.12)}
+    .hero{position:relative;isolation:isolate;overflow:hidden;min-height:365px;border:1px solid var(--line);border-radius:30px;background:var(--hero);color:var(--heroText);box-shadow:var(--shadow);padding:27px 34px 24px}
+    .hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(50% 90% at 14% 55%,rgba(214,176,106,.13),transparent 72%),radial-gradient(40% 60% at 96% 0%,rgba(214,176,106,.08),transparent 70%)}
+    .hero:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.15;background-image:radial-gradient(rgba(255,255,255,.5) .6px,transparent .6px);background-size:18px 18px;mask-image:linear-gradient(90deg,transparent,#000 35%,#000)}
+    .hero-art{position:absolute;left:2%;top:50%;width:min(39%,430px);aspect-ratio:1;transform:translateY(-48%);z-index:-1;pointer-events:none;opacity:.9}.hero-art canvas{position:absolute;inset:0;width:100%;height:100%}#orb{filter:drop-shadow(0 0 28px rgba(214,176,106,.14))}
+    .summary{position:relative;z-index:1;margin-left:34%;min-height:310px;display:flex;flex-direction:column;justify-content:space-between;gap:22px}
+    .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:22px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:9px}.eyebrow:before{content:"";width:20px;height:1px;background:var(--gold)}
+    .hero h1{margin:13px 0 0;font:400 clamp(38px,4.3vw,62px)/.98 "Instrument Serif",Georgia,serif;letter-spacing:-.02em}.hero h1 em{color:var(--gold2);font-style:italic}.hero-copy p{max-width:430px;margin:13px 0 0;color:color-mix(in srgb,var(--heroText) 65%,transparent);font-size:12px;line-height:1.7}
+    .hero-tools{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:none}.pill{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:rgba(255,255,255,.04);font-size:10px;font-weight:700;white-space:nowrap}.pill i{width:7px;height:7px;border-radius:50%;background:#79B994;box-shadow:0 0 10px #79B994}.theme-btn{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.04);display:grid;place-items:center}.theme-btn svg{width:16px;height:16px}.date{font-size:9px;color:color-mix(in srgb,var(--heroText) 55%,transparent);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding-top:19px;gap:0}.stat{padding:0 18px;min-width:0}.stat:first-child{padding-left:0}.stat+.stat{border-left:1px solid var(--line)}.stat strong{display:block;font:400 34px/1 "Instrument Serif",Georgia,serif;color:var(--heroText);font-variant-numeric:tabular-nums}.stat span{display:block;margin-top:7px;color:color-mix(in srgb,var(--heroText) 56%,transparent);font-size:9px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+    .main{display:flex;align-items:stretch;gap:16px;margin-top:19px}.column{flex:1;min-width:0;border:1px solid var(--line);border-radius:21px;background:var(--card);box-shadow:var(--shadow);padding:18px 20px 16px;backdrop-filter:blur(18px)}.column>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 13px;border-bottom:1px solid var(--line);margin-bottom:5px}.column h2{margin:0;color:var(--text);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.column>header span{font-size:9px;color:var(--gold);font-weight:700;letter-spacing:.06em}
+    .vellara-ops-overview{margin:18px 0 0!important}.vellara-ops-strip{border-radius:20px!important;background:var(--card)!important;border-color:var(--line)!important;box-shadow:var(--shadow)!important;min-height:132px!important}.vellara-room-allocation{border-radius:16px!important}
+    .vellara-desk-card{border-radius:15px!important}
+    .vellara-workspace{max-width:1600px!important;padding:0 4px!important;margin:0 auto 42px!important}
+    .vellara-workspace-title{font-family:"Instrument Serif",Georgia,serif!important;font-weight:400!important}
+    .vellara-call-metric-value{font-family:"Instrument Serif",Georgia,serif!important}
+    [hidden]{display:none!important}
+    @media(max-width:1100px){.app{padding-right:22px}.hero{min-height:390px}.summary{margin-left:28%}.hero-art{left:-2%;width:34%}.hero-top{gap:12px}.hero-tools{gap:7px}.stat{padding:0 12px}.stat strong{font-size:30px}}
+    @media(max-width:760px){.app{padding:12px 12px 34px}.rail{position:sticky;top:8px;bottom:auto;left:auto;width:100%;height:auto;flex-direction:row;justify-content:space-between;margin:0 0 12px;padding:8px 10px;border-radius:16px}.brandmark{width:36px;height:36px;margin:0 8px 0 0;flex:none}.rail nav{flex-direction:row;justify-content:space-around;gap:3px}.rail nav button{width:48px;min-height:42px;border-radius:11px}.rail nav button span{font-size:7px}.hero{min-height:490px;padding:22px 20px 18px;border-radius:23px}.hero-art{width:76%;left:12%;top:38%;transform:translateY(-50%);opacity:.42}.summary{margin:0;min-height:440px;justify-content:flex-end;gap:24px}.hero-top{position:relative;z-index:2;display:block}.hero-tools{position:absolute;right:0;top:0;align-items:flex-end}.hero h1{font-size:43px;max-width:330px}.hero-copy p{max-width:300px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:15px;padding-top:16px}.stat{padding:0 12px}.stat:nth-child(odd){padding-left:0}.stat:nth-child(even){border-left:1px solid var(--line)}.stat:nth-child(3){padding-left:0;border-left:0}.stat strong{font-size:29px}.main{flex-direction:column;gap:12px;margin-top:12px}.column{padding:15px;border-radius:17px}.vellara-workspace{padding:0!important}.vellara-ops-overview{margin-top:12px!important}.vellara-ops-strip{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px 0!important;padding:16px 10px!important}.vellara-ops-strip>div{padding:5px 10px!important}.vellara-room-allocation{height:auto!important;min-height:108px!important;flex-direction:column!important;align-items:stretch!important}.vellara-room-map-wrap{align-items:flex-start!important}.vellara-call-layout{grid-template-columns:1fr!important}}
+    @media(max-width:390px){.rail nav button{width:42px}.rail nav button span{font-size:6.5px}.hero h1{font-size:38px}.hero-tools .pill{font-size:8px;padding:0 8px}.date{font-size:8px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <div class="app" data-canvas-width>
+    <section class="hero" id="hero" aria-label="VELLARA owner desk overview">
+      <aside class="rail" aria-label="Owner desk navigation">
+        <div class="brandmark" aria-label="VELLARA"><svg viewBox="0 0 20 20" width="21" height="21" fill="#F0D9A4"><rect x="1" y="7" width="2.4" height="6" rx="1.2"/><rect x="5.5" y="3" width="2.4" height="14" rx="1.2"/><rect x="10" y="5" width="2.4" height="10" rx="1.2"/><rect x="14.5" y="8" width="2.4" height="4" rx="1.2"/></svg></div>
+        <nav aria-label="Desk sections">
+          <button class="on" type="button" title="Command center" aria-label="Command center"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="7" height="7" rx="2"/><rect x="11" y="2" width="7" height="7" rx="2"/><rect x="2" y="11" width="7" height="7" rx="2"/><rect x="11" y="11" width="7" height="7" rx="2"/></svg><span>Desk</span></button>
+          <button type="button" title="AI calls and records" aria-label="AI calls and records"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 3h3l1.5 4-2 1.3a9 9 0 004.2 4.2L12 10.5l4 1.5v3a2 2 0 01-2 2A12 12 0 012 5a2 2 0 012-2z"/></svg><span>Calls</span></button>
+          <button type="button" title="Guest inbox" aria-label="Guest inbox"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="6.5" r="3"/><path d="M3 17c.8-3.1 3.2-4.7 7-4.7s6.2 1.6 7 4.7"/></svg><span>Guests</span></button>
+          <button type="button" title="Bookings" aria-label="Bookings"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="4" width="15" height="13" rx="2.5"/><path d="M6.5 2v4M13.5 2v4M2.5 8h15"/></svg><span>Bookings</span></button>
+          <button type="button" title="Properties" aria-label="Properties"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 17V8l7.5-5 7.5 5v9zM7.5 17v-5h5v5"/></svg><span>Places</span></button>
+        </nav>
+      </aside>
+      <div class="hero-art" aria-hidden="true"><canvas id="fx"></canvas><canvas id="orb" width="640" height="640"></canvas></div>
+      <div class="summary" id="summary">
+        <div class="hero-top">
+          <div class="hero-copy">
+            <div class="eyebrow">VELLARA · OWNER DESK</div>
+            <h1>Hospitality, <em>in harmony.</em></h1>
+            <p>Your live reception overview. Calls, guest requests, bookings and property operations, brought into one calm command space.</p>
+          </div>
+          <div class="hero-tools">
+            <span class="pill"><i></i>Workspace overview</span>
+            <button class="theme-btn" id="th" type="button" aria-label="Toggle light and dark theme"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3"/></svg></button>
+            <div class="date" id="date"></div>
+          </div>
+        </div>
+        <div class="stats" id="stats" aria-label="Workspace metrics">
+          <div class="stat"><strong>0</strong><span>Calls live now</span></div>
+          <div class="stat"><strong>0</strong><span>Bookings</span></div>
+          <div class="stat"><strong>0</strong><span>Need attention</span></div>
+          <div class="stat"><strong>—</strong><span>Workspace status</span></div>
+        </div>
+      </div>
+    </section>
+    <main class="main" id="main">
+      <section class="column needs-column">
+        <header><h2>Needs you</h2><span>Review & respond</span></header>
+        <div class="column-content" aria-live="polite"></div>
+      </section>
+      <section class="column live-column">
+        <header><h2>Live lines</h2><span>Reception activity</span></header>
+        <div class="column-content" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+  <script>
+    (function(){
+      const root=document.documentElement,hero=document.getElementById("hero"),orb=document.getElementById("orb"),fx=document.getElementById("fx");
+      const date=document.getElementById("date"),themeButton=document.getElementById("th");
+      const stored=(()=>{try{return localStorage.getItem("vl-theme")}catch(e){return null}})();
+      const initial=stored==="light"||stored==="dark"?stored:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");
+      root.dataset.theme=initial;
+      themeButton.addEventListener("click",()=>{const next=root.dataset.theme==="dark"?"light":"dark";root.dataset.theme=next;try{localStorage.setItem("vl-theme",next)}catch(e){}});
+      date.textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}).toUpperCase();
+      const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,ctx=orb.getContext("2d"),fctx=fx.getContext("2d");
+      let w=1,h=1,dpr=1,light=root.dataset.theme==="light",state="idle",frame=0;
+      const particles=Array.from({length:74},()=>({a:Math.random()*Math.PI*2,r:.24+Math.random()*.24,s:.6+Math.random()*1.7,v:.0003+Math.random()*.0008,p:Math.random()*6.28}));
+      function resize(){const r=orb.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(devicePixelRatio||1,2);orb.width=Math.round(w*dpr);orb.height=Math.round(h*dpr);fx.width=Math.round(w*dpr);fx.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);fctx.setTransform(dpr,0,0,dpr,0,0)}
+      function sync(){light=root.dataset.theme==="light";const v=hero.dataset.callState||"idle";state=({incoming:"incoming",connecting:"connecting",live:"ai",hold:"hold",ended:"ended",missed:"missed",failed:"missed",transferred:"human"})[v]||"idle"}
+      new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["data-theme"]});new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:["data-call-state"]});
+      new ResizeObserver(resize).observe(orb);resize();sync();
+      function draw(){frame++;const t=frame*(reduced?0:.012),cx=w/2,cy=h/2,base=Math.min(w,h)*.19,glow=light?"176,126,36":"214,176,106",hi=light?"138,98,28":"240,217,164";
+        ctx.clearRect(0,0,w,h);const pulse=state==="incoming"?1.18:state==="ai"||state==="human"?.88:state==="hold"?.35:.62;
+        const g=ctx.createRadialGradient(cx,cy,0,cx,cy,base*3.2);g.addColorStop(0,"rgba("+glow+","+(light?.23:.28)+")");g.addColorStop(1,"rgba("+glow+",0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,base*3.2,0,Math.PI*2);ctx.fill();
+        for(let j=0;j<3;j++){ctx.beginPath();ctx.ellipse(cx,cy,base*(1.45+j*.2),base*(.48+j*.12),t*(j%2?-.16:.13),0,Math.PI*2);ctx.strokeStyle="rgba("+hi+","+(light?.24:.18)+")";ctx.lineWidth=1.2;ctx.stroke()}
+        if(state==="incoming"||state==="connecting"){for(let j=0;j<3;j++){const p=(t*.22+j/3)%1;ctx.beginPath();ctx.arc(cx,cy,base*(1.25+p*1.15),0,Math.PI*2);ctx.strokeStyle="rgba("+hi+","+(1-p)*.45+")";ctx.lineWidth=1.8;ctx.stroke()}}
+        particles.forEach(q=>{q.a+=q.v*(state==="incoming"?3:1);const rr=base*(1.65+q.r*.8),x=cx+Math.cos(q.a)*rr,y=cy+Math.sin(q.a)*rr;ctx.fillStyle="rgba("+hi+","+(light?.52:.48)*(0.45+.55*Math.sin(t*2+q.p)**2)+")";ctx.beginPath();ctx.arc(x,y,q.s,0,Math.PI*2);ctx.fill()});
+        for(let k=0;k<3;k++){ctx.beginPath();for(let i=0;i<=160;i++){const a=i/160*Math.PI*2;const wave=Math.sin(a*(4+k)+t*(state==="incoming"?3:1.2)+k)*base*.09*pulse;const rr=base*(.92+k*.13)+wave;const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath();ctx.strokeStyle="rgba("+glow+","+(k===0?.9:.34)+")";ctx.lineWidth=k===0?2.4:1.2;ctx.stroke()}
+        const core=ctx.createRadialGradient(cx-base*.3,cy-base*.35,base*.04,cx,cy,base);if(light){core.addColorStop(0,"#FFFFFB");core.addColorStop(.4,"#F5E6BD");core.addColorStop(.78,"#D6B06A");core.addColorStop(1,"#8F6823")}else{core.addColorStop(0,"rgba(255,244,215,.9)");core.addColorStop(.38,"rgba(214,176,106,.52)");core.addColorStop(1,"rgba(9,13,10,.95)")}ctx.fillStyle=core;ctx.beginPath();ctx.arc(cx,cy,base*.82,0,Math.PI*2);ctx.fill();ctx.strokeStyle="rgba("+hi+",.55)";ctx.lineWidth=1.2;ctx.stroke();
+        fctx.clearRect(0,0,w,h);for(let i=0;i<28;i++){const a=i*2.399+t*.07,r=base*(1.8+(i%7)*.28),x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;fctx.fillStyle="rgba("+hi+","+(light?.18:.24)+")";fctx.fillRect(x,y,1.3,1.3)}
+        if(!reduced)requestAnimationFrame(draw)
+      }
+      requestAnimationFrame(draw);
+    })();
+  </script>
+  <script type="module" src="/desk-runtime.js"></script>
+</body>
+</html>
