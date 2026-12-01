@@ -99,7 +99,11 @@ if (!root || !db) {
   const el = (tag: string, text?: string, css = "") => {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
-    if (css) node.style.cssText = css;
+    if (css) {
+      // Workspace components pass VELLARA class names here; legacy desk components pass inline CSS.
+      if (/^vellara-[\\w-]+(?:\\s+vellara-[\\w-]+)*$/.test(css)) node.className = css;
+      else node.style.cssText = css;
+    }
     return node;
   };
 
