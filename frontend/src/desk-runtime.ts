@@ -412,7 +412,8 @@ if (!root || !db) {
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
     const eventRows: Row[] = events.data || [];
-    renderRoomAllocation(rooms.data || [], allocationReservations.data || [], eventRows);\n    renderOperationalOverview(rooms.data || [], allocationReservations.data || [], guests.data || [], recentCalls.data || []);
+    renderRoomAllocation(rooms.data || [], allocationReservations.data || [], eventRows);
+    renderOperationalOverview(rooms.data || [], allocationReservations.data || [], guests.data || [], recentCalls.data || []);
 
     setMetric(0, String(callRows.length), "calls live now");
     setMetric(1, String(allBookings.count || 0), "bookings");
@@ -455,7 +456,9 @@ if (!root || !db) {
       console.error("VELLARA desk data load failed:", error);
       setMetric(0, "—", "calls live now");
       setMetric(1, "—", "bookings");
-      setMetric(2, "—", "need attention");\n      renderRoomAllocation([], [], []);\n      renderOperationalOverview([], [], [], []);
+      setMetric(2, "—", "need attention");
+      renderRoomAllocation([], [], []);
+      renderOperationalOverview([], [], [], []);
       mount([
         reservationCard(),
         needsHumanCard(),
