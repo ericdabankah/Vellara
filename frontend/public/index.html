@@ -157,7 +157,7 @@ h1 em.out{opacity:0;transform:translateY(14px);filter:blur(6px)}
         <button class="go rv" style="--i:5" id="go" type="submit"><span id="gl">Sign in</span><span class="o" id="ar">→</span></button>
       </form>
       <button class="magic rv" style="--i:6" id="ml" type="button">✉ Skip the password. Email me a magic key</button>
-      <div class="alt rv" style="--i:7"><a href="#forgot">Forgot password?</a><span>New here? <a href="#plans" data-go="plan">Create an account</a></span></div>
+      <div class="alt rv" style="--i:7"><a href="#forgot" data-go="forgot">Forgot password?</a><span>New here? <a href="#plans" data-go="plan">Create an account</a></span></div>
       <p class="sec rv" style="--i:8">🔒 Secure access powered by Supabase</p>
     </div>
 
@@ -168,6 +168,7 @@ h1 em.out{opacity:0;transform:translateY(14px);filter:blur(6px)}
       <p class="sub rv" style="--i:2">Every plan opens the door. Pick how wide you want it, and change it any time.</p>
       <div class="plans rv" style="--i:3" id="plans-list" role="radiogroup" aria-label="Subscription plan"></div>
       <div class="err" id="plans-error" role="status" aria-live="polite"></div>
+      <p class="sec" style="margin:0 0 14px;text-align:left">Plan selection records your preference. It does not start a payment or activate billing.</p>
       <button class="go rv" style="--i:4" id="next" type="button" disabled><span>Continue with this key</span><span class="o">→</span></button>
       <div class="alt rv" style="--i:5"><span></span><span>Already have a key? <a href="#signin" data-go="in">Sign in</a></span></div>
       <p class="sec rv" style="--i:6">🔒 Secure access powered by Supabase</p>
@@ -178,7 +179,7 @@ h1 em.out{opacity:0;transform:translateY(14px);filter:blur(6px)}
       <div class="step rv" style="--i:0">STEP 2 OF 2</div>
       <h2 class="hi rv" style="--i:1">Let’s open your <em>desk.</em></h2>
       <p class="sub rv" style="--i:2">Set up your owner account and the workspace VELLARA will protect.</p>
-      <div class="chip rv" style="--i:3"><span><b id="cpn">Growth</b> · GH₵<span id="cpp">3,000</span>/month</span><a href="#plans" data-go="plan">Change</a></div>
+      <div class="chip rv" style="--i:3"><span><b id="cpn">Selected plan</b> · GH₵<span id="cpp">—</span>/month</span><a href="#plans" data-go="plan">Change</a></div>
       <form id="f2" novalidate>
         <div class="f rv" style="--i:4"><input id="sn" placeholder=" " autocomplete="organization" required><label for="sn">Business or property name</label></div>
         <div class="f rv" style="--i:5"><select id="sb" required><option value="" selected disabled></option><option value="hotel">Hotel / hospitality</option><option value="real_estate">Real estate</option><option value="other">Other business</option></select><label for="sb">Business type</label></div>
