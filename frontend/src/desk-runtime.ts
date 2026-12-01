@@ -1028,6 +1028,29 @@ if (!root) {
   `;
   document.head.append(vellaraMotionSystemStyles);
 
+  const nativeWorkspaceStyles = document.createElement("style");
+  nativeWorkspaceStyles.textContent = `
+    .vellara-native-workspace{display:grid;gap:18px;color:var(--tx);margin:0 0 36px}
+    .vellara-native-workspace-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:4px 0 18px;border-bottom:1px solid var(--line)}
+    .vellara-native-workspace-kicker{font:700 10px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:9px}
+    .vellara-native-workspace-title{font:500 clamp(28px,3vw,38px)/1.1 Fraunces,serif;letter-spacing:-.03em;color:var(--tx);margin:0}
+    .vellara-native-workspace-copy{font:400 13px/1.65 Inter,sans-serif;color:var(--mut);margin:8px 0 0;max-width:65ch}
+    .vellara-native-workspace-panel{border:1px solid var(--line);border-radius:16px;background:var(--s0);padding:22px;display:flex;align-items:flex-start;gap:16px}
+    .vellara-native-workspace-panel strong{display:block;font:600 14px Inter,sans-serif;color:var(--tx);margin-bottom:6px}
+    .vellara-native-workspace-panel p{font:400 12px/1.65 Inter,sans-serif;color:var(--mut);margin:0}
+    .vellara-native-workspace-count{font:500 32px/1 Fraunces,serif;color:var(--gold);min-width:54px}
+    .vellara-native-workspace-actions{display:flex;gap:9px;flex-wrap:wrap}
+    .vellara-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .vellara-settings-item{display:flex;align-items:flex-start;gap:13px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--s0)}
+    .vellara-settings-item-icon{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;background:var(--s1);color:var(--gold);font-size:15px}
+    .vellara-settings-item strong{display:block;color:var(--tx);font:600 12px Inter,sans-serif;margin:1px 0 6px}
+    .vellara-settings-item span{display:block;color:var(--mut);font:400 11px/1.55 Inter,sans-serif}
+    .vellara-settings-item em{display:inline-block;margin-top:9px;color:var(--gold);font:700 9px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;font-style:normal}
+    @media(max-width:760px){.vellara-native-workspace-head{align-items:flex-start;flex-direction:column}.vellara-settings-grid{grid-template-columns:1fr}.vellara-native-workspace-panel{padding:17px}}
+  `;
+  document.head.append(nativeWorkspaceStyles);
+
+
 
 
   // Stable hooks let the Pro Max design system cover the command center as well as every workspace.
@@ -1940,18 +1963,76 @@ if (!root) {
     if(fi)fi.addEventListener("change",()=>renderPropertiesWorkspace());
   };
 
+  const renderNativeWorkspace = (tab: string) => {
+    const config:Record<string,{kicker:string;title:string;copy:string;count:number;emptyTitle:string;emptyCopy:string}> = {
+      calls:{kicker:"RECEPTION OPERATIONS",title:"AI Calls & Records",copy:"Your call records remain connected to the VELLARA workspace. The new call-card layout will be introduced in the next design pass.",count:allCallRows.length,emptyTitle:"Call workspace reset",emptyCopy:"No legacy sample cards are being shown. Real call records are retained and will populate the redesigned workspace."},
+      inbox:{kicker:"GUEST RELATIONSHIPS",title:"Guest Inbox",copy:"Guest profiles and their reservation relationships are still loaded from your organization database.",count:allGuestRows.length,emptyTitle:"Guest inbox reset",emptyCopy:"The previous demo cards have been removed. Your real guest records remain in the workspace data layer."},
+      bookings:{kicker:"RESERVATION MANAGEMENT",title:"Bookings",copy:"Reservation records and room relationships remain connected to the database.",count:allReservationRows.length,emptyTitle:"Bookings workspace reset",emptyCopy:"The old booking cards are no longer displayed. Real reservations are retained for the redesigned booking experience."},
+      properties:{kicker:"PROPERTY & INVENTORY",title:"Properties",copy:"Property records, room inventory and property-media storage remain connected. Use the actions below to keep managing your inventory while the new layout is prepared.",count:allPropertyRows.length,emptyTitle:allPropertyRows.length?"Property records retained":"No properties registered yet",emptyCopy:allPropertyRows.length?"Your property records are loaded. The former room cards have been removed from this interim view.":"Create your first property to begin adding property images, rooms, rates and capacity."}
+    };
+    const item=config[tab];
+    if(!item)return;
+    const header=el("header",undefined,"vellara-native-workspace-head");
+    const copy=el("div");
+    copy.append(el("div",item.kicker,"vellara-native-workspace-kicker"),el("h1",item.title,"vellara-native-workspace-title"),el("p",item.copy,"vellara-native-workspace-copy"));
+    header.append(copy);
+    const panel=el("section",undefined,"vellara-native-workspace-panel");
+    panel.append(el("div",String(item.count),"vellara-native-workspace-count"));
+    const message=el("div");message.append(el("strong",item.emptyTitle));
+    message.append(el("p",item.emptyCopy));
+    panel.append(message);
+    tabWorkspace.replaceChildren(header,panel);
+    if(tab==="properties"){
+      const actions=el("div",undefined,"vellara-native-workspace-actions");
+      const addProperty=el("button","+ Add property") as HTMLButtonElement;
+      addProperty.type="button";addProperty.className="vellara-desk-action";addProperty.disabled=!activeOrgId;addProperty.addEventListener("click",()=>openPropertyForm());
+      const addRoom=el("button","+ Add room") as HTMLButtonElement;
+      addRoom.type="button";addRoom.className="vellara-desk-action";addRoom.disabled=!allPropertyRows.length;addRoom.addEventListener("click",()=>openRoomForm());
+      const selectedProperty=allPropertyRows[0]||null;
+      const addPhotos=el("button","Add property photos") as HTMLButtonElement;
+      addPhotos.type="button";addPhotos.className="vellara-desk-action";addPhotos.disabled=!propertyMediaAvailable||!selectedProperty;
+      if(selectedProperty)addPhotos.addEventListener("click",()=>openPropertyMediaUploader(selectedProperty));
+      actions.append(addProperty,addRoom,addPhotos);tabWorkspace.append(actions);
+    }
+  };
+
+  const renderSettingsWorkspace = () => {
+    const header=el("header",undefined,"vellara-native-workspace-head"),copy=el("div");
+    copy.append(el("div","OWNER CONTROL CENTRE","vellara-native-workspace-kicker"),el("h1","Settings","vellara-native-workspace-title"),el("p","Manage how your VELLARA workspace operates. Configuration panels will be connected in staged releases so no payment, access or receptionist setting is presented as active before its backend is ready.","vellara-native-workspace-copy"));
+    header.append(copy);
+    const grid=el("div",undefined,"vellara-settings-grid");
+    const entries=[
+      ["◉","Workspace & profile","Business details, operating preferences and workspace identity","FOUNDATION"],
+      ["♙","Team & permissions","Invite staff, assign roles and define what each person can access","ACCESS CONTROL"],
+      ["₵","Payments & collections","Paystack collection, settlement preferences and sub-account configuration","PAYMENTS"],
+      ["◎","Receptionist & channels","AI behaviour, connected phone numbers, WhatsApp and voice routing","RECEPTION"],
+      ["◷","Notifications","Alerts, escalation rules and owner activity notifications","ALERTS"],
+      ["◐","Appearance","Dashboard theme, display preferences and accessibility","PREFERENCES"]
+    ];
+    entries.forEach(([icon,title,description,status])=>{
+      const card=el("article",undefined,"vellara-settings-item");
+      card.append(el("div",icon,"vellara-settings-item-icon"));
+      const body=el("div");body.append(el("strong",title),el("span",description),el("em",status));card.append(body);grid.append(card);
+    });
+    tabWorkspace.replaceChildren(header,grid);
+  };
+
   const setActiveTab = (tab: string) => {
     activeTab = tab;
     const label=root.querySelector("#ddl");
-    if(label)label.textContent=({command:"Command centre",calls:"AI calls & records",inbox:"Guest inbox",bookings:"Bookings",properties:"Properties"} as Record<string,string>)[tab]||"Command centre";
+    if(label)label.textContent=({command:"Command centre",calls:"AI calls & records",inbox:"Guest inbox",bookings:"Bookings",properties:"Properties",settings:"Settings"} as Record<string,string>)[tab]||"Command centre";
     const isCommand = tab === "command";
     main.style.display = isCommand ? "grid" : "none";
     operationalOverview.hidden = true;
     tabWorkspace.hidden = isCommand;
-    if (tab === "calls") renderCallWorkspace(allCallRows);
-    if (tab === "inbox") renderGuestWorkspace();
-    if (tab === "bookings") renderBookingsWorkspace();
-    if (tab === "properties") renderPropertiesWorkspace();
+    if (isNativeConcierge && tab === "settings") renderSettingsWorkspace();
+    else if (isNativeConcierge && tab !== "command") renderNativeWorkspace(tab);
+    else {
+      if (tab === "calls") renderCallWorkspace(allCallRows);
+      if (tab === "inbox") renderGuestWorkspace();
+      if (tab === "bookings") renderBookingsWorkspace();
+      if (tab === "properties") renderPropertiesWorkspace();
+    }
     if (commandNav) Array.from(commandNav.querySelectorAll("[data-desk-tab]")).forEach((node)=>{
       const item=node as HTMLElement;
       const active = item.dataset.deskTab === tab;
@@ -1981,12 +2062,18 @@ if (!root) {
   const safeText = (tag: string, value: unknown, className = "") => { const node = document.createElement(tag); node.textContent = String(value ?? ""); if (className) node.className = className; return node; };
   const initials = (value: string) => value.trim().split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()||"").join("") || "VC";
   const emptyRow = (message: string, detail: string) => { const row = safeText("div","", "row"); const copy = safeText("div","", "t"); copy.append(safeText("b",message),safeText("small",detail)); row.append(copy); return row; };
-  const renderConciergeDashboard = (activeCalls: Row[], pendingReservations: Row[], recent: Row[], attentionEvents: Row[], rooms: Row[], reservations: Row[]) => {
+  const renderConciergeDashboard = (activeCalls: Row[], pendingReservations: Row[], recent: Row[], attentionEvents: Row[], rooms: Row[], reservations: Row[], todayCalls: Row[] = []) => {
     const lines = root!.querySelector("#lines") as HTMLElement;
     const needs = root!.querySelector("#need") as HTMLElement;
     const records = root!.querySelector("#recs") as HTMLElement;
     const arrivals = root!.querySelector("#arrivals") as HTMLElement;
     const lineCount=root!.querySelector("#ln");if(lineCount)lineCount.textContent=activeCalls.length+" active";
+    const heroChip=root!.querySelector("#chip");if(heroChip)heroChip.textContent=activeCalls.length?"LIVE CALL":"DESK READY";
+    const heroTitle=root!.querySelector("#h1");if(heroTitle)heroTitle.textContent=activeCalls.length?"Reception is handling":"Your desk is ready";
+    const heroSubtitle=root!.querySelector("#h2");if(heroSubtitle)heroSubtitle.textContent=activeCalls.length?"a guest call":"for your guests";
+    const heroCaption=root!.querySelector("#mt");if(heroCaption)heroCaption.textContent=activeCalls.length?"Live call activity is being read from your workspace.":"Live activity will appear here when your first call is recorded.";
+    const heroTimer=root!.querySelector("#tn");if(heroTimer)heroTimer.textContent="";
+    const heroTimerLabel=root!.querySelector("#tl");if(heroTimerLabel)heroTimerLabel.textContent=activeCalls.length?activeCalls.length+" call(s) in progress":"No calls in progress";
     const needCount=root!.querySelector("#nn");if(needCount)needCount.textContent=(pendingReservations.length+attentionEvents.length)+" open";
     const liveHero=root!.querySelector("#liveN");if(liveHero)liveHero.textContent=String(activeCalls.length);
     const needHero=root!.querySelector("#needN");if(needHero)needHero.textContent=String(pendingReservations.length+attentionEvents.length);
@@ -2022,12 +2109,12 @@ if (!root) {
     const arrivalsNode=root!.querySelector("#occupancy-arrivals");if(arrivalsNode)arrivalsNode.textContent=String(arrivals?reservations.filter(item=>item.arrival_date&&new Date(item.arrival_date+"T00:00:00").toDateString()===today.toDateString()).length:0);
     const arc=root!.querySelector("#ga") as SVGElement|null;if(arc)arc.setAttribute("stroke-dashoffset",String(totalRooms?264*(1-rate/100):264));
     const chart=root!.querySelector("#chart") as HTMLElement;
-    if(chart){chart.replaceChildren();const counts=Array.from({length:12},(_,index)=>{const hour=new Date();hour.setHours(hour.getHours()-(11-index),0,0,0);return recent.filter(call=>call.started_at&&new Date(call.started_at).getHours()===hour.getHours()&&new Date(call.started_at).toDateString()===hour.toDateString()).length;});const max=Math.max(1,...counts);const bars=safeText("div","","concierge-bars");counts.forEach((count,index)=>{const bar=safeText("div","","concierge-bar-wrap");const fill=safeText("span","","concierge-bar");fill.style.height=Math.max(3,count/max*100)+"%";fill.title=count+" calls";bar.append(fill,safeText("small",String((new Date().getHours()-11+index+24)%24)+":00"));bars.append(bar);});chart.append(bars);const countLabel=root!.querySelector("#cvn");if(countLabel)countLabel.textContent=String(recent.length)+" records";}
+    if(chart){chart.replaceChildren();const counts=Array.from({length:24},(_,hour)=>todayCalls.filter(call=>call.started_at&&new Date(call.started_at).getHours()===hour).length);const max=Math.max(1,...counts);const bars=safeText("div","","concierge-bars");counts.forEach((count,index)=>{const bar=safeText("div","","concierge-bar-wrap");const fill=safeText("span","","concierge-bar");fill.style.height=Math.max(3,count/max*100)+"%";fill.title=count+" calls";bar.append(fill,safeText("small",String((new Date().getHours()-11+index+24)%24)+":00"));bars.append(bar);});chart.append(bars);const countLabel=root!.querySelector("#cvn");if(countLabel)countLabel.textContent=String(todayCalls.length)+" calls";}
   };
   async function refreshDesk() {
     if (!activeOrgId) return;
     const orgId = activeOrgId;
-    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations] = await Promise.all([
+    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations, todayCalls] = await Promise.all([
       db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).in("status", ["queued","ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
       db.from("reservations").select("id,status,arrival_date,departure_date,created_at,confirmation_code").eq("organization_id", orgId).in("status", ["inquiry", "pending"]).order("created_at", { ascending: false }).limit(5),
       db.from("reservations").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
@@ -2040,9 +2127,10 @@ if (!root) {
       db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).order("started_at", { ascending: false }).limit(100),
       db.from("guests").select("id,full_name,phone_e164,email,notes,tags,source,last_seen_at,created_at,updated_at").eq("organization_id", orgId).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200),
       db.from("reservations").select("id,guest_id,confirmation_code,status,arrival_date,departure_date,created_at").eq("organization_id", orgId).not("guest_id","is",null).order("created_at", { ascending: false }).limit(250),
-      db.from("reservations").select("id,guest_id,room_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at,updated_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(500)
+      db.from("reservations").select("id,guest_id,room_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at,updated_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(500),
+      db.from("calls").select("id,started_at,status").eq("organization_id",orgId).gte("started_at",new Date(new Date().setHours(0,0,0,0)).toISOString()).lt("started_at",new Date(new Date().setHours(24,0,0,0)).toISOString()).order("started_at",{ascending:true})
     ]);
-    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations]) {
+    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations, todayCalls]) {
       if (result.error) throw result.error;
     }
 
@@ -2086,12 +2174,14 @@ if (!root) {
     const lineMetric=root!.querySelector("#laneN");if(lineMetric)lineMetric.textContent=String(numberRows.length);
     const eventRows: Row[] = events.data || [];
     const humanEvents = eventRows.filter((event: Row) => /^(human_required|handoff_requested|manual_review_required|escalation_created)$/i.test(String(event.event_type || "")));
-    renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || []);
-    setMetric(0, String(callRows.length), "live calls");
+    const todayCallRows: Row[] = todayCalls.data || [];
+    renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || [], todayCallRows);
+    setMetric(0, String(todayCallRows.length), "calls today");
     setMetric(1, String(allBookings.count || 0), "bookings");
     setMetric(2, String(guests.data?.length || 0), "guest profiles");
     setMetric(3, String(allPropertyRows.length), "properties");
     const workspaceName=root!.querySelector("[data-workspace-name]");if(workspaceName)workspaceName.textContent=String((window as any).__vellaraWorkspaceName||"Your workspace");
+    const topWorkspaceName=root!.querySelector(".top h2");if(topWorkspaceName)topWorkspaceName.textContent=String((window as any).__vellaraWorkspaceName||"Your workspace");
     const status=root!.querySelector("#workspace-status");if(status)status.lastChild!.textContent="Workspace connected";
 
     const reservationRows: Row[] = bookings.data || [];
@@ -2134,8 +2224,7 @@ if (!root) {
     }
   }
 
-  const themeButton=root.querySelector("#th");
-  themeButton?.addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;try{window.localStorage.setItem("vl-theme",next);}catch{}});
+  // The original Concierge theme control owns theme persistence; do not attach a second toggle.
   void boot();
   if (db) {
   db.auth.onAuthStateChange((_event: string, session: any) => {
