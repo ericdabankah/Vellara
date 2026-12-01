@@ -1383,7 +1383,7 @@ if (!root) {
   const tabWorkspace = el("section");
   tabWorkspace.className = "vellara-workspace";
   tabWorkspace.hidden = true;
-  root.insertBefore(tabWorkspace, main);
+  main.after(tabWorkspace);
 
   const renderCallWorkspace = (rows: Row[]) => {
     const statuses = (row: Row) => String(row.status || "unknown").toLowerCase().replaceAll("_", " ");
