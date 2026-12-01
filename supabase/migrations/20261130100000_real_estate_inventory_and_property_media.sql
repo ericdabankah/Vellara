@@ -238,67 +238,7 @@ create policy property_assets_member_read
   on storage.objects for select to authenticated
   using (
     bucket_id = 'property-assets'
-    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|avif)
-      select 1
-      from public.properties property
-      where property.organization_id::text = split_part(name, '/', 1)
-        and property.id::text = split_part(name, '/', 2)
-        and (select private.has_property_role(
-          property.organization_id, property.id,
-          array['owner','manager','operations','verification']::text[]
-        ))
-    )
-  );
-
-create policy property_assets_member_insert
-  on storage.objects for insert to authenticated
-  with check (
-    bucket_id = 'property-assets'
-    and exists (
-      select 1
-      from public.properties property
-      where property.organization_id::text = split_part(name, '/', 1)
-        and property.id::text = split_part(name, '/', 2)
-        and property.status = 'active'
-        and (select private.has_property_role(
-          property.organization_id, property.id,
-          array['owner','manager','operations']::text[]
-        ))
-    )
-  );
-
-create policy property_assets_member_update
-  on storage.objects for update to authenticated
-  using (
-    bucket_id = 'property-assets'
-    and exists (
-      select 1
-      from public.properties property
-      where property.organization_id::text = split_part(name, '/', 1)
-        and property.id::text = split_part(name, '/', 2)
-        and (select private.has_property_role(
-          property.organization_id, property.id,
-          array['owner','manager','operations']::text[]
-        ))
-    )
-  )
-  with check (
-    bucket_id = 'property-assets'
-    and exists (
-      select 1
-      from public.properties property
-      where property.organization_id::text = split_part(name, '/', 1)
-        and property.id::text = split_part(name, '/', 2)
-        and (select private.has_property_role(
-          property.organization_id, property.id,
-          array['owner','manager','operations']::text[]
-        ))
-    )
-  );
-
--- Physical object deletion is deliberately withheld from browser roles.
--- A trusted cleanup action must remove the Storage object and metadata together.
-
+    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|avif)$'
     and exists (
       select 1
       from public.properties property
@@ -315,51 +255,7 @@ create policy property_assets_member_insert
   on storage.objects for insert to authenticated
   with check (
     bucket_id = 'property-assets'
-    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|avif)
-      select 1
-      from public.properties property
-      where property.organization_id::text = split_part(name, '/', 1)
-        and property.id::text = split_part(name, '/', 2)
-        and property.status = 'active'
-        and (select private.has_property_role(
-          property.organization_id, property.id,
-          array['owner','manager','operations']::text[]
-        ))
-    )
-  );
-
-create policy property_assets_member_update
-  on storage.objects for update to authenticated
-  using (
-    bucket_id = 'property-assets'
-    and exists (
-      select 1
-      from public.properties property
-      where property.organization_id::text = split_part(name, '/', 1)
-        and property.id::text = split_part(name, '/', 2)
-        and (select private.has_property_role(
-          property.organization_id, property.id,
-          array['owner','manager','operations']::text[]
-        ))
-    )
-  )
-  with check (
-    bucket_id = 'property-assets'
-    and exists (
-      select 1
-      from public.properties property
-      where property.organization_id::text = split_part(name, '/', 1)
-        and property.id::text = split_part(name, '/', 2)
-        and (select private.has_property_role(
-          property.organization_id, property.id,
-          array['owner','manager','operations']::text[]
-        ))
-    )
-  );
-
--- Physical object deletion is deliberately withheld from browser roles.
--- A trusted cleanup action must remove the Storage object and metadata together.
-
+    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|avif)$'
     and exists (
       select 1
       from public.properties property
@@ -377,34 +273,7 @@ create policy property_assets_member_update
   on storage.objects for update to authenticated
   using (
     bucket_id = 'property-assets'
-    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|avif)
-      select 1
-      from public.properties property
-      where property.organization_id::text = split_part(name, '/', 1)
-        and property.id::text = split_part(name, '/', 2)
-        and (select private.has_property_role(
-          property.organization_id, property.id,
-          array['owner','manager','operations']::text[]
-        ))
-    )
-  )
-  with check (
-    bucket_id = 'property-assets'
-    and exists (
-      select 1
-      from public.properties property
-      where property.organization_id::text = split_part(name, '/', 1)
-        and property.id::text = split_part(name, '/', 2)
-        and (select private.has_property_role(
-          property.organization_id, property.id,
-          array['owner','manager','operations']::text[]
-        ))
-    )
-  );
-
--- Physical object deletion is deliberately withheld from browser roles.
--- A trusted cleanup action must remove the Storage object and metadata together.
-
+    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|avif)$'
     and exists (
       select 1
       from public.properties property
@@ -418,21 +287,7 @@ create policy property_assets_member_update
   )
   with check (
     bucket_id = 'property-assets'
-    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|avif)
-      select 1
-      from public.properties property
-      where property.organization_id::text = split_part(name, '/', 1)
-        and property.id::text = split_part(name, '/', 2)
-        and (select private.has_property_role(
-          property.organization_id, property.id,
-          array['owner','manager','operations']::text[]
-        ))
-    )
-  );
-
--- Physical object deletion is deliberately withheld from browser roles.
--- A trusted cleanup action must remove the Storage object and metadata together.
-
+    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|avif)$'
     and exists (
       select 1
       from public.properties property
