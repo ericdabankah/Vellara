@@ -48,6 +48,10 @@ function busy(button: HTMLButtonElement, value: boolean, label: string) {
 function show(view: string) {
   Object.entries(views).forEach(([key, element]) => element.classList.toggle("on", key === view));
   if (view === "plan" || view === "up") updatePlanKey();
+  if (view === "forgot") {
+    const currentEmail = ($("em") as HTMLInputElement).value.trim();
+    if (currentEmail) ($("fem") as HTMLInputElement).value = currentEmail;
+  }
 }
 function setKey(top: string, title: string, footer: string) {
   $("ks").textContent = top;
