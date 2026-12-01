@@ -170,11 +170,9 @@ if (!root || !db) {
   root.insertBefore(operationalOverview, main.nextSibling);
 
   const renderOperationalOverview = (rooms: Row[], reservations: Row[], guests: Row[], recentCalls: Row[]) => {
-    operationalOverview.hidden = !activeOrgId;
-    if (!activeOrgId) { operationalOverview.replaceChildren(); return; }
+    operationalOverview.hidden = false;
     const now = new Date();
     const dateKey = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
-    const guestById = new Map(guests.map((guest) => [guest.id, guest]));
     const roomById = new Map(rooms.map((room) => [room.id, room]));
     const bookedRooms = new Set<string>();
     reservations.forEach((reservation) => { const status=String(reservation.status||"").toLowerCase(); if(reservation.room_id && ["confirmed","checked_in"].includes(status) && reservation.arrival_date && reservation.departure_date && reservation.arrival_date<=dateKey && reservation.departure_date>dateKey) bookedRooms.add(reservation.room_id); });
@@ -196,7 +194,7 @@ if (!root || !db) {
     const arrivalsCard=el("article");arrivalsCard.className="vellara-ops-card arrivals";arrivalsCard.append(el("div","ARRIVALS TODAY","vellara-ops-title"));
     const arrivalGrid=el("div");arrivalGrid.className="vellara-ops-arrival-grid";
     if(!todaysArrivals.length) arrivalGrid.append(el("div","No arrivals scheduled for today.","font-size:13px;color:#68736B;padding:8px 0"));
-    else todaysArrivals.slice(0,8).forEach((reservation)=>{const guest=guestById.get(reservation.guest_id);const room=roomById.get(reservation.room_id);const tile=el("div");tile.className="vellara-ops-arrival";tile.append(el("div","TODAY","font-size:9px;font-weight:800;letter-spacing:.8px;color:#9A6B16"),el("div",reservation.confirmation_code||"Guest arrival","font-size:14px;font-weight:700;color:#17382D;margin-top:7px;overflow-wrap:anywhere"),el("div",room?room.room_number+" · "+room.room_type:"Room not assigned","font-size:11px;color:#68736B;margin-top:4px"),el("div",String(reservation.status||"pending").replaceAll("_"," "),"display:inline-flex;margin-top:9px;border-radius:99px;padding:4px 8px;background:#F4EAD2;color:#775313;font-size:10px;font-weight:700"));arrivalGrid.append(tile);});
+    else todaysArrivals.slice(0,8).forEach((reservation)=>{const room=roomById.get(reservation.room_id);const tile=el("div");tile.className="vellara-ops-arrival";tile.append(el("div","TODAY","font-size:9px;font-weight:800;letter-spacing:.8px;color:#9A6B16"),el("div",reservation.confirmation_code||"Guest arrival","font-size:14px;font-weight:700;color:#17382D;margin-top:7px;overflow-wrap:anywhere"),el("div",room?room.room_number+" · "+room.room_type:"Room not assigned","font-size:11px;color:#68736B;margin-top:4px"),el("div",String(reservation.status||"pending").replaceAll("_"," "),"display:inline-flex;margin-top:9px;border-radius:99px;padding:4px 8px;background:#F4EAD2;color:#775313;font-size:10px;font-weight:700"));arrivalGrid.append(tile);});
     arrivalsCard.append(arrivalGrid);operationalOverview.replaceChildren(occupancyCard,recentCard,arrivalsCard);
   };
 
