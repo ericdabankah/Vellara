@@ -9,7 +9,8 @@ function injectConciergeRuntime(): Plugin {
     async closeBundle() {
       const target = resolve(process.cwd(), "dist", "desk.html");
       const html = await readFile(target, "utf8");
-      const scriptStart = html.indexOf("<script>\\nconst $=i=>document.getElementById(i)");
+      const prototypeStart = html.indexOf("const $=i=>document.getElementById(i)");
+      const scriptStart = prototypeStart >= 0 ? html.lastIndexOf("<script>", prototypeStart) : -1;
       const animationStart = html.indexOf("/* orb */", scriptStart);
       const scriptEnd = html.indexOf("</script>", animationStart);
       if (scriptStart < 0 || animationStart < 0 || scriptEnd < 0) {
