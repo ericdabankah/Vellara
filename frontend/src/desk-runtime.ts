@@ -598,6 +598,123 @@ if (!root || !db) {
   `;
   document.head.append(proMaxWorkspaceStyles);
 
+  const vellaraMotionSystemStyles = document.createElement("style");
+  vellaraMotionSystemStyles.textContent = `
+    /* One motion language across the VELLARA owner desk */
+    :root {
+      --vellara-motion-fast: 150ms;
+      --vellara-motion-standard: 190ms;
+      --vellara-motion-ease: cubic-bezier(.2,.75,.25,1);
+      --vellara-shadow-rest: 0 2px 8px rgba(23,56,45,.035);
+      --vellara-shadow-hover: 0 9px 22px rgba(23,56,45,.085);
+    }
+    .vellara-command-nav > * {
+      transition: color var(--vellara-motion-standard) var(--vellara-motion-ease),
+        background-color var(--vellara-motion-standard) var(--vellara-motion-ease),
+        transform var(--vellara-motion-fast) var(--vellara-motion-ease),
+        box-shadow var(--vellara-motion-standard) var(--vellara-motion-ease),
+        border-color var(--vellara-motion-standard) var(--vellara-motion-ease);
+    }
+    .vellara-desk-card,
+    .vellara-call-metric,
+    .vellara-call-list-panel,
+    .vellara-call-detail,
+    .vellara-data-panel,
+    .vellara-guest-list,
+    .vellara-guest-detail,
+    .vellara-guest-metric,
+    .vellara-property-card {
+      transition: transform var(--vellara-motion-standard) var(--vellara-motion-ease),
+        box-shadow var(--vellara-motion-standard) var(--vellara-motion-ease),
+        border-color var(--vellara-motion-standard) var(--vellara-motion-ease),
+        background-color var(--vellara-motion-standard) ease;
+    }
+    @media (hover:hover) and (pointer:fine) {
+      .vellara-command-nav > *:hover { transform:translateY(-2px); }
+      .vellara-desk-card:hover,
+      .vellara-call-metric:hover,
+      .vellara-call-list-panel:hover,
+      .vellara-call-detail:hover,
+      .vellara-data-panel:hover,
+      .vellara-guest-list:hover,
+      .vellara-guest-detail:hover,
+      .vellara-guest-metric:hover {
+        transform:translateY(-2px);
+        box-shadow:var(--vellara-shadow-hover);
+        border-color:var(--vellara-gold) !important;
+      }
+      .vellara-property-card:hover {
+        transform:translateY(-2px);
+        box-shadow:var(--vellara-shadow-hover);
+        border-color:var(--vellara-green) !important;
+      }
+      .vellara-guest-item:hover { background:#F4F7F2; }
+      .vellara-call-table tbody tr:hover,
+      .vellara-data-table tbody tr:hover { background:#F4F7F2; }
+    }
+    .vellara-desk-card:active,
+    .vellara-property-card:active,
+    .vellara-guest-item:active,
+    .vellara-call-row-action:active,
+    .vellara-desk-action:active:not(:disabled) {
+      transform:scale(.99);
+      transition-duration:var(--vellara-motion-fast);
+    }
+    .vellara-command-nav > *:focus-visible,
+    .vellara-desk-card:focus-visible,
+    .vellara-property-card:focus-visible,
+    .vellara-guest-item:focus-visible,
+    .vellara-call-table tbody tr:focus-visible,
+    .vellara-data-table tbody tr:focus-visible,
+    .vellara-desk-action:focus-visible {
+      outline:2px solid var(--vellara-green);
+      outline-offset:3px;
+    }
+    .vellara-call-table tbody tr,
+    .vellara-data-table tbody tr {
+      transition:background-color var(--vellara-motion-fast) ease;
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .vellara-command-nav > *,
+      .vellara-desk-card,
+      .vellara-call-metric,
+      .vellara-call-list-panel,
+      .vellara-call-detail,
+      .vellara-data-panel,
+      .vellara-guest-list,
+      .vellara-guest-detail,
+      .vellara-guest-metric,
+      .vellara-property-card,
+      .vellara-guest-item,
+      .vellara-call-table tbody tr,
+      .vellara-data-table tbody tr,
+      .vellara-desk-action {
+        transition:none !important;
+        animation:none !important;
+      }
+      .vellara-command-nav > *:hover,
+      .vellara-desk-card:hover,
+      .vellara-call-metric:hover,
+      .vellara-call-list-panel:hover,
+      .vellara-call-detail:hover,
+      .vellara-data-panel:hover,
+      .vellara-guest-list:hover,
+      .vellara-guest-detail:hover,
+      .vellara-guest-metric:hover,
+      .vellara-property-card:hover,
+      .vellara-desk-card:active,
+      .vellara-property-card:active,
+      .vellara-guest-item:active,
+      .vellara-call-row-action:active,
+      .vellara-desk-action:active:not(:disabled) {
+        transform:none !important;
+      }
+    }
+  `;
+  document.head.append(vellaraMotionSystemStyles);
+
+
+
   const commandNav = hero.querySelector("nav");
   if (commandNav) {
     commandNav.classList.add("vellara-command-nav");
