@@ -3,15 +3,15 @@ import { mountCallExperience } from "./voice/call-experience";
 
 type Row = Record<string, any>;
 const db: any = supabase;
-const root = document.querySelector("[data-canvas-width]") as HTMLElement | null;
+const root = document.querySelector("#owner-desk[data-canvas-width]") as HTMLElement | null;
 
 if (!root) {
   console.error("VELLARA desk data connection is unavailable.");
 } else {
-  const hero = root.children[0] as HTMLElement;
-  const summary = hero.children[2] as HTMLElement;
-  const main = root.children[1] as HTMLElement;
-  const stats = summary.children[1] as HTMLElement;
+  const hero = root.querySelector("#hero-stage") as HTMLElement;
+  const summary = hero.querySelector("#hero-call-panel") as HTMLElement;
+  const main = root.querySelector("#workspace") as HTMLElement;
+  const stats = root.querySelector("#stats") as HTMLElement;
   const needsColumn = main.children[0] as HTMLElement;
   const liveColumn = main.children[1] as HTMLElement;
   const needsHeading = needsColumn.children[0] as HTMLElement;
@@ -1121,7 +1121,7 @@ if (!root) {
   const operationalOverview = el("section");
   operationalOverview.className = "vellara-ops-overview";
   operationalOverview.append(roomAllocationPanel);
-  root.insertBefore(operationalOverview, main.nextSibling);
+  root.insertBefore(operationalOverview, main);
 
   const renderOperationalOverview = (rooms: Row[], reservations: Row[], recentCalls: Row[]) => {
     operationalOverview.hidden = false;
@@ -1318,7 +1318,7 @@ if (!root) {
   };
 
   const showNoSession = () => {
-    if (window.location.pathname !== "/" && window.location.pathname !== "/index.html" && window.location.pathname !== "/desk.html") {
+    if (window.location.pathname !== "/" && window.location.pathname !== "/index.html" && window.location.pathname !== "/desk.html" && window.location.pathname !== "/desk") {
       window.location.replace("/");
       return;
     }
