@@ -48,16 +48,16 @@ if (!root || !db) {
     .vellara-room-legend { display:flex; align-items:center; justify-content:flex-start; gap:7px; flex-wrap:wrap; color:#68736B; font-size:9px; line-height:1.2; padding-top:4px; }
     .vellara-room-legend span { display:inline-flex !important; flex:0 0 auto; align-items:center; gap:5px; white-space:nowrap; }
     .vellara-room-legend i { width:8px; height:8px; border-radius:3px; display:inline-block; }
-    .vellara-ops-overview { margin:0 48px 28px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; align-items:stretch; }
-    .vellara-ops-card { min-width:0; height:116px; min-height:116px; max-height:116px; overflow:hidden; background:#fff; border:1px solid #E0A93B; border-radius:16px; padding:20px; box-sizing:border-box; box-shadow:0 5px 16px rgba(35,48,37,.045); }
-    .vellara-ops-card.arrivals { grid-column:auto; }
+    .vellara-ops-overview { margin:0 48px 28px; display:block; width:auto; }
+    .vellara-ops-strip { width:100%; min-height:158px; background:linear-gradient(110deg,#FFFDF8 0%,#FFFFFF 48%,#FFFDF8 100%); border:1px solid #E0A93B; border-radius:18px; box-shadow:0 5px 16px rgba(35,48,37,.045); padding:22px 18px; box-sizing:border-box; }
+    .vellara-ops-strip > div { min-width:0; }
     .vellara-ops-title { font-family:inherit; font-size:10px; line-height:1.25; letter-spacing:.8px; font-weight:700; color:#8A5A00; text-transform:uppercase; margin:0 0 10px; }
     .vellara-ops-arrival-grid { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start; }
     .vellara-ops-arrival { min-width:0; border:1px solid #E7D5AD; border-radius:13px; padding:13px; background:#FFFEFB; }
     .vellara-ops-gauge { width:42px; height:42px; flex:0 0 42px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(#D7A33D var(--occupancy),#EEE9DE 0); position:relative; }
     .vellara-ops-gauge:before { content:""; position:absolute; inset:5px; border-radius:50%; background:#fff; }
     .vellara-ops-gauge strong { position:relative; z-index:1; font:500 15px Fraunces,serif; color:#17382D; }
-    @media (max-width:1100px) { .vellara-ops-overview { grid-template-columns:repeat(2,minmax(0,1fr)); } .vellara-ops-card { height:196px; } }\n    @media (max-width:760px) { .vellara-room-allocation { padding:16px !important; } .vellara-room-map-wrap { display:flex !important; width:100%; flex-direction:column; align-items:flex-start; justify-content:flex-start !important; gap:9px !important; } .vellara-room-legend { white-space:normal; } .vellara-ops-overview { margin:0 16px 20px; grid-template-columns:1fr; } .vellara-ops-card { height:196px; } .vellara-ops-arrival-grid { display:flex; flex-wrap:wrap; } }
+    @media (max-width:1100px) { .vellara-ops-strip { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:18px; } .vellara-ops-strip > div:nth-child(3) { border-left:0 !important; } }\n    @media (max-width:760px) { .vellara-room-allocation { padding:16px !important; } .vellara-room-map-wrap { display:flex !important; width:100%; flex-direction:column; align-items:flex-start; justify-content:flex-start !important; gap:9px !important; } .vellara-room-legend { white-space:normal; } .vellara-ops-overview { margin:0 16px 20px; } .vellara-ops-strip { grid-template-columns:1fr 1fr; padding:16px 12px; gap:14px 0; } .vellara-ops-strip > div { padding:4px 12px !important; } .vellara-ops-strip > div:nth-child(3) { border-left:0 !important; } .vellara-ops-arrival-grid { display:flex; flex-wrap:wrap; } }
     .vellara-desk-card { transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease, border-color 220ms ease; will-change: transform; }
     .vellara-desk-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20,45,35,.09); border-color: #D69B2D !important; }
     .vellara-desk-action { display:inline-flex !important; align-items:center !important; justify-content:center !important; height:44px !important; min-height:44px !important; max-height:44px !important; width:172px !important; min-width:172px !important; max-width:172px !important; flex:0 0 44px !important; box-sizing:border-box !important; padding:0 16px !important; line-height:1 !important; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#1F5C4A !important; background-color:#1F5C4A !important; border:1px solid #1F5C4A !important; color:#fff !important; opacity:1 !important; filter:none !important; border-radius:12px !important; font-size:13px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(25,45,33,.12); cursor:pointer !important; }
@@ -164,37 +164,42 @@ if (!root || !db) {
   const operationalOverview = el("section");
   operationalOverview.className = "vellara-ops-overview";
   operationalOverview.append(roomAllocationPanel);
-  // Operational cards are mounted inside the existing desk columns, not beneath the hero.
+  root.insertBefore(operationalOverview, main.nextSibling);
 
   const renderOperationalOverview = (rooms: Row[], reservations: Row[], recentCalls: Row[]) => {
     operationalOverview.hidden = false;
-    const now = new Date();
-    const dateKey = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
-    const roomById = new Map(rooms.map((room) => [room.id, room]));
-    const bookedRooms = new Set<string>();
-    reservations.forEach((reservation) => { const status=String(reservation.status||"").toLowerCase(); if(reservation.room_id && ["confirmed","checked_in"].includes(status) && reservation.arrival_date && reservation.departure_date && reservation.arrival_date<=dateKey && reservation.departure_date>dateKey) bookedRooms.add(reservation.room_id); });
-    rooms.forEach((room) => { if(String(room.status||"").toLowerCase()==="occupied") bookedRooms.add(room.id); });
-    const totalRooms=rooms.length, occupiedCount=bookedRooms.size, occupancy=totalRooms?Math.min(100,Math.round(occupiedCount/totalRooms*100)):0;
-    const unavailableCount=rooms.filter((room)=>["maintenance","out_of_service"].includes(String(room.status||"").toLowerCase())).length;
-    const availableCount=Math.max(0,totalRooms-occupiedCount-unavailableCount);
-    const todaysArrivals=reservations.filter((r)=>r.arrival_date===dateKey && !["canceled","no_show"].includes(String(r.status||"").toLowerCase()));
-    const occupancyCard=el("article"); occupancyCard.className="vellara-ops-card"; occupancyCard.append(el("div","TONIGHT OCCUPANCY","vellara-ops-title"));
-    const gauge=el("div",undefined,"--occupancy:"+occupancy+"%;"); gauge.className="vellara-ops-gauge"; gauge.append(el("strong",totalRooms?occupancy+"%":"—")); occupancyCard.append(gauge);
-    const metrics=el("div",undefined,"display:flex;justify-content:space-around;gap:8px;text-align:center;margin-top:2px");
-    const addMetric=(value:string,label:string)=>{const cell=el("div");cell.append(el("div",value,"font:500 20px Fraunces,serif;color:#17382D"),el("div",label,"font-size:10px;letter-spacing:.6px;color:#756B58;margin-top:3px;text-transform:uppercase"));metrics.append(cell);};
-    addMetric(totalRooms?String(occupiedCount):"—","Booked / occupied"); addMetric(totalRooms?String(availableCount):"—","Available"); addMetric(String(todaysArrivals.length),"Arrivals"); occupancyCard.append(metrics);
-    if(!totalRooms) occupancyCard.append(el("div","Add rooms in Properties to see occupancy.","font-size:11px;color:#68736B;text-align:center;margin-top:12px"));
-    const recentCard=el("article");recentCard.className="vellara-ops-card";recentCard.append(el("div","RECENT CALL RECORD","vellara-ops-title"));
-    const lastCall=recentCalls[0];
-    if(lastCall){const duration=lastCall.started_at?new Date(lastCall.started_at).toLocaleString("en-GH",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"Time unavailable";const top=el("div",undefined,"display:flex;align-items:center;justify-content:space-between;gap:12px");top.append(el("div",lastCall.guest_name||lastCall.caller_e164||"Guest call","font-size:17px;font-weight:700;color:#14201C"),el("span",String(lastCall.status||"completed").replaceAll("_"," "),"font-size:10px;font-weight:700;color:#17634F;background:#E1F1EA;padding:5px 9px;border-radius:99px"));recentCard.append(top,el("div",duration+" · "+(lastCall.direction||"Call")+" · "+(lastCall.outcome||"Outcome not recorded"),"font-size:12px;color:#68736B;margin-top:7px"),el("div",lastCall.summary||"No call summary was recorded.","font-size:13px;color:#38453D;line-height:1.5;margin-top:13px"));}
-    else recentCard.append(el("div","No completed calls recorded yet.","font-size:14px;font-weight:650;color:#14201C;line-height:1.35"),el("div","Completed receptionist calls will appear here with their duration and outcome.","font-size:12px;color:#68736B;margin-top:6px;line-height:1.45"));
-    const arrivalsCard=el("article");arrivalsCard.className="vellara-ops-card arrivals";arrivalsCard.append(el("div","ARRIVALS TODAY","vellara-ops-title"));
-    const arrivalGrid=el("div");arrivalGrid.className="vellara-ops-arrival-grid";
-    if(!todaysArrivals.length) arrivalGrid.append(el("div","No arrivals scheduled for today.","font-size:13px;color:#68736B;padding:2px 0;line-height:1.45;max-width:100%"));
-    else todaysArrivals.slice(0,8).forEach((reservation)=>{const room=roomById.get(reservation.room_id);const tile=el("div");tile.className="vellara-ops-arrival";tile.append(el("div","TODAY","font-size:9px;font-weight:800;letter-spacing:.8px;color:#9A6B16"),el("div",reservation.confirmation_code||"Guest arrival","font-size:14px;font-weight:700;color:#17382D;margin-top:7px;overflow-wrap:anywhere"),el("div",room?room.room_number+" · "+room.room_type:"Room not assigned","font-size:11px;color:#68736B;margin-top:4px"),el("div",String(reservation.status||"pending").replaceAll("_"," "),"display:inline-flex;margin-top:9px;border-radius:99px;padding:4px 8px;background:#F4EAD2;color:#775313;font-size:10px;font-weight:700"));arrivalGrid.append(tile);});
-    arrivalsCard.append(arrivalGrid);operationalOverview.replaceChildren(occupancyCard,roomAllocationPanel,arrivalsCard,recentCard);
+    const now=new Date();
+    const dateKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+    const roomById=new Map(rooms.map((room)=>[room.id,room]));
+    const occupied=new Set<string>();
+    reservations.forEach((r)=>{const status=String(r.status||"").toLowerCase();if(r.room_id&&["confirmed","booked","checked_in","occupied","in_house"].includes(status)&&r.arrival_date&&r.departure_date&&r.arrival_date<=dateKey&&r.departure_date>dateKey)occupied.add(r.room_id);});
+    rooms.forEach((r)=>{if(String(r.status||"").toLowerCase()==="occupied")occupied.add(r.id);});
+    const total=rooms.length,occupiedCount=occupied.size;
+    const unavailable=rooms.filter((r)=>["maintenance","out_of_service"].includes(String(r.status||"").toLowerCase())).length;
+    const available=Math.max(0,total-occupiedCount-unavailable);
+    const arrivals=reservations.filter((r)=>r.arrival_date===dateKey&&!["cancelled","canceled","no_show"].includes(String(r.status||"").toLowerCase()));
+    const call=recentCalls[0];
+    const section=(heading:string,value:string,detail:string)=>{
+      const cell=el("div",undefined,"min-width:0;flex:1;padding:4px 24px;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box");
+      cell.append(el("div",heading,"font-size:10px;font-weight:700;letter-spacing:1.1px;color:#75613D;text-transform:uppercase;white-space:nowrap"),el("div",value,"font:500 29px Fraunces,serif;line-height:1.1;color:#17382D;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),el("div",detail,"font-size:12px;line-height:1.45;color:#68736B;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
+      return cell;
+    };
+    const panel=el("div",undefined,"display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;min-height:158px");
+    panel.className="vellara-ops-strip";
+    const occupancyCell=section("TONIGHT OCCUPANCY",total?occupiedCount+" / "+total:"—",total?available+" available · "+unavailable+" unavailable":"Add room inventory to track occupancy");
+    const roomCell=section("ROOM ALLOCATION", "Waiting", activeOrgId?total+" rooms in inventory":"Workspace not connected");
+    if(call){/* recent call is rendered in its own segment below */}
+    const arrivalsCell=section("ARRIVALS TODAY",String(arrivals.length),arrivals.length?arrivals.slice(0,2).map((r)=>r.confirmation_code||"Guest arrival").join(" · "):"No arrivals scheduled today");
+    const recentCell=section("RECENT CALL RECORD",call?(call.guest_name||call.caller_e164||"Guest call"):"—",call?formatDate(call.started_at)+" · "+String(call.status||"completed").replaceAll("_"," "):"No completed calls recorded yet");
+    const allocationEvents=Array.from(operationalOverview.querySelectorAll("[data-allocation-state]"));
+    const roomStatus=roomAllocationMeta.children[1]?.textContent||"Waiting for an assignment";
+    const roomDetail=roomAllocationMeta.children[2]?.textContent||(activeOrgId?total+" rooms in inventory":"Workspace not connected");
+    roomCell.replaceChildren(el("div","ROOM ALLOCATION","font-size:10px;font-weight:700;letter-spacing:1.1px;color:#75613D;text-transform:uppercase;white-space:nowrap"),el("div",roomStatus,"font:500 24px Fraunces,serif;line-height:1.1;color:#17382D;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),el("div",roomDetail,"font-size:12px;line-height:1.45;color:#68736B;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
+    if(call)recentCell.append(el("div",call.summary||call.outcome||"Call record saved","font-size:11px;color:#8A6A2B;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
+    const cells=[occupancyCell,roomCell,arrivalsCell,recentCell];
+    cells.forEach((cell,index)=>{if(index>0){cell.style.borderLeft="1px solid #E8D8B5";}panel.append(cell);});
+    operationalOverview.replaceChildren(panel);
   };
-
 
   const cardShell = (height: number) =>
     (() => { const card = el("div", undefined, `background:#fff;border:1px solid #E0A93B;border-radius:16px;box-sizing:border-box;padding:20px;height:${height}px;min-width:0;overflow:hidden`); card.classList.add("vellara-desk-card"); return card; })();
@@ -338,11 +343,8 @@ if (!root || !db) {
   };
 
   const mount = (needs: HTMLElement[], live: HTMLElement[]) => {
-    const operationalCards = Array.from(operationalOverview.children) as HTMLElement[];
-    const needsExtras = operationalCards.slice(0, 3);
-    const liveExtras = operationalCards.slice(3);
-    needsColumn.replaceChildren(needsHeading, ...needs, ...needsExtras);
-    liveColumn.replaceChildren(liveHeading, ...live.slice(0, 2), ...liveExtras, ...live.slice(2));
+    needsColumn.replaceChildren(needsHeading, ...needs);
+    liveColumn.replaceChildren(liveHeading, ...live);
   };
 
   const showNoSession = () => {
