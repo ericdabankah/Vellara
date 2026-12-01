@@ -7,6 +7,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         "desk-runtime": "src/desk-runtime.ts",
+        "authenticator": "src/authenticator.ts",
         "auth-test": "src/auth-test.ts"
       },
       output: {
