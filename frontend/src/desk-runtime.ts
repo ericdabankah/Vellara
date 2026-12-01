@@ -5,7 +5,7 @@ type Row = Record<string, any>;
 const db: any = supabase;
 const root = document.querySelector("[data-canvas-width]") as HTMLElement | null;
 
-if (!root || !db) {
+if (!root) {
   console.error("VELLARA desk data connection is unavailable.");
 } else {
   const hero = root.children[0] as HTMLElement;
@@ -1846,6 +1846,8 @@ if (!root || !db) {
     const addProperty=el("button","+ Add property") as HTMLButtonElement;
     addProperty.type="button";addProperty.className="vellara-desk-action vellara-add-room-button";
     addProperty.setAttribute("aria-label","Create a property");
+    addProperty.disabled=!activeOrgId;
+    addProperty.title=addProperty.disabled?"Sign in to your workspace to create a property.":"Create a property record";
     addProperty.addEventListener("click",()=>openPropertyForm());
     const addRoom=el("button","+ Add room") as HTMLButtonElement;
     addRoom.type="button";addRoom.className="vellara-desk-action vellara-add-room-button";
@@ -2015,6 +2017,7 @@ if (!root || !db) {
 
   async function boot() {
     try {
+      if (!db) { activeOrgId = ""; showNoSession(); return; }
       const { data, error } = await db.auth.getSession();
       if (error) throw error;
       if (!data.session?.user) {
@@ -2043,6 +2046,7 @@ if (!root || !db) {
   }
 
   void boot();
+  if (db) {
   db.auth.onAuthStateChange((_event: string, session: any) => {
     if (session?.user) void loadWorkspace(session.user);
     else {
@@ -2063,4 +2067,5 @@ if (!root || !db) {
     .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_number_routes" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_instances" }, () => void refreshDesk())
     .subscribe();
+  }
 }
