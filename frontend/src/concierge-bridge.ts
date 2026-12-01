@@ -1,3 +1,4 @@
+import "./owner-pages";
 import "./lib/supabase";
 
 const root = document.querySelector<HTMLElement>(".app");
