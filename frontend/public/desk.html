@@ -232,4 +232,4 @@ fc.globalAlpha=1;
 if(!sh&&t>nextSh&&/idle|incoming|ended|ai/.test(S)){sh={x:FW*(.35+Math.random()*.5),y:FH*(.05+Math.random()*.25),l:1};nextSh=t+5+Math.random()*6}
 if(sh){sh.x-=520*dt;sh.y+=260*dt;sh.l-=dt*1.4;if(sh.l<=0)sh=null;else{const g=fc.createLinearGradient(sh.x,sh.y,sh.x+130,sh.y-65);g.addColorStop(0,(LT?'rgba(150,106,28,':'rgba(240,248,255,')+sh.l+')');g.addColorStop(1,LT?'rgba(150,106,28,0)':'rgba(240,248,255,0)');fc.strokeStyle=g;fc.lineWidth=1.8;fc.lineCap='round';fc.beginPath();fc.moveTo(sh.x,sh.y);fc.lineTo(sh.x+130,sh.y-65);fc.stroke()}}
 requestAnimationFrame(fxf)}requestAnimationFrame(fxf);
-</script></body></html>
+</script><script type="module" src="/desk-runtime.js"></script></body></html>
