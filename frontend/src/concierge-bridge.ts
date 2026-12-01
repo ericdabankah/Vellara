@@ -28,7 +28,7 @@ settingsButton.className = "vellara-settings-nav";
 settingsButton.title = "Settings";
 settingsButton.setAttribute("aria-label", "Settings");
 settingsButton.dataset.deskTab = "settings";
-settingsButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="3"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4m8.8 8.8 1.4 1.4m0-11.6-1.4 1.4m-8.8 8.8-1.4 1.4"/></svg>';
+settingsButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 15 .06.06a1.8 1.8 0 0 1-2.55 2.55l-.06-.06a1.8 1.8 0 0 0-3.07 1.27v.18a1.8 1.8 0 0 1-3.6 0v-.09a1.8 1.8 0 0 0-3.07-1.27l-.06.06a1.8 1.8 0 1 1-2.55-2.55l.06-.06a1.8 1.8 0 0 0-1.27-3.07h-.18a1.8 1.8 0 0 1 0-3.6h.09a1.8 1.8 0 0 0 1.27-3.07l-.06-.06a1.8 1.8 0 1 1 2.55-2.55l.06.06a1.8 1.8 0 0 0 3.07-1.27v-.18a1.8 1.8 0 0 1 3.6 0v.09a1.8 1.8 0 0 0 3.07 1.27l.06-.06a1.8 1.8 0 1 1 2.55 2.55l-.06.06a1.8 1.8 0 0 0 1.27 3.07h.18a1.8 1.8 0 0 1 0 3.6h-.09A1.8 1.8 0 0 0 19.4 15Z"/></svg>';
 nav.append(settingsButton);
 
 const conciergeStyle = document.createElement("style");
