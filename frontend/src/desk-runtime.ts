@@ -2237,8 +2237,9 @@ if (!root) {
         const currency=propertyReservations.find(row=>row.currency)?.currency||"GHS";
         const address=[property.city,property.region].filter(Boolean).join(" · ")||property.address_line_1||"Address not recorded";
         const trend=days.map(day=>roomsForProperty.length?Math.round(occupancyForDay(day.date)/roomsForProperty.length*10):0);
-        const rates=roomsForProperty.map(room=>Number(room.nightly_rate_minor||0)).filter(value=>value>0);
-        const adr=rates.length?money(rates.reduce((sum,value)=>sum+value,0)/rates.length,currency):"—";
+        const recordedRevenue=propertyReservations.reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
+        const recordedNights=propertyReservations.reduce((sum,row)=>{const start=Date.parse(String(row.arrival_date||""));const end=Date.parse(String(row.departure_date||""));return Number.isFinite(start)&&Number.isFinite(end)&&end>start?sum+Math.round((end-start)/dayMs):sum;},0);
+        const adr=recordedNights?money(recordedRevenue/recordedNights,currency):"—";
         return [String(property.name||"Property"),address+" · "+roomsForProperty.length+" rooms",occupancy,adr,String(numberRows[0]?.phone_e164||"Not connected"),trend,money(weekRevenue,currency),null,null];
       });
       const todayCount=todayCallRows.length;
