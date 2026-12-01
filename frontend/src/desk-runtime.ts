@@ -1909,11 +1909,15 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const panelCss = css.slice(css.indexOf(marker)+marker.length);
     const style = document.createElement("style");
     style.textContent = ".vellara-add-property-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.68);backdrop-filter:blur(12px)}"+
-      ".vellara-add-property-overlay .ap{width:min(1080px,calc(100vw - 64px));max-width:1080px;height:min(860px,calc(100dvh - 64px));max-height:calc(100dvh - 64px);min-height:0;margin:0;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;background:var(--bg);color:var(--tx);border-color:var(--line)}"+
+      ".vellara-add-property-overlay .ap{width:min(1080px,calc(100vw - 64px));max-width:1080px;height:min(940px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);min-height:0;margin:0;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;background:var(--bg);color:var(--tx);border-color:var(--line)}"+
       ".vellara-add-property-overlay .ap-l,.vellara-add-property-overlay .ap-r{min-width:0;min-height:0;height:100%;max-height:100%;overflow-y:auto;overscroll-behavior:contain}"+
       ".vellara-add-property-overlay .ap-ft{position:sticky;bottom:0;z-index:2}"+
       ".vellara-add-property-overlay .ap-x{color:var(--tx)}"+
-      ".vellara-add-property-overlay .ap input,.vellara-add-property-overlay .ap textarea{color:var(--tx)}"+
+      ".vellara-add-property-overlay .ap input,.vellara-add-property-overlay .ap textarea,.vellara-add-property-overlay .ap select{color:var(--tx)}"+
+      ".vellara-add-property-overlay .ap select option{background:#111411;color:#F1ECE0}"+
+      ".vellara-add-property-overlay .ap .ap-custom-row{display:flex;gap:8px;margin-top:10px;align-items:center}"+
+      ".vellara-add-property-overlay .ap .ap-custom-row input{flex:1;min-width:0}"+
+      ".vellara-add-property-overlay .ap .ap-custom-row .btn{min-height:42px;white-space:nowrap}"+
       ".vellara-add-property-overlay .ap{--apt:176,126,36}"+
       "@media(max-width:860px){.vellara-add-property-overlay{padding:0;place-items:stretch}.vellara-add-property-overlay .ap{width:100vw;max-width:none;max-height:100dvh;height:100dvh;min-height:100dvh;border-radius:0;grid-template-columns:1fr}.vellara-add-property-overlay .ap-l{max-height:100dvh;padding:24px 22px 0}.vellara-add-property-overlay .ap-r{display:none}.vellara-add-property-overlay .ap-ft{margin:0 -22px;padding:14px 22px}}"+
       "@media(max-width:520px){.vellara-add-property-overlay .ap-g{grid-template-columns:1fr}.vellara-add-property-overlay .ap-g .w{grid-column:1}.vellara-add-property-overlay .ap-hd h1{font-size:28px}}"+panelCss;
@@ -1925,6 +1929,9 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const get=(id:string)=>panel.querySelector("#"+id) as HTMLElement;
     const inp=(id:string)=>panel.querySelector("#"+id) as HTMLInputElement;
     const state:Row={name:"",type:"Room",loc:"",desc:"",cap:2,beds:1,baths:1,size:"",price:"",am:[],avail:true,imgs:[]};
+    const propertyTypes=["Room","Studio","Suite","Apartment","Villa"];
+    const amenityOptions=["Wi-Fi","Air conditioning","Pool","Parking","Kitchen","Breakfast","Airport pickup","Generator","Security","Laundry"];
+    const addOption=(list:string[],raw:string)=>{const value=raw.trim().replace(/\\s+/g," ");if(!value)return "empty";if(list.some(x=>x.toLocaleLowerCase()===value.toLocaleLowerCase()))return "duplicate";list.push(value);return "added";};
     let closed=false;
     const close=()=>{if(closed)return;closed=true;state.imgs.forEach((x:Row)=>URL.revokeObjectURL(x.url));overlay.remove();style.remove();document.removeEventListener("keydown",keyHandler);};
     const keyHandler=(e:KeyboardEvent)=>{if(e.key==="Escape")close();};
@@ -1934,15 +1941,22 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const first=state.imgs[0];
       preview.innerHTML='<div class="ap-cv" style="'+(first?'background-image:url(\''+first.url+'\')':'background-image:linear-gradient(135deg,#3A2E1B,#B8872F)')+'">'+(first?'':'<i>'+escape((state.name||"P")[0])+'</i>')+'<span>'+escape(state.type)+'</span></div>'+
         '<div class="ap-cb"><h4 class="serif">'+(escape(state.name)||'Property name')+'</h4><small>'+(escape(state.loc)||'Area, Accra')+'</small><div class="ap-sp"><span>'+state.cap+' guests</span><span>'+state.beds+' beds</span><span>'+state.baths+' baths</span>'+(state.size?'<span>'+escape(state.size)+' m²</span>':'')+'</div><div class="ap-pr"><span><b>'+(state.price?'GHS '+Number(state.price).toLocaleString("en-US"):'GHS 0')+'</b> <small>a night</small></span>'+(state.avail?'':'<span class="ap-na">Booked out</span>')+'</div>'+(state.am.length?'<div class="ap-tags">'+state.am.slice(0,5).map((a:string)=>'<span>'+escape(a)+'</span>').join("")+'</div>':'')+'</div>';
-      panel.querySelectorAll("#ty button").forEach((b:any)=>b.classList.toggle("a",b.dataset.t===state.type));
-      panel.querySelectorAll("#am button").forEach((b:any)=>{const on=state.am.includes(b.dataset.a);b.classList.toggle("a",on);b.setAttribute("aria-pressed",String(on));});
+      const typeSelect=get("ty") as HTMLSelectElement;
+      typeSelect.innerHTML=propertyTypes.map(t=>'<option value="'+escape(t)+'">'+escape(t)+'</option>').join("");
+      typeSelect.value=state.type;
+      const amenityBox=get("am");
+      amenityBox.innerHTML=amenityOptions.map(a=>'<button type="button" data-a="'+escape(a)+'" aria-pressed="'+String(state.am.includes(a))+'" class="'+(state.am.includes(a)?"a":"")+'">'+escape(a)+'</button>').join("");
       panel.querySelectorAll(".ap-st").forEach((w:any)=>w.children[1].textContent=String(state[w.dataset.k]));
       thumbs.innerHTML=state.imgs.map((x:Row,i:number)=>'<div style="background-image:url(\''+x.url+'\')">'+(i?'':'<em>Cover</em>')+'<button type="button" data-remove-photo="'+i+'">×</button></div>').join("");
     };
     [["nm","name"],["lc","loc"],["sz","size"],["pr","price"]].forEach(([id,key])=>inp(id).addEventListener("input",e=>{state[key]=(e.target as HTMLInputElement).value;inp(id).classList.remove("bad");const err=panel.querySelector("#e-"+id);if(err)err.textContent="";render();}));
     (get("ds") as HTMLTextAreaElement).addEventListener("input",e=>{state.desc=(e.target as HTMLTextAreaElement).value;});
-    get("ty").addEventListener("click",e=>{const b=(e.target as HTMLElement).closest("button") as HTMLElement|null;if(b?.dataset.t){state.type=b.dataset.t;render();}});
+    get("ty").addEventListener("change",e=>{state.type=(e.target as HTMLSelectElement).value;render();});
+    get("addTy").addEventListener("click",()=>{const field=inp("newTy"),result=addOption(propertyTypes,field.value);if(result==="added"){state.type=propertyTypes[propertyTypes.length-1];field.value="";field.setCustomValidity("");render();}else{field.setCustomValidity(result==="duplicate"?"That property type already exists.":"Enter a property type first.");field.reportValidity();field.focus();}});
+    inp("newTy").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();(get("addTy") as HTMLButtonElement).click();}});
     get("am").addEventListener("click",e=>{const b=(e.target as HTMLElement).closest("button") as HTMLElement|null;const a=b?.dataset.a;if(a){state.am=state.am.includes(a)?state.am.filter((x:string)=>x!==a):[...state.am,a];render();}});
+    get("addAm").addEventListener("click",()=>{const field=inp("newAm"),result=addOption(amenityOptions,field.value);if(result==="added"){const value=amenityOptions[amenityOptions.length-1];state.am=[...state.am,value];field.value="";field.setCustomValidity("");render();}else{field.setCustomValidity(result==="duplicate"?"That amenity already exists.":"Enter an amenity first.");field.reportValidity();field.focus();}});
+    inp("newAm").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();(get("addAm") as HTMLButtonElement).click();}});
     panel.querySelectorAll(".ap-st").forEach((w:any)=>w.addEventListener("click",(e:Event)=>{const b=(e.target as HTMLElement).closest("button");if(!b)return;const k=w.dataset.k;state[k]=Math.max(k==="cap"?1:0,Math.min(30,state[k]+(b===w.children[0]?-1:1)));render();}));
     get("av").addEventListener("click",()=>{state.avail=!state.avail;get("av").classList.toggle("on",state.avail);get("av").setAttribute("aria-pressed",String(state.avail));render();});
     const picker=inp("fi"),drop=get("dz");
