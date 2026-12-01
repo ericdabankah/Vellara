@@ -858,7 +858,44 @@ if (!root) {
       .vellara-room-form-close,.vellara-room-form-cancel { transition:none; }
     }
   `;
-  document.head.append(roomFormProMaxStyles);
+  
+document.head.append(roomFormProMaxStyles);
+
+/* Final Add Property theme pass: intentionally last so legacy form styles cannot override it. */
+const propertyFormThemeStyles=document.createElement("style");
+propertyFormThemeStyles.textContent=`
+  .vellara-property-form-overlay{padding:20px;background:rgba(7,9,10,.62);backdrop-filter:blur(9px)}
+  .vellara-property-form-dialog{width:min(720px,100%);max-height:min(84dvh,720px);overflow-y:auto;overscroll-behavior:contain;padding:26px 30px 24px;border:1px solid var(--gold);border-radius:20px;background:var(--bg);color:var(--tx);box-shadow:var(--sh);scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+  .vellara-property-form-dialog::-webkit-scrollbar{width:7px}
+  .vellara-property-form-dialog::-webkit-scrollbar-track{background:transparent}
+  .vellara-property-form-dialog::-webkit-scrollbar-thumb{background:var(--line);border:2px solid var(--bg);border-radius:20px}
+  .vellara-property-form-dialog .vellara-room-form-head{border-color:var(--line);padding-bottom:17px}
+  .vellara-property-form-dialog .vellara-workspace-kicker{color:var(--gold)!important}
+  .vellara-property-form-dialog .vellara-room-form-title{margin:5px 0 8px;color:var(--tx)!important;font-family:"Instrument Serif",Georgia,serif;font-size:32px;line-height:1.08;letter-spacing:-.45px}
+  .vellara-property-form-dialog .vellara-room-form-intro{max-width:540px;color:var(--mut)!important;font:500 12px/1.65 Manrope,system-ui,sans-serif}
+  .vellara-property-form-dialog .vellara-room-form-close{border:1px solid var(--line);background:var(--s1);color:var(--mut)}
+  .vellara-property-form-dialog .vellara-room-form-close:hover{border-color:var(--gold);background:var(--glow);color:var(--tx)}
+  .vellara-property-form .vellara-room-form{padding-top:17px;gap:14px 16px}
+  .vellara-property-form .vellara-room-form-field,.vellara-property-form .vellara-room-form-field>span:first-child{color:var(--tx)!important}
+  .vellara-property-form .vellara-room-form-field{font:650 11px/1.4 Manrope,system-ui,sans-serif;letter-spacing:.01em}
+  .vellara-property-form .vellara-room-form-field input,.vellara-property-form .vellara-room-form-field select,.vellara-property-form .vellara-room-form-field textarea{min-height:46px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--s1);color:var(--tx);font:500 13px/1.45 Manrope,system-ui,sans-serif;box-shadow:none}
+  .vellara-property-form .vellara-room-form-field input::placeholder,.vellara-property-form .vellara-room-form-field textarea::placeholder{color:var(--mut);opacity:.82}
+  .vellara-property-form .vellara-room-form-field input:hover,.vellara-property-form .vellara-room-form-field select:hover,.vellara-property-form .vellara-room-form-field textarea:hover{border-color:var(--gold)}
+  .vellara-property-form .vellara-room-form-field input:focus,.vellara-property-form .vellara-room-form-field select:focus,.vellara-property-form .vellara-room-form-field textarea:focus{border-color:var(--gold);background:var(--s1);color:var(--tx);box-shadow:0 0 0 3px var(--glow);outline:none}
+  .vellara-property-form .vellara-room-form-notes textarea{min-height:82px;resize:vertical}
+  .vellara-property-form .vellara-room-form-required{color:var(--gold)!important}
+  .vellara-property-form .vellara-room-form-message{color:var(--gold)!important}
+  .vellara-property-form .vellara-room-form-actions{padding-top:15px;border-color:var(--line)}
+  .vellara-property-form .vellara-room-form-cancel{min-width:104px;height:44px;padding:0 18px;border:1px solid var(--line);border-radius:11px;background:transparent;color:var(--tx)!important;font:700 12px Manrope,system-ui,sans-serif}
+  .vellara-property-form .vellara-room-form-cancel:hover{border-color:var(--gold);background:var(--glow);color:var(--tx)!important}
+  .vellara-property-form-dialog .vellara-desk-action,.vellara-property-form .vellara-desk-action,.vellara-property-form .vellara-room-form-actions .vellara-desk-action{width:auto!important;min-width:154px!important;max-width:none!important;min-height:46px!important;height:46px!important;flex:0 0 auto!important;padding:0 22px!important;border:1px solid var(--gold)!important;border-radius:11px!important;background:var(--gold)!important;color:#17140D!important;font:800 12px Manrope,system-ui,sans-serif!important;box-shadow:0 8px 20px var(--glow)!important}
+  .vellara-property-form .vellara-desk-action:hover{filter:brightness(1.05);transform:translateY(-1px)}
+  .vellara-property-form .vellara-desk-action:disabled{opacity:.62;cursor:wait}
+  @media(max-width:600px){.vellara-property-form-dialog{max-height:90dvh;padding:20px 17px}.vellara-property-form-dialog .vellara-room-form-title{font-size:27px}.vellara-property-form{grid-template-columns:1fr;gap:13px}.vellara-property-form .vellara-room-form-notes,.vellara-property-form .vellara-room-form-message,.vellara-property-form .vellara-room-form-actions{grid-column:1}.vellara-property-form .vellara-room-form-actions{flex-direction:column-reverse;align-items:stretch}.vellara-property-form .vellara-room-form-actions button{width:100%!important;max-width:none!important}}
+  @media(prefers-reduced-motion:reduce){.vellara-property-form-dialog,.vellara-property-form-dialog *{transition:none!important;animation:none!important}}
+`;
+document.head.append(propertyFormThemeStyles);
+
 
   const vellaraMotionSystemStyles = document.createElement("style");
   vellaraMotionSystemStyles.textContent = `
