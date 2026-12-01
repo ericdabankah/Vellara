@@ -73,6 +73,10 @@ h1 em.out{opacity:0;transform:translateY(14px);filter:blur(6px)}
 .sub{margin:12px 0 34px;color:var(--muted);font-size:15px;line-height:1.5}
 .f{position:relative;margin-bottom:22px}
 .f input{width:100%;border:0;border-bottom:1.5px solid var(--line);background:none;padding:22px 52px 10px 0;font:500 17px var(--sans);color:var(--ink);outline:0}
+.f select{width:100%;border:0;border-bottom:1.5px solid var(--line);background:transparent;padding:22px 52px 10px 0;font:500 17px var(--sans);color:var(--ink);outline:0;appearance:none;cursor:pointer}
+.f select+label{top:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--muted)}
+.f select:focus+label{color:var(--actx)}
+.f select option{background:var(--sand);color:var(--ink)}
 .f label{position:absolute;left:0;top:22px;font-size:16px;color:var(--muted);pointer-events:none;transition:.18s}
 .f input:focus+label,.f input:not(:placeholder-shown)+label{top:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--actx)}
 .f::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--coral);transition:width .4s cubic-bezier(.2,.8,.2,1)}
@@ -175,6 +179,7 @@ h1 em.out{opacity:0;transform:translateY(14px);filter:blur(6px)}
         <label class="plan"><input type="radio" name="plan" value="Premium" data-price="5,000"><div class="pc"><span class="pn">Premium</span><span class="pp"><b>GH₵5,000</b>/month</span><span class="pd">Round-the-clock, full-service stays</span></div></label>
         <label class="plan"><input type="radio" name="plan" value="Enterprise" data-price="7,000"><div class="pc"><span class="pn">Enterprise</span><span class="pp"><b>GH₵7,000</b>/month</span><span class="pd">Many properties, one command centre</span></div></label>
       </div>
+      <div class="err" id="planserr"></div>
       <button class="go rv" style="--i:4" id="next" type="button"><span>Continue with this key</span><span class="o">→</span></button>
       <div class="alt rv" style="--i:5"><span></span><span>Already have a key? <a href="#signin" data-go="in">Sign in</a></span></div>
       <p class="sec rv" style="--i:6">🔒 Secure access powered by Supabase</p>
@@ -184,17 +189,18 @@ h1 em.out{opacity:0;transform:translateY(14px);filter:blur(6px)}
     <div class="view" id="v-up">
       <div class="step rv" style="--i:0">STEP 2 OF 2</div>
       <h2 class="hi rv" style="--i:1">Let’s open your <em>desk.</em></h2>
-      <p class="sub rv" style="--i:2">Three details, and Vellara starts greeting your guests tonight.</p>
+      <p class="sub rv" style="--i:2">Four details, and Vellara starts greeting your guests tonight.</p>
       <div class="chip rv" style="--i:3"><span><b id="cpn">Growth</b> · GH₵<span id="cpp">3,000</span>/month</span><a href="#plans" data-go="plan">Change</a></div>
       <form id="f2" novalidate>
-        <div class="f rv" style="--i:4"><input id="sn" placeholder=" " autocomplete="name" required><label for="sn">Property or full name</label></div>
-        <div class="f rv" style="--i:5"><input id="se" type="email" placeholder=" " autocomplete="email" required><label for="se">Email address</label></div>
-        <div class="f rv" style="--i:6"><input id="sp" type="password" placeholder=" " autocomplete="new-password" minlength="8" required><label for="sp">Password (at least 8 characters)</label><button class="eye" data-eye="sp" type="button" aria-label="Show password">SHOW</button></div>
+        <div class="f rv" style="--i:4"><input id="sn" placeholder=" " autocomplete="organization" required><label for="sn">Business or property name</label></div>
+        <div class="f rv" style="--i:5"><select id="sb" required aria-label="Business type"><option value="" selected disabled>Choose your business type</option><option value="hotel">Hotel / hospitality</option><option value="real_estate">Real estate</option><option value="other">Other</option></select><label for="sb">Business type</label></div>
+        <div class="f rv" style="--i:6"><input id="se" type="email" placeholder=" " autocomplete="email" required><label for="se">Email address</label></div>
+        <div class="f rv" style="--i:7"><input id="sp" type="password" placeholder=" " autocomplete="new-password" minlength="8" required><label for="sp">Password (at least 8 characters)</label><button class="eye" data-eye="sp" type="button" aria-label="Show password">SHOW</button></div>
         <div class="err" id="serr"></div>
-        <button class="go rv" style="--i:7" id="sgo" type="submit"><span id="sgl">Open my desk</span><span class="o" id="sar">→</span></button>
+        <button class="go rv" style="--i:8" id="sgo" type="submit"><span id="sgl">Open my desk</span><span class="o" id="sar">→</span></button>
       </form>
-      <div class="alt rv" style="--i:8"><span></span><span>Already have a key? <a href="#signin" data-go="in">Sign in</a></span></div>
-      <p class="sec rv" style="--i:9">🔒 Secure access powered by Supabase</p>
+      <div class="alt rv" style="--i:9"><span></span><span>Already have a key? <a href="#signin" data-go="in">Sign in</a></span></div>
+      <p class="sec rv" style="--i:10">🔒 Secure access powered by Supabase</p>
     </div>
   </section>
 </div>
@@ -265,5 +271,6 @@ function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)ret
     c.className='conf';c.style.cssText=`left:${x}px;top:${y}px;background:${cols[i%5]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-60}px;--r:${Math.random()*720-360}deg`;
     document.body.appendChild(c);setTimeout(()=>c.remove(),1500)}}
 </script>
+<script type="module" src="/auth-panel.js"></script>
 </body>
 </html>
