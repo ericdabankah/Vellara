@@ -49,10 +49,10 @@ if (!root || !db) {
     .vellara-room-legend span { display:inline-flex !important; flex:0 0 auto; align-items:center; gap:5px; white-space:nowrap; }
     .vellara-room-legend i { width:8px; height:8px; border-radius:3px; display:inline-block; }
     .vellara-ops-overview { margin:0 48px 28px; display:block; width:auto; }
-    .vellara-ops-strip { width:100%; min-height:158px; background:#1F5C4A; border:1px solid #1F5C4A; border-radius:18px; box-shadow:0 5px 16px rgba(25,45,33,.14); padding:22px 18px; box-sizing:border-box; transition:transform 220ms cubic-bezier(.2,.75,.25,1),background-color 220ms ease,box-shadow 220ms ease,border-color 220ms ease; }
-    .vellara-ops-strip:hover { background:#174A3C; border-color:#174A3C; transform:translateY(-3px); box-shadow:0 14px 30px rgba(25,45,33,.24); }
+    .vellara-ops-strip { width:100%; min-height:158px; background:#FFFEFB; border:1px solid #E0A93B; border-radius:18px; box-shadow:0 5px 16px rgba(35,48,37,.045); padding:22px 18px; box-sizing:border-box; transition:transform 220ms cubic-bezier(.2,.75,.25,1),background-color 220ms ease,box-shadow 220ms ease,border-color 220ms ease; }
+    .vellara-ops-strip:hover { background:#FFFFFF; border-color:#1F5C4A; transform:translateY(-3px); box-shadow:0 12px 26px rgba(31,92,74,.13); }
     .vellara-ops-strip > div { transition:background-color 220ms ease; }
-    .vellara-ops-strip > div:hover { background:rgba(255,255,255,.055); border-radius:12px; }
+    .vellara-ops-strip > div:hover { background:rgba(31,92,74,.045); border-radius:12px; }
     .vellara-ops-strip > div { min-width:0; }
     .vellara-ops-title { font-family:inherit; font-size:10px; line-height:1.25; letter-spacing:.8px; font-weight:700; color:#8A5A00; text-transform:uppercase; margin:0 0 10px; }
     .vellara-ops-arrival-grid { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start; }
@@ -183,7 +183,7 @@ if (!root || !db) {
     const call=recentCalls[0];
     const section=(heading:string,value:string,detail:string)=>{
       const cell=el("div",undefined,"min-width:0;flex:1;padding:4px 24px;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box");
-      cell.append(el("div",heading,"font-size:10px;font-weight:700;letter-spacing:1.1px;color:#E8C77D;text-transform:uppercase;white-space:nowrap"),el("div",value,"font:500 29px Fraunces,serif;line-height:1.1;color:#FFFFFF;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),el("div",detail,"font-size:12px;line-height:1.45;color:rgba(255,255,255,.78);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
+      cell.append(el("div",heading,"font-size:10px;font-weight:700;letter-spacing:1.1px;color:#8A5A00;text-transform:uppercase;white-space:nowrap"),el("div",value,"font:500 29px Fraunces,serif;line-height:1.1;color:#17382D;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),el("div",detail,"font-size:12px;line-height:1.45;color:#68736B;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
       return cell;
     };
     const panel=el("div",undefined,"display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;min-height:158px");
@@ -198,7 +198,7 @@ if (!root || !db) {
     roomCell.replaceChildren(el("div","ROOM ALLOCATION","font-size:10px;font-weight:700;letter-spacing:1.1px;color:#E8C77D;text-transform:uppercase;white-space:nowrap"),el("div",roomStatus,"font:500 24px Fraunces,serif;line-height:1.1;color:#FFFFFF;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),el("div",roomDetail,"font-size:12px;line-height:1.45;color:rgba(255,255,255,.78);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
     if(call)recentCell.append(el("div",call.summary||call.outcome||"Call record saved","font-size:11px;color:#8A6A2B;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
     const cells=[occupancyCell,roomCell,arrivalsCell,recentCell];
-    cells.forEach((cell,index)=>{if(index>0){cell.style.borderLeft="1px solid rgba(232,199,125,.38)";}panel.append(cell);});
+    cells.forEach((cell,index)=>{if(index>0){cell.style.borderLeft="2px solid #1F5C4A";}panel.append(cell);});
     operationalOverview.replaceChildren(panel);
   };
 
