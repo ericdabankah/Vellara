@@ -31,12 +31,10 @@ if (!root) {
   let selectedReservationId = "";
   let selectedRoomId = "";
   const isNativeConcierge = root.hasAttribute("data-concierge-native");
-  const callExperience: ReturnType<typeof mountCallExperience> = isNativeConcierge
-    ? { render: () => undefined }
-    : mountCallExperience(hero, summary, (callId) => {
-        selectedCallId = callId;
-        setActiveTab("calls");
-      });
+  const callExperience = mountCallExperience(hero, summary, (callId) => {
+    selectedCallId = callId;
+    setActiveTab("calls");
+  });
 
   const setMetric = (index: number, value: string, label: string) => {
     const item = stats.children[index] as HTMLElement | undefined;
