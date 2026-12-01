@@ -1758,8 +1758,8 @@ if (!root || !db) {
     try {
       const roomPropertyResult = await db.from("rooms").select("id,property_id").eq("organization_id",orgId);
       if (!roomPropertyResult.error) {
-        const propertyByRoom = new Map((roomPropertyResult.data || []).map((row:Row)=>[row.id,row.property_id]));
-        allRoomRows = allRoomRows.map(room=>({...room,property_id:room.property_id||propertyByRoom.get(room.id)}));
+        const roomPropertyRows:Row[] = roomPropertyResult.data || [];
+        allRoomRows = allRoomRows.map(room=>({...room,property_id:room.property_id||roomPropertyRows.find(row=>row.id===room.id)?.property_id}));
       } else if (allPropertyRows.length === 1) {
         allRoomRows = allRoomRows.map(room => ({...room,property_id:room.property_id||allPropertyRows[0].id}));
       }
