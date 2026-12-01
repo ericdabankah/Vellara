@@ -412,7 +412,7 @@ if (!root || !db) {
   document.head.append(guestStyles);
   const bookingPropertyStyles = document.createElement("style");
   bookingPropertyStyles.textContent = `
-    .vellara-room-form-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:rgba(13,30,23,.52);backdrop-filter:blur(5px)}
+    .vellara-add-room-button{width:auto !important;min-width:132px !important;max-width:none !important;flex:0 0 auto !important;padding:0 15px !important}.vellara-room-form-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:rgba(13,30,23,.52);backdrop-filter:blur(5px)}
     .vellara-room-form-dialog{width:min(620px,100%);max-height:min(88vh,820px);overflow:auto;background:#FFFEFB;border:1px solid #B99A62;border-radius:18px;box-shadow:0 24px 70px rgba(12,29,22,.28);padding:24px}
     .vellara-room-form-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid #E9E2D5}
     .vellara-room-form-title{font:600 25px/1.15 Fraunces,serif;color:#17382D}
@@ -1330,7 +1330,7 @@ if (!root || !db) {
     const dialog=el("section",undefined,"vellara-room-form-dialog");
     dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","vellara-room-form-title");
     const top=el("div",undefined,"vellara-room-form-head");
-    const heading=el("div");heading.append(el("div","PROPERTY INVENTORY","vellara-workspace-kicker"),el("h2","Add room / unit","vellara-room-form-title"));
+    const heading=el("div");heading.append(el("div","PROPERTY INVENTORY","vellara-workspace-kicker"));const formTitle=el("h2","Add room / unit","vellara-room-form-title");formTitle.id="vellara-room-form-title";heading.append(formTitle);
     const close=el("button","×") as HTMLButtonElement;close.type="button";close.className="vellara-room-form-close";close.setAttribute("aria-label","Close form");
     const form=el("form",undefined,"vellara-room-form");
     const field=(label:string,name:string,type="text",placeholder="",required=false)=>{
@@ -1377,7 +1377,7 @@ if (!root || !db) {
     const filter=el("select") as HTMLSelectElement;filter.className="vellara-workspace-select";filter.setAttribute("data-property-filter","1");filter.setAttribute("aria-label","Filter room status");
     const oldFilter=(tabWorkspace.querySelector("[data-property-filter]") as HTMLSelectElement|null)?.value||"all";
     [["all","All rooms"],["available","Available"],["occupied","Occupied"],["maintenance","Maintenance"],["out_of_service","Out of service"]].forEach(([v,l])=>{const o=el("option",l) as HTMLOptionElement;o.value=v;filter.append(o);});filter.value=oldFilter;
-    const addRoom=el("button","+ Add room") as HTMLButtonElement;addRoom.type="button";addRoom.className="vellara-desk-action";addRoom.style.width="auto";addRoom.style.minWidth="132px";addRoom.style.flex="0 0 auto";addRoom.setAttribute("aria-label","Add room to property inventory");
+    const addRoom=el("button","+ Add room") as HTMLButtonElement;addRoom.type="button";addRoom.className="vellara-desk-action vellara-add-room-button";addRoom.setAttribute("aria-label","Add room to property inventory");
     addRoom.addEventListener("click",()=>openRoomForm());
     tools.append(search,filter,addRoom);header.append(title,tools);
     const rooms=allRoomRows,available=rooms.filter(r=>r.status==="available").length,occupied=rooms.filter(r=>r.status==="occupied").length,maintenance=rooms.filter(r=>["maintenance","out_of_service"].includes(String(r.status))).length;
