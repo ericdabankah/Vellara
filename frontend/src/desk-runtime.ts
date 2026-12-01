@@ -30,10 +30,13 @@ if (!root) {
   let propertyMediaAvailable = false;
   let selectedReservationId = "";
   let selectedRoomId = "";
-  const callExperience = mountCallExperience(hero, summary, (callId) => {
-    selectedCallId = callId;
-    setActiveTab("calls");
-  });
+  const isNativeConcierge = root.hasAttribute("data-concierge-native");
+  const callExperience = isNativeConcierge
+    ? { render: (_activeCalls: Row[], _latestCalls: Row[]) => undefined }
+    : mountCallExperience(hero, summary, (callId) => {
+        selectedCallId = callId;
+        setActiveTab("calls");
+      });
 
   const setMetric = (index: number, value: string, label: string) => {
     const item = stats.children[index] as HTMLElement | undefined;
@@ -1129,7 +1132,8 @@ if (!root) {
   operationalOverview.className = "vellara-ops-overview";
   operationalOverview.hidden = true;
   operationalOverview.append(roomAllocationPanel);
-  main.parentElement!.insertBefore(operationalOverview, main);
+  if (isNativeConcierge) main.append(operationalOverview);
+  else main.parentElement!.insertBefore(operationalOverview, main);
 
   const renderOperationalOverview = (rooms: Row[], reservations: Row[], recentCalls: Row[]) => {
     operationalOverview.hidden = false;
@@ -1414,6 +1418,11 @@ if (!root) {
   const tabWorkspace = el("section");
   tabWorkspace.className = "vellara-workspace";
   tabWorkspace.hidden = true;
+  if (isNativeConcierge) {
+    tabWorkspace.style.gridColumn = "2";
+    tabWorkspace.style.gridRow = "1";
+    tabWorkspace.style.minWidth = "0";
+  }
   main.after(tabWorkspace);
 
   const renderCallWorkspace = (rows: Row[]) => {
