@@ -8,6 +8,7 @@ export default defineConfig({
       input: {
         "desk-runtime": "src/desk-runtime.ts",
         "authenticator": "src/authenticator.ts",
+        "auth-panel": "src/auth-panel.ts",
         "auth-test": "src/auth-test.ts"
       },
       output: {
