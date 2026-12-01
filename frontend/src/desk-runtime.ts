@@ -1846,7 +1846,7 @@ document.head.append(propertyFormThemeStyles);
     const dialog=el("section",undefined,"vellara-room-form-dialog");
     dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","vellara-room-form-title");
     const top=el("div",undefined,"vellara-room-form-head");
-    const heading=el("div");heading.append(el("div","PROPERTY SETUP · STEP 3 OF 3","vellara-workspace-kicker"));const formTitle=el("h2","Rooms & capacity","vellara-room-form-title");formTitle.id="vellara-room-form-title";heading.append(formTitle,el("p","Create a room record and set the details your reception team needs. Fields marked * are required.","vellara-room-form-intro"));
+    const heading=el("div");heading.append(el("div","PROPERTY SETUP · STEP 3 OF 3","vellara-workspace-kicker"));const formTitle=el("h2","Rooms & capacity","vellara-room-form-title");formTitle.id="vellara-room-form-title";heading.append(formTitle,el("p","Add each room or unit with its guest capacity and nightly rate. Total property capacity is calculated from the saved rooms. Fields marked * are required.","vellara-room-form-intro"));
     const close=el("button","×") as HTMLButtonElement;close.type="button";close.className="vellara-room-form-close";close.setAttribute("aria-label","Close form");
     const form=el("form",undefined,"vellara-room-form");
     const field=(label:string,name:string,type="text",placeholder="",required=false)=>{
@@ -1936,8 +1936,10 @@ document.head.append(propertyFormThemeStyles);
     const message=el("div",undefined,"vellara-photo-form-message");message.setAttribute("role","status");message.setAttribute("aria-live","polite");
     const actions=el("div",undefined,"vellara-photo-form-actions");
     const cancel=el("button","Cancel") as HTMLButtonElement;cancel.type="button";cancel.className="vellara-photo-form-cancel";
+    const next=el("button",property.vertical==="real_estate"?"Finish property setup":"Continue to rooms & capacity") as HTMLButtonElement;next.type="button";next.className="vellara-room-form-cancel";
+    next.addEventListener("click",()=>{dismiss();if(property.vertical!=="real_estate")openRoomForm(property.id);else window.alert("Property photos are saved. Real-estate unit setup is not part of this hospitality room workflow yet.");});
     const save=el("button","Upload photos") as HTMLButtonElement;save.type="button";save.className="vellara-desk-action";save.disabled=true;
-    actions.append(cancel,save);body.append(drop,previews,message,actions);dialog.append(head,body);overlay.append(dialog);document.body.append(overlay);
+    actions.append(cancel,next,save);body.append(drop,previews,message,actions);dialog.append(head,body);overlay.append(dialog);document.body.append(overlay);
     const opener=document.activeElement as HTMLElement|null;
     let chosen:File[]=[];
     const revokePreviews=()=>Array.from(previews.querySelectorAll("img")).forEach(img=>{if(img.dataset.previewUrl)URL.revokeObjectURL(img.dataset.previewUrl);});
@@ -2000,11 +2002,8 @@ document.head.append(propertyFormThemeStyles);
       }
       if(allSaved&&uploaded===chosen.length){
         await refreshDesk();renderPropertiesWorkspace();
-        const next=el("button","Continue to rooms & capacity") as HTMLButtonElement;
-        next.type="button";next.className="vellara-desk-action";
-        next.addEventListener("click",()=>{dismiss();openRoomForm(property.id);});
-        actions.replaceChildren(cancel,next);
-        cancel.textContent="Finish later";
+        next.className="vellara-desk-action";
+        cancel.textContent="Close";
         save.hidden=true;picker.disabled=true;
         message.textContent="Photos saved successfully. Next, add room types and guest capacity.";
         return;
