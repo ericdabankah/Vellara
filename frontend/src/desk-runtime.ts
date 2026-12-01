@@ -2189,6 +2189,7 @@ if (!root) {
       const timeLabel = (value: string) => value ? new Date(value).toLocaleTimeString("en-GH", { hour: "2-digit", minute: "2-digit" }) : "—";
       const weekStart = new Date(); weekStart.setHours(0,0,0,0); weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
       const dayMs = 86400000;
+      const todayDate = new Date().toISOString().slice(0,10);
       const days = Array.from({length:7},(_,i)=>{const d=new Date(weekStart.getTime()+i*dayMs);return {date:d.toISOString().slice(0,10),label:d.toLocaleDateString("en-GH",{weekday:"short",day:"numeric"})};});
       const reservationsForGuest = (guestId:string) => allReservationRows.filter(row=>row.guest_id===guestId);
       const pageCalls = allCallRows.map(row=>{
@@ -2231,7 +2232,7 @@ if (!root) {
         const roomsForProperty=allRoomRows.filter(room=>room.property_id===property.id);
         const propertyReservations=allReservationRows.filter(row=>row.property_id===property.id||roomsForProperty.some(room=>room.id===row.room_id));
         const occupancyForDay=(date:string)=>roomsForProperty.filter(room=>propertyReservations.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=date&&String(row.departure_date||"")>date)).length;
-        const occupancy=roomsForProperty.length?Math.round(occupancyForDay(days[0].date)/roomsForProperty.length*100):0;
+        const occupancy=roomsForProperty.length?Math.round(occupancyForDay(todayDate)/roomsForProperty.length*100):0;
         const weekRevenue=propertyReservations.filter(row=>String(row.created_at||"").slice(0,10)>=days[0].date).reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
         const currency=propertyReservations.find(row=>row.currency)?.currency||"GHS";
         const address=[property.city,property.region].filter(Boolean).join(" · ")||property.address_line_1||"Address not recorded";
@@ -2241,7 +2242,7 @@ if (!root) {
         return [String(property.name||"Property"),address+" · "+roomsForProperty.length+" rooms",occupancy,adr,String(numberRows[0]?.phone_e164||"Not connected"),trend,money(weekRevenue,currency),null,null];
       });
       const todayCount=todayCallRows.length;
-      const missedCount=allCallRows.filter(row=>["missed","no_answer","failed"].includes(String(row.status||"").toLowerCase())).length;
+      const missedCount=todayCallRows.filter(row=>["missed","no_answer","failed"].includes(String(row.status||"").toLowerCase())).length;
       const pickupSamples=allCallRows.filter(row=>row.started_at&&row.answered_at).map(row=>(new Date(row.answered_at).getTime()-new Date(row.started_at).getTime())/1000).filter(value=>value>=0);
       const avgPickup=pickupSamples.length?(pickupSamples.reduce((sum,value)=>sum+value,0)/pickupSamples.length).toFixed(1)+"s":"—";
       const totalSpend=allReservationRows.reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
@@ -2249,7 +2250,7 @@ if (!root) {
       const returningGuests=pageGuests.filter(guest=>guest.g==="ret").length;
       const weeklyReservations=allReservationRows.filter(row=>String(row.created_at||"").slice(0,10)>=days[0].date);
       const weeklyRevenue=weeklyReservations.reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
-      const occupiedNow=allRoomRows.filter(room=>allReservationRows.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=days[0].date&&String(row.departure_date||"")>days[0].date)).length;
+      const occupiedNow=allRoomRows.filter(room=>allReservationRows.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=todayDate&&String(row.departure_date||"")>todayDate)).length;
       const awaitingPayment=pendingReservations.length;
       vp.setData({
         kpi:{
