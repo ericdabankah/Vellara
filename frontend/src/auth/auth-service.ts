@@ -65,11 +65,13 @@ export async function createAccount(
   fullName: string,
   selectedPlanCode?: string | null,
   emailRedirectTo?: string,
+  businessType?: string,
 ) {
   const options = {
     data: {
       full_name: fullName.trim(),
       selected_plan_code: selectedPlanCode ?? null,
+      business_type: businessType ?? null,
     },
     ...(emailRedirectTo ? { emailRedirectTo } : {}),
   };
@@ -124,7 +126,10 @@ export async function loadAvailableSignupPlans(): Promise<{
       .eq("is_listed", true)
       .eq("is_available_for_purchase", true)
       .order("display_order", { ascending: true }),
-    db.from("subscription_prices").select("id,plan_id,currency,billing_interval,amount_minor").eq("is_active", true),
+    db.from("subscription_prices").select("id,plan_id,currency,billing_interval,amount_minor")
+      .eq("is_active", true)
+      .eq("currency", "GHS")
+      .eq("billing_interval", "monthly"),
   ]);
   if (plansResult.error) throw plansResult.error;
   if (pricesResult.error) throw pricesResult.error;
