@@ -33,6 +33,13 @@ if(date)date.textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",d
 ${animationLayer}
 </script>`;
       let output = html.slice(0, scriptStart) + productionScript + html.slice(scriptEnd + "</script>".length);
+      // Neutralize the static prototype values in the initial HTML too, so there is no demo-data flash before hydration.
+      output = output.replace("Sample Stays Accra", "Your workspace");
+      output = output.replace('<div class="v serif">82%</div>', '<div class="v serif">—</div>');
+      output = output.replace("<b>41/50</b>", "<b>—</b>");
+      output = output.replace("<b>GHS 920</b>", "<b>—</b>");
+      output = output.replace('<div><b>4</b><small>Arrivals</small></div>', '<div><b>0</b><small>Arrivals</small></div>');
+      output = output.replace(/<div class="arr">[\\s\\S]*?<\\/div><\\/div><\\/div>/, '<div class="arr" id="arrivals"></div></div></div>');
       const runtimeTag = '<script type="module" src="/concierge-bridge.js"></script>';
       if (!output.includes(runtimeTag)) {
         if (!output.includes("</body>")) throw new Error("Could not locate the Concierge document body for runtime injection.");
