@@ -441,6 +441,163 @@ if (!root || !db) {
   document.head.append(bookingPropertyStyles);
 
 
+
+  const proMaxWorkspaceStyles = document.createElement("style");
+  proMaxWorkspaceStyles.textContent = `
+    /* VELLARA Pro Max: Guest Inbox, Bookings and Properties */
+    .vellara-guest-metrics {
+      min-height:112px !important;
+      border:1px solid #B99A62 !important;
+      border-radius:12px !important;
+      background:linear-gradient(110deg,#FFFEFB 0%,#FAF8F1 100%) !important;
+      box-shadow:0 4px 14px rgba(23,56,45,.045) !important;
+    }
+    .vellara-guest-metric { padding:19px 22px !important; }
+    .vellara-guest-metric+.vellara-guest-metric:before {
+      top:20% !important;
+      height:60% !important;
+      width:2px !important;
+      background:#7B9A83 !important;
+      opacity:.8;
+    }
+    .vellara-guest-metric-label {
+      color:#53675B !important;
+      font-size:9px !important;
+      letter-spacing:.8px !important;
+      text-transform:uppercase;
+    }
+    .vellara-guest-metric-value {
+      color:#1F5C4A !important;
+      font-size:29px !important;
+      line-height:1.05 !important;
+      margin:8px 0 5px !important;
+      font-variant-numeric:tabular-nums;
+    }
+    .vellara-guest-metric-note { color:#778078 !important; font-size:10px !important; }
+    .vellara-guest-layout { grid-template-columns:minmax(285px,.82fr) minmax(0,1.48fr) !important; gap:17px !important; }
+    .vellara-guest-list,.vellara-guest-detail,.vellara-data-panel {
+      border:1px solid #E1D9CB !important;
+      border-radius:12px !important;
+      box-shadow:0 4px 14px rgba(23,56,45,.04) !important;
+      background:#FFFEFB !important;
+    }
+    .vellara-guest-list-body { max-height:650px !important; }
+    .vellara-guest-item {
+      min-height:68px;
+      padding:13px 16px !important;
+      border-bottom:1px solid #EEE9DF !important;
+      transition:background .16s ease,box-shadow .16s ease;
+    }
+    .vellara-guest-item:hover { background:#F4F5EF !important; }
+    .vellara-guest-item.is-selected {
+      background:#EDF3ED !important;
+      box-shadow:inset 3px 0 #1F5C4A !important;
+    }
+    .vellara-guest-avatar {
+      width:40px !important;height:40px !important;flex-basis:40px !important;
+      border:1px solid #D7E1D6;
+      background:#EAF0E9 !important;
+    }
+    .vellara-guest-item-name { font-size:12px !important; color:#17382D !important; }
+    .vellara-guest-item-meta { font-size:10px !important; color:#758078 !important; }
+    .vellara-guest-source {
+      padding:4px 7px;
+      border-radius:4px;
+      background:#F4EFE3;
+      color:#805A1D !important;
+      font-size:8px !important;
+      letter-spacing:.5px;
+    }
+    .vellara-guest-profile {
+      padding:24px !important;
+      background:linear-gradient(110deg,#FFFEFB,#F9F7F0);
+      border-bottom:1px solid #E8E0D2 !important;
+    }
+    .vellara-guest-name { font-size:27px !important; letter-spacing:-.45px; }
+    .vellara-guest-section { padding:19px 22px !important; border-bottom:1px solid #EEE9DF !important; }
+    .vellara-guest-section-title,.vellara-data-field label {
+      color:#80602A !important;
+      font-size:9px !important;
+      letter-spacing:1px !important;
+    }
+    .vellara-guest-row { padding:12px 0 !important; font-size:11px !important; }
+    .vellara-guest-row strong { color:#17382D !important; font-size:12px !important; }
+    .vellara-data-layout { grid-template-columns:minmax(0,1.62fr) minmax(300px,.86fr) !important; gap:17px !important; }
+    .vellara-data-table-wrap { border-radius:0 0 12px 12px; }
+    .vellara-data-table th {
+      padding:14px 15px !important;
+      background:#F3F1E9 !important;
+      color:#80602A !important;
+      font-size:9px !important;
+      letter-spacing:.85px !important;
+      border-bottom:1px solid #E4D9C4;
+    }
+    .vellara-data-table td { padding:15px !important; font-size:11px !important; }
+    .vellara-data-table tbody tr { transition:background .15s ease; }
+    .vellara-data-table tbody tr:hover { background:#F4F5EF !important; }
+    .vellara-data-table tbody tr.is-selected {
+      background:#EDF3ED !important;
+      box-shadow:inset 3px 0 #1F5C4A !important;
+    }
+    .vellara-data-detail { padding:22px !important; }
+    .vellara-data-detail-title { font-size:25px !important; letter-spacing:-.35px; }
+    .vellara-data-detail-meta { color:#68766D !important; line-height:1.75 !important; }
+    .vellara-data-fields { gap:14px 16px !important; margin:22px 0 !important; }
+    .vellara-data-field { padding-top:12px !important; border-top:1px solid #E9E3D8 !important; }
+    .vellara-data-field span { color:#263D32 !important; font-size:12px !important; }
+    .vellara-property-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:13px !important; padding:18px !important; }
+    .vellara-property-card {
+      min-height:112px;
+      padding:17px !important;
+      border:1px solid #E3DCCF !important;
+      border-radius:11px !important;
+      background:linear-gradient(145deg,#FFFEFB,#FAF8F2) !important;
+      box-shadow:0 2px 7px rgba(23,56,45,.025);
+      transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease;
+    }
+    .vellara-property-card:hover {
+      transform:translateY(-2px);
+      border-color:#B99A62 !important;
+      box-shadow:0 7px 16px rgba(23,56,45,.07) !important;
+    }
+    .vellara-property-card.is-selected {
+      border-color:#1F5C4A !important;
+      background:#EDF3ED !important;
+      box-shadow:inset 0 0 0 1px #1F5C4A !important;
+    }
+    .vellara-property-card strong { font-size:18px !important; margin:10px 0 5px !important; }
+    .vellara-property-card span { color:#68766D !important; font-size:10px !important; }
+    .vellara-data-empty,.vellara-guest-empty {
+      padding:48px 24px !important;
+      background:radial-gradient(ellipse at 50% 45%,rgba(239,237,226,.5),transparent 62%);
+    }
+    .vellara-data-empty strong { color:#17382D !important; font-size:20px !important; }
+    @media(max-width:1000px) {
+      .vellara-data-layout { grid-template-columns:minmax(0,1fr) !important; }
+      .vellara-property-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+    }
+    @media(max-width:900px) {
+      .vellara-guest-layout { grid-template-columns:minmax(0,1fr) !important; }
+      .vellara-guest-list-body { max-height:360px !important; }
+    }
+    @media(max-width:760px) {
+      .vellara-guest-metrics { min-height:0 !important; }
+      .vellara-guest-metric { padding:14px !important; }
+      .vellara-guest-metric-value { font-size:25px !important; }
+      .vellara-guest-profile { padding:19px !important; }
+      .vellara-guest-section { padding:16px !important; }
+      .vellara-property-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; padding:12px !important; gap:9px !important; }
+      .vellara-property-card { min-height:104px; padding:13px !important; }
+      .vellara-data-detail { padding:17px !important; }
+      .vellara-data-fields { grid-template-columns:1fr 1fr !important; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .vellara-guest-item,.vellara-property-card,.vellara-data-table tbody tr { transition:none !important; }
+      .vellara-property-card:hover { transform:none !important; }
+    }
+  `;
+  document.head.append(proMaxWorkspaceStyles);
+
   const commandNav = hero.querySelector("nav");
   if (commandNav) {
     commandNav.classList.add("vellara-command-nav");
