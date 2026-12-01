@@ -166,7 +166,8 @@ if (!root || !db) {
 
   const actionButton = (text: string, disabled = true, variant: "primary" | "secondary" = "primary") => {
     const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #1F5C4A;background:#1F5C4A;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:1`) as HTMLButtonElement;
-    button.classList.add("vellara-desk-action");\n    if (variant === "secondary") button.classList.add("secondary");
+    button.classList.add("vellara-desk-action");
+    if (variant === "secondary") button.classList.add("secondary");
     button.disabled = disabled;
     button.title = "This action will be enabled when the workflow is connected.";
     return button;
