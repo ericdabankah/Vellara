@@ -1794,7 +1794,19 @@ if (!root || !db) {
         if(storageError){message.textContent="Uploaded "+uploaded+" of "+chosen.length+" photos. "+storageError.message+" Select the remaining photos again to retry.";break;}
         const mediaPayload:Row={id:mediaId,organization_id:activeOrgId,property_id:property.id,room_id:room?.id??null,real_estate_unit_id:null,bucket_id:"property-assets",storage_path:storagePath,mime_type:file.type,file_size_bytes:file.size,alt_text:room?String(room.room_type||"Room")+" · "+String(room.room_number||"") : String(property.name||"Property")+" · Property photo",display_order:prior+uploaded,is_cover:prior===0&&uploaded===0,uploaded_by:userData.user.id};
         const {data:mediaRow,error:mediaError}=await db.from("property_media").insert(mediaPayload).select("id,organization_id,property_id,room_id,storage_path,mime_type,file_size_bytes,alt_text,display_order,is_cover,created_at").single();
-        if(mediaError){message.textContent="This image reached private storage, but its listing record could not be saved. It has been skipped from retry; workspace support will need to clean up that orphaned upload. "+mediaError.message;uploaded++;allSaved=false;break;}
+        if(mediaError){
+          const {data:cleanupData,error:cleanupError}=await db.functions.invoke("cleanup-orphan-property-upload",{
+            body:{organizationId:activeOrgId,propertyId:property.id,storagePath}
+          });
+          allSaved=false;
+          if(cleanupError||!cleanupData?.ok){
+            const cleanupMessage=cleanupData?.error||cleanupError?.message||"The secure cleanup service is not available yet.";
+            message.textContent="The image reached private storage, but its listing record could not be saved. The secure cleanup service could not remove the temporary file ("+cleanupMessage+"). The photo remains selected so you can retry after support resolves the upload.";
+          }else{
+            message.textContent="The image record could not be saved, so its temporary storage file was safely removed. You can retry this photo. "+mediaError.message;
+          }
+          break;
+        }
         allPropertyMedia.push(mediaRow);uploaded++;
       }
       if(allSaved&&uploaded===chosen.length){
