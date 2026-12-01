@@ -1456,6 +1456,22 @@ if (!root) {
     topBar.after(ownerPagesRoot);
     const pagesApi = (window as any).VP;
     if (pagesApi && !pagesApi.root) pagesApi.mount(ownerPagesRoot);
+    ownerPagesRoot.addEventListener("click", (event) => {
+      const button = (event.target as HTMLElement).closest("button");
+      if (!button) return;
+      const label = button.textContent?.trim();
+      if (label === "+ Add property") {
+        (window as any).__vellaraOpenPropertyForm?.();
+        return;
+      }
+      if (label === "Export") {
+        const quote = (value: unknown) => '"' + String(value ?? "").replaceAll('"','""') + '"';
+        const rows = [["Caller","Phone","Direction","Status","Started at","Duration seconds","Summary","Outcome"], ...allCallRows.map(row=>[row.guest_name,row.caller_e164,row.direction,row.status,row.started_at,row.duration_seconds,row.summary,row.outcome])];
+        const csv = rows.map(row=>row.map(quote).join(",")).join("\r\n");
+        const url = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+        const link = document.createElement("a");link.href=url;link.download="vellara-call-records.csv";link.click();URL.revokeObjectURL(url);
+      }
+    });
   }
 
   const renderCallWorkspace = (rows: Row[]) => {
