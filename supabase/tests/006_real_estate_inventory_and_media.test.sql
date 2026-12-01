@@ -44,7 +44,7 @@ select ok(exists (
   where tgrelid = 'public.property_media'::regclass
     and tgname = 'property_media_require_active_property'
     and not tgisinternal
-), 'property media requires an active real-estate property');
+), 'property media requires an active property and matching vertical scope');
 
 select * from finish();
 rollback;
