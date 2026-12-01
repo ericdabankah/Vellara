@@ -73,6 +73,13 @@ if (!root || !db) {
     });
   }
 
+  const el = (tag: string, text?: string, css = "") => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (css) node.style.cssText = css;
+    return node;
+  };
+
   const roomAllocationPanel = el("section", undefined, "");
   roomAllocationPanel.className = "vellara-room-allocation";
   roomAllocationPanel.hidden = true;
@@ -121,12 +128,6 @@ if (!root || !db) {
     if (!rooms.length) roomAllocationMap.append(el("span", "No rooms have been added to this property yet.", "font-size:11px;color:#68736B"));
   };
 
-  const el = (tag: string, text?: string, css = "") => {
-    const node = document.createElement(tag);
-    if (text !== undefined) node.textContent = text;
-    if (css) node.style.cssText = css;
-    return node;
-  };
 
   const cardShell = (height: number) =>
     (() => { const card = el("div", undefined, `background:#fff;border:1px solid #E0A93B;border-radius:16px;box-sizing:border-box;padding:20px;height:${height}px;min-width:0;overflow:hidden`); card.classList.add("vellara-desk-card"); return card; })();
