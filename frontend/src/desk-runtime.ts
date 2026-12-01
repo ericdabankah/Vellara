@@ -1737,16 +1737,17 @@ document.head.append(propertyFormThemeStyles);
     const q=(sel:string)=>dialog.querySelector(sel) as HTMLElement;
     const inp=(key:string)=>dialog.querySelector('[data-k="'+key+'"]') as HTMLInputElement|HTMLTextAreaElement;
     const state={name:"",type:"Room",loc:"",desc:"",cap:2,beds:1,baths:1,size:"",price:"",am:[] as string[],avail:true,imgs:[] as File[]};
+    const previewUrls=new Map<File,string>();
     let busy=false;const status=q(".ap-msg"),save=q(".ap-ft .vellara-desk-action") as HTMLButtonElement;
-    const close=()=>{overlay.querySelectorAll("[data-object-url]").forEach(n=>URL.revokeObjectURL((n as HTMLElement).dataset.objectUrl||""));overlay.remove();if(opener?.isConnected)opener.focus();};
+    const close=()=>{previewUrls.forEach(url=>URL.revokeObjectURL(url));previewUrls.clear();overlay.remove();if(opener?.isConnected)opener.focus();};
     const money=(n:number)=>"GHS "+Math.round(n).toLocaleString("en-GH");
     const render=()=>{
       const previews=q(".ap-th");previews.replaceChildren();
-      state.imgs.forEach((file,i)=>{const card=el("div"),url=URL.createObjectURL(file);card.style.backgroundImage='url("'+url+'")';card.dataset.objectUrl=url;if(i===0)card.append(el("em","Cover"));const rm=el("button","×") as HTMLButtonElement;rm.type="button";rm.addEventListener("click",()=>{state.imgs.splice(i,1);render();});card.append(rm);previews.append(card);});
+      state.imgs.forEach((file,i)=>{const card=el("div"),url=previewUrls.get(file)||"";card.style.backgroundImage='url("'+url+'")';card.dataset.objectUrl=url;if(i===0)card.append(el("em","Cover"));const rm=el("button","×") as HTMLButtonElement;rm.type="button";rm.addEventListener("click",()=>{const old=previewUrls.get(file);if(old)URL.revokeObjectURL(old);previewUrls.delete(file);state.imgs.splice(i,1);render();});card.append(rm);previews.append(card);});
       dialog.querySelectorAll("[data-type]").forEach(n=>n.classList.toggle("a",(n as HTMLElement).dataset.type===state.type));
       dialog.querySelectorAll("[data-a]").forEach(n=>n.classList.toggle("a",state.am.includes((n as HTMLElement).dataset.a||"")));
       dialog.querySelectorAll(".ap-st").forEach(n=>{const k=(n as HTMLElement).dataset.k as "cap"|"beds"|"baths";n.querySelector("b")!.textContent=String(state[k]);});
-      const cover=q(".ap-cv") as HTMLElement;cover.style.backgroundImage=state.imgs.length?'url("'+URL.createObjectURL(state.imgs[0])+'")':"linear-gradient(135deg,#3A2E1B,#B8872F)";
+      const cover=q(".ap-cv") as HTMLElement;cover.style.backgroundImage=state.imgs.length?'url("'+(previewUrls.get(state.imgs[0])||"")+'")':"linear-gradient(135deg,#3A2E1B,#B8872F)";
       q(".ap-cb h4").textContent=state.name||"Property name";q(".ap-cb>small").textContent=state.loc||"Area, Accra";q(".ap-cv span").textContent=state.type;q(".ap-cv i").textContent=(state.name||"P").slice(0,1).toUpperCase();
       const specs=q(".ap-sp");specs.replaceChildren(...[state.cap+" guests",state.beds+" beds",state.baths+" baths"].concat(state.size?[state.size+" m²"]:[]).map(t=>el("span",t)));
       q(".ap-pr").innerHTML="<span><b>"+money(Number(state.price)||0)+"</b> <small>a night</small></span>"+(state.avail?"":"<span class='ap-na'>Booked out</span>");
@@ -1760,7 +1761,7 @@ document.head.append(propertyFormThemeStyles);
     dialog.querySelectorAll(".ap-st").forEach(n=>n.addEventListener("click",ev=>{const w=n as HTMLElement,b=(ev.target as HTMLElement).closest("button");if(!b)return;const k=w.dataset.k as "cap"|"beds"|"baths";state[k]=Math.max(k==="cap"?1:0,Math.min(30,state[k]+(b===w.firstElementChild?-1:1)));render();}));
     q(".ap-tg").addEventListener("click",()=>{state.avail=!state.avail;render();});
     const picker=dialog.querySelector('input[type="file"]') as HTMLInputElement,drop=q(".ap-dz");
-    const addFiles=(files:FileList|File[])=>{const incoming=Array.from(files);if(state.imgs.length+incoming.length>10){status.textContent="Choose no more than 10 photos.";return;}const ok=["image/jpeg","image/png","image/webp","image/avif"];if(incoming.some(f=>!ok.includes(f.type)||f.size<1||f.size>20*1024*1024)){status.textContent="Use JPG, PNG, WebP or AVIF images up to 20 MB each.";return;}state.imgs.push(...incoming);status.textContent="";render();};
+    const addFiles=(files:FileList|File[])=>{const incoming=Array.from(files);if(state.imgs.length+incoming.length>10){status.textContent="Choose no more than 10 photos.";return;}const ok=["image/jpeg","image/png","image/webp","image/avif"];if(incoming.some(f=>!ok.includes(f.type)||f.size<1||f.size>20*1024*1024)){status.textContent="Use JPG, PNG, WebP or AVIF images up to 20 MB each.";return;}incoming.forEach(file=>{state.imgs.push(file);previewUrls.set(file,URL.createObjectURL(file));});status.textContent="";render();};
     drop.addEventListener("click",()=>picker.click());drop.addEventListener("keydown",ev=>{const e=ev as KeyboardEvent;if(e.key==="Enter"||e.key===" "){e.preventDefault();picker.click();}});
     drop.addEventListener("dragover",ev=>{ev.preventDefault();drop.classList.add("o");});drop.addEventListener("dragleave",()=>drop.classList.remove("o"));drop.addEventListener("drop",ev=>{const e=ev as DragEvent;e.preventDefault();drop.classList.remove("o");if(e.dataTransfer)addFiles(e.dataTransfer.files);});
     picker.addEventListener("change",()=>{if(picker.files)addFiles(picker.files);picker.value="";});
@@ -2162,7 +2163,7 @@ document.head.append(propertyFormThemeStyles);
     propertyMediaAvailable = false;
     propertyLoadError = false;
     try {
-      const propertyResult = await db.from("properties").select("id,organization_id,vertical,property_type,status,name,address_line_1,city,region,country_code,created_at").eq("organization_id",orgId).eq("status","active").order("created_at",{ascending:true});
+      const propertyResult = await db.from("properties").select("id,organization_id,vertical,property_type,listing_type,nightly_price_minor,guest_capacity,bedrooms,bathrooms,size_sqm,amenities,is_available,status,name,address_line_1,city,region,country_code,created_at").eq("organization_id",orgId).eq("status","active").order("created_at",{ascending:true});
       if (!propertyResult.error) allPropertyRows = propertyResult.data || []; else propertyLoadError = true;
     } catch (propertyError) { propertyLoadError = true; console.warn("VELLARA property context is not available yet.",propertyError); }
     try {
