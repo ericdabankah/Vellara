@@ -81,30 +81,155 @@ main{padding:26px 32px 48px 8px;max-width:1440px;width:100%}
 </style></head><body data-live="off">
 <div class="app">
 <aside class="rail" aria-label="Sections"><div class="logo"><svg width="22" height="22" viewBox="0 0 20 20" fill="#F0D9A4"><rect x="1" y="7" width="2.4" height="6" rx="1.2"/><rect x="5.5" y="3" width="2.4" height="14" rx="1.2"/><rect x="10" y="5" width="2.4" height="10" rx="1.2"/><rect x="14.5" y="8" width="2.4" height="4" rx="1.2"/></svg></div>
-<button class="on" data-section="command" title="Console" aria-label="Console"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="2" width="7" height="7" rx="2"/><rect x="11" y="2" width="7" height="7" rx="2"/><rect x="2" y="11" width="7" height="7" rx="2"/><rect x="11" y="11" width="7" height="7" rx="2"/></svg></button>
-<button data-section="calls" title="Calls" aria-label="Calls"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 3h3l1.5 4-2 1.3a9 9 0 004.2 4.2L12 10.5l4 1.5v3a2 2 0 01-2 2A12 12 0 012 5a2 2 0 012-2z"/></svg></button>
-<button data-section="inbox" title="Guests" aria-label="Guests"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c.8-3 3.2-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/></svg></button>
-<button data-section="bookings" title="Bookings" aria-label="Bookings"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8.5h14M7 2v4M13 2v4"/></svg></button>
-<button data-section="properties" title="Properties" aria-label="Properties"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 17V8l7-5 7 5v9zM8 17v-5h4v5"/></svg></button></aside>
-<main id="owner-desk">
-<div class="top"><div><small id="date"></small><h2 class="serif" data-workspace-name>Your workspace</h2></div><div class="tr"><button class="pill ico" id="th" aria-label="Toggle light and dark theme"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="3.2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.600 11.600L13 13M3 13l1.4-1.400M11.600 4.400L13 3"/></svg></button><span class="pill" id="workspace-status"><i></i>Workspace connecting</span></div></div>
+<button class="on" title="Console" aria-label="Console"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="2" width="7" height="7" rx="2"/><rect x="11" y="2" width="7" height="7" rx="2"/><rect x="2" y="11" width="7" height="7" rx="2"/><rect x="11" y="11" width="7" height="7" rx="2"/></svg></button>
+<button title="Calls" aria-label="Calls"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 3h3l1.5 4-2 1.3a9 9 0 004.2 4.2L12 10.5l4 1.5v3a2 2 0 01-2 2A12 12 0 012 5a2 2 0 012-2z"/></svg></button>
+<button title="Guests" aria-label="Guests"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c.8-3 3.2-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/></svg></button>
+<button title="Bookings" aria-label="Bookings"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8.5h14M7 2v4M13 2v4"/></svg></button>
+<button title="Properties" aria-label="Properties"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 17V8l7-5 7 5v9zM8 17v-5h4v5"/></svg></button></aside>
+<main>
+<div class="top"><div><small id="date"></small><h2 class="serif">Sample Stays Accra</h2></div><div class="tr"><button class="pill ico" id="th" aria-label="Toggle light and dark theme"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="3.2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.600 11.600L13 13M3 13l1.4-1.400M11.600 4.400L13 3"/></svg></button><span class="pill"><i></i>Receptionist on</span></div></div>
 <section class="hero" id="hero" data-s="idle" aria-live="polite"><div class="sweep"></div><canvas id="fx" aria-hidden="true"></canvas><div class="spot"></div>
 <canvas id="orb" width="880" height="880" aria-hidden="true"></canvas>
-<div><span class="chip"><i></i><span id="chip" class="sw">VELLARA CONCIERGE</span></span><h1 class="serif sw" id="h1">Your desk is</h1><h1 class="serif g sw" id="h2">ready for guests.</h1><div class="cap sw" id="mt">Your calls, guests, bookings and property operations in one place.</div><div class="chips" id="chips"></div></div>
-<div class="hr"><div><div class="tn serif" id="tn"></div><div class="tl" id="tl">Live workspace overview</div></div><div class="ac" id="ac"></div></div>
+<div><span class="chip"><i></i><span id="chip" class="sw"></span></span><h1 class="serif sw" id="h1"></h1><h1 class="serif g sw" id="h2"></h1><div class="cap sw" id="mt"></div><div class="chips" id="chips"></div></div>
+<div class="hr"><div><div class="tn serif" id="tn"></div><div class="tl" id="tl"></div></div><div class="ac" id="ac"></div></div>
 </section>
 <div class="grid">
 <div class="card c12 dim" style="padding:8px"><div class="kpis">
-<div class="kp"><div class="l">Live calls</div><div class="v serif" id="kc">0</div></div>
-<div class="kp"><div class="l">Bookings</div><div class="v serif" id="ka">0</div></div>
-<div class="kp"><div class="l">Guest profiles</div><div class="v serif" id="kr">0</div></div>
-<div class="kp"><div class="l">Properties</div><div class="v serif" id="kp">0</div></div></div></div>
-<div class="card c8 dim"><h3>Recent call activity <em id="cvn"></em></h3><div id="chart" aria-label="Recent call activity"></div></div>
-<div class="card c4 dim"><h3>Tonight</h3><div class="gauge"><svg viewBox="0 0 200 110"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="var(--gg1)"/><stop offset="1" stop-color="var(--gg2)"/></linearGradient></defs><path d="M16 100A84 84 0 0 1 184 100" fill="none" stroke="var(--line)" stroke-width="12" stroke-linecap="round"/><path id="ga" d="M16 100A84 84 0 0 1 184 100" fill="none" stroke="url(#gg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)"/></svg><div class="v serif" id="occupancy-rate">—</div><small style="color:var(--mut);letter-spacing:.1em;text-transform:uppercase;font-size:11px;margin-top:6px">occupied</small>
-<div class="gs"><div><b id="occupancy-rooms">—</b><small>Rooms occupied</small></div><div><b id="occupancy-arrivals">—</b><small>Arrivals today</small></div><div><b>4</b><small>Arrivals</small></div></div></div></div>
-<div class="card c4"><h3>Live lines <em id="ln"></em></h3><div id="lines"><div class="row"><div class="t"><b>No active calls</b><small>Live call records will appear here</small></div></div></div></div>
-<div class="card c4"><h3>Needs you <em id="nn"></em></h3><div id="need"><div class="row"><div class="t"><b>Nothing needs your attention</b><small>Pending items will appear here</small></div></div></div></div>
-<div class="card c4"><h3>Call record</h3><div id="recs"><div class="row"><div class="t"><b>No call records yet</b><small>Recorded calls will appear here</small></div></div></div></div>
-<div class="card c12 dim"><h3>Arrivals today</h3><div class="arr" id="arrivals"><div class="ar"><b>No arrivals scheduled</b><small>Confirmed guest arrivals will appear here</small></div></div></div>
-</div></main></div><script type="module" src="/desk-runtime.js"></script>
-</body></html>
+<div class="kp"><div class="l">Calls today</div><div class="v serif" id="kc">0</div><span class="dl">▲ 12%</span><svg id="s1" viewBox="0 0 200 36" preserveAspectRatio="none"></svg></div>
+<div class="kp"><div class="l">Answered by AI</div><div class="v serif" id="ka">0</div><span class="dl">▲ 3 pts</span><svg id="s2" viewBox="0 0 200 36" preserveAspectRatio="none"></svg></div>
+<div class="kp"><div class="l">Booked via calls</div><div class="v serif" id="kr">0</div><span class="dl">▲ 8%</span><svg id="s3" viewBox="0 0 200 36" preserveAspectRatio="none"></svg></div>
+<div class="kp"><div class="l">Avg pickup</div><div class="v serif" id="kp">0</div><span class="dl">▼ 0.6s faster</span><svg id="s4" viewBox="0 0 200 36" preserveAspectRatio="none"></svg></div></div></div>
+<div class="card c8 dim"><h3>Call volume · today <em id="cvn"></em></h3><div id="chart"></div></div>
+<div class="card c4 dim"><h3>Tonight</h3><div class="gauge"><svg viewBox="0 0 200 110"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="var(--gg1)"/><stop offset="1" stop-color="var(--gg2)"/></linearGradient></defs><path d="M16 100A84 84 0 0 1 184 100" fill="none" stroke="var(--line)" stroke-width="12" stroke-linecap="round"/><path id="ga" d="M16 100A84 84 0 0 1 184 100" fill="none" stroke="url(#gg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)"/></svg><div class="v serif">82%</div><small style="color:var(--mut);letter-spacing:.1em;text-transform:uppercase;font-size:11px;margin-top:6px">occupied</small>
+<div class="gs"><div><b>41/50</b><small>Rooms</small></div><div><b>GHS 920</b><small>ADR</small></div><div><b>4</b><small>Arrivals</small></div></div></div></div>
+<div class="card c4"><h3>Live lines <em id="ln"></em></h3><div id="lines"></div></div>
+<div class="card c4"><h3>Needs you <em id="nn"></em></h3><div id="need"></div></div>
+<div class="card c4"><h3>Call record</h3><div id="recs"></div></div>
+<div class="card c12 dim"><h3>Arrivals today</h3><div class="arr">
+<div class="ar"><span class="tag q">In house</span><div class="h">13:42</div><b>Mensah family</b><small>Garden Suite</small></div>
+<div class="ar"><span class="tag">Arriving</span><div class="h">15:30</div><b>K. Boateng</b><small>Executive · airport pickup</small></div>
+<div class="ar"><span class="tag m">Check payment</span><div class="h">17:00</div><b>A. Owusu</b><small>Studio</small></div>
+<div class="ar"><span class="tag q">Confirmed</span><div class="h">19:30</div><b>L. Adjei</b><small>Garden Suite</small></div></div></div>
+</div></main></div>
+<script>
+const $=i=>document.getElementById(i),fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'),ini=n=>n.split(/[ .]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('');
+$('date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+const setTheme=(v,keep)=>{document.documentElement.dataset.theme=v;if(keep)try{localStorage.setItem('vl-theme',v)}catch(e){}};
+$('th').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true);
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',e=>{if(!localStorage.getItem('vl-theme'))setTheme(e.matches?'light':'dark')})}catch(e){}
+const C={n:'Efua Mensah',p:'+233 24 555 0142'};
+const SC=[['Receptionist','Good afternoon, Sample Stays Accra. How can I help?',3400,'Greeting the guest'],['Guest','Is the Garden Suite free from 12 to 14 December?',3800,'Checking Garden Suite availability'],['Receptionist','It is free. Two nights is GHS 1,840. Shall I send a request?',4400,'Quoting 2 nights · GHS 1,840'],['Guest','Yes please. Can I pay by mobile money?',3200,'Guest asks about mobile money'],['Receptionist','You can. The team confirms payment before it is booked.',4400,'Noting payment to verify'],['Guest','Great, thank you.',2200,'Closing the call']];
+const HU=[['Yaw','Hello Efua, this is Yaw at the front desk.',3400],['Guest','Hi Yaw, can I add an early check-in?',3200],['Yaw','Let me check the rota for that morning.',3400],['Guest','Thank you.',2000]];
+const DET=['Garden Suite','12–14 Dec','2 nights','GHS 1,840','Mobile money'];
+let S='idle',mode='ai',idx=0,rt=0,cn=0,ct=0,hs=0,fin=0,T=[],sT=0,human=false,cur=null,prev=null,calls=47,rev=18420,t0=Date.now(),vol=[4,7,12,9,14,18,22,19,25,31,27,34,39];
+let need=[{k:'Reservation request',t:'Ama K. · Garden Suite',s:'12 to 14 Dec · payment not verified',a:'Confirm'},{k:'Needs a human',t:'Early check-in with a pet',s:'No approved answer on file',a:'Take over'}];
+let recs=[{k:'Ended',t:'Esi T. · 3:12',s:'AI handled · late checkout request'}];
+const lines=[{n:'Line 1 · Reservations',w:'Ama K.',b:134,s:'Checking availability'},{n:'Line 2 · Viewings',w:'Kojo M.',b:58,s:'Collecting a viewing time'}];
+const bars=n=>'<span class="mini">'+Array.from({length:n},(_,i)=>`<i style="animation-delay:${i*90}ms"></i>`).join('')+'</span>';
+function tween(el,to,f,d=1100){const s=performance.now(),a=+el.dataset.n||0;el.dataset.n=to;(function k(n){const p=Math.min(1,(n-s)/d),e=1-Math.pow(1-p,4);el.innerHTML=f(a+(to-a)*e);if(p<1)requestAnimationFrame(k)})(s)}
+const nf=v=>Math.round(v).toLocaleString('en-US');
+function kpis(){tween($('kc'),calls,nf);tween($('ka'),94,v=>nf(v)+'<small>%</small>');tween($('kr'),rev,v=>'<small>GHS </small>'+nf(v));tween($('kp'),3.8,v=>v.toFixed(1)+'<small>s</small>')}
+function spark(id,seed){const p=Array.from({length:12},(_,i)=>20+10*Math.sin(i*.7+seed)+i*.9*(seed%2?1:-1)+6*Math.sin(i*1.9*seed));const d=p.map((y,i)=>(i?'L':'M')+(i*200/11).toFixed(1)+' '+Math.max(3,Math.min(33,y)).toFixed(1)).join(' ');
+$(id).innerHTML=`<defs><linearGradient id="g${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--cl)" stop-opacity=".3"/><stop offset="1" stop-color="var(--cl)" stop-opacity="0"/></linearGradient></defs><path d="${d} L200 36 L0 36Z" fill="url(#g${id})"/><path d="${d}" fill="none" stroke="var(--cl)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`}
+[1,2,3,4].forEach(i=>spark('s'+i,i+1));
+function chart(hi){const el=$('chart'),w=el.clientWidth||700,h=230,pd=14,mx=Math.max(...vol)*1.15,X=i=>pd+i*(w-2*pd)/(vol.length-1),Y=v=>h-26-(v/mx)*(h-50);
+let d='M'+X(0)+' '+Y(vol[0]);for(let i=1;i<vol.length;i++){const x0=X(i-1),x1=X(i),m=(x0+x1)/2;d+=` C${m} ${Y(vol[i-1])} ${m} ${Y(vol[i])} ${x1} ${Y(vol[i])}`}
+const L=vol.length-1,hh=hi==null?L:hi;$('cvn').textContent=vol[L]+' calls';
+el.innerHTML=`<svg width="${w}" height="${h}"><defs><linearGradient id="ca" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--cl)" stop-opacity=".38"/><stop offset="1" stop-color="var(--cl)" stop-opacity="0"/></linearGradient><filter id="bl"><feGaussianBlur stdDeviation="5"/></filter></defs>
+${[0,1,2,3].map(i=>`<line x1="${pd}" x2="${w-pd}" y1="${24+i*(h-50)/3}" y2="${24+i*(h-50)/3}" stroke="var(--line)" stroke-dasharray="3 6"/>`).join('')}
+<path d="${d} L${X(L)} ${h-26} L${X(0)} ${h-26}Z" fill="url(#ca)"/><path d="${d}" fill="none" stroke="var(--cl)" stroke-width="6" opacity=".5" filter="url(#bl)"/><path d="${d}" fill="none" stroke="var(--ch)" stroke-width="2.2"/>
+${vol.map((v,i)=>`<text x="${X(i)}" y="${h-6}" text-anchor="middle" fill="var(--mut)" font-size="11">${6+i}:00</text>`).join('')}
+<line x1="${X(hh)}" x2="${X(hh)}" y1="${Y(vol[hh])}" y2="${h-26}" stroke="var(--cl)" stroke-opacity=".5" stroke-dasharray="2 4"/><circle cx="${X(hh)}" cy="${Y(vol[hh])}" r="9" fill="var(--cl)" opacity=".25"><animate attributeName="r" values="6;13;6" dur="2s" repeatCount="indefinite"/></circle><circle cx="${X(hh)}" cy="${Y(vol[hh])}" r="4.5" fill="var(--ch)"/>
+<g transform="translate(${Math.min(w-80,Math.max(4,X(hh)-38))},${Math.max(0,Y(vol[hh])-44)})"><rect width="76" height="28" rx="9" fill="#0A0C0B" stroke="#D6B06A" stroke-opacity=".5"/><text x="38" y="18" text-anchor="middle" fill="#F0D9A4" font-size="12" font-weight="700">${vol[hh]} calls</text></g></svg>`}
+$('chart').onmousemove=e=>{const r=$('chart').getBoundingClientRect(),i=Math.round((e.clientX-r.left-14)/((r.width-28)/(vol.length-1)));chart(Math.max(0,Math.min(vol.length-1,i)))};$('chart').onmouseleave=()=>chart();
+addEventListener('resize',()=>chart());
+function swap(id,h){const e=$(id);if(e.dataset.v===h)return;e.dataset.v=h;e.classList.add('o');setTimeout(()=>{e.innerHTML=h;e.classList.remove('o')},180)}
+const B={idle:[['start','Test incoming call','w']],incoming:[['answer','Answer Call','p'],['decline','Decline Call','']],connecting:[['cancel','Cancel','']],
+ai:[['hold','Hold',''],['take','Take over','w'],['end','End call','d']],hold:[['resume','Resume','w'],['end','End call','d']],human:[['hold','Hold',''],['back','Hand back to AI',''],['end','End call','d']],ended:[['done','Done','w']],missed:[['done','Done','w']]};B.guest=B.ai;
+const words=t=>t.split(' ').map((w,i)=>`<span style="animation-delay:${i*60}ms">${w}</span>`).join(' ');
+function capt(){if(!cur)return null;return (prev?`<div class="pv">${prev[0]}: ${prev[1]}</div>`:'<div class="pv"></div>')+`<div class="cu"><b>${cur[0]}</b>${words('“'+cur[1]+'”')}</div>`}
+const one=t=>`<div class="pv"></div><div class="cu o1">${t}</div>`;
+function copy(){const q=capt();
+return({idle:['Desk live · 2 calls in progress','Good afternoon,','your desk is calm.',one('41 of 50 rooms occupied tonight · 4 arrivals expected'),''],
+incoming:['Incoming call',C.n,'is calling the desk',one(C.p+' · Reservations line'),'ringing'],connecting:['Connecting','Connecting you to',C.n,one(Date.now()-cn>1200?'Bringing in your receptionist…':'Securing the line…'),'connecting'],
+ai:['AI receptionist speaking','The receptionist','is speaking to Efua',q,'on call'],guest:['Guest speaking',C.n,'is speaking',q,'on call'],hold:['On hold',C.n,'is on hold',one('Receptionist paused. Resume or end the call.'),'on hold'],
+human:['Human takeover · AI stopped','Yaw Boateng','has taken over',q,'on call'],ended:['Call ended','Call ended',C.n,one(human?'Handled by Yaw Boateng. Saved to the call record.':'Handled by the AI. Booking request saved to Needs you.'),'call length'],
+missed:['Missed call','Missed call',C.n,one('Nobody answered. A call-back task is waiting in Needs you.'),'rang for']})[S]}
+function paint(){const h=$('hero');h.dataset.s=S;document.body.dataset.live=S==='idle'?'off':'on';const v=copy();swap('chip',v[0]);swap('h1',v[1]);swap('h2',v[2]);swap('mt',v[3]);$('tl').textContent=v[4];
+const n=idx>=5?5:idx>=4?4:idx>=3?4:idx>=2?2:0,k=/ai|guest|hold|human|ended/.test(S)?(idx>=5?5:idx>=4?5:idx>=3?4:idx>=2?2:0):0;
+const cs=$('chips');if(cs.dataset.k!=k){const o=+cs.dataset.k||0;cs.dataset.k=k;cs.innerHTML=k?'<em>Detected</em>'+DET.slice(0,k).map((c,i)=>`<span ${i<o?'style="animation:none"':''}>${c}</span>`).join(''):''}
+const a=$('ac');a.style.opacity=0;setTimeout(()=>{a.innerHTML=B[S].map(b=>`<button class="b ${b[2]}" data-a="${b[0]}">${b[1]}</button>`).join('');a.style.opacity=1},160);renderLines()}
+function secs(){const n=Date.now();return({incoming:n-rt,connecting:n-cn,ai:n-ct,guest:n-ct,human:n-ct,hold:n-hs,ended:fin,missed:fin}[S]||0)/1000}
+function renderLines(){const e=Math.floor((Date.now()-t0)/1000),act=S!=='idle',on=/ai|guest|human|hold/.test(S);$('ln').textContent=(2+(on?1:0))+' active';
+let h=lines.map(l=>`<div class="row"><div class="av">${ini(l.w)}</div><div class="t"><b>${l.n}</b><small>${fmt(l.b+e)} · ${l.w} · ${l.s}</small></div>${bars(7)}</div>`).join('');
+if(act){const lt={incoming:'Ringing '+fmt(secs()),connecting:'Connecting',ai:'Live '+fmt(secs()),guest:'Live '+fmt(secs()),human:'Live '+fmt(secs()),hold:'Hold '+fmt(secs()),ended:'Ended '+fmt(fin/1000),missed:'Missed'}[S],
+tk={incoming:'Calling Reservations',connecting:'Securing the line',hold:'Call paused',ended:'Saved to the call record',missed:'Nobody answered'}[S]||(cur?(mode==='ai'?cur[2]:cur[0]+' is handling this'):'');
+h=`<div class="row ${S==='hold'?'hold':''} ${renderLines.n!==S?'new':''}"><div class="av">EM</div><div class="t"><b>Line 3 <span class="tag">${lt}</span></b><small>${C.n} · ${tk}</small></div>${bars(7)}</div>`+h;renderLines.n=S}else renderLines.n=null;$('lines').innerHTML=h}
+function renderNeed(first){$('nn').textContent=need.length+' open';$('need').innerHTML=need.map((n,i)=>`<div class="row ${first&&i===0?'new':''}"><div class="av q">${ini(n.t)}</div><div class="t"><b>${n.t}</b><small>${n.k} · ${n.s}</small></div><button class="btn" data-n="${i}">${n.a}</button></div>`).join('')}
+function renderRecs(){$('recs').innerHTML=recs.slice(0,4).map((r,i)=>`<div class="row ${i===0&&recs.length>1?'new':''}"><div class="av q">${ini(r.t)}</div><div class="t"><b>${r.t}</b><small>${r.s}</small></div><span class="tag ${r.k==='Missed'?'m':r.k==='Declined'?'q':''}">${r.k}</span></div>`).join('')}
+const go=s=>{S=s;paint()},clr=()=>{T.forEach(clearTimeout);T=[];clearTimeout(sT)},later=(f,ms)=>T.push(setTimeout(f,ms));
+function turn(){const A=mode==='ai'?SC:HU,L=A[idx%A.length];prev=cur;cur=[L[0],L[1],L[3]];idx++;S=mode==='human'?'human':(L[0]==='Guest'?'guest':'ai');paint();sT=setTimeout(turn,L[2])}
+const act={start(){if(S!=='idle')return;clr();rt=Date.now();human=false;cur=prev=null;idx=0;go('incoming');later(miss,25000)},
+answer(){clr();cn=Date.now();go('connecting');later(paint,1300);later(()=>{ct=Date.now();mode='ai';idx=0;turn()},2800)},
+decline(){clr();recs.unshift({k:'Declined',t:C.n+' · '+fmt(secs()),s:'Declined while ringing'});renderRecs();cur=prev=null;go('idle')},cancel(){clr();cur=prev=null;go('idle')},
+hold(){clearTimeout(sT);hs=Date.now();go('hold')},resume(){turn()},take(){human=true;mode='human';idx=0;clearTimeout(sT);turn()},back(){mode='ai';idx=1;clearTimeout(sT);turn()},
+end(){clr();fin=Date.now()-ct;const booked=!human&&idx>=3;calls++;vol[vol.length-1]++;chart();recs.unshift({k:'Ended',t:C.n+' · '+fmt(fin/1000),s:(human?'Handled by Yaw Boateng':'AI handled')+' · Garden Suite enquiry'});renderRecs();
+if(booked){rev+=1840;need.unshift({k:'Reservation request',t:'Efua M. · Garden Suite',s:'12 to 14 Dec · from your call',a:'Confirm'});renderNeed(1)}kpis();go('ended');later(act.done,7000)},
+done(){clr();cur=prev=null;idx=0;go('idle')}};
+function miss(){clr();fin=Date.now()-rt;recs.unshift({k:'Missed',t:C.n+' · '+C.p,s:'Rang for '+fmt(fin/1000)});renderRecs();need.unshift({k:'Call back',t:'Efua M. · missed call',s:C.p,a:'Call back'});renderNeed(1);go('missed');later(act.done,6500)}
+$('ac').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a&&act[a])act[a]()};
+$('need').onclick=e=>{const i=e.target.dataset.n;if(i!=null){need.splice(+i,1);renderNeed()}};
+setInterval(()=>{$('tn').textContent=S==='idle'?'':fmt(secs());if(S==='connecting')paint();renderLines()},500);
+renderNeed();renderRecs();paint();kpis();chart();setTimeout(()=>$('ga').style.strokeDashoffset=264*(1-.82),300);
+/* orb */
+let LT=false;const syncT=()=>{LT=document.documentElement.dataset.theme==='light'};syncT();new MutationObserver(syncT).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const cv=$('orb'),cx=cv.getContext('2d'),R=cv.width,rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const P={idle:[.12,.5,.5],incoming:[.22,1.6,1],connecting:[.1,1.2,.8],ai:[.3,1,.9],guest:[.2,1.6,.9],hold:[.02,.3,.3],human:[.16,.6,.8],ended:[.04,.4,.6],missed:[.03,.3,.3]};
+const c={a:.12,s:.5,g:.5},dust=Array.from({length:46},()=>({a:Math.random()*6.28,r:.25+Math.random()*.2,v:.0008+Math.random()*.0016,z:1+Math.random()*2.4,o:Math.random()}));
+function draw(ts){const t=rm?0:ts/1000,p=P[S],K=LT?{gl:'166,120,36',hi:'138,98,28',mid:'54,40,14'}:{gl:'214,176,106',hi:'240,217,164',mid:'243,238,227'};c.a+=(p[0]-c.a)*.06;c.s+=(p[1]-c.s)*.06;c.g+=(p[2]-c.g)*.06;
+cx.clearRect(0,0,R,R);const m=R/2,r0=R*.2,env=/ai|guest|human/.test(S)?.55+.45*Math.sin(t*5.1)*Math.sin(t*2.3+1):1,sp=/ai|guest|human|incoming/.test(S);
+let gr=cx.createRadialGradient(m,m,0,m,m,R*.46);gr.addColorStop(0,`rgba(${K.gl},${(LT?.36:.3)*c.g})`);gr.addColorStop(1,`rgba(${K.gl},0)`);cx.fillStyle=gr;cx.beginPath();cx.arc(m,m,R*.46,0,7);cx.fill();
+if(S==='incoming'||S==='connecting')for(let j=0;j<3;j++){const ph=((t/(S==='incoming'?2.4:1.6))+j/3)%1;cx.strokeStyle=`rgba(${K.hi},${(1-ph)*(LT?.7:.5)})`;cx.lineWidth=2.5;cx.beginPath();cx.arc(m,m,r0*1.2+ph*R*.26,0,7);cx.stroke()}
+for(const d of dust){d.a+=d.v*(1+c.s);d.o=(d.o+.004*(1+c.s))%1;const rr=(R*d.r)*(sp?1+d.o*.5:1),x=m+Math.cos(d.a)*rr,y=m+Math.sin(d.a)*rr;cx.fillStyle=`rgba(${K.hi},${(sp?(LT?.85:.7):(LT?.5:.35))*Math.sin(d.o*3.14)})`;cx.beginPath();cx.arc(x,y,d.z,0,7);cx.fill()}
+for(let k=0;k<2;k++){cx.save();cx.translate(m,m);cx.rotate(t*(.18+k*.12)*(k?-1:1)+k);cx.strokeStyle=`rgba(${K.hi},${(LT?.3:.16)+.1*c.g})`;cx.lineWidth=1.2;cx.beginPath();cx.ellipse(0,0,r0*(1.62+k*.2),r0*(1.62+k*.2)*(.34+k*.12),0,0,7);cx.stroke();cx.fillStyle=`rgb(${K.hi})`;cx.beginPath();cx.arc(r0*(1.62+k*.2),0,3.4,0,7);cx.fill();cx.restore()}
+if(S==='guest'){cx.strokeStyle=`rgba(${K.hi},.9)`;cx.lineWidth=3.4;cx.lineCap='round';for(let i=0;i<104;i++){const a=i/104*6.2832,l=R*.085*env*Math.abs(Math.sin(i*1.3+t*5)*Math.sin(i*.37-t))+3;cx.beginPath();cx.moveTo(m+Math.cos(a)*r0*1.14,m+Math.sin(a)*r0*1.14);cx.lineTo(m+Math.cos(a)*(r0*1.14+l),m+Math.sin(a)*(r0*1.14+l));cx.stroke()}}
+if(S==='connecting'){cx.strokeStyle=`rgb(${K.hi})`;cx.lineWidth=3.5;cx.lineCap='round';cx.beginPath();cx.arc(m,m,r0*1.14,t*3,t*3+1.7);cx.stroke()}
+for(let k=0;k<3;k++){cx.beginPath();cx.lineWidth=k?1.3:2.6;cx.strokeStyle=`rgba(${k===1?K.mid:K.gl},${(S==='hold'?.35:.95-k*.25)*(LT&&k===1?.5:1)})`;
+for(let i=0;i<=140;i++){const a=i/140*6.2832,w=Math.sin(a*(3+k)+t*c.s*(1+k*.4)+k)*c.a*R*.1*(1+k*.4)*env+Math.sin(a*2-t*c.s*.7)*c.a*R*.05,r=r0*(1.02+k*.13)+w,x=m+Math.cos(a)*r,y=m+Math.sin(a)*r;i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke()}
+const core=r0*.9;if(LT){cx.save();cx.translate(m,m+core*1.14);cx.scale(1,.15);const sg=cx.createRadialGradient(0,0,0,0,0,core*1.1);sg.addColorStop(0,'rgba(96,64,12,.42)');sg.addColorStop(1,'rgba(96,64,12,0)');cx.fillStyle=sg;cx.beginPath();cx.arc(0,0,core*1.1,0,7);cx.fill();cx.restore()}gr=cx.createRadialGradient(m-core*.35,m-core*.4,core*.05,m,m,core);if(LT){gr.addColorStop(0,'#FFFFFB');gr.addColorStop(.34,'#F8EBC4');gr.addColorStop(.76,'#D9B46C');gr.addColorStop(1,'#9A7228')}else{gr.addColorStop(0,`rgba(255,238,196,${.5+.2*c.g})`);gr.addColorStop(.35,'rgba(214,176,106,.22)');gr.addColorStop(1,'rgba(8,9,8,.88)')}
+cx.fillStyle=gr;cx.beginPath();cx.arc(m,m,core,0,7);cx.fill();cx.strokeStyle=LT?'rgba(122,85,22,.85)':`rgba(${K.hi},.45)`;cx.lineWidth=1.5;cx.stroke();
+cx.fillStyle=`rgba(255,255,255,${LT?.75:.16})`;cx.beginPath();cx.ellipse(m-core*.3,m-core*.42,core*.3,core*.12,-.6,0,7);cx.fill();
+requestAnimationFrame(draw)}requestAnimationFrame(draw);
+/* starfield */
+const fx=$('fx'),fc=fx.getContext('2d'),hero=$('hero');let FW=1,FH=1,mx=0,my=0,tx=0,ty=0,OXc=230,OYc=210;
+function fit(){const q=hero.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);FW=q.width;FH=q.height;fx.width=FW*d;fx.height=FH*d;fc.setTransform(d,0,0,d,0,0);const o=cv.getBoundingClientRect();OXc=o.left-q.left+o.width/2;OYc=o.top-q.top+o.height/2}
+fit();addEventListener('resize',fit);
+hero.addEventListener('mousemove',e=>{const q=hero.getBoundingClientRect();hero.style.setProperty('--mx',e.clientX-q.left+'px');hero.style.setProperty('--my',e.clientY-q.top+'px');tx=(e.clientX-q.left)/q.width-.5;ty=(e.clientY-q.top)/q.height-.5});
+hero.addEventListener('mouseleave',()=>{tx=ty=0});
+document.querySelectorAll('.card').forEach(c=>c.addEventListener('mousemove',e=>{const q=c.getBoundingClientRect();c.style.setProperty('--cx',e.clientX-q.left+'px');c.style.setProperty('--cy',e.clientY-q.top+'px')}));
+const SF=Array.from({length:260},()=>({x:Math.random(),y:Math.random(),z:Math.random(),p:Math.random()*6.28,sp:.8+Math.random()*2.4,k:Math.random()<.25,big:Math.random()<.07,h:Math.random()<.55}));
+const ice=Array.from({length:14},()=>({x:Math.random(),y:Math.random(),p:Math.random()*6.28,sp:.6+Math.random()*1.4,sz:3+Math.random()*4,vy:.004+Math.random()*.01,r:Math.random()*6}));
+const SPD={idle:.5,incoming:2,connecting:1.4,ai:1,guest:1.8,hold:.18,human:.7,ended:.6,missed:.2},WARP={incoming:.95,connecting:.5,ai:.14,guest:.3,human:.1};
+let wp=0,bu=[],sh=null,lastB=-1,nextSh=3,ft=0;
+function star4(x,y,s){fc.beginPath();fc.moveTo(x,y-s);fc.quadraticCurveTo(x,y,x+s,y);fc.quadraticCurveTo(x,y,x,y+s);fc.quadraticCurveTo(x,y,x-s,y);fc.quadraticCurveTo(x,y,x,y-s);fc.fill()}
+function shard(x,y,s,rot){fc.save();fc.translate(x,y);fc.rotate(rot);const g=fc.createLinearGradient(-s,-s,s,s);g.addColorStop(0,LT?'rgba(120,165,210,.85)':'rgba(240,248,255,.95)');g.addColorStop(.5,LT?'rgba(70,120,180,.28)':'rgba(150,195,235,.3)');g.addColorStop(1,LT?'rgba(150,190,228,.8)':'rgba(255,255,255,.85)');fc.fillStyle=g;fc.beginPath();fc.moveTo(0,-s*1.6);fc.lineTo(s*.7,0);fc.lineTo(0,s*1.6);fc.lineTo(-s*.7,0);fc.closePath();fc.fill();fc.strokeStyle=LT?'rgba(60,110,170,.6)':'rgba(255,255,255,.75)';fc.lineWidth=.7;fc.stroke();fc.restore()}
+function fxf(ts){const t=rm?0:ts/1000,dt=Math.min(.05,(t-ft)||.016);ft=t;const m=SPD[S]||.5,OX=OXc,OY=OYc,FK=LT?['166,118,32','196,150,70']:['255,236,190','200,225,255'];
+wp+=((WARP[S]||0)-wp)*.04;mx+=(tx-mx)*.05;my+=(ty-my)*.05;fc.clearRect(0,0,FW,FH);
+if(LT){fc.lineWidth=1;for(let i=0;i<10;i++){const rr=150+((i*38+t*(S==='hold'?0:9))%380),a=.15*(1-(rr-150)/380)*Math.min(1,(rr-150)/40);fc.strokeStyle=`rgba(150,108,36,${a})`;fc.beginPath();fc.arc(OX,OY,rr,0,7);fc.stroke()}}
+for(const q of SF){if(LT&&q.h&&!q.big)continue;q.x-=(.004+q.z*.014)*m*dt*3;let X=q.x*FW,Y=q.y*FH;
+if(wp>.02){const dx=X-OX,dy=Y-OY,L=Math.hypot(dx,dy)||1,v=wp*(.15+q.z)*260*dt;q.x+=dx/L*v/FW;q.y+=dy/L*v/FH}
+if(q.x<-.04||q.x>1.04||q.y<-.04||q.y>1.04){if(wp>.3){const a=Math.random()*6.28,r=30+Math.random()*90;q.x=(OX+Math.cos(a)*r)/FW;q.y=(OY+Math.sin(a)*r)/FH}else{q.x=1.03;q.y=Math.random()}}
+X=q.x*FW-mx*q.z*46;Y=q.y*FH-my*q.z*30;
+const tw=(.2+.8*Math.pow(.5+.5*Math.sin(t*q.sp*(.4+m)+q.p),2))*(LT?.85:1),s=.5+q.z*1.3,col=FK[q.k?1:0];
+if(wp>.15){const dx=X-OX,dy=Y-OY,L=Math.hypot(dx,dy)||1,len=wp*q.z*(LT?24:46);fc.strokeStyle=`rgba(${col},${tw*(LT?.4:.7)})`;fc.lineWidth=s;fc.lineCap='round';fc.beginPath();fc.moveTo(X,Y);fc.lineTo(X-dx/L*len,Y-dy/L*len);fc.stroke()}
+if(q.big){const g=fc.createRadialGradient(X,Y,0,X,Y,14);g.addColorStop(0,`rgba(${col},${tw*.55})`);g.addColorStop(1,`rgba(${col},0)`);fc.fillStyle=g;fc.fillRect(X-14,Y-14,28,28);fc.fillStyle=`rgba(${LT?'120,84,20':'255,255,255'},${tw})`;star4(X,Y,3+tw*5)}
+else{fc.fillStyle=`rgba(${col},${tw})`;fc.beginPath();fc.arc(X,Y,s,0,7);fc.fill()}}
+for(const q of ice){if(LT)continue;q.y-=q.vy*m*dt*3;if(q.y<-.05){q.y=1.05;q.x=Math.random()}const tw=Math.pow(.5+.5*Math.sin(t*q.sp*m+q.p),3);fc.globalAlpha=.3+.6*tw;shard(q.x*FW,q.y*FH,q.sz,q.r+t*.25*m)}
+fc.globalAlpha=1;
+if(S==='incoming'){const b=Math.floor(t/2.4);if(b!==lastB){lastB=b;for(let i=0;i<18;i++){const a=Math.random()*6.28,v=60+Math.random()*120;bu.push({x:OX,y:OY,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,s:1+Math.random()*2.4,i:Math.random()<.4})}}}
+for(let i=bu.length-1;i>=0;i--){const q=bu[i];q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.985;q.vy*=.985;q.l-=dt*.6;if(q.l<=0){bu.splice(i,1);continue}fc.globalAlpha=q.l;if(q.i)shard(q.x,q.y,q.s*1.4,q.l*6);else{fc.fillStyle=LT?'#A8782A':'#F5E2B4';star4(q.x,q.y,q.s*2.2*q.l+1)}}
+fc.globalAlpha=1;
+if(!sh&&t>nextSh&&/idle|incoming|ended|ai/.test(S)){sh={x:FW*(.35+Math.random()*.5),y:FH*(.05+Math.random()*.25),l:1};nextSh=t+5+Math.random()*6}
+if(sh){sh.x-=520*dt;sh.y+=260*dt;sh.l-=dt*1.4;if(sh.l<=0)sh=null;else{const g=fc.createLinearGradient(sh.x,sh.y,sh.x+130,sh.y-65);g.addColorStop(0,(LT?'rgba(150,106,28,':'rgba(240,248,255,')+sh.l+')');g.addColorStop(1,LT?'rgba(150,106,28,0)':'rgba(240,248,255,0)');fc.strokeStyle=g;fc.lineWidth=1.8;fc.lineCap='round';fc.beginPath();fc.moveTo(sh.x,sh.y);fc.lineTo(sh.x+130,sh.y-65);fc.stroke()}}
+requestAnimationFrame(fxf)}requestAnimationFrame(fxf);
+</script></body></html>
