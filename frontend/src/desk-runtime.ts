@@ -1790,7 +1790,7 @@ if (!root || !db) {
       console.warn("VELLARA room-to-property links are not available yet.",roomPropertyError);
     }
     try {
-      const mediaResult = await db.from("property_media").select("id,organization_id,property_id,room_id,storage_path,mime_type,file_size_bytes,alt_text,display_order,is_cover,created_at").eq("organization_id",orgId).not("room_id","is",null).order("display_order",{ascending:true});
+      const mediaResult = await db.from("property_media").select("id,organization_id,property_id,room_id,real_estate_unit_id,storage_path,mime_type,file_size_bytes,alt_text,display_order,is_cover,created_at").eq("organization_id",orgId).order("display_order",{ascending:true});
       if (!mediaResult.error) { allPropertyMedia = mediaResult.data || []; propertyMediaAvailable = true; }
       else console.warn("VELLARA property photo metadata is not available yet.",mediaResult.error);
     } catch (mediaError) { console.warn("VELLARA property photo metadata is not available yet.",mediaError); }
@@ -1876,6 +1876,7 @@ if (!root || !db) {
     .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "activity_events" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, () => void refreshDesk())
+    .on("postgres_changes", { event: "*", schema: "public", table: "property_media" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "guests" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "organization_phone_numbers" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "phone_number_channels" }, () => void refreshDesk())
