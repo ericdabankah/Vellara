@@ -231,6 +231,181 @@ if (!root || !db) {
       }
     }
   `;
+
+  motionStyles.textContent += `
+    /* VELLARA Pro Max pass 2: deliberate, visible hierarchy */
+    .vellara-workspace {
+      max-width:1720px !important;
+      margin:0 auto 48px !important;
+      padding:0 clamp(22px,3.15vw,54px) !important;
+    }
+    .vellara-workspace-head {
+      align-items:flex-end !important;
+      padding:0 0 22px !important;
+      margin:0 0 24px !important;
+      border-bottom:1px solid #DED7C9 !important;
+      position:relative;
+    }
+    .vellara-workspace-head:after {
+      content:"";
+      position:absolute;
+      bottom:-1px;
+      left:0;
+      width:72px;
+      height:2px;
+      background:#B99A62;
+    }
+    .vellara-workspace-kicker {
+      display:inline-flex;
+      align-items:center;
+      padding:6px 9px;
+      border:1px solid rgba(185,154,98,.42);
+      border-radius:5px;
+      background:#F5F0E5;
+      color:#805A1D !important;
+      font-size:9px !important;
+      letter-spacing:1.45px !important;
+      margin-bottom:11px !important;
+    }
+    .vellara-workspace-title {
+      font-size:36px !important;
+      line-height:1.08 !important;
+      letter-spacing:-.8px !important;
+    }
+    .vellara-workspace-subtitle {
+      margin-top:10px !important;
+      font-size:13px !important;
+      line-height:1.65 !important;
+      max-width:62ch !important;
+    }
+    .vellara-workspace-tools { gap:9px !important; }
+    .vellara-workspace-input,.vellara-workspace-select {
+      min-height:46px !important;
+      border-radius:8px !important;
+      border-color:#D8D0C0 !important;
+      box-shadow:0 1px 2px rgba(23,56,45,.025);
+    }
+    .vellara-workspace-input { width:290px !important; }
+    .vellara-call-metrics {
+      gap:13px !important;
+      margin-bottom:22px !important;
+    }
+    .vellara-call-metric {
+      min-height:126px;
+      padding:18px 18px 16px 21px !important;
+      border:1px solid #E1D9CB !important;
+      border-left:3px solid #1F5C4A !important;
+      border-radius:11px !important;
+      background:linear-gradient(145deg,#FFFEFB 0%,#FBF9F3 100%) !important;
+      box-shadow:0 3px 10px rgba(23,56,45,.045) !important;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .vellara-call-metric:before {
+      content:"";
+      position:absolute;
+      top:0;
+      left:21px;
+      width:38px;
+      height:2px;
+      background:#B99A62;
+      opacity:.95;
+    }
+    .vellara-call-metric-label {
+      font-size:9px !important;
+      letter-spacing:1.05px !important;
+      color:#80602A !important;
+    }
+    .vellara-call-metric-value {
+      font-size:34px !important;
+      line-height:1 !important;
+      margin-top:12px !important;
+      color:#17382D !important;
+    }
+    .vellara-call-metric-note {
+      margin-top:7px !important;
+      font-size:11px !important;
+      color:#657168 !important;
+    }
+    .vellara-call-layout {
+      grid-template-columns:minmax(0,1.48fr) minmax(330px,.92fr) !important;
+      gap:18px !important;
+      align-items:stretch !important;
+    }
+    .vellara-call-list-panel,.vellara-call-detail {
+      border:1px solid #DED7C9 !important;
+      border-radius:12px !important;
+      box-shadow:0 4px 15px rgba(23,56,45,.045) !important;
+      background:#FFFEFB !important;
+    }
+    .vellara-panel-heading {
+      min-height:62px !important;
+      padding:17px 20px !important;
+      background:#F5F3EC !important;
+      border-bottom:1px solid #DCCBAA !important;
+    }
+    .vellara-panel-heading strong {
+      font-size:19px !important;
+      letter-spacing:-.25px !important;
+      color:#17382D !important;
+    }
+    .vellara-panel-heading span {
+      font-size:10px !important;
+      color:#68766D !important;
+    }
+    .vellara-call-empty {
+      min-height:228px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      padding:34px 24px !important;
+      background:radial-gradient(ellipse at 50% 45%,rgba(239,237,226,.52),transparent 58%);
+    }
+    .vellara-call-empty-mark {
+      width:46px !important;
+      height:46px !important;
+      border:1px solid rgba(185,154,98,.38);
+      border-radius:13px !important;
+      background:#F2EEE4 !important;
+      color:#8A6426 !important;
+      margin-bottom:14px !important;
+    }
+    .vellara-call-empty strong { font-size:19px !important; }
+    .vellara-call-empty p { max-width:390px !important; font-size:12px !important; }
+    .vellara-call-detail { min-height:100% !important; }
+    .vellara-call-detail-body {
+      min-height:210px;
+      padding:22px !important;
+      background:linear-gradient(180deg,#FFFEFB 0%,#FCFAF5 100%);
+    }
+    .vellara-call-table th {
+      padding:13px 15px !important;
+      background:#F4F1E9 !important;
+      border-bottom:1px solid #E6DECF;
+    }
+    .vellara-call-table td { padding:15px !important; }
+    .vellara-call-table tbody tr:hover { background:#F2F5F0 !important; }
+    @media(max-width:1050px) {
+      .vellara-call-layout { grid-template-columns:minmax(0,1fr) !important; }
+      .vellara-call-detail { min-height:210px !important; }
+    }
+    @media(max-width:760px) {
+      .vellara-workspace { padding:0 16px !important; margin-bottom:30px !important; }
+      .vellara-workspace-head { padding-bottom:17px !important; }
+      .vellara-workspace-title { font-size:29px !important; }
+      .vellara-workspace-tools { width:100%; }
+      .vellara-workspace-input { width:100% !important; }
+      .vellara-call-metrics { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:9px !important; }
+      .vellara-call-metric { min-height:112px; padding:15px 12px 13px 15px !important; }
+      .vellara-call-metric-value { font-size:29px !important; }
+      .vellara-call-layout { gap:13px !important; }
+      .vellara-panel-heading { padding:14px 15px !important; }
+    }
+  `;
   document.head.append(motionStyles);
   const guestStyles = document.createElement("style");
   guestStyles.textContent = `.vellara-guest-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#FFFEFB;border:1px solid #B99A62;border-radius:14px;overflow:hidden;margin:0 0 18px;box-shadow:0 2px 8px rgba(45,55,42,.035)}.vellara-guest-metric{min-width:0;padding:16px 20px;position:relative}.vellara-guest-metric+.vellara-guest-metric:before{content:"";position:absolute;left:0;top:18%;height:64%;width:1px;background:#7B9A83}.vellara-guest-metric-label{font-size:10px;font-weight:750;letter-spacing:.35px;color:#53675B}.vellara-guest-metric-value{font:600 27px/1.2 Fraunces,serif;color:#1F5C4A;margin:5px 0 3px}.vellara-guest-metric-note{font-size:10px;color:#81877F;line-height:1.4}@media(max-width:760px){.vellara-guest-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.vellara-guest-metric:nth-child(3):before{display:none}.vellara-guest-metric:nth-child(n+3){border-top:1px solid #E5DFD2}.vellara-guest-metric{padding:13px 14px}}.vellara-guest-layout{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,1.5fr);gap:16px;align-items:start}.vellara-guest-list,.vellara-guest-detail{background:#FFFEFB;border:1px solid #E5DFD2;border-radius:16px;overflow:hidden;min-width:0}.vellara-guest-list-body{max-height:620px;overflow:auto}.vellara-guest-item{width:100%;border:0;border-bottom:1px solid #F0ECE4;background:transparent;padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer}.vellara-guest-item:hover{background:#F7F6F0}.vellara-guest-item.is-selected{background:#EEF4EF;box-shadow:inset 3px 0 #1F5C4A}.vellara-guest-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:0 0 38px;background:#E9EEE8;color:#1F5C4A;font:600 14px Fraunces,serif}.vellara-guest-item-copy{min-width:0;flex:1}.vellara-guest-item-name{display:block;color:#17382D;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vellara-guest-item-meta{display:block;color:#81877F;font-size:10px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vellara-guest-source{color:#8A5A00;font-size:9px;font-weight:750;text-transform:uppercase;white-space:nowrap}.vellara-guest-profile{padding:20px;border-bottom:1px solid #EEE9DF}.vellara-guest-name{font:600 25px/1.15 Fraunces,serif;color:#17382D;overflow-wrap:anywhere}.vellara-guest-contact{color:#68736B;font-size:11px;line-height:1.8;margin-top:8px;white-space:pre-line}.vellara-guest-section{padding:17px 20px;border-bottom:1px solid #EEE9DF}.vellara-guest-section-title{color:#8A5A00;font-size:9px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;margin-bottom:12px}.vellara-guest-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #F0ECE4;font-size:11px;color:#4F5B53}.vellara-guest-row strong{display:block;color:#17382D;font-size:11px;margin-bottom:4px}.vellara-guest-empty{padding:38px 20px;text-align:center;color:#68736B;font-size:12px;line-height:1.6}@media(max-width:900px){.vellara-guest-layout{grid-template-columns:1fr}.vellara-guest-list-body{max-height:340px}}`;
