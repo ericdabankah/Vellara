@@ -180,7 +180,6 @@ async function restoreSession() {
 }
 
 if (!isSupabaseConfigured) {
-  showStatus("err", "VELLARA authentication is not configured in this deployment. Please contact support.");
   [signInButton, signupButton, magicLinkButton, nextButton].forEach((button) => { button.disabled = true; });
 } else {
   signInForm.onsubmit = async (event) => {
