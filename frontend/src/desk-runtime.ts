@@ -734,7 +734,7 @@ if (!root || !db) {
     renderRoomAllocation(rooms.data || [], allocationReservations.data || [], eventRows);
     renderOperationalOverview(rooms.data || [], allocationReservations.data || [], recentCalls.data || []);
 
-    setMetric(0, String(callRows.length), "calls live now");
+    setMetric(0, String(callRows.filter((call: Row) => ["ringing","in_progress"].includes(String(call.status || ""))).length), "calls live now");
     setMetric(1, String(allBookings.count || 0), "bookings");
     const humanEvents = eventRows.filter((event: Row) => /^(human_required|handoff_requested|manual_review_required|escalation_created)$/i.test(String(event.event_type || "")));
     setMetric(2, String(humanEvents.length), "need attention");
