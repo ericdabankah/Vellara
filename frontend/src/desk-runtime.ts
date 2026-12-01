@@ -1943,7 +1943,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     (get("ds") as HTMLTextAreaElement).addEventListener("input",e=>{state.desc=(e.target as HTMLTextAreaElement).value;});
     get("ty").addEventListener("click",e=>{const b=(e.target as HTMLElement).closest("button") as HTMLElement|null;if(b?.dataset.t){state.type=b.dataset.t;render();}});
     get("am").addEventListener("click",e=>{const b=(e.target as HTMLElement).closest("button") as HTMLElement|null;const a=b?.dataset.a;if(a){state.am=state.am.includes(a)?state.am.filter((x:string)=>x!==a):[...state.am,a];render();}});
-    panel.querySelectorAll(".ap-st").forEach((w:any)=>w.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest("button");if(!b)return;const k=w.dataset.k;state[k]=Math.max(k==="cap"?1:0,Math.min(30,state[k]+(b===w.children[0]?-1:1)));render();}));
+    panel.querySelectorAll(".ap-st").forEach((w:any)=>w.addEventListener("click",(e:Event)=>{const b=(e.target as HTMLElement).closest("button");if(!b)return;const k=w.dataset.k;state[k]=Math.max(k==="cap"?1:0,Math.min(30,state[k]+(b===w.children[0]?-1:1)));render();}));
     get("av").addEventListener("click",()=>{state.avail=!state.avail;get("av").classList.toggle("on",state.avail);get("av").setAttribute("aria-pressed",String(state.avail));render();});
     const picker=inp("fi"),drop=get("dz");
     const addFiles=(files:FileList|File[])=>Array.from(files).filter(f=>f.type.startsWith("image/")).slice(0,10-state.imgs.length).forEach(file=>state.imgs.push({file,url:URL.createObjectURL(file)}));
