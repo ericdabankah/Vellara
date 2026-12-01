@@ -81,6 +81,11 @@ if (!root || !db) {
     @media (max-width:1100px) { .vellara-ops-strip { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:18px; } .vellara-ops-strip > div:nth-child(3) { border-left:0 !important; } }\n    @media (max-width:760px) { .vellara-room-allocation { padding:16px !important; } .vellara-room-map-wrap { display:flex !important; width:100%; flex-direction:column; align-items:flex-start; justify-content:flex-start !important; gap:9px !important; } .vellara-room-legend { white-space:normal; } .vellara-ops-overview { margin:0 16px 20px; } .vellara-ops-strip { grid-template-columns:1fr 1fr; padding:16px 12px; gap:14px 0; } .vellara-ops-strip > div { padding:4px 12px !important; } .vellara-ops-strip > div:nth-child(3) { border-left:0 !important; } .vellara-ops-arrival-grid { display:flex; flex-wrap:wrap; } }
     .vellara-desk-card { transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease, border-color 220ms ease; will-change: transform; }
     .vellara-desk-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20,45,35,.09); border-color: #D69B2D !important; }
+    .vellara-card-link { cursor:pointer; }
+    .vellara-card-link:focus-visible { outline:3px solid rgba(224,169,59,.58); outline-offset:4px; }
+    .vellara-ops-strip [role="button"] { cursor:pointer; border-radius:10px; transition:background-color 180ms ease,transform 180ms ease; }
+    .vellara-ops-strip [role="button"]:hover { background:rgba(31,92,74,.07); transform:translateY(-2px); }
+    .vellara-ops-strip [role="button"]:focus-visible { outline:2px solid #D69B2D; outline-offset:3px; }
     .vellara-desk-action { display:inline-flex !important; align-items:center !important; justify-content:center !important; height:44px !important; min-height:44px !important; max-height:44px !important; width:172px !important; min-width:172px !important; max-width:172px !important; flex:0 0 44px !important; box-sizing:border-box !important; padding:0 16px !important; line-height:1 !important; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#1F5C4A !important; background-color:#1F5C4A !important; border:1px solid #1F5C4A !important; color:#fff !important; opacity:1 !important; filter:none !important; border-radius:12px !important; font-size:13px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(25,45,33,.12); cursor:pointer !important; }
     .vellara-desk-action:hover:not(:disabled) { background:#174A3C !important; background-color:#174A3C !important; border-color:#174A3C !important; transform:translateY(-2px); box-shadow:0 7px 16px rgba(25,45,33,.2); }
     .vellara-desk-action:active:not(:disabled) { transform:translateY(0) scale(.985); box-shadow:0 2px 5px rgba(25,45,33,.16); }
@@ -1151,6 +1156,12 @@ if (!root || !db) {
     operationalOverview.replaceChildren(panel);
   };
 
+  const makeNavigable = (node: HTMLElement, label: string, activate: () => void) => {
+    node.classList.add("vellara-card-link"); node.tabIndex=0; node.setAttribute("role","button"); node.setAttribute("aria-label",label);
+    node.addEventListener("click",event=>{const target=event.target;if(target instanceof Element&&target.closest("button,a,input,select,textarea"))return;activate();});
+    node.addEventListener("keydown",event=>{const key=event as KeyboardEvent;if(key.target!==node||(key.key!=="Enter"&&key.key!==" "))return;key.preventDefault();activate();});
+  };
+
   const cardShell = (height: number) =>
     (() => { const card = el("div", undefined, `background:#fff;border:1px solid #E0A93B;border-radius:16px;box-sizing:border-box;padding:20px;height:${height}px;min-width:0;overflow:hidden`); card.classList.add("vellara-desk-card"); return card; })();
 
@@ -1210,9 +1221,10 @@ if (!root || !db) {
       stepper(reservation ? 1 : 0)
     );
     const actions = el("div", undefined, "width:172px;flex:0 0 172px;display:flex;flex-direction:column;gap:8px");
-    actions.append(actionButton("Confirm"), actionButton("Decline", true, "secondary"));
-    layout.append(content, actions);
-    card.append(layout);
+    const open=actionButton("Open booking",!reservation);
+    if(reservation)open.addEventListener("click",()=>{selectedReservationId=reservation.id;setActiveTab("bookings");});
+    actions.append(open);layout.append(content,actions);card.append(layout);
+    if(reservation)makeNavigable(card,"Open reservation "+String(reservation.confirmation_code||""),()=>{selectedReservationId=reservation.id;setActiveTab("bookings");});
     return card;
   };
 
@@ -1225,8 +1237,10 @@ if (!root || !db) {
       el("div", event?.summary || "No requests need a human", "font-size:17px;font-weight:650;color:#14201C;margin-top:6px;overflow-wrap:anywhere"),
       el("div", event ? formatDate(event.created_at) : "Owner handoffs and escalations will appear here when recorded.", "font-size:13px;color:#5E675F;margin-top:3px;line-height:1.4")
     );
-    layout.append(content, actionButton("Take over chat"));
-    card.append(layout);
+    const review=actionButton("Review calls",!event);
+    if(event)review.addEventListener("click",()=>{if(event.entity_type==="call"&&event.entity_id)selectedCallId=String(event.entity_id);setActiveTab("calls");});
+    layout.append(content,review);card.append(layout);
+    if(event)makeNavigable(card,"Review handoff in call records",()=>{if(event.entity_type==="call"&&event.entity_id)selectedCallId=String(event.entity_id);setActiveTab("calls");});
     return card;
   };
 
@@ -1264,10 +1278,11 @@ if (!root || !db) {
     status.append(el("span", undefined, `width:9px;height:9px;border-radius:50%;background:${call ? "#B43A32" : "#9A9A91"}`));
     status.append(document.createTextNode(call ? "Live call · " + formatDate(call.started_at) : number ? String(number.status || "Configured").replaceAll("_", " ") : "Not configured"));
     heading.append(status);
-    top.append(heading, actionButton("Take over"));
+    const viewCalls=actionButton("View calls",false);viewCalls.addEventListener("click",()=>{if(call)selectedCallId=call.id;setActiveTab("calls");});top.append(heading,viewCalls);
     const detailTitle = call ? (call.summary || "Live guest conversation") : number ? (number.label || number.phone_e164 || "Phone line ready") : "No phone line configured";
     const detail = call ? (call.guest_name || call.caller_e164 || "Guest on the line") : number ? (channels.length ? channels.map((x) => x.channel + " · " + x.status).join(" / ") : "Connect a channel to start receiving guest conversations.") : "Add a business number to activate this line.";
     card.append(top, waveform(), el("div", detailTitle, "font-size:14px;font-weight:650;color:#14201C"), el("div", detail, "font-size:13px;color:#68736B;margin-top:3px;line-height:1.35"));
+    makeNavigable(card,"Open AI call records for "+title,()=>{if(call)selectedCallId=call.id;setActiveTab("calls");});
     return card;
   };
 
@@ -1282,6 +1297,8 @@ if (!root || !db) {
       ? events.slice(0, 3).map((event) => event.summary || String(event.event_type || "").replaceAll("_", " ")).join(" · ")
       : "Automated confirmations and updates will appear here when recorded.";
     card.append(header, bar, el("div", summary, "font-size:13px;color:#68736B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
+    const latest=events[0];
+    if(latest){const destination=latest.entity_type==="reservation"?"bookings":latest.entity_type==="guest"?"inbox":latest.entity_type==="call"?"calls":"";if(destination)makeNavigable(card,"Open related "+destination+" record",()=>{if(destination==="bookings")selectedReservationId=String(latest.entity_id||"");if(destination==="inbox")selectedGuestId=String(latest.entity_id||"");if(destination==="calls")selectedCallId=String(latest.entity_id||"");setActiveTab(destination);});}
     return card;
   };
 
@@ -1888,6 +1905,9 @@ if (!root || !db) {
       item.setAttribute("aria-current",active?"page":"false");
     });
   };
+
+  Array.from(stats.children).forEach((node,index)=>{const item=node as HTMLElement;const targets=["calls","bookings","calls"];if(index<3)makeNavigable(item,"Open "+["AI call records","bookings","calls needing attention"][index],()=>setActiveTab(targets[index]));});
+  makeNavigable(roomAllocationPanel,"Open property inventory and room allocation",()=>setActiveTab("properties"));
 
   if (commandNav) {
     Array.from(commandNav.children).forEach((node,index)=>{
