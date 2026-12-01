@@ -68,7 +68,7 @@ if (!root || !db) {
     return el("span", text, `display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:600;white-space:nowrap;${styles[tone]}`);
   };
 
-  const actionButton = (text: string, primary = true, disabled = true) => {
+  const actionButton = (text: string, disabled = true) => {
     const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #183F35;background:#183F35;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:${disabled ? "0.76" : "1"}`) as HTMLButtonElement;
     button.classList.add("vellara-desk-action");
     button.disabled = disabled;
@@ -114,7 +114,7 @@ if (!root || !db) {
       stepper(reservation ? 1 : 0)
     );
     const actions = el("div", undefined, "width:172px;flex:0 0 172px;display:flex;flex-direction:column;gap:8px");
-    actions.append(actionButton("Confirm", true), actionButton("Decline", false));
+    actions.append(actionButton("Confirm"), actionButton("Decline"));
     layout.append(content, actions);
     card.append(layout);
     return card;
@@ -145,7 +145,7 @@ if (!root || !db) {
       el("div", "Payment verification is not connected", "font-size:17px;font-weight:650;color:#14201C;margin-top:6px"),
       el("div", "No payment status will be shown until a verification record exists.", "font-size:13px;color:#5E675F;margin-top:3px;line-height:1.4")
     );
-    layout.append(content, actionButton("Check with provider", true));
+    layout.append(content, actionButton("Check with provider"));
     card.append(layout);
     return card;
   };
