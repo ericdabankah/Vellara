@@ -34,6 +34,8 @@ if (!root || !db) {
     .vellara-command-nav > *:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
     .vellara-room-allocation { margin:0 48px 20px; padding:20px 22px; border:1px solid #D9CBA9; border-top:3px solid #D6A13A; border-radius:18px; background:linear-gradient(135deg,#FFFEFB 0%,#F8F4E9 100%); box-shadow:0 10px 26px rgba(35,48,37,.07); display:flex; flex-direction:column; gap:16px; min-height:132px; box-sizing:border-box; }
     .vellara-room-allocation[hidden] { display:none !important; }
+    .vellara-room-legend[hidden] { display:none !important; }
+    .vellara-ops-overview[hidden] { display:none !important; }
     .vellara-room-allocation-meta { width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:16px; row-gap:4px; }
     .vellara-room-allocation-meta > div:first-child { grid-column:1 / -1; }
     .vellara-room-allocation-meta > div:nth-child(2) { font-size:17px !important; }
@@ -485,6 +487,7 @@ if (!root || !db) {
     .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "activity_events" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, () => void refreshDesk())
+    .on("postgres_changes", { event: "*", schema: "public", table: "guests" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "organization_phone_numbers" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "phone_number_channels" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_number_routes" }, () => void refreshDesk())
