@@ -46,8 +46,8 @@ if (!root || !db) {
     @media (max-width:760px) { .vellara-room-allocation { margin:0 16px 14px; align-items:flex-start; flex-direction:column; gap:8px; } .vellara-room-allocation-meta { min-width:0; } .vellara-room-map-wrap { display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px; } .vellara-room-legend { white-space:normal; } }
     .vellara-desk-card { transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease, border-color 220ms ease; will-change: transform; }
     .vellara-desk-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20,45,35,.09); border-color: #D69B2D !important; }
-    .vellara-desk-action { display:inline-flex !important; align-items:center !important; justify-content:center !important; height:44px !important; min-height:44px !important; max-height:44px !important; width:172px !important; min-width:172px !important; max-width:172px !important; flex:0 0 44px !important; box-sizing:border-box !important; padding:0 16px !important; line-height:1 !important; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#243B2B !important; border:1px solid #243B2B !important; color:#fff !important; border-radius:12px !important; font-size:13px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(25,45,33,.12); cursor:pointer !important; }
-    .vellara-desk-action:hover:not(:disabled) { background:#192D21 !important; border-color:#192D21 !important; transform:translateY(-2px); box-shadow:0 7px 16px rgba(25,45,33,.2); }
+    .vellara-desk-action { display:inline-flex !important; align-items:center !important; justify-content:center !important; height:44px !important; min-height:44px !important; max-height:44px !important; width:172px !important; min-width:172px !important; max-width:172px !important; flex:0 0 44px !important; box-sizing:border-box !important; padding:0 16px !important; line-height:1 !important; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#31583D !important; background-color:#31583D !important; border:1px solid #31583D !important; color:#fff !important; opacity:1 !important; filter:none !important; border-radius:12px !important; font-size:13px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(25,45,33,.12); cursor:pointer !important; }
+    .vellara-desk-action:hover:not(:disabled) { background:#254832 !important; background-color:#254832 !important; border-color:#254832 !important; transform:translateY(-2px); box-shadow:0 7px 16px rgba(25,45,33,.2); }
     .vellara-desk-action:active:not(:disabled) { transform:translateY(0) scale(.985); box-shadow:0 2px 5px rgba(25,45,33,.16); }
     .vellara-desk-action:focus-visible { outline:3px solid rgba(224,169,59,.55); outline-offset:3px; }
     .vellara-desk-action:disabled { opacity:1 !important; cursor:not-allowed !important; box-shadow:none; }
@@ -95,15 +95,16 @@ if (!root || !db) {
   root.insertBefore(roomAllocationPanel, main);
 
   const renderRoomAllocation = (rooms: Row[], reservations: Row[], events: Row[]) => {
-    const allocationEvents = events.filter((event) => /^room_allocation_(started|room_selected|completed|cancelled)$/i.test(String(event.event_type || "")));
-    const latestStart = allocationEvents.find((event) => /^room_allocation_started$/i.test(String(event.event_type || "")));
-    const isActive = Boolean(latestStart);
-    const allocationId = latestStart?.metadata?.allocation_id;
-    const relatedEvents = latestStart
-      ? allocationEvents.filter((event) => new Date(event.created_at).getTime() >= new Date(latestStart.created_at).getTime() && (allocationId ? event.metadata?.allocation_id === allocationId : true))
-      : [];
-    const terminal = relatedEvents.find((event) => /^(room_allocation_completed|room_allocation_cancelled)$/i.test(String(event.event_type || "")));
-    if (terminal) { roomAllocationPanel.hidden = true; return; }
+    const allocationEvents = events
+      .filter((event) => /^room_allocation_(started|room_selected|completed|cancelled)$/i.test(String(event.event_type || "")))
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    const latestEvent = allocationEvents[0];
+    const isActive = Boolean(latestEvent && /^(room_allocation_started|room_allocation_room_selected)$/i.test(String(latestEvent.event_type || "")));
+    const allocationId = latestEvent?.metadata?.allocation_id;
+    const relatedEvents = latestEvent && allocationId
+      ? allocationEvents.filter((event) => event.metadata?.allocation_id === allocationId)
+      : latestEvent ? [latestEvent] : [];
+    const latestStart = [...relatedEvents].reverse().find((event) => /^room_allocation_started$/i.test(String(event.event_type || ""))) || (isActive ? latestEvent : null);
     roomAllocationPanel.hidden = false;
     const selectedEvent = relatedEvents.find((event) => /^room_allocation_room_selected$/i.test(String(event.event_type || "")));
     const selectedRoomId = selectedEvent?.metadata?.room_id || latestStart?.metadata?.room_id || null;
@@ -155,7 +156,7 @@ if (!root || !db) {
   };
 
   const actionButton = (text: string, disabled = true) => {
-    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #243B2B;background:#243B2B;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:1`) as HTMLButtonElement;
+    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #243B2B;background:#31583D;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:1`) as HTMLButtonElement;
     button.classList.add("vellara-desk-action");
     button.disabled = disabled;
     button.title = "This action will be enabled when the workflow is connected.";
