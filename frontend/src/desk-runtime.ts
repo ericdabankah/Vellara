@@ -1522,7 +1522,7 @@ document.head.append(propertyFormThemeStyles);
       if (!button) return;
       const label = button.textContent?.trim();
       if (label === "+ Add property") {
-        (window as any).__vellaraOpenPropertyForm?.();
+        void openAddPropertyPanel().catch((error:any)=>{console.error("VELLARA Add Property panel failed to open",error);window.alert(error?.message||"The Add Property panel could not be opened. Please refresh the desk and try again.");});
         return;
       }
       if (label === "Export") {
