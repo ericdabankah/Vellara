@@ -22,7 +22,12 @@ function injectConciergeRuntime(): Plugin {
       const animationLayer = html.slice(animationStart, scriptEnd);
       const productionScript = `<script>
 const $=i=>document.getElementById(i);
-const S="idle";
+let S="idle";
+const heroState=$("hero");
+if(heroState)new MutationObserver(()=>{
+  const state=heroState.dataset.callState||"idle";
+  S=state==="live"?"ai":state==="transferred"?"human":state==="failed"?"missed":state==="completed"?"ended":state;
+}).observe(heroState,{attributes:true,attributeFilter:["data-call-state"]});
 const date=$("date");
 if(date)date.textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}).toUpperCase();
 ${animationLayer}
