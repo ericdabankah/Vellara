@@ -83,10 +83,11 @@ export function mountCallExperience(
     .hero[data-call-state]:not([data-call-state="idle"])>div:nth-child(3){opacity:0;visibility:hidden;pointer-events:none}
     @media(max-width:1000px){.vellara-call-stage{padding-left:32px;padding-right:32px}.vellara-call-stage-inner{grid-template-columns:1fr;gap:12px}.vellara-call-stage-side{justify-content:space-between}.vellara-call-stage-actions{max-width:none}.vellara-call-stage-note{right:32px}}
     @media(max-width:760px){.vellara-call-stage{inset:62px 0 0;padding:8px 20px 20px;align-items:flex-start}.vellara-call-stage-inner{gap:10px}.vellara-call-stage-main{gap:14px;align-items:flex-start}.vellara-call-avatar{width:58px;height:58px;flex-basis:58px;font-size:20px}.vellara-call-stage-name{font-size:25px}.vellara-call-stage-side{align-items:flex-start;gap:12px}.vellara-call-stage-timer{font-size:32px}.vellara-call-stage-actions{justify-content:flex-start;gap:6px}.vellara-call-stage-actions button{height:38px;padding:0 10px;font-size:10px}.vellara-call-stage-note{left:20px;right:20px;bottom:5px;text-align:left;font-size:8px}.vellara-call-stage-wave{height:45px;opacity:.2}}
-    @media(max-width:480px){.vellara-call-stage{inset:58px 0 0;padding:8px 16px 20px}.vellara-call-stage-main{gap:12px}.vellara-call-stage-avatar{width:52px;height:52px}.vellara-call-stage-name{font-size:22px}.vellara-call-stage-side{flex-wrap:wrap}.vellara-call-stage-time{text-align:left}.vellara-call-stage-actions{flex:1 1 100%}.vellara-call-stage-actions button{flex:1 1 auto}}
+    @media(max-width:480px){.vellara-call-stage{inset:58px 0 0;padding:8px 16px 20px}.vellara-call-stage-main{gap:12px}.vellara-call-avatar{width:52px;height:52px}.vellara-call-stage-name{font-size:22px}.vellara-call-stage-side{flex-wrap:wrap}.vellara-call-stage-time{text-align:left}.vellara-call-stage-actions{flex:1 1 100%}.vellara-call-stage-actions button{flex:1 1 auto}}
     @media(prefers-reduced-motion:reduce){.vellara-call-stage,.vellara-call-avatar:before,.vellara-call-avatar:after,.vellara-call-stage-wave span{transition:none!important;animation:none!important}}
   `;
   document.head.append(style);
+  hero.classList.add("hero");
 
   const stage = document.createElement("section");
   stage.className = "vellara-call-stage";
@@ -132,7 +133,6 @@ export function mountCallExperience(
   let previousActiveCall: CallRow | null = null;
   let terminalCall: CallRow | null = null;
   let terminalUntil = 0;
-  let timerHandle = 0;
 
   const button = (label: string, enabled: boolean, primary = false, action?: () => void) => {
     const element = document.createElement("button");
@@ -255,7 +255,7 @@ export function mountCallExperience(
     }
   };
 
-  timerHandle = window.setInterval(() => {
+  window.setInterval(() => {
     const state = stage.dataset.state;
     if (!state || state === "idle" || !stage.classList.contains("is-visible")) return;
     const currentTime = timer.textContent;
@@ -266,7 +266,6 @@ export function mountCallExperience(
     timer.textContent = formatElapsed(minutes * 60 + seconds + 1);
   }, 1000);
 
-  void timerHandle;
   idle();
 
   return { render };
