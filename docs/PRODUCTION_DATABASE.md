@@ -156,7 +156,7 @@ The frontend's `src/lib/database.types.ts` is generated from the live production
 
 ## Still required before production go-live
 
-1. Add the production URL to Supabase Auth's Site URL and Redirect URLs allow-list, then verify email confirmation, magic-link and password-recovery redirects. This setting still requires dashboard configuration.
+1. Set Supabase Auth Site URL to `https://vellara-37a.pages.dev` and add `https://vellara-37a.pages.dev/**` to Redirect URLs. The authenticator sends confirmation, magic-link and recovery redirects to the production origin root. This setting still requires dashboard configuration.
 2. Run controlled signup, confirmation, sign-in, sign-out and recovery tests with an explicitly designated test account. Do not create test accounts or sample business data without approval.
 3. Complete two-owner cross-tenant RLS tests using separate real Auth users.
 4. Complete browser acceptance for property creation, property/room image upload, private image display and unauthorized cross-tenant access.
