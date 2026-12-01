@@ -1979,6 +1979,8 @@ if (!root) {
     const arrivals = root!.querySelector("#arrivals") as HTMLElement;
     const lineCount=root!.querySelector("#ln");if(lineCount)lineCount.textContent=activeCalls.length+" active";
     const needCount=root!.querySelector("#nn");if(needCount)needCount.textContent=(pendingReservations.length+attentionEvents.length)+" open";
+    const liveHero=root!.querySelector("#liveN");if(liveHero)liveHero.textContent=String(activeCalls.length);
+    const needHero=root!.querySelector("#needN");if(needHero)needHero.textContent=String(pendingReservations.length+attentionEvents.length);
     if (lines) {
       lines.replaceChildren();
       if (!activeCalls.length) lines.append(emptyRow("No active calls","Live call records will appear here"));
@@ -2072,6 +2074,7 @@ if (!root) {
     callExperience.render(callRows, allCallRows);
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
+    const lineMetric=root!.querySelector("#laneN");if(lineMetric)lineMetric.textContent=String(numberRows.length);
     const eventRows: Row[] = events.data || [];
     const humanEvents = eventRows.filter((event: Row) => /^(human_required|handoff_requested|manual_review_required|escalation_created)$/i.test(String(event.event_type || "")));
     renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || []);
