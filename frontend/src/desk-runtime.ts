@@ -1596,7 +1596,7 @@ if (!root || !db) {
     overlay.addEventListener("click",event=>{if(event.target===overlay)dismiss();});
     name.input.addEventListener("input",()=>{
       if(slug.input.dataset.edited==="true")return;
-      slug.input.value=name.input.value.normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      slug.input.value=name.input.value.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
     });
     slug.input.addEventListener("input",()=>{slug.input.dataset.edited="true";});
     dialog.addEventListener("keydown",event=>{
