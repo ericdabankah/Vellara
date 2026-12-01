@@ -109,20 +109,31 @@ if (!root || !db) {
     const reservation = reservations.find((item) => item.id === reservationId);
     roomAllocationMeta.replaceChildren(
       el("div", "ROOM ALLOCATION · LIVE", "font-size:9px;font-weight:800;letter-spacing:.8px;color:#8A5A00"),
-      el("div", reservation?.confirmation_code || reservation?.guest_name || "Assigning a room", "font-size:13px;font-weight:700;color:#14201C;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),
+      el("div", reservation?.confirmation_code || "Assigning a room", "font-size:13px;font-weight:700;color:#14201C;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),
       el("div", `${rooms.length} rooms · live assignment`, "font-size:10px;color:#68736B;margin-top:2px")
     );
     roomAllocationMap.replaceChildren();
     const bookedStatuses = new Set(["confirmed", "booked", "checked_in", "occupied", "in_house"]);
-    const today = new Date(); today.setHours(0,0,0,0);
-    rooms.forEach((room) => {
-      const roomReservations = reservations.filter((item) => item.room_id === room.id && bookedStatuses.has(String(item.status || "").toLowerCase()));
-      const hasCurrentBooking = roomReservations.some((item) => { const start = item.arrival_date ? new Date(item.arrival_date + "T00:00:00") : null; const end = item.departure_date ? new Date(item.departure_date + "T00:00:00") : null; return (!start || start <= today) && (!end || end > today); });
+    const targetStart = reservation?.arrival_date ? new Date(reservation.arrival_date + "T00:00:00") : new Date();
+    const targetEnd = reservation?.departure_date ? new Date(reservation.departure_date + "T00:00:00") : new Date(targetStart.getTime() + 86400000);
+    const sortedRooms = [...rooms].sort((a, b) => String(a.room_number || "").localeCompare(String(b.room_number || ""), undefined, { numeric: true, sensitivity: "base" }));
+    sortedRooms.forEach((room) => {
+      const hasConflictingBooking = reservations.some((item) => {
+        if (item.room_id !== room.id || item.id === reservationId || !bookedStatuses.has(String(item.status || "").toLowerCase())) return false;
+        const bookingStart = item.arrival_date ? new Date(item.arrival_date + "T00:00:00") : null;
+        const bookingEnd = item.departure_date ? new Date(item.departure_date + "T00:00:00") : null;
+        if (!bookingStart || !bookingEnd) return true;
+        return bookingStart < targetEnd && bookingEnd > targetStart;
+      });
+      const roomUnavailable = /^(booked|occupied|maintenance|out_of_service|out of service)$/i.test(String(room.status || ""));
       const isAllocating = room.id === selectedRoomId;
-      const status = isAllocating ? "allocating" : (hasCurrentBooking || /^(booked|occupied|maintenance|out_of_service)$/i.test(String(room.status || ""))) ? "booked" : "available";
-      const tile = el("div", String(room.room_number || "").slice(0,5), "");
+      const status = isAllocating ? "allocating" : (hasConflictingBooking || roomUnavailable) ? "booked" : "available";
+      const roomLabel = String(room.room_number || "Room").slice(0,5);
+      const tile = el("div", roomLabel, "");
       tile.className = `vellara-room-tile ${status}`;
-      tile.title = `${room.room_number} · ${status === "allocating" ? "Currently allocating" : status === "booked" ? "Booked / unavailable" : "Available"}`;
+      tile.setAttribute("role", "img");
+      tile.setAttribute("aria-label", `Room ${roomLabel}: ${status === "allocating" ? "currently being allocated" : status === "booked" ? "booked or unavailable for these dates" : "available for these dates"}`);
+      tile.title = `${roomLabel} · ${status === "allocating" ? "Currently allocating" : status === "booked" ? "Booked / unavailable for requested dates" : "Available for requested dates"}`;
       roomAllocationMap.append(tile);
     });
     if (!rooms.length) roomAllocationMap.append(el("span", "No rooms have been added to this property yet.", "font-size:11px;color:#68736B"));
