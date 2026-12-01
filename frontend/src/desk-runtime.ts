@@ -1738,6 +1738,7 @@ document.head.append(propertyFormThemeStyles);
     const inp=(key:string)=>dialog.querySelector('[data-k="'+key+'"]') as HTMLInputElement|HTMLTextAreaElement;
     const state={name:"",type:"Room",loc:"",desc:"",cap:2,beds:1,baths:1,size:"",price:"",am:[] as string[],avail:true,imgs:[] as File[]};
     const previewUrls=new Map<File,string>();
+    let savedProperty:Row|null=null,detailsSaved=false,uploadedCount=0;
     let busy=false;const status=q(".ap-msg"),save=q(".ap-ft .vellara-desk-action") as HTMLButtonElement;
     const close=()=>{previewUrls.forEach(url=>URL.revokeObjectURL(url));previewUrls.clear();overlay.remove();if(opener?.isConnected)opener.focus();};
     const money=(n:number)=>"GHS "+Math.round(n).toLocaleString("en-GH");
@@ -1771,23 +1772,35 @@ document.head.append(propertyFormThemeStyles);
       if(!(Number(state.price)>0)){dialog.querySelector('[data-err="price"]')!.textContent="Add a price per night greater than zero.";valid=false;}
       if(!valid)return;
       busy=true;save.disabled=true;save.textContent="Publishing…";q(".ap-ft span").textContent="Saving property and photos…";status.textContent="";
-      const slug=state.name.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-      const estate=state.type==="Apartment"||state.type==="Villa",vertical=estate?"real_estate":"hospitality",propertyType=estate?state.type.toLowerCase():"hotel";
-      const {data,error}=await db.rpc("create_property",{p_organization_id:activeOrgId,p_vertical:vertical,p_property_type:propertyType,p_name:state.name,p_slug:slug,p_description:state.desc,p_city:state.loc||null,p_region:null,p_timezone_override:"Africa/Accra",p_currency_override:"GHS"});
-      if(error){status.textContent=/duplicate|unique/i.test(error.message||"")?"That property URL is already in use. Change the property name.":(error.message||"The property could not be created.");busy=false;save.disabled=false;save.textContent="Publish property";q(".ap-ft span").textContent="Not saved yet";return;}
-      const property=Array.isArray(data)?data[0]:data;if(!property?.id){status.textContent="The database returned no property ID. Refresh and try again.";busy=false;save.disabled=false;return;}
-      const details={listing_type:state.type,nightly_price_minor:Math.round(Number(state.price)*100),guest_capacity:state.cap,bedrooms:state.beds,bathrooms:state.baths,size_sqm:Number(state.size)||null,amenities:state.am,is_available:state.avail};
-      const {error:detailError}=await db.from("properties").update(details).eq("id",property.id).eq("organization_id",activeOrgId);
-      if(detailError){status.textContent="Property created, but listing details failed to save: "+detailError.message;busy=false;save.disabled=false;save.textContent="Retry details";await refreshDesk();return;}
-      const {data:userData,error:userError}=await db.auth.getUser();if(userError||!userData?.user?.id){status.textContent="Details saved, but your session expired before photos uploaded. Sign in again to add them.";busy=false;save.disabled=false;save.textContent="Retry photos";await refreshDesk();return;}
-      let uploaded=0,uploadError="";
-      for(const file of state.imgs){const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"} as Record<string,string>)[file.type],mediaId=crypto.randomUUID(),storagePath=activeOrgId+"/"+property.id+"/"+mediaId+"."+ext;
-        const {error:storageError}=await db.storage.from("property-assets").upload(storagePath,file,{contentType:file.type,cacheControl:"3600",upsert:false});if(storageError){uploadError=storageError.message;break;}
-        const payload:Row={id:mediaId,organization_id:activeOrgId,property_id:property.id,room_id:null,real_estate_unit_id:null,bucket_id:"property-assets",storage_path:storagePath,mime_type:file.type,file_size_bytes:file.size,alt_text:state.name+" · Property photo",display_order:uploaded,is_cover:uploaded===0,uploaded_by:userData.user.id};
-        const {error:mediaError}=await db.from("property_media").insert(payload);if(mediaError){await db.functions.invoke("cleanup-orphan-property-upload",{body:{organizationId:activeOrgId,propertyId:property.id,storagePath}});uploadError=mediaError.message;break;}uploaded++;
+      if(!savedProperty){
+        const slug=state.name.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+        const estate=state.type==="Apartment"||state.type==="Villa",vertical=estate?"real_estate":"hospitality",propertyType=estate?state.type.toLowerCase():"hotel";
+        const {data,error}=await db.rpc("create_property",{p_organization_id:activeOrgId,p_vertical:vertical,p_property_type:propertyType,p_name:state.name,p_slug:slug,p_description:state.desc,p_city:state.loc||null,p_region:null,p_timezone_override:"Africa/Accra",p_currency_override:"GHS"});
+        if(error){status.textContent=/duplicate|unique/i.test(error.message||"")?"That property URL is already in use. Change the property name.":(error.message||"The property could not be created.");busy=false;save.disabled=false;save.textContent="Publish property";q(".ap-ft span").textContent="Not saved yet";return;}
+        savedProperty=Array.isArray(data)?data[0]:data;
+        if(!savedProperty?.id){status.textContent="The database returned no property ID. Refresh and try again.";savedProperty=null;busy=false;save.disabled=false;return;}
+      }
+      if(!detailsSaved){
+        const details={listing_type:state.type,nightly_price_minor:Math.round(Number(state.price)*100),guest_capacity:state.cap,bedrooms:state.beds,bathrooms:state.baths,size_sqm:Number(state.size)||null,amenities:state.am,is_available:state.avail};
+        const {error:detailError}=await db.from("properties").update(details).eq("id",savedProperty.id).eq("organization_id",activeOrgId);
+        if(detailError){status.textContent="Property created, but listing details failed to save: "+detailError.message;busy=false;save.disabled=false;save.textContent="Retry details";q(".ap-ft span").textContent="Property created";return;}
+        detailsSaved=true;
+      }
+      const {data:userData,error:userError}=await db.auth.getUser();
+      if(userError||!userData?.user?.id){status.textContent="Details saved, but your session expired before photos uploaded. Sign in again to add them.";busy=false;save.disabled=false;save.textContent="Retry photos";q(".ap-ft span").textContent="Property saved";return;}
+      let uploadError="";
+      for(let index=uploadedCount;index<state.imgs.length;index++){
+        const file=state.imgs[index],ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"} as Record<string,string>)[file.type];
+        const mediaId=crypto.randomUUID(),storagePath=activeOrgId+"/"+savedProperty.id+"/"+mediaId+"."+ext;
+        const {error:storageError}=await db.storage.from("property-assets").upload(storagePath,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+        if(storageError){uploadError=storageError.message;break;}
+        const payload:Row={id:mediaId,organization_id:activeOrgId,property_id:savedProperty.id,room_id:null,real_estate_unit_id:null,bucket_id:"property-assets",storage_path:storagePath,mime_type:file.type,file_size_bytes:file.size,alt_text:state.name+" · Property photo",display_order:uploadedCount,is_cover:uploadedCount===0,uploaded_by:userData.user.id};
+        const {error:mediaError}=await db.from("property_media").insert(payload);
+        if(mediaError){const cleanup=await db.functions.invoke("cleanup-orphan-property-upload",{body:{organizationId:activeOrgId,propertyId:savedProperty.id,storagePath}});uploadError=mediaError.message+(cleanup.error?" · Temporary file cleanup also failed: "+cleanup.error.message:"");break;}
+        uploadedCount++;
       }
       try{await refreshDesk();if(activeTab==="properties")renderPropertiesWorkspace();}catch(refreshError){console.error("Property saved but refresh failed:",refreshError);}
-      if(uploadError){status.textContent="Property details saved. "+uploaded+" of "+state.imgs.length+" photos uploaded. "+uploadError;busy=false;save.disabled=false;save.textContent="Retry photos";q(".ap-ft span").textContent="Property saved";return;}
+      if(uploadError){status.textContent="Property details saved. "+uploadedCount+" of "+state.imgs.length+" photos uploaded. "+uploadError;busy=false;save.disabled=false;save.textContent="Retry photos";q(".ap-ft span").textContent="Property saved";return;}
       q(".ap-ok").classList.add("on");q(".ap-ft span").textContent="Published and saved";save.textContent="Published";window.setTimeout(()=>close(),700);
     };
     save.addEventListener("click",()=>void publish());q(".ap-x").addEventListener("click",()=>{if(!busy)close();});q(".ap-ft .vellara-room-form-cancel").addEventListener("click",()=>{if(!busy)close();});overlay.addEventListener("click",ev=>{if(ev.target===overlay&&!busy)close();});dialog.addEventListener("keydown",ev=>{const e=ev as KeyboardEvent;if(e.key==="Escape"&&!busy){e.preventDefault();close();}});
