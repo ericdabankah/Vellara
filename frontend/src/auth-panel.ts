@@ -1,7 +1,6 @@
 import {
   createAccount,
   createWorkspace,
-  getCurrentSession,
   loadAvailableSignupPlans,
   loadWorkspaces,
   requestMagicLink,
@@ -189,14 +188,6 @@ async function openWorkspace(user: User) {
   window.setTimeout(() => window.location.replace("/desk.html"), 850);
 }
 
-async function restoreSession() {
-  try {
-    const session = await getCurrentSession();
-    if (session?.user) await openWorkspace(session.user);
-  } catch (error) {
-    showStatus("err", error instanceof Error ? error.message : "Could not restore your VELLARA session.");
-  }
-}
 
 if (!isSupabaseConfigured) {
   [signInButton, signupButton, magicLinkButton, nextButton].forEach((button) => { button.disabled = true; });
@@ -266,5 +257,4 @@ if (!isSupabaseConfigured) {
   };
 
   void syncPlanCatalogue();
-  void restoreSession();
 }
