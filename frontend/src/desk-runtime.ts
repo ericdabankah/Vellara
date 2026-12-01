@@ -408,7 +408,6 @@ if (!root || !db) {
     const completed = rows.filter((r) => ["completed", "answered"].includes(String(r.status || "").toLowerCase())).length;
     const missed = rows.filter((r) => ["missed", "no_answer", "failed"].includes(String(r.status || "").toLowerCase())).length;
     const escalated = rows.filter((r) => ["transferred", "escalated", "human_required"].includes(String(r.status || "").toLowerCase()) || /transfer|escalat|human/i.test(String(r.outcome || ""))).length;
-    const live = rows.filter((r) => ["ringing", "in_progress"].includes(String(r.status || "").toLowerCase())).length;
     const selected = rows.find((r) => r.id === selectedCallId) || rows[0] || null;
     if (selected && !selectedCallId) selectedCallId = selected.id;
 
