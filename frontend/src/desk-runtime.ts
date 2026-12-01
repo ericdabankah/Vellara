@@ -1159,6 +1159,8 @@ if (!root) {
     operationalOverview.replaceChildren(panel);
     [occupancyCell,roomCell,arrivalsCell,recentCell].forEach((cell,index)=>makeNavigable(cell,["Open property inventory","Open room allocation details","Open today's arrivals","Open the latest call record"][index],()=>{if(index<2)setActiveTab("properties");else if(index===2)setActiveTab("bookings");else{if(call)selectedCallId=call.id;setActiveTab("calls");}}));
   };
+  void renderRoomAllocation;
+  void renderOperationalOverview;
 
   const makeNavigable = (node: HTMLElement, label: string, activate: () => void) => {
     node.classList.add("vellara-card-link"); node.tabIndex=0; node.setAttribute("role","button"); node.setAttribute("aria-label",label);
@@ -1929,10 +1931,10 @@ if (!root) {
   const initials = (value: string) => value.trim().split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()||"").join("") || "VC";
   const emptyRow = (message: string, detail: string) => { const row = safeText("div","", "row"); const copy = safeText("div","", "t"); copy.append(safeText("b",message),safeText("small",detail)); row.append(copy); return row; };
   const renderConciergeDashboard = (activeCalls: Row[], pendingReservations: Row[], recent: Row[], attentionEvents: Row[], rooms: Row[], reservations: Row[]) => {
-    const lines = root.querySelector("#lines") as HTMLElement;
-    const needs = root.querySelector("#need") as HTMLElement;
-    const records = root.querySelector("#recs") as HTMLElement;
-    const arrivals = root.querySelector("#arrivals") as HTMLElement;
+    const lines = root!.querySelector("#lines") as HTMLElement;
+    const needs = root!.querySelector("#need") as HTMLElement;
+    const records = root!.querySelector("#recs") as HTMLElement;
+    const arrivals = root!.querySelector("#arrivals") as HTMLElement;
     if (lines) {
       lines.replaceChildren();
       if (!activeCalls.length) lines.append(emptyRow("No active calls","Live call records will appear here"));
@@ -1960,12 +1962,12 @@ if (!root) {
     const occupiedIds=new Set(reservations.filter(item=>item.room_id&&["confirmed","checked_in","in_house","occupied"].includes(String(item.status||"").toLowerCase())&&item.arrival_date&&new Date(item.arrival_date+"T00:00:00")<=today&&(!item.departure_date||new Date(item.departure_date+"T00:00:00")>today)).map(item=>String(item.room_id)));
     const occupied=rooms.filter(room=>String(room.status||"").toLowerCase()==="occupied"||occupiedIds.has(String(room.id))).length;
     const rate=totalRooms?Math.round(occupied/totalRooms*100):0;
-    const rateNode=root.querySelector("#occupancy-rate"); if(rateNode)rateNode.textContent=totalRooms?rate+"%":"—";
-    const roomsNode=root.querySelector("#occupancy-rooms");if(roomsNode)roomsNode.textContent=totalRooms?occupied+"/"+totalRooms:"—";
-    const arrivalsNode=root.querySelector("#occupancy-arrivals");if(arrivalsNode)arrivalsNode.textContent=String(arrivals?reservations.filter(item=>item.arrival_date&&new Date(item.arrival_date+"T00:00:00").toDateString()===today.toDateString()).length:0);
-    const arc=root.querySelector("#ga") as SVGElement|null;if(arc)arc.setAttribute("stroke-dashoffset",String(totalRooms?264*(1-rate/100):264));
-    const chart=root.querySelector("#chart") as HTMLElement;
-    if(chart){chart.replaceChildren();const counts=Array.from({length:12},(_,index)=>{const hour=new Date();hour.setHours(hour.getHours()-(11-index),0,0,0);return recent.filter(call=>call.started_at&&new Date(call.started_at).getHours()===hour.getHours()&&new Date(call.started_at).toDateString()===hour.toDateString()).length;});const max=Math.max(1,...counts);const bars=safeText("div","","concierge-bars");counts.forEach((count,index)=>{const bar=safeText("div","","concierge-bar-wrap");const fill=safeText("span","","concierge-bar");fill.style.height=Math.max(3,count/max*100)+"%";fill.title=count+" calls";bar.append(fill,safeText("small",String((new Date().getHours()-11+index+24)%24)+":00"));bars.append(bar);});chart.append(bars);const countLabel=root.querySelector("#cvn");if(countLabel)countLabel.textContent=String(recent.length)+" records";}
+    const rateNode=root!.querySelector("#occupancy-rate"); if(rateNode)rateNode.textContent=totalRooms?rate+"%":"—";
+    const roomsNode=root!.querySelector("#occupancy-rooms");if(roomsNode)roomsNode.textContent=totalRooms?occupied+"/"+totalRooms:"—";
+    const arrivalsNode=root!.querySelector("#occupancy-arrivals");if(arrivalsNode)arrivalsNode.textContent=String(arrivals?reservations.filter(item=>item.arrival_date&&new Date(item.arrival_date+"T00:00:00").toDateString()===today.toDateString()).length:0);
+    const arc=root!.querySelector("#ga") as SVGElement|null;if(arc)arc.setAttribute("stroke-dashoffset",String(totalRooms?264*(1-rate/100):264));
+    const chart=root!.querySelector("#chart") as HTMLElement;
+    if(chart){chart.replaceChildren();const counts=Array.from({length:12},(_,index)=>{const hour=new Date();hour.setHours(hour.getHours()-(11-index),0,0,0);return recent.filter(call=>call.started_at&&new Date(call.started_at).getHours()===hour.getHours()&&new Date(call.started_at).toDateString()===hour.toDateString()).length;});const max=Math.max(1,...counts);const bars=safeText("div","","concierge-bars");counts.forEach((count,index)=>{const bar=safeText("div","","concierge-bar-wrap");const fill=safeText("span","","concierge-bar");fill.style.height=Math.max(3,count/max*100)+"%";fill.title=count+" calls";bar.append(fill,safeText("small",String((new Date().getHours()-11+index+24)%24)+":00"));bars.append(bar);});chart.append(bars);const countLabel=root!.querySelector("#cvn");if(countLabel)countLabel.textContent=String(recent.length)+" records";}
   };
   async function refreshDesk() {
     if (!activeOrgId) return;
@@ -2034,8 +2036,8 @@ if (!root) {
     setMetric(1, String(allBookings.count || 0), "bookings");
     setMetric(2, String(guests.data?.length || 0), "guest profiles");
     setMetric(3, String(allPropertyRows.length), "properties");
-    const workspaceName=root.querySelector("[data-workspace-name]");if(workspaceName)workspaceName.textContent=String((window as any).__vellaraWorkspaceName||"Your workspace");
-    const status=root.querySelector("#workspace-status");if(status)status.lastChild!.textContent="Workspace connected";
+    const workspaceName=root!.querySelector("[data-workspace-name]");if(workspaceName)workspaceName.textContent=String((window as any).__vellaraWorkspaceName||"Your workspace");
+    const status=root!.querySelector("#workspace-status");if(status)status.lastChild!.textContent="Workspace connected";
 
     const reservationRows: Row[] = bookings.data || [];
     const needs: HTMLElement[] = [
