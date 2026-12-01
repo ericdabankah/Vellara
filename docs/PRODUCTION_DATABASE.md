@@ -24,26 +24,35 @@ Applied migration history:
 | 20261125174644 | `limit_browser_billing_column_visibility` |
 | 20261125174736 | `enforce_one_live_call_per_receptionist` |
 | 20261128181613 | `restrict_public_subscription_catalog_grants` |
+| 20261201080325 | `property_management_foundation` |
+| 20261201080333 | `atomic_property_creation` |
+| 20261201080335 | `enforce_active_property_inventory` |
+| 20261201080337 | `restrict_inventory_table_privileges` |
+| 20261201080338 | `restrict_property_table_update_privileges` |
+| 20261201080341 | `real_estate_inventory_and_property_media` |
+| 20261201080342 | `restrict_property_media_update_privileges` |
 
-## Property foundation status (checked 2026-11-30)
+## Property foundation and media production rollout (checked 2026-12-01)
 
-The connected production project currently has 19 public application tables, all with row-level security enabled. The property-management migration stack below exists in the repository and passed the isolated migration replay/pgTAP workflow (98 assertions), but these migrations are **not yet recorded as applied** in the connected project:
+The complete property and media migration stack is now applied to the connected production project. The seven migration versions above are the exact versions recorded by Supabase. Repository migration filenames were aligned to those production versions so a future CLI migration comparison will not try to replay the same SQL under stale timestamps.
 
-- `20261126120000_property_management_foundation`
-- `20261127130000_atomic_property_creation`
-- `20261127140000_enforce_active_property_inventory`
-- `20261127150000_restrict_inventory_table_privileges`
-- `20261128100000_restrict_property_table_update_privileges`
+The live preflight immediately before rollout found one organization, one active membership, one profile, one Auth user, zero rooms, zero reservations, zero blank room types, and zero normalized duplicate room-number groups. The legacy inventory backfill therefore had no room or reservation rows to move. The current organization is a hotel workspace, so the migration enabled its `hospitality` module. No property row or test customer data was inserted.
 
-Until this stack is applied through the approved migration workflow, the live project does not expose `properties`, `organization_modules`, `property_staff_assignments`, or `room_types`, and the Owner Desk must keep property management visibly gated. Do not mark the property workspace as ready based only on the presence of frontend code or isolated CI success.
+The production schema now includes:
+- `organization_modules`
+- `properties`
+- `property_staff_assignments`
+- `room_types`
+- `real_estate_units`
+- `property_media`
 
-The latest applied migration (`20261128181613`) has a newer timestamp than the last pending property migration (`20261128100000`). Before rollout, compare local and remote history with `supabase migration list`, inspect `supabase db push --dry-run`, and confirm the CLI will apply every missing property migration in timestamp order. Do not use `migration repair` to mark these migrations applied because their SQL has not run.
+All six tables were verified with RLS enabled. The `property-assets` Storage bucket exists, is private, and accepts only JPEG, PNG, WebP and AVIF images up to 20 MB. Its authenticated object policies are scoped by organization and property. No public bucket access or service-role key is exposed to the browser.
 
-The live data inspection on 2026-11-30 found one organization, one active membership and one profile, with no guest, room or reservation rows. The property migration's legacy-inventory preflight therefore has no existing room/reservation rows to backfill at this snapshot. Re-run the preflight against the live database immediately before applying the migration; do not rely on this historical count.
+Effective privilege checks confirmed that authenticated users have no table-wide UPDATE on `real_estate_units` or `property_media`; only approved mutable columns are updateable. Tenant identifiers, storage paths and physical media deletion remain unavailable to browser roles.
 
-Supabase's security advisor currently reports leaked-password protection disabled. Enable it if the project's plan supports the feature; Supabase documents it as available on Pro and above. The performance advisor reports unused indexes only, which is expected before application traffic and is not a reason to remove indexes.
+The latest Supabase security advisor reports one warning: leaked-password protection is disabled. The performance advisor reports unused indexes only; the health advisor reports no issues. Do not remove the unused indexes before meaningful application traffic exists. Enable leaked-password protection in Auth settings if the current project plan supports it.
 
-New public-schema tables are no longer automatically exposed through the Supabase Data API as of 2026-10-30. Every future migration must explicitly grant the required roles and enable RLS with tenant-scoped policies. The property migration stack includes explicit grants and RLS policies; keep this requirement in the review checklist.
+New public-schema tables are not automatically exposed through the Supabase Data API. The applied migration stack explicitly grants the required roles and enables tenant-scoped RLS. Preserve this requirement for every future public-schema migration.
 
 ## Tenant foundation retained
 
@@ -137,20 +146,20 @@ The frontend's `src/lib/database.types.ts` is generated from the live production
 
 ## Verification performed
 
-- Confirmed all 19 public application tables have RLS enabled.
-- Confirmed plan catalogue contains exactly the four approved plan names.
-- Confirmed security advisor returns no lints.
-- Verified browser roles cannot read call-capacity leases, billing webhook events, billing customer references, or provider price references; only `service_role` can execute the capacity reservation function.
-- Confirmed health advisor returns no lints.
-- Performance advisor returns no unindexed foreign-key findings; unused-index notices are expected before application traffic.
-- Ran transaction-scoped SQL checks for number-slot limit, receptionist-instance limit, simultaneous-call limit, lease release, and overlapping room reservations. All checks passed and the transaction was rolled back. No test organization, user, guest, call, or reservation rows were left behind.
-- Existing auth-user and tenant tables remain empty. No owner accounts were created and no confirmation emails were sent.
+- Confirmed the six new property/media tables have RLS enabled.
+- Confirmed the private `property-assets` bucket, MIME restrictions, size limit and three organization/property-scoped object policies.
+- Verified effective browser grants: no table-wide UPDATE on real-estate inventory/media, no update to tenant identity or storage path, and no media DELETE.
+- Confirmed the existing production tenant remains intact: one Auth user, one profile, one organization and one active membership. No test users, properties, rooms, guests, calls or reservations were created.
+- Confirmed the health advisor returns no lints. The security advisor reports only leaked-password protection disabled. The performance advisor reports unused indexes only.
+- Earlier isolated CI replay and pgTAP suites passed before the production rollout. No destructive SQL or table reset was run.
 
 ## Still required before production go-live
 
-1. Capture the applied production SQL into the repository's canonical migration files using the Supabase CLI workflow.
-2. Set and verify the deployed Owner Desk redirect URL and production Supabase environment variables.
-3. Complete real signup, email confirmation, sign-in, and password recovery tests.
-4. Complete two-owner cross-tenant RLS tests using real signup flows.
-5. Backend integration for payment webhooks, phone verification, receptionist provisioning, Retell/voice events, call control, and dashboard activity.
-6. Finalize Growth/Premium limits, prices, provider, trial, taxes, grace period, cancellation, and Enterprise sales workflow.
+1. Add the production URL to Supabase Auth's Site URL and Redirect URLs allow-list, then verify email confirmation, magic-link and password-recovery redirects. This setting still requires dashboard configuration.
+2. Run controlled signup, confirmation, sign-in, sign-out and recovery tests with an explicitly designated test account. Do not create test accounts or sample business data without approval.
+3. Complete two-owner cross-tenant RLS tests using separate real Auth users.
+4. Complete browser acceptance for property creation, property/room image upload, private image display and unauthorized cross-tenant access.
+5. The Cloudflare Pages production environment now has the VELLARA Supabase URL and publishable key. Preview environment variables are intentionally blank so preview builds cannot write to production.
+6. The Pages project has no custom domain and no production deployment yet. Its configured production branch is `main`; PR #42 is still stacked on a feature branch. Do not merge or retarget the full feature stack until its dependency chain and full diff are reviewed.
+7. Backend integration remains required for payment webhooks, phone verification, receptionist provisioning, Retell/voice events, call control and dashboard activity.
+8. Finalize Growth/Premium limits, prices, provider, trial, taxes, grace period, cancellation and Enterprise sales workflow.
