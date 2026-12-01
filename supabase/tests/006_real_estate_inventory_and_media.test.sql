@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(16);
 
 select ok(to_regclass('public.real_estate_units') is not null, 'real_estate_units exists');
 select ok(to_regclass('public.property_media') is not null, 'property_media exists');
@@ -13,6 +13,8 @@ select ok(not has_table_privilege('anon', 'public.real_estate_units', 'SELECT'),
 select ok(not has_table_privilege('anon', 'public.property_media', 'SELECT'), 'anon cannot read media metadata');
 select ok(not has_table_privilege('authenticated', 'public.real_estate_units', 'DELETE'), 'browser users cannot delete real-estate units directly');
 select ok(not has_table_privilege('authenticated', 'public.property_media', 'DELETE'), 'browser users cannot delete media metadata directly');
+
+select ok(pg_get_indexdef('public.real_estate_units_unit_code_unique'::regclass) ilike '%lower(btrim(unit_code))%', 'real-estate unit codes are unique after case and whitespace normalization');
 
 select ok(has_column_privilege('authenticated', 'public.real_estate_units', 'status', 'UPDATE'), 'authenticated can update listing status');
 select ok(not has_column_privilege('authenticated', 'public.real_estate_units', 'organization_id', 'UPDATE'), 'authenticated cannot move a unit between organizations');
