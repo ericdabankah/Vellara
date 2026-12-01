@@ -1935,6 +1935,8 @@ if (!root) {
 
   const setActiveTab = (tab: string) => {
     activeTab = tab;
+    const label=root.querySelector("#ddl");
+    if(label)label.textContent=({command:"Command centre",calls:"AI calls & records",inbox:"Guest inbox",bookings:"Bookings",properties:"Properties"} as Record<string,string>)[tab]||"Command centre";
     const isCommand = tab === "command";
     main.style.display = isCommand ? "grid" : "none";
     operationalOverview.hidden = true;
