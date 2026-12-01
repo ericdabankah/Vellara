@@ -31,8 +31,8 @@ if (!root) {
   let selectedReservationId = "";
   let selectedRoomId = "";
   const isNativeConcierge = root.hasAttribute("data-concierge-native");
-  const callExperience = isNativeConcierge
-    ? { render: (_activeCalls: Row[], _latestCalls: Row[]) => undefined }
+  const callExperience: ReturnType<typeof mountCallExperience> = isNativeConcierge
+    ? { render: () => undefined }
     : mountCallExperience(hero, summary, (callId) => {
         selectedCallId = callId;
         setActiveTab("calls");
