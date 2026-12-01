@@ -46,10 +46,12 @@ if (!root || !db) {
     @media (max-width:760px) { .vellara-room-allocation { margin:0 16px 14px; align-items:flex-start; flex-direction:column; gap:8px; } .vellara-room-allocation-meta { min-width:0; } .vellara-room-map-wrap { display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px; } .vellara-room-legend { white-space:normal; } }
     .vellara-desk-card { transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease, border-color 220ms ease; will-change: transform; }
     .vellara-desk-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20,45,35,.09); border-color: #D69B2D !important; }
-    .vellara-desk-action { display:inline-flex !important; align-items:center !important; justify-content:center !important; height:44px !important; min-height:44px !important; max-height:44px !important; width:172px !important; min-width:172px !important; max-width:172px !important; flex:0 0 44px !important; box-sizing:border-box !important; padding:0 16px !important; line-height:1 !important; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#31583D !important; background-color:#31583D !important; border:1px solid #31583D !important; color:#fff !important; opacity:1 !important; filter:none !important; border-radius:12px !important; font-size:13px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(25,45,33,.12); cursor:pointer !important; }
-    .vellara-desk-action:hover:not(:disabled) { background:#254832 !important; background-color:#254832 !important; border-color:#254832 !important; transform:translateY(-2px); box-shadow:0 7px 16px rgba(25,45,33,.2); }
+    .vellara-desk-action { display:inline-flex !important; align-items:center !important; justify-content:center !important; height:44px !important; min-height:44px !important; max-height:44px !important; width:172px !important; min-width:172px !important; max-width:172px !important; flex:0 0 44px !important; box-sizing:border-box !important; padding:0 16px !important; line-height:1 !important; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#1F5C4A !important; background-color:#1F5C4A !important; border:1px solid #1F5C4A !important; color:#fff !important; opacity:1 !important; filter:none !important; border-radius:12px !important; font-size:13px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(25,45,33,.12); cursor:pointer !important; }
+    .vellara-desk-action:hover:not(:disabled) { background:#174A3C !important; background-color:#174A3C !important; border-color:#174A3C !important; transform:translateY(-2px); box-shadow:0 7px 16px rgba(25,45,33,.2); }
     .vellara-desk-action:active:not(:disabled) { transform:translateY(0) scale(.985); box-shadow:0 2px 5px rgba(25,45,33,.16); }
     .vellara-desk-action:focus-visible { outline:3px solid rgba(224,169,59,.55); outline-offset:3px; }
+    .vellara-desk-action.secondary { background:#fff !important; background-color:#fff !important; border:1px solid #B9B2A0 !important; color:#14201C !important; box-shadow:none !important; }
+    .vellara-desk-action.secondary:hover:not(:disabled) { background:#F7F5F0 !important; background-color:#F7F5F0 !important; border-color:#A69F8E !important; color:#14201C !important; }
     .vellara-desk-action:disabled { opacity:1 !important; cursor:not-allowed !important; box-shadow:none; }
     .vellara-desk-wave span { display:block; flex:0 0 4px; animation:vellara-signal 1.05s ease-in-out infinite alternate; transform-origin:center; }
     .vellara-desk-wave span:nth-child(3n) { animation-delay:-.35s; }
@@ -139,7 +141,14 @@ if (!root || !db) {
       tile.title = `${roomLabel} · ${status === "allocating" ? "Currently allocating" : status === "booked" ? "Booked / unavailable for requested dates" : "Available for requested dates"}`;
       roomAllocationMap.append(tile);
     });
-    if (!rooms.length) roomAllocationMap.append(el("span", "No rooms have been added to this property yet.", "font-size:11px;color:#68736B"));
+    if (!activeOrgId) {
+      roomAllocationLegend.hidden = true;
+    } else if (!rooms.length) {
+      roomAllocationMap.append(el("span", "No rooms have been added to this property yet.", "font-size:11px;color:#68736B"));
+      roomAllocationLegend.hidden = true;
+    } else {
+      roomAllocationLegend.hidden = false;
+    }
   };
 
 
@@ -155,9 +164,9 @@ if (!root || !db) {
     return el("span", text, `display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:600;white-space:nowrap;${styles[tone]}`);
   };
 
-  const actionButton = (text: string, disabled = true) => {
-    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #243B2B;background:#31583D;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:1`) as HTMLButtonElement;
-    button.classList.add("vellara-desk-action");
+  const actionButton = (text: string, disabled = true, variant: "primary" | "secondary" = "primary") => {
+    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #1F5C4A;background:#1F5C4A;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:1`) as HTMLButtonElement;
+    button.classList.add("vellara-desk-action");\n    if (variant === "secondary") button.classList.add("secondary");
     button.disabled = disabled;
     button.title = "This action will be enabled when the workflow is connected.";
     return button;
@@ -201,7 +210,7 @@ if (!root || !db) {
       stepper(reservation ? 1 : 0)
     );
     const actions = el("div", undefined, "width:172px;flex:0 0 172px;display:flex;flex-direction:column;gap:8px");
-    actions.append(actionButton("Confirm"), actionButton("Decline"));
+    actions.append(actionButton("Confirm"), actionButton("Decline", true, "secondary"));
     layout.append(content, actions);
     card.append(layout);
     return card;
