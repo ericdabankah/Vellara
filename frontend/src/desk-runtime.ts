@@ -865,7 +865,7 @@ document.head.append(roomFormProMaxStyles);
 const propertyFormThemeStyles=document.createElement("style");
 propertyFormThemeStyles.textContent=`
   .vellara-property-form-overlay{padding:20px;background:rgba(7,9,10,.62);backdrop-filter:blur(9px)}
-  .vellara-property-form-dialog{width:min(720px,100%);max-height:min(84dvh,720px);overflow-y:auto;overscroll-behavior:contain;padding:26px 30px 24px;border:1px solid var(--gold);border-radius:20px;background:var(--bg);color:var(--tx);box-shadow:var(--sh);scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+  .vellara-property-form-dialog{width:min(720px,100%);max-height:min(84dvh,720px);overflow-y:auto;overscroll-behavior:contain;padding:26px 30px 24px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--tx);box-shadow:var(--sh);scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
   .vellara-property-form-dialog::-webkit-scrollbar{width:7px}
   .vellara-property-form-dialog::-webkit-scrollbar-track{background:transparent}
   .vellara-property-form-dialog::-webkit-scrollbar-thumb{background:var(--line);border:2px solid var(--bg);border-radius:20px}
@@ -875,7 +875,7 @@ propertyFormThemeStyles.textContent=`
   .vellara-property-form-dialog .vellara-room-form-intro{max-width:540px;color:var(--mut)!important;font:500 12px/1.65 Manrope,system-ui,sans-serif}
   .vellara-property-form-dialog .vellara-room-form-close{border:1px solid var(--line);background:var(--s1);color:var(--mut)}
   .vellara-property-form-dialog .vellara-room-form-close:hover{border-color:var(--gold);background:var(--glow);color:var(--tx)}
-  .vellara-property-form .vellara-room-form{padding-top:17px;gap:14px 16px}
+  .vellara-property-form{padding-top:17px;gap:14px 16px}
   .vellara-property-form .vellara-room-form-field,.vellara-property-form .vellara-room-form-field>span:first-child{color:var(--tx)!important}
   .vellara-property-form .vellara-room-form-field{font:650 11px/1.4 Manrope,system-ui,sans-serif;letter-spacing:.01em}
   .vellara-property-form .vellara-room-form-field input,.vellara-property-form .vellara-room-form-field select,.vellara-property-form .vellara-room-form-field textarea{min-height:46px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--s1);color:var(--tx);font:500 13px/1.45 Manrope,system-ui,sans-serif;box-shadow:none}
@@ -1737,7 +1737,7 @@ document.head.append(propertyFormThemeStyles);
     heading.append(el("div","PROPERTY SETUP","vellara-workspace-kicker"));
     const formTitle=el("h2","Add a property","vellara-room-form-title");
     formTitle.id="vellara-property-form-title";
-    heading.append(formTitle,el("p","Create the property record first. You can add its photographs immediately after saving. Fields marked * are required.","vellara-room-form-intro"));
+    heading.append(formTitle,el("p","Step 1 of 3 · Set up the property record. Add photographs and room details in the next steps. Fields marked * are required.","vellara-room-form-intro"));
     const close=el("button","×") as HTMLButtonElement;
     close.type="button";close.className="vellara-room-form-close";close.setAttribute("aria-label","Close form");
     const form=el("form",undefined,"vellara-room-form vellara-property-form");
@@ -1753,6 +1753,12 @@ document.head.append(propertyFormThemeStyles);
     };
     const name=field("Property name","name","e.g. Vellara Heights",true);
     const slug=field("Property URL slug","slug","vellara-heights",true);
+    const categoryWrap=el("label",undefined,"vellara-room-form-field");
+    categoryWrap.append(el("span","Property type"));
+    const category=el("select") as HTMLSelectElement;
+    category.name="vertical";
+    [["hospitality","Hotel / hospitality"],["real_estate","Real estate / rentals"]].forEach(([value,label])=>{const option=el("option",label) as HTMLOptionElement;option.value=value;category.append(option);});
+    categoryWrap.append(category);
     const city=field("City","city","e.g. Accra");
     const region=field("Region","region","e.g. Greater Accra");
     const description=el("label",undefined,"vellara-room-form-field vellara-room-form-notes");
@@ -1769,7 +1775,7 @@ document.head.append(propertyFormThemeStyles);
     const save=el("button","Create property") as HTMLButtonElement;
     save.type="submit";save.className="vellara-desk-action";
     actions.append(cancel,save);
-    form.append(name.wrap,slug.wrap,city.wrap,region.wrap,description,message,actions);
+    form.append(name.wrap,slug.wrap,categoryWrap,city.wrap,region.wrap,description,message,actions);
     top.append(heading,close);dialog.append(top,form);overlay.append(dialog);document.body.append(overlay);
     const opener=document.activeElement as HTMLElement|null;
     const dismiss=()=>{overlay.remove();if(opener?.isConnected)opener.focus();};
@@ -1799,7 +1805,7 @@ document.head.append(propertyFormThemeStyles);
       save.disabled=true;save.textContent="Creating…";message.textContent="";
       const {data,error}=await db.rpc("create_property",{
         p_organization_id:activeOrgId,
-        p_vertical:"hospitality",
+        p_vertical:category.value,
         p_name:propertyName,
         p_slug:propertySlug,
         p_description:descriptionInput.value.trim(),
@@ -1834,13 +1840,13 @@ document.head.append(propertyFormThemeStyles);
   };
 
   (window as any).__vellaraOpenPropertyForm = openPropertyForm;
-  const openRoomForm = () => {
+  const openRoomForm = (preferredPropertyId?:string) => {
     const overlay=el("div",undefined,"vellara-room-form-overlay");
     overlay.setAttribute("role","presentation");
     const dialog=el("section",undefined,"vellara-room-form-dialog");
     dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","vellara-room-form-title");
     const top=el("div",undefined,"vellara-room-form-head");
-    const heading=el("div");heading.append(el("div","PROPERTY INVENTORY","vellara-workspace-kicker"));const formTitle=el("h2","Add room / unit","vellara-room-form-title");formTitle.id="vellara-room-form-title";heading.append(formTitle,el("p","Create a room record and set the details your reception team needs. Fields marked * are required.","vellara-room-form-intro"));
+    const heading=el("div");heading.append(el("div","PROPERTY SETUP · STEP 3 OF 3","vellara-workspace-kicker"));const formTitle=el("h2","Rooms & capacity","vellara-room-form-title");formTitle.id="vellara-room-form-title";heading.append(formTitle,el("p","Create a room record and set the details your reception team needs. Fields marked * are required.","vellara-room-form-intro"));
     const close=el("button","×") as HTMLButtonElement;close.type="button";close.className="vellara-room-form-close";close.setAttribute("aria-label","Close form");
     const form=el("form",undefined,"vellara-room-form");
     const field=(label:string,name:string,type="text",placeholder="",required=false)=>{
@@ -1861,6 +1867,7 @@ document.head.append(propertyFormThemeStyles);
       const option=el("option",String(property.name||"Property")) as HTMLOptionElement;
       option.value=property.id;propertySelect.append(option);
     });
+    if(preferredPropertyId&&allPropertyRows.some(property=>property.id===preferredPropertyId))propertySelect.value=preferredPropertyId;
     propertyWrap.append(propertySelect);
     const number=field("Room / unit number","room_number","text","e.g. 101",true);
     const kind=field("Room / unit type","room_type","text","e.g. Deluxe suite",true);
@@ -1917,8 +1924,8 @@ document.head.append(propertyFormThemeStyles);
     dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","vellara-photo-form-title");
     const head=el("div",undefined,"vellara-photo-form-head"),headCopy=el("div");
     headCopy.append(el("div","PROPERTY PHOTOGRAPHY","vellara-workspace-kicker"));
-    const heading=el("h2",room?"Add room photos":"Add property photos","vellara-photo-form-title");heading.id="vellara-photo-form-title";
-    headCopy.append(heading,el("p",room?"Upload clear photos of the room, bathroom, view or facilities. The receptionist will only use confirmed listing details, not guesses from images.":"Upload the exterior, reception, facilities and shared spaces. Images provide visual context only; prices, capacity and availability must remain owner-confirmed.","vellara-photo-form-intro"));
+    const heading=el("h2",room?"Add room photos":"Property photographs · Step 2 of 3","vellara-photo-form-title");heading.id="vellara-photo-form-title";
+    headCopy.append(heading,el("p",room?"Step 2 of 3 · Upload clear photos of the room, bathroom, view or facilities. The receptionist will only use confirmed listing details, not guesses from images.":"Step 2 of 3 · Upload the exterior, reception, facilities and shared spaces. Images provide visual context only; prices, capacity and availability must remain owner-confirmed.","vellara-photo-form-intro"));
     const close=el("button","×") as HTMLButtonElement;close.type="button";close.className="vellara-photo-form-close";close.setAttribute("aria-label","Close photo uploader");
     head.append(headCopy,close);
     const body=el("div",undefined,"vellara-photo-form-body");
@@ -1992,7 +1999,15 @@ document.head.append(propertyFormThemeStyles);
         allPropertyMedia.push(mediaRow);uploaded++;
       }
       if(allSaved&&uploaded===chosen.length){
-        await refreshDesk();renderPropertiesWorkspace();dismiss();
+        await refreshDesk();renderPropertiesWorkspace();
+        const next=el("button","Continue to rooms & capacity") as HTMLButtonElement;
+        next.type="button";next.className="vellara-desk-action";
+        next.addEventListener("click",()=>{dismiss();openRoomForm(property.id);});
+        actions.replaceChildren(cancel,next);
+        cancel.textContent="Finish later";
+        save.hidden=true;picker.disabled=true;
+        message.textContent="Photos saved successfully. Next, add room types and guest capacity.";
+        return;
       }else{
         chosen=chosen.slice(uploaded);picker.disabled=false;cancel.disabled=false;close.disabled=false;save.disabled=chosen.length===0;save.textContent="Retry remaining photos";renderPreviews();
       }
