@@ -2026,7 +2026,6 @@ if (!root) {
     if (activeTab === "properties") renderPropertiesWorkspace();
     const callRows: Row[] = calls.data || [];
     callExperience.render(callRows, allCallRows);
-    const organizationName=root.querySelector("[data-workspace-name]");if(organizationName)organizationName.textContent=String((window as any).__vellaraWorkspaceName||"Your workspace");
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
     const eventRows: Row[] = events.data || [];
