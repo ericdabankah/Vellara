@@ -52,6 +52,11 @@ if (!root) {
     .vellara-command-nav > button:hover { color:#F0B43D !important; background:rgba(224,169,59,.12); transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.12); border-bottom-color:#E0A93B !important; }
     .vellara-command-nav > button:active { transform:translateY(-1px) scale(.985); }
     .vellara-command-nav > button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
+    .hero[hidden], .vellara-workspace[hidden] { display:none !important; }
+    .concierge-bars { height:190px; display:flex; align-items:flex-end; gap:10px; padding:12px 8px 0; }
+    .concierge-bar-wrap { height:100%; flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; }
+    .concierge-bar { display:block; width:min(22px,70%); min-height:3px; border-radius:8px 8px 3px 3px; background:linear-gradient(180deg,var(--ch),var(--cl)); box-shadow:0 0 18px var(--glow); transition:height .35s ease; }
+    .concierge-bar-wrap small { color:var(--mut); font-size:9px; white-space:nowrap; }
     .vellara-room-allocation { margin:0 !important; padding:20px !important; border:1px solid #E0A93B !important; border-radius:16px !important; background:#fff !important; box-shadow:0 5px 16px rgba(35,48,37,.045) !important; display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:12px; min-height:116px; height:116px; box-sizing:border-box; overflow:hidden; }
     .vellara-room-allocation[hidden] { display:none !important; }
     .vellara-room-legend[hidden] { display:none !important; }
@@ -1916,7 +1921,7 @@ if (!root) {
     });
   };
 
-  Array.from(stats.children).forEach((node,index)=>{const item=node as HTMLElement;const targets=["calls","bookings","calls"];if(index<3)makeNavigable(item,"Open "+["AI call records","bookings","calls needing attention"][index],()=>setActiveTab(targets[index]));});
+  Array.from(stats.children).forEach((node,index)=>{const item=node as HTMLElement;const targets=["calls","bookings","inbox","properties"];if(index<4)makeNavigable(item,"Open "+["AI call records","bookings","guest inbox","properties"][index],()=>setActiveTab(targets[index]));});
   makeNavigable(roomAllocationPanel,"Open property inventory and room allocation",()=>setActiveTab("properties"));
 
   if (commandNav) {
@@ -1935,6 +1940,8 @@ if (!root) {
     const needs = root!.querySelector("#need") as HTMLElement;
     const records = root!.querySelector("#recs") as HTMLElement;
     const arrivals = root!.querySelector("#arrivals") as HTMLElement;
+    const lineCount=root!.querySelector("#ln");if(lineCount)lineCount.textContent=activeCalls.length+" active";
+    const needCount=root!.querySelector("#nn");if(needCount)needCount.textContent=(pendingReservations.length+attentionEvents.length)+" open";
     if (lines) {
       lines.replaceChildren();
       if (!activeCalls.length) lines.append(emptyRow("No active calls","Live call records will appear here"));
