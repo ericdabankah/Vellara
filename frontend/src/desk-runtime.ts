@@ -101,7 +101,8 @@ if (!root || !db) {
     if (text !== undefined) node.textContent = text;
     if (css) {
       // Workspace components pass VELLARA class names here; legacy desk components pass inline CSS.
-      if (/^vellara-[\w-]+(?:\s+vellara-[\w-]+)*$/.test(css)) node.className = css;
+      const classNames = css.trim();
+      if (/^vellara-[\w-]+(?:\s+vellara-[\w-]+)*$/.test(classNames)) node.className = classNames;
       else node.style.cssText = css;
     }
     return node;
@@ -426,6 +427,7 @@ if (!root || !db) {
     search.setAttribute("data-call-search", "true");
     const filter = el("select") as HTMLSelectElement;
     filter.className = "vellara-workspace-select";
+    filter.setAttribute("data-call-filter", "true");
     filter.setAttribute("aria-label", "Filter call records");
     const oldFilter = (tabWorkspace.querySelector("[data-call-filter]") as HTMLSelectElement | null)?.value || "all";
     [["all","All calls"],["completed","Completed"],["missed","Missed / failed"],["transferred","Transferred"],["live","Live calls"]].forEach(([value,label]) => {
@@ -520,7 +522,13 @@ if (!root || !db) {
     tabWorkspace.replaceChildren(header,metricWrap,layout);
     const searchInput = tabWorkspace.querySelector("[data-call-search]") as HTMLInputElement | null;
     const statusSelect = tabWorkspace.querySelector("[data-call-filter]") as HTMLSelectElement | null;
-    if (searchInput) searchInput.addEventListener("input",()=>{selectedCallId=selected?.id||"";renderCallWorkspace(allCallRows);});
+    if (searchInput) searchInput.addEventListener("input",()=>{
+      const cursor = searchInput.selectionStart;
+      selectedCallId=selected?.id||"";
+      renderCallWorkspace(allCallRows);
+      const nextSearch = tabWorkspace.querySelector("[data-call-search]") as HTMLInputElement | null;
+      if (nextSearch) { nextSearch.focus(); if (cursor !== null) nextSearch.setSelectionRange(cursor,cursor); }
+    });
     if (statusSelect) statusSelect.addEventListener("change",()=>renderCallWorkspace(allCallRows));
   };
 
