@@ -674,6 +674,91 @@ if (!root || !db) {
     .vellara-data-table tbody tr {
       transition:background-color var(--vellara-motion-fast) ease;
     }
+    /* Command Center: same premium design language, with restrained tactile feedback. */
+    .vellara-desk-hero {
+      isolation:isolate;
+      border-color:rgba(185,154,98,.42);
+    }
+    .vellara-desk-summary {
+      position:relative;
+    }
+    .vellara-desk-stats {
+      gap:12px !important;
+    }
+    .vellara-desk-stat {
+      position:relative;
+      min-width:0;
+      border:1px solid rgba(185,154,98,.32);
+      border-radius:11px;
+      background:linear-gradient(145deg,#FFFEFB 0%,#F8F6EF 100%);
+      box-shadow:var(--vellara-shadow-rest);
+      transition:transform var(--vellara-motion-standard) var(--vellara-motion-ease),
+        box-shadow var(--vellara-motion-standard) var(--vellara-motion-ease),
+        border-color var(--vellara-motion-standard) ease,
+        background-color var(--vellara-motion-standard) ease;
+    }
+    .vellara-desk-stat:before {
+      content:"";
+      position:absolute;
+      top:0;left:16px;
+      width:34px;height:2px;
+      border-radius:0 0 2px 2px;
+      background:#B99A62;
+    }
+    .vellara-desk-main {
+      align-items:flex-start;
+      gap:22px;
+    }
+    .vellara-desk-column {
+      min-width:0;
+    }
+    .vellara-desk-column-heading {
+      color:var(--vellara-forest);
+      letter-spacing:.2px;
+    }
+    .vellara-room-allocation,
+    .vellara-ops-strip {
+      border-color:rgba(185,154,98,.72) !important;
+    }
+    .vellara-room-allocation,
+    .vellara-ops-strip,
+    .vellara-desk-card {
+      backface-visibility:hidden;
+      transform:translateZ(0);
+    }
+    @media (hover:hover) and (pointer:fine) {
+      .vellara-desk-stat:hover {
+        transform:translateY(-3px);
+        border-color:var(--vellara-gold);
+        box-shadow:var(--vellara-shadow-hover);
+        background:#FFFFFF;
+      }
+      .vellara-desk-card:hover {
+        transform:translateY(-3px);
+        box-shadow:var(--vellara-shadow-hover);
+        border-color:var(--vellara-gold) !important;
+      }
+      .vellara-command-nav > *:hover {
+        background:rgba(185,154,98,.13);
+        color:#F0D79F !important;
+      }
+    }
+    .vellara-desk-stat:focus-visible {
+      outline:2px solid var(--vellara-green);
+      outline-offset:3px;
+    }
+    @media(max-width:760px) {
+      .vellara-desk-main { gap:16px; }
+      .vellara-desk-stats { gap:8px !important; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .vellara-desk-stat {
+        transition:none !important;
+      }
+      .vellara-desk-stat:hover {
+        transform:none !important;
+      }
+    }
     @media (prefers-reduced-motion:reduce) {
       .vellara-command-nav > *,
       .vellara-desk-card,
@@ -714,6 +799,17 @@ if (!root || !db) {
   document.head.append(vellaraMotionSystemStyles);
 
 
+
+  // Stable hooks let the Pro Max design system cover the command center as well as every workspace.
+  hero.classList.add("vellara-desk-hero");
+  summary.classList.add("vellara-desk-summary");
+  stats.classList.add("vellara-desk-stats");
+  main.classList.add("vellara-desk-main");
+  needsColumn.classList.add("vellara-desk-column", "vellara-desk-needs");
+  liveColumn.classList.add("vellara-desk-column", "vellara-desk-live");
+  needsHeading.classList.add("vellara-desk-column-heading");
+  liveHeading.classList.add("vellara-desk-column-heading");
+  Array.from(stats.children).forEach((item) => item.classList.add("vellara-desk-stat"));
 
   const commandNav = hero.querySelector("nav");
   if (commandNav) {
