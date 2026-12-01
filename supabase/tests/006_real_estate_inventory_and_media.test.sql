@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(17);
 
 select ok(to_regclass('public.real_estate_units') is not null, 'real_estate_units exists');
 select ok(to_regclass('public.property_media') is not null, 'property_media exists');
@@ -31,6 +31,19 @@ select ok(exists (
   where schemaname = 'storage' and tablename = 'objects'
     and policyname = 'property_assets_member_insert'
 ), 'property asset uploads have a property-scoped insert policy');
+
+select is(
+  (select count(*)::integer from pg_policies
+   where schemaname = 'storage' and tablename = 'objects'
+     and policyname in (
+       'property_assets_member_read',
+       'property_assets_member_insert',
+       'property_assets_member_update'
+     )
+     and (coalesce(qual, '') || coalesce(with_check, '')) like '%name ~%'),
+  4,
+  'all property asset Storage policies enforce the canonical three-segment UUID object path'
+);
 
 select ok(exists (
   select 1 from pg_trigger
