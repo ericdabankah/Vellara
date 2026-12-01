@@ -121,7 +121,7 @@ if (!root || !db) {
       ? allocationEvents.filter((event) => event.metadata?.allocation_id === allocationId)
       : latestEvent ? [latestEvent] : [];
     const latestStart = [...relatedEvents].reverse().find((event) => /^room_allocation_started$/i.test(String(event.event_type || ""))) || (isActive ? latestEvent : null);
-    roomAllocationPanel.hidden = !isActive;
+    roomAllocationPanel.hidden = false;
     const selectedEvent = relatedEvents.find((event) => /^room_allocation_room_selected$/i.test(String(event.event_type || "")));
     const selectedRoomId = selectedEvent?.metadata?.room_id || latestStart?.metadata?.room_id || null;
     const reservationId = latestStart?.metadata?.reservation_id || null;
@@ -191,12 +191,12 @@ if (!root || !db) {
     if(!totalRooms) occupancyCard.append(el("div","Add rooms in Properties to see occupancy.","font-size:11px;color:#68736B;text-align:center;margin-top:12px"));
     const recentCard=el("article");recentCard.className="vellara-ops-card";recentCard.append(el("div","RECENT CALL RECORD","vellara-ops-title"));
     const lastCall=recentCalls[0];
-    if(lastCall){const seconds=Number(lastCall.duration_seconds||0);const duration=seconds?Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"):"Duration unavailable";const top=el("div",undefined,"display:flex;align-items:center;justify-content:space-between;gap:12px");top.append(el("div",lastCall.guest_name||lastCall.caller_e164||"Guest call","font-size:17px;font-weight:700;color:#14201C"),el("span",String(lastCall.status||"completed").replaceAll("_"," "),"font-size:10px;font-weight:700;color:#17634F;background:#E1F1EA;padding:5px 9px;border-radius:99px"));recentCard.append(top,el("div",duration+" · "+(lastCall.direction||"Call")+" · "+(lastCall.outcome||"Outcome not recorded"),"font-size:12px;color:#68736B;margin-top:7px"),el("div",lastCall.summary||"No call summary was recorded.","font-size:13px;color:#38453D;line-height:1.5;margin-top:13px"));}
+    if(lastCall){const duration=lastCall.started_at?new Date(lastCall.started_at).toLocaleString("en-GH",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"Time unavailable";const top=el("div",undefined,"display:flex;align-items:center;justify-content:space-between;gap:12px");top.append(el("div",lastCall.guest_name||lastCall.caller_e164||"Guest call","font-size:17px;font-weight:700;color:#14201C"),el("span",String(lastCall.status||"completed").replaceAll("_"," "),"font-size:10px;font-weight:700;color:#17634F;background:#E1F1EA;padding:5px 9px;border-radius:99px"));recentCard.append(top,el("div",duration+" · "+(lastCall.direction||"Call")+" · "+(lastCall.outcome||"Outcome not recorded"),"font-size:12px;color:#68736B;margin-top:7px"),el("div",lastCall.summary||"No call summary was recorded.","font-size:13px;color:#38453D;line-height:1.5;margin-top:13px"));}
     else recentCard.append(el("div","No completed calls recorded yet.","font-size:15px;font-weight:650;color:#14201C"),el("div","Completed receptionist calls will appear here with their duration and outcome.","font-size:12px;color:#68736B;margin-top:6px;line-height:1.5"));
     const arrivalsCard=el("article");arrivalsCard.className="vellara-ops-card arrivals";arrivalsCard.append(el("div","ARRIVALS TODAY","vellara-ops-title"));
     const arrivalGrid=el("div");arrivalGrid.className="vellara-ops-arrival-grid";
     if(!todaysArrivals.length) arrivalGrid.append(el("div","No arrivals scheduled for today.","font-size:13px;color:#68736B;padding:8px 0"));
-    else todaysArrivals.slice(0,8).forEach((reservation)=>{const guest=guestById.get(reservation.guest_id);const room=roomById.get(reservation.room_id);const tile=el("div");tile.className="vellara-ops-arrival";tile.append(el("div","TODAY","font-size:9px;font-weight:800;letter-spacing:.8px;color:#9A6B16"),el("div",guest?.full_name||reservation.confirmation_code||"Guest arrival","font-size:14px;font-weight:700;color:#17382D;margin-top:7px;overflow-wrap:anywhere"),el("div",room?room.room_number+" · "+room.room_type:"Room not assigned","font-size:11px;color:#68736B;margin-top:4px"),el("div",String(reservation.status||"pending").replaceAll("_"," "),"display:inline-flex;margin-top:9px;border-radius:99px;padding:4px 8px;background:#F4EAD2;color:#775313;font-size:10px;font-weight:700"));arrivalGrid.append(tile);});
+    else todaysArrivals.slice(0,8).forEach((reservation)=>{const guest=guestById.get(reservation.guest_id);const room=roomById.get(reservation.room_id);const tile=el("div");tile.className="vellara-ops-arrival";tile.append(el("div","TODAY","font-size:9px;font-weight:800;letter-spacing:.8px;color:#9A6B16"),el("div",reservation.confirmation_code||"Guest arrival","font-size:14px;font-weight:700;color:#17382D;margin-top:7px;overflow-wrap:anywhere"),el("div",room?room.room_number+" · "+room.room_type:"Room not assigned","font-size:11px;color:#68736B;margin-top:4px"),el("div",String(reservation.status||"pending").replaceAll("_"," "),"display:inline-flex;margin-top:9px;border-radius:99px;padding:4px 8px;background:#F4EAD2;color:#775313;font-size:10px;font-weight:700"));arrivalGrid.append(tile);});
     arrivalsCard.append(arrivalGrid);operationalOverview.replaceChildren(occupancyCard,recentCard,arrivalsCard);
   };
 
@@ -394,7 +394,7 @@ if (!root || !db) {
   async function refreshDesk() {
     if (!activeOrgId) return;
     const orgId = activeOrgId;
-    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, guests, recentCalls] = await Promise.all([
+    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls] = await Promise.all([
       db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).in("status", ["ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
       db.from("reservations").select("id,status,arrival_date,departure_date,created_at,confirmation_code").eq("organization_id", orgId).in("status", ["inquiry", "pending"]).order("created_at", { ascending: false }).limit(5),
       db.from("reservations").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
@@ -403,10 +403,9 @@ if (!root || !db) {
       db.from("activity_events").select("id,event_type,summary,entity_type,entity_id,created_at,metadata").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(40),
       db.from("rooms").select("id,room_number,room_type,status").eq("organization_id", orgId).order("room_number", { ascending: true }),
       db.from("reservations").select("id,room_id,status,arrival_date,departure_date,confirmation_code,guest_id,created_at").eq("organization_id", orgId).limit(250),
-      db.from("guests").select("id,full_name").eq("organization_id", orgId).limit(500),
-      db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).in("status", ["completed","missed","transferred"]).order("ended_at", { ascending: false }).limit(1)
+      db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).in("status", ["completed","missed","transferred"]).order("started_at", { ascending: false }).limit(1)
     ]);
-    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, guests, recentCalls]) {
+    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls]) {
       if (result.error) throw result.error;
     }
 
@@ -415,7 +414,7 @@ if (!root || !db) {
     const channelRows: Row[] = channels.data || [];
     const eventRows: Row[] = events.data || [];
     renderRoomAllocation(rooms.data || [], allocationReservations.data || [], eventRows);
-    renderOperationalOverview(rooms.data || [], allocationReservations.data || [], guests.data || [], recentCalls.data || []);
+    renderOperationalOverview(rooms.data || [], allocationReservations.data || [], [], recentCalls.data || []);
 
     setMetric(0, String(callRows.length), "calls live now");
     setMetric(1, String(allBookings.count || 0), "bookings");
