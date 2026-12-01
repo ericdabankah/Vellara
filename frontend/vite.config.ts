@@ -9,11 +9,24 @@ function injectConciergeRuntime(): Plugin {
     async closeBundle() {
       const target = resolve(process.cwd(), "dist", "desk.html");
       const html = await readFile(target, "utf8");
-      const legacyTicker = "setInterval(()=>{$('tn').textContent=S==='idle'?'':fmt(secs());if(S==='connecting')paint();renderLines()},500);";
-      if (!html.includes(legacyTicker)) {
-        throw new Error("The expected Concierge demo ticker was not found. Refusing to ship prototype call rows over live data.");
+      const scriptStart = html.indexOf("<script>\\nconst $=i=>document.getElementById(i)");
+      const animationStart = html.indexOf("/* orb */", scriptStart);
+      const scriptEnd = html.indexOf("</script>", animationStart);
+      if (scriptStart < 0 || animationStart < 0 || scriptEnd < 0) {
+        throw new Error("The Concierge prototype script could not be safely separated from its visual animation layer.");
       }
-      let output = html.replace(legacyTicker, "/* Live Supabase runtime owns call and record updates. */");
+
+      // Strip the prototype simulator, fake names, sample metrics and mock calls from the shipped page.
+      // Retain the original orb/starfield artwork, date label and theme setup.
+      const animationLayer = html.slice(animationStart, scriptEnd);
+      const productionScript = `<script>
+const $=i=>document.getElementById(i);
+const S="idle";
+const date=$("date");
+if(date)date.textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}).toUpperCase();
+${animationLayer}
+</script>`;
+      let output = html.slice(0, scriptStart) + productionScript + html.slice(scriptEnd + "</script>".length);
       const runtimeTag = '<script type="module" src="/concierge-bridge.js"></script>';
       if (!output.includes(runtimeTag)) {
         if (!output.includes("</body>")) throw new Error("Could not locate the Concierge document body for runtime injection.");
