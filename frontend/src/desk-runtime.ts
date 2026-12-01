@@ -10,7 +10,7 @@ if (!root) {
 } else {
   const hero = root.querySelector("#hero") as HTMLElement;
   const summary = hero.querySelector(".hr") as HTMLElement;
-  const main = root.querySelector(".grid") as HTMLElement;
+  const main = root.querySelector("#command-main") as HTMLElement;
   const stats = root.querySelector(".kpis") as HTMLElement;
   const needsColumn = document.createElement("div");
   const liveColumn = document.createElement("div");
@@ -1040,10 +1040,10 @@ if (!root) {
   liveHeading.classList.add("vellara-desk-column-heading");
   Array.from(stats.children).forEach((item) => item.classList.add("vellara-desk-stat"));
 
-  const commandNav = root.querySelector(".rail") as HTMLElement | null;
+  const commandNav = root.querySelector("#tabs") as HTMLElement | null;
   if (commandNav) {
     commandNav.classList.add("vellara-command-nav");
-    Array.from(commandNav.querySelectorAll("button")).forEach((tab) => {
+    Array.from(commandNav.querySelectorAll("[data-desk-tab]")).forEach((tab) => {
       (tab as HTMLElement).style.transition = "color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease";
     });
   }
@@ -1129,7 +1129,7 @@ if (!root) {
   operationalOverview.className = "vellara-ops-overview";
   operationalOverview.hidden = true;
   operationalOverview.append(roomAllocationPanel);
-  root.insertBefore(operationalOverview, main);
+  main.parentElement!.insertBefore(operationalOverview, main);
 
   const renderOperationalOverview = (rooms: Row[], reservations: Row[], recentCalls: Row[]) => {
     operationalOverview.hidden = false;
@@ -1937,16 +1937,15 @@ if (!root) {
     activeTab = tab;
     const isCommand = tab === "command";
     main.style.display = isCommand ? "grid" : "none";
-    hero.hidden = !isCommand;
     operationalOverview.hidden = true;
     tabWorkspace.hidden = isCommand;
     if (tab === "calls") renderCallWorkspace(allCallRows);
     if (tab === "inbox") renderGuestWorkspace();
     if (tab === "bookings") renderBookingsWorkspace();
     if (tab === "properties") renderPropertiesWorkspace();
-    if (commandNav) Array.from(commandNav.querySelectorAll("button")).forEach((node,index)=>{
+    if (commandNav) Array.from(commandNav.querySelectorAll("[data-desk-tab]")).forEach((node)=>{
       const item=node as HTMLElement;
-      const active = ["command","calls","inbox","bookings","properties"][index] === tab;
+      const active = item.dataset.deskTab === tab;
       item.classList.toggle("on", active);
       if (active) item.setAttribute("aria-current","page"); else item.removeAttribute("aria-current");
     });
@@ -1956,11 +1955,18 @@ if (!root) {
   makeNavigable(roomAllocationPanel,"Open property inventory and room allocation",()=>setActiveTab("properties"));
 
   if (commandNav) {
-    Array.from(commandNav.querySelectorAll("button")).forEach((node,index)=>{
-      const tab = ["command","calls","inbox","bookings","properties"][index];
-      const activate = () => setActiveTab(tab);
+    Array.from(commandNav.querySelectorAll("[data-desk-tab]")).forEach((node)=>{
+      const item=node as HTMLElement;
+      const activate = () => setActiveTab(item.dataset.deskTab || "command");
       node.addEventListener("click",activate);
+      node.addEventListener("keydown",(event)=>{const key=event as KeyboardEvent;if(key.key==="Enter"||key.key===" "){key.preventDefault();activate();}});
     });
+    const dropdown=root.querySelector("#ddm");
+    dropdown?.querySelectorAll("[role=option]").forEach((option,index)=>option.addEventListener("click",()=>{
+      if(index<5){const target=["command","calls","inbox","bookings","properties"][index];setActiveTab(target);}
+      const menu=root.querySelector("#ddm") as HTMLElement|null;const trigger=root.querySelector("#ddb") as HTMLElement|null;if(menu)menu.hidden=true;if(trigger)trigger.setAttribute("aria-expanded","false");
+    }));
+    root.querySelector("#ddb")?.addEventListener("click",()=>{const menu=root.querySelector("#ddm") as HTMLElement|null;const trigger=root.querySelector("#ddb") as HTMLElement|null;if(menu){menu.hidden=!menu.hidden;trigger?.setAttribute("aria-expanded",String(!menu.hidden));}});
   }
 
   const safeText = (tag: string, value: unknown, className = "") => { const node = document.createElement(tag); node.textContent = String(value ?? ""); if (className) node.className = className; return node; };
