@@ -46,17 +46,48 @@ conciergeStyle.textContent = `
 `;
 document.head.append(conciergeStyle);
 
+const themeButton = document.getElementById("th");
+themeButton?.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { window.localStorage.setItem("vl-theme", next); } catch { /* Storage can be unavailable in private contexts. */ }
+});
+try {
+  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", (event) => {
+    if (!window.localStorage.getItem("vl-theme")) document.documentElement.dataset.theme = event.matches ? "light" : "dark";
+  });
+} catch { /* Older browsers may not support media-query change listeners. */ }
+
 const workspaceTitle = document.querySelector<HTMLElement>(".top h2");
 if (workspaceTitle) workspaceTitle.textContent = "Your workspace";
 const receptionistStatus = document.querySelector<HTMLElement>(".top .tr > .pill:last-child");
 if (receptionistStatus) receptionistStatus.hidden = true;
 
+const heroChip = document.getElementById("chip");
+if (heroChip) heroChip.textContent = "LOADING WORKSPACE";
+const heroTitle = document.getElementById("h1");
+if (heroTitle) heroTitle.textContent = "Preparing your desk";
+const heroSubtitle = document.getElementById("h2");
+if (heroSubtitle) heroSubtitle.textContent = "";
+const heroCaption = document.getElementById("mt");
+if (heroCaption) heroCaption.textContent = "Connecting to your live workspace records";
+const heroTimerLabel = document.getElementById("tl");
+if (heroTimerLabel) heroTimerLabel.textContent = "Checking workspace";
+for (const id of ["lines", "need", "recs", "arrivals", "chart"]) {
+  document.getElementById(id)?.replaceChildren();
+}
+for (const id of ["ln", "nn", "cvn"]) {
+  const node = document.getElementById(id);
+  if (node) node.textContent = "";
+}
+document.querySelectorAll<HTMLElement>(".kp .dl, .kp svg").forEach((node) => node.remove());
+
 const occupancyRate = document.querySelector<HTMLElement>(".gauge .v");
-if (occupancyRate) occupancyRate.id = "occupancy-rate";
+if (occupancyRate) { occupancyRate.id = "occupancy-rate"; occupancyRate.textContent = "—"; }
 const occupancyStats = document.querySelectorAll<HTMLElement>(".gs b");
-if (occupancyStats[0]) occupancyStats[0].id = "occupancy-rooms";
-if (occupancyStats[1]) occupancyStats[1].id = "occupancy-adr";
-if (occupancyStats[2]) occupancyStats[2].id = "occupancy-arrivals";
+if (occupancyStats[0]) { occupancyStats[0].id = "occupancy-rooms"; occupancyStats[0].textContent = "—"; }
+if (occupancyStats[1]) { occupancyStats[1].id = "occupancy-adr"; occupancyStats[1].textContent = "—"; }
+if (occupancyStats[2]) { occupancyStats[2].id = "occupancy-arrivals"; occupancyStats[2].textContent = "0"; }
 
 
 // The prototype's local call simulator is not an operational control surface.
