@@ -1722,134 +1722,76 @@ document.head.append(propertyFormThemeStyles);
   };
 
   const openPropertyForm = () => {
-    if (!activeOrgId) {
-      window.alert("Your business workspace is not connected. Please sign in again.");
-      return;
+    if (!activeOrgId) { window.alert("Your business workspace is not connected. Please sign in again."); return; }
+    if (!propertyMediaAvailable) { window.alert("Property photo storage is not ready for this workspace."); return; }
+    if (!document.getElementById("vellara-ap-style")) {
+      const style=document.createElement("style");style.id="vellara-ap-style";
+      style.textContent=".ap-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,7,6,.72);backdrop-filter:blur(10px)}.ap-stage{width:min(1080px,100%);max-height:calc(100dvh - 40px);overflow:auto;border-radius:28px}.ap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);border:1px solid var(--line);border-radius:28px;background:linear-gradient(180deg,var(--s1),var(--s0));box-shadow:var(--sh);overflow:hidden;color:var(--tx);--apt:176,126,36}:root[data-theme=dark] .ap{--apt:240,217,164}.ap-l{padding:28px 30px 0;min-width:0}.ap-r{padding:28px 26px;border-left:1px solid var(--line);background:rgba(var(--apt),.05)}.ap-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:6px}.ap-hd h1{margin:0;font:400 32px/1.05 'Instrument Serif',Georgia,serif}.ap-hd p{margin:8px 0 0;color:var(--mut);font-size:13px}.ap-x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--s0);font-size:18px;cursor:pointer;color:var(--tx)}.ap-sec{padding:20px 0;border-top:1px solid var(--line);margin-top:18px}.ap-sec>h2{margin:0 0 14px;font:400 19px 'Instrument Serif',Georgia,serif;display:flex;align-items:center;gap:10px}.ap-sec>h2 i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px system-ui;background:var(--glow);color:var(--gold)}.ap-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ap-g .w{grid-column:1/-1}.ap label,.ap .lb{display:block;font-size:12px;font-weight:650;margin-bottom:6px}.ap .h{display:block;color:var(--mut);font-size:11px;margin-top:5px}.ap input[type=text],.ap input[type=number],.ap textarea{width:100%;border:1px solid var(--line);background:var(--s0);color:var(--tx);border-radius:13px;padding:11px 14px;min-height:44px;font:inherit}.ap textarea{resize:vertical;min-height:86px}.ap input:focus,.ap textarea:focus,.ap button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.ap .er{color:#C9544A;font-size:12px;margin-top:5px}.ap-pre{position:relative}.ap-pre b{position:absolute;left:14px;top:12px;color:var(--mut);font-size:13px}.ap-pre input{padding-left:52px!important}.ap-ch{display:flex;flex-wrap:wrap;gap:8px}.ap-ch button{border:1px solid var(--line);background:var(--s0);color:var(--mut);border-radius:99px;padding:8px 14px;font:600 12px system-ui;cursor:pointer}.ap-ch button.a{background:var(--glow);border-color:var(--gold);color:var(--gold)}.ap-st{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--s0);border-radius:13px;padding:6px 8px;width:fit-content}.ap-st button{width:34px;height:34px;border-radius:10px;border:0;background:var(--glow);color:var(--gold);font-size:18px}.ap-st b{min-width:30px;text-align:center}.ap-dz{border:1.5px dashed var(--gold);border-radius:18px;padding:23px;text-align:center;background:var(--glow);cursor:pointer}.ap-dz b{display:block;font-size:14px}.ap-dz span{color:var(--mut);font-size:12px}.ap-th{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:9px;margin-top:12px}.ap-th>div{position:relative;aspect-ratio:1;border-radius:13px;background-size:cover;background-position:center;border:1px solid var(--line)}.ap-th em{position:absolute;left:6px;bottom:6px;font-style:normal;font-size:10px;background:#F0D9A4;color:#1A1306;border-radius:99px;padding:2px 8px}.ap-th button{position:absolute;right:5px;top:5px;width:23px;height:23px;border-radius:50%;border:0;background:#07090acc;color:white}.ap-sw{display:flex;justify-content:space-between;align-items:center;gap:16px}.ap-sw b{font-size:13px}.ap-sw small{display:block;color:var(--mut);font-size:11px}.ap-tg{width:46px;height:26px;border-radius:99px;border:0;background:var(--line);position:relative;flex:none}.ap-tg:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:white;transition:.2s}.ap-tg.on{background:var(--gold)}.ap-tg.on:after{left:23px}.ap-ft{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:0 -30px;padding:15px 30px;border-top:1px solid var(--line);background:linear-gradient(180deg,var(--s0),var(--s1));backdrop-filter:blur(14px)}.ap-ft span{margin-right:auto;color:var(--mut);font-size:12px}.ap-pv h3{margin:0 0 4px;font:400 20px 'Instrument Serif',Georgia,serif}.ap-pv>small{color:var(--mut);display:block;margin-bottom:14px;font-size:11px}.ap-cd{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--s1);box-shadow:var(--sh)}.ap-cv{position:relative;aspect-ratio:4/3;display:flex;align-items:flex-end;padding:14px;background-size:cover;background-position:center;color:#FFF8E6}.ap-cv i{position:absolute;right:16px;top:4px;font:500 80px/1 Georgia,serif;opacity:.22}.ap-cv span{background:#07090a99;border-radius:99px;padding:4px 11px;font-size:11px}.ap-cb{padding:15px 17px}.ap-cb h4{margin:0;font:400 20px 'Instrument Serif',Georgia,serif}.ap-cb small{color:var(--mut)}.ap-sp{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin:8px 0 12px}.ap-pr{display:flex;justify-content:space-between;align-items:baseline}.ap-pr b{font-size:19px}.ap-na{color:#C9544A;font-size:12px}.ap-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.ap-tags span{background:var(--glow);color:var(--gold);border-radius:99px;padding:3px 10px;font-size:10px}.ap-msg{margin-top:12px;color:var(--mut);font-size:12px;min-height:18px}.ap-ok{margin-top:14px;padding:12px;border-radius:14px;background:var(--glow);color:var(--gold);display:none;font-size:12px}.ap-ok.on{display:block}@media(max-width:860px){.ap{grid-template-columns:1fr}.ap-r{border-left:0;border-top:1px solid var(--line)}}@media(max-width:520px){.ap-overlay{padding:8px}.ap-stage{max-height:calc(100dvh - 16px)}.ap-l{padding:22px 18px 0}.ap-r{padding:22px 18px}.ap-ft{margin:0 -18px;padding:14px 18px}.ap-hd h1{font-size:28px}.ap-g{grid-template-columns:1fr}.ap-g .w{grid-column:auto}}";
+      document.head.append(style);
     }
-    const overlay=el("div",undefined,"vellara-room-form-overlay");
-    overlay.setAttribute("role","presentation");
-    const dialog=el("section",undefined,"vellara-room-form-dialog vellara-property-form-dialog");
-    dialog.setAttribute("role","dialog");
-    dialog.setAttribute("aria-modal","true");
-    dialog.setAttribute("aria-labelledby","vellara-property-form-title");
-    const top=el("div",undefined,"vellara-room-form-head");
-    const heading=el("div");
-    heading.append(el("div","PROPERTY SETUP","vellara-workspace-kicker"));
-    const formTitle=el("h2","Add a property","vellara-room-form-title");
-    formTitle.id="vellara-property-form-title";
-    heading.append(formTitle,el("p","Step 1 of 3 · Set up the property record. Add photographs and room details in the next steps. Fields marked * are required.","vellara-room-form-intro"));
-    const close=el("button","×") as HTMLButtonElement;
-    close.type="button";close.className="vellara-room-form-close";close.setAttribute("aria-label","Close form");
-    const form=el("form",undefined,"vellara-room-form vellara-property-form");
-    const field=(label:string,name:string,placeholder="",required=false)=>{
-      const wrap=el("label",undefined,"vellara-room-form-field");
-      const labelNode=el("span",label);
-      if(required){const mark=el("span"," *","vellara-room-form-required");mark.setAttribute("aria-hidden","true");labelNode.append(mark);}
-      wrap.append(labelNode);
-      const input=el("input") as HTMLInputElement;
-      input.name=name;input.type="text";input.placeholder=placeholder;input.required=required;
-      wrap.append(input);
-      return {wrap,input};
-    };
-    const name=field("Property name","name","e.g. Vellara Heights",true);
-    const slug=field("Property URL slug","slug","vellara-heights",true);
-    const categoryWrap=el("label",undefined,"vellara-room-form-field");
-    categoryWrap.append(el("span","Business category"));
-    const category=el("select") as HTMLSelectElement;
-    category.name="vertical";
-    [["hospitality","Hospitality"],["real_estate","Real estate"]].forEach(([value,label])=>{const option=el("option",label) as HTMLOptionElement;option.value=value;category.append(option);});
-    categoryWrap.append(category);
-    const propertyTypeWrap=el("label",undefined,"vellara-room-form-field");
-    propertyTypeWrap.append(el("span","Property type"));
-    const propertyType=el("select") as HTMLSelectElement;propertyType.name="property_type";
-    const propertyTypesByVertical:Record<string,[string,string][]>={
-      hospitality:[["hotel","Hotel"],["resort","Resort"],["guesthouse","Guesthouse"],["lodge","Lodge"],["hostel","Hostel"],["serviced_apartment","Serviced apartment"],["bed_breakfast","Bed & breakfast"]],
-      real_estate:[["apartment","Apartment"],["villa","Villa"],["house","House"],["commercial","Commercial property"],["land","Land"]]
-    };
-    const refreshPropertyTypes=()=>{propertyType.replaceChildren();propertyTypesByVertical[category.value].forEach(([value,label])=>{const option=el("option",label) as HTMLOptionElement;option.value=value;propertyType.append(option);});};
-    category.addEventListener("change",refreshPropertyTypes);refreshPropertyTypes();
-    propertyTypeWrap.append(propertyType);
-    const city=field("City","city","e.g. Accra");
-    const region=field("Region","region","e.g. Greater Accra");
-    const description=el("label",undefined,"vellara-room-form-field vellara-room-form-notes");
-    description.append(el("span","Property description"));
-    const descriptionInput=el("textarea") as HTMLTextAreaElement;
-    descriptionInput.name="description";descriptionInput.rows=3;
-    descriptionInput.placeholder="A short description of this property";
-    description.append(descriptionInput);
-    const message=el("div",undefined,"vellara-room-form-message");
-    message.setAttribute("role","status");message.setAttribute("aria-live","polite");
-    const actions=el("div",undefined,"vellara-room-form-actions");
-    const cancel=el("button","Cancel") as HTMLButtonElement;
-    cancel.type="button";cancel.className="vellara-room-form-cancel";
-    const save=el("button","Create property") as HTMLButtonElement;
-    save.type="submit";save.className="vellara-desk-action";
-    actions.append(cancel,save);
-    form.append(name.wrap,slug.wrap,categoryWrap,propertyTypeWrap,city.wrap,region.wrap,description,message,actions);
-    top.append(heading,close);dialog.append(top,form);overlay.append(dialog);document.body.append(overlay);
+    const overlay=el("div",undefined,"ap-overlay"),stage=el("div",undefined,"ap-stage"),dialog=el("section",undefined,"ap");
+    dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","aph");
+    dialog.innerHTML='<div class="ap-l"><div class="ap-hd"><div><h1 id="aph">Add a property</h1><p>Guests will see this on the booking site as soon as you publish.</p></div><button class="ap-x" type="button" aria-label="Close">×</button></div><div class="ap-sec"><h2><i>1</i>Photos</h2><div class="ap-dz" tabindex="0" role="button"><b>Drop photos here or click to browse</b><span>JPG, PNG, WebP or AVIF. First photo becomes the cover.</span></div><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden><div class="ap-th"></div></div><div class="ap-sec"><h2><i>2</i>Basics</h2><div class="ap-g"><div class="w"><label>Property name</label><input type="text" data-k="name" placeholder="Garden Suite"><div class="er" data-err="name"></div></div><div class="w"><span class="lb">Type</span><div class="ap-ch" data-types><button type="button" data-type="Room">Room</button><button type="button" data-type="Studio">Studio</button><button type="button" data-type="Suite">Suite</button><button type="button" data-type="Apartment">Apartment</button><button type="button" data-type="Villa">Villa</button></div></div><div class="w"><label>Area</label><input type="text" data-k="loc" placeholder="East Legon, Accra"></div><div class="w"><label>Description</label><textarea data-k="desc" placeholder="What makes this place worth booking?"></textarea><span class="h">Two or three sentences work best.</span></div></div></div><div class="ap-sec"><h2><i>3</i>Capacity and size</h2><div class="ap-g"><div><span class="lb">Guests</span><div class="ap-st" data-k="cap"><button type="button">−</button><b>2</b><button type="button">+</button></div></div><div><span class="lb">Bedrooms</span><div class="ap-st" data-k="beds"><button type="button">−</button><b>1</b><button type="button">+</button></div></div><div><span class="lb">Bathrooms</span><div class="ap-st" data-k="baths"><button type="button">−</button><b>1</b><button type="button">+</button></div></div><div><label>Size</label><input type="number" data-k="size" min="0" step="0.01" placeholder="0"><span class="h">In square metres</span></div></div></div><div class="ap-sec"><h2><i>4</i>Price</h2><div class="ap-g"><div><label>Price per night</label><div class="ap-pre"><b>GHS</b><input type="number" data-k="price" min="0" step="0.01" placeholder="0"></div><div class="er" data-err="price"></div></div></div></div><div class="ap-sec"><h2><i>5</i>Amenities</h2><div class="ap-ch" data-amenities><button type="button" data-a="Wi-Fi">Wi-Fi</button><button type="button" data-a="Air conditioning">Air conditioning</button><button type="button" data-a="Pool">Pool</button><button type="button" data-a="Parking">Parking</button><button type="button" data-a="Kitchen">Kitchen</button><button type="button" data-a="Breakfast">Breakfast</button><button type="button" data-a="Airport pickup">Airport pickup</button><button type="button" data-a="Generator">Generator</button><button type="button" data-a="Security">Security</button><button type="button" data-a="Laundry">Laundry</button></div></div><div class="ap-sec"><div class="ap-sw"><div><b>Available to book</b><small>Turn off to show it as booked out.</small></div><button class="ap-tg on" type="button" aria-pressed="true"></button></div></div><div class="ap-msg" role="status" aria-live="polite"></div><div class="ap-ft"><span>Not saved yet</span><button type="button" class="vellara-room-form-cancel">Cancel</button><button type="button" class="vellara-desk-action">Publish property</button></div></div><aside class="ap-r"><div class="ap-pv"><h3>What guests will see</h3><small>Updates as you type</small><div class="ap-cd"><div class="ap-cv"><i>P</i><span>Room</span></div><div class="ap-cb"><h4>Property name</h4><small>Area, Accra</small><div class="ap-sp"><span>2 guests</span><span>1 bed</span><span>1 bath</span></div><div class="ap-pr"><span><b>GHS 0</b> <small>a night</small></span></div></div></div><div class="ap-ok">Published. Guests can now find and book this property.</div></div></aside>';
+    stage.append(dialog);overlay.append(stage);document.body.append(overlay);
     const opener=document.activeElement as HTMLElement|null;
-    const dismiss=()=>{overlay.remove();if(opener?.isConnected)opener.focus();};
-    close.addEventListener("click",dismiss);cancel.addEventListener("click",dismiss);
-    overlay.addEventListener("click",event=>{if(event.target===overlay)dismiss();});
-    name.input.addEventListener("input",()=>{
-      if(slug.input.dataset.edited==="true")return;
-      slug.input.value=name.input.value.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-    });
-    slug.input.addEventListener("input",()=>{slug.input.dataset.edited="true";});
-    dialog.addEventListener("keydown",event=>{
-      const keyEvent=event as KeyboardEvent;
-      if(keyEvent.key==="Escape"){keyEvent.preventDefault();dismiss();return;}
-      if(keyEvent.key!=="Tab")return;
-      const focusable=Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])'));
-      if(!focusable.length)return;
-      const first=focusable[0],last=focusable[focusable.length-1];
-      if(keyEvent.shiftKey&&document.activeElement===first){keyEvent.preventDefault();last.focus();}
-      else if(!keyEvent.shiftKey&&document.activeElement===last){keyEvent.preventDefault();first.focus();}
-    });
-    form.addEventListener("submit",async event=>{
-      event.preventDefault();
-      const propertyName=name.input.value.trim();
-      const propertySlug=slug.input.value.trim().toLowerCase();
-      if(propertyName.length<2||propertyName.length>120){message.textContent="Property name must contain between 2 and 120 characters.";return;}
-      if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(propertySlug)){message.textContent="Use lowercase letters, numbers and single hyphens for the URL slug.";return;}
-      save.disabled=true;save.textContent="Creating…";message.textContent="";
-      const {data,error}=await db.rpc("create_property",{
-        p_organization_id:activeOrgId,
-        p_vertical:category.value,
-        p_property_type:propertyType.value,
-        p_name:propertyName,
-        p_slug:propertySlug,
-        p_description:descriptionInput.value.trim(),
-        p_city:city.input.value.trim()||null,
-        p_region:region.input.value.trim()||null,
-        p_timezone_override:"Africa/Accra",
-        p_currency_override:"GHS"
-      });
-      if(error){
-        message.textContent=/duplicate|unique/i.test(error.message||"")?"That property URL slug is already in use. Change the slug and try again.":(error.message||"The property could not be created. Check your access and try again.");
-        save.disabled=false;save.textContent="Create property";return;
+    const q=(sel:string)=>dialog.querySelector(sel) as HTMLElement;
+    const inp=(key:string)=>dialog.querySelector('[data-k="'+key+'"]') as HTMLInputElement|HTMLTextAreaElement;
+    const state={name:"",type:"Room",loc:"",desc:"",cap:2,beds:1,baths:1,size:"",price:"",am:[] as string[],avail:true,imgs:[] as File[]};
+    let busy=false;const status=q(".ap-msg"),save=q(".ap-ft .vellara-desk-action") as HTMLButtonElement;
+    const close=()=>{overlay.querySelectorAll("[data-object-url]").forEach(n=>URL.revokeObjectURL((n as HTMLElement).dataset.objectUrl||""));overlay.remove();if(opener?.isConnected)opener.focus();};
+    const money=(n:number)=>"GHS "+Math.round(n).toLocaleString("en-GH");
+    const render=()=>{
+      const previews=q(".ap-th");previews.replaceChildren();
+      state.imgs.forEach((file,i)=>{const card=el("div"),url=URL.createObjectURL(file);card.style.backgroundImage='url("'+url+'")';card.dataset.objectUrl=url;if(i===0)card.append(el("em","Cover"));const rm=el("button","×") as HTMLButtonElement;rm.type="button";rm.addEventListener("click",()=>{state.imgs.splice(i,1);render();});card.append(rm);previews.append(card);});
+      dialog.querySelectorAll("[data-type]").forEach(n=>n.classList.toggle("a",(n as HTMLElement).dataset.type===state.type));
+      dialog.querySelectorAll("[data-a]").forEach(n=>n.classList.toggle("a",state.am.includes((n as HTMLElement).dataset.a||"")));
+      dialog.querySelectorAll(".ap-st").forEach(n=>{const k=(n as HTMLElement).dataset.k as "cap"|"beds"|"baths";n.querySelector("b")!.textContent=String(state[k]);});
+      const cover=q(".ap-cv") as HTMLElement;cover.style.backgroundImage=state.imgs.length?'url("'+URL.createObjectURL(state.imgs[0])+'")':"linear-gradient(135deg,#3A2E1B,#B8872F)";
+      q(".ap-cb h4").textContent=state.name||"Property name";q(".ap-cb>small").textContent=state.loc||"Area, Accra";q(".ap-cv span").textContent=state.type;q(".ap-cv i").textContent=(state.name||"P").slice(0,1).toUpperCase();
+      const specs=q(".ap-sp");specs.replaceChildren(...[state.cap+" guests",state.beds+" beds",state.baths+" baths"].concat(state.size?[state.size+" m²"]:[]).map(t=>el("span",t)));
+      q(".ap-pr").innerHTML="<span><b>"+money(Number(state.price)||0)+"</b> <small>a night</small></span>"+(state.avail?"":"<span class='ap-na'>Booked out</span>");
+      const old=q(".ap-tags");if(old)old.remove();if(state.am.length){const tags=el("div",undefined,"ap-tags");state.am.slice(0,5).forEach(a=>tags.append(el("span",a)));if(state.am.length>5)tags.append(el("span","+"+(state.am.length-5)));q(".ap-cb").append(tags);}
+      q(".ap-tg").classList.toggle("on",state.avail);q(".ap-tg").setAttribute("aria-pressed",String(state.avail));
+    };
+    const read=()=>{state.name=inp("name").value.trim();state.loc=inp("loc").value.trim();state.desc=inp("desc").value.trim();state.size=inp("size").value;state.price=inp("price").value;};
+    ["name","loc","desc","size","price"].forEach(k=>inp(k).addEventListener("input",()=>{read();const e=dialog.querySelector('[data-err="'+k+'"]');if(e)e.textContent="";render();}));
+    q("[data-types]").addEventListener("click",ev=>{const b=(ev.target as HTMLElement).closest("[data-type]") as HTMLElement|null;if(b){state.type=b.dataset.type||"Room";render();}});
+    q("[data-amenities]").addEventListener("click",ev=>{const b=(ev.target as HTMLElement).closest("[data-a]") as HTMLElement|null;if(b){const a=b.dataset.a||"";state.am=state.am.includes(a)?state.am.filter(x=>x!==a):state.am.concat(a);render();}});
+    dialog.querySelectorAll(".ap-st").forEach(n=>n.addEventListener("click",ev=>{const w=n as HTMLElement,b=(ev.target as HTMLElement).closest("button");if(!b)return;const k=w.dataset.k as "cap"|"beds"|"baths";state[k]=Math.max(k==="cap"?1:0,Math.min(30,state[k]+(b===w.firstElementChild?-1:1)));render();}));
+    q(".ap-tg").addEventListener("click",()=>{state.avail=!state.avail;render();});
+    const picker=dialog.querySelector('input[type="file"]') as HTMLInputElement,drop=q(".ap-dz");
+    const addFiles=(files:FileList|File[])=>{const incoming=Array.from(files);if(state.imgs.length+incoming.length>10){status.textContent="Choose no more than 10 photos.";return;}const ok=["image/jpeg","image/png","image/webp","image/avif"];if(incoming.some(f=>!ok.includes(f.type)||f.size<1||f.size>20*1024*1024)){status.textContent="Use JPG, PNG, WebP or AVIF images up to 20 MB each.";return;}state.imgs.push(...incoming);status.textContent="";render();};
+    drop.addEventListener("click",()=>picker.click());drop.addEventListener("keydown",ev=>{const e=ev as KeyboardEvent;if(e.key==="Enter"||e.key===" "){e.preventDefault();picker.click();}});
+    drop.addEventListener("dragover",ev=>{ev.preventDefault();drop.classList.add("o");});drop.addEventListener("dragleave",()=>drop.classList.remove("o"));drop.addEventListener("drop",ev=>{const e=ev as DragEvent;e.preventDefault();drop.classList.remove("o");if(e.dataTransfer)addFiles(e.dataTransfer.files);});
+    picker.addEventListener("change",()=>{if(picker.files)addFiles(picker.files);picker.value="";});
+    const publish=async()=>{
+      if(busy)return;read();let valid=true;
+      if(state.name.length<2||state.name.length>120){dialog.querySelector('[data-err="name"]')!.textContent="Give the property a name (2 to 120 characters).";valid=false;}
+      if(!(Number(state.price)>0)){dialog.querySelector('[data-err="price"]')!.textContent="Add a price per night greater than zero.";valid=false;}
+      if(!valid)return;
+      busy=true;save.disabled=true;save.textContent="Publishing…";q(".ap-ft span").textContent="Saving property and photos…";status.textContent="";
+      const slug=state.name.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      const estate=state.type==="Apartment"||state.type==="Villa",vertical=estate?"real_estate":"hospitality",propertyType=estate?state.type.toLowerCase():"hotel";
+      const {data,error}=await db.rpc("create_property",{p_organization_id:activeOrgId,p_vertical:vertical,p_property_type:propertyType,p_name:state.name,p_slug:slug,p_description:state.desc,p_city:state.loc||null,p_region:null,p_timezone_override:"Africa/Accra",p_currency_override:"GHS"});
+      if(error){status.textContent=/duplicate|unique/i.test(error.message||"")?"That property URL is already in use. Change the property name.":(error.message||"The property could not be created.");busy=false;save.disabled=false;save.textContent="Publish property";q(".ap-ft span").textContent="Not saved yet";return;}
+      const property=Array.isArray(data)?data[0]:data;if(!property?.id){status.textContent="The database returned no property ID. Refresh and try again.";busy=false;save.disabled=false;return;}
+      const details={listing_type:state.type,nightly_price_minor:Math.round(Number(state.price)*100),guest_capacity:state.cap,bedrooms:state.beds,bathrooms:state.baths,size_sqm:Number(state.size)||null,amenities:state.am,is_available:state.avail};
+      const {error:detailError}=await db.from("properties").update(details).eq("id",property.id).eq("organization_id",activeOrgId);
+      if(detailError){status.textContent="Property created, but listing details failed to save: "+detailError.message;busy=false;save.disabled=false;save.textContent="Retry details";await refreshDesk();return;}
+      const {data:userData,error:userError}=await db.auth.getUser();if(userError||!userData?.user?.id){status.textContent="Details saved, but your session expired before photos uploaded. Sign in again to add them.";busy=false;save.disabled=false;save.textContent="Retry photos";await refreshDesk();return;}
+      let uploaded=0,uploadError="";
+      for(const file of state.imgs){const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"} as Record<string,string>)[file.type],mediaId=crypto.randomUUID(),storagePath=activeOrgId+"/"+property.id+"/"+mediaId+"."+ext;
+        const {error:storageError}=await db.storage.from("property-assets").upload(storagePath,file,{contentType:file.type,cacheControl:"3600",upsert:false});if(storageError){uploadError=storageError.message;break;}
+        const payload:Row={id:mediaId,organization_id:activeOrgId,property_id:property.id,room_id:null,real_estate_unit_id:null,bucket_id:"property-assets",storage_path:storagePath,mime_type:file.type,file_size_bytes:file.size,alt_text:state.name+" · Property photo",display_order:uploaded,is_cover:uploaded===0,uploaded_by:userData.user.id};
+        const {error:mediaError}=await db.from("property_media").insert(payload);if(mediaError){await db.functions.invoke("cleanup-orphan-property-upload",{body:{organizationId:activeOrgId,propertyId:property.id,storagePath}});uploadError=mediaError.message;break;}uploaded++;
       }
-      const created=Array.isArray(data)?data[0]:data;
-      if(!created?.id){
-        message.textContent="The property response was incomplete. Refresh the desk before trying again.";
-        save.disabled=false;save.textContent="Create property";return;
-      }
-      save.textContent="Created";
-      try{
-        await refreshDesk();
-        selectedRoomId="";
-        if(activeTab==="properties")renderPropertiesWorkspace();
-        dismiss();
-        if(propertyMediaAvailable)openPropertyMediaUploader({...created,vertical:category.value});
-      }catch(refreshError){
-        console.error("Property was created but the desk refresh failed:",refreshError);
-        message.textContent="Property created successfully, but the desk could not refresh. Reload the page to continue.";
-        save.disabled=false;save.textContent="Created";
-      }
-    });
-    name.input.focus();
+      try{await refreshDesk();if(activeTab==="properties")renderPropertiesWorkspace();}catch(refreshError){console.error("Property saved but refresh failed:",refreshError);}
+      if(uploadError){status.textContent="Property details saved. "+uploaded+" of "+state.imgs.length+" photos uploaded. "+uploadError;busy=false;save.disabled=false;save.textContent="Retry photos";q(".ap-ft span").textContent="Property saved";return;}
+      q(".ap-ok").classList.add("on");q(".ap-ft span").textContent="Published and saved";save.textContent="Published";window.setTimeout(()=>close(),700);
+    };
+    save.addEventListener("click",()=>void publish());q(".ap-x").addEventListener("click",()=>{if(!busy)close();});q(".ap-ft .vellara-room-form-cancel").addEventListener("click",()=>{if(!busy)close();});overlay.addEventListener("click",ev=>{if(ev.target===overlay&&!busy)close();});dialog.addEventListener("keydown",ev=>{const e=ev as KeyboardEvent;if(e.key==="Escape"&&!busy){e.preventDefault();close();}});
+    inp("name").focus();render();
   };
-
   (window as any).__vellaraOpenPropertyForm = openPropertyForm;
   const openRoomForm = (preferredPropertyId?:string) => {
     const overlay=el("div",undefined,"vellara-room-form-overlay");
