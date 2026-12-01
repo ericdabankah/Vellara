@@ -49,7 +49,8 @@ create table public.property_media (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
   property_id uuid not null,
-  unit_id uuid,
+  room_id uuid,
+  real_estate_unit_id uuid,
   bucket_id text not null default 'property-assets'
     check (bucket_id = 'property-assets'),
   storage_path text not null unique
@@ -63,21 +64,27 @@ create table public.property_media (
   created_at timestamptz not null default now(),
   foreign key (organization_id, property_id)
     references public.properties(organization_id, id) on delete restrict,
-  foreign key (organization_id, property_id, unit_id)
-    references public.real_estate_units(organization_id, property_id, id) on delete restrict
+  foreign key (organization_id, property_id, room_id)
+    references public.rooms(organization_id, property_id, id) on delete restrict,
+  foreign key (organization_id, property_id, real_estate_unit_id)
+    references public.real_estate_units(organization_id, property_id, id) on delete restrict,
+  check (room_id is null or real_estate_unit_id is null)
 );
 
 create index property_media_property_order_idx
-  on public.property_media (organization_id, property_id, unit_id, display_order, created_at);
+  on public.property_media (organization_id, property_id, room_id, real_estate_unit_id, display_order, created_at);
 
 create unique index property_media_one_property_cover
   on public.property_media (organization_id, property_id)
-  where unit_id is null and is_cover;
-create unique index property_media_one_unit_cover
-  on public.property_media (organization_id, property_id, unit_id)
-  where unit_id is not null and is_cover;
+  where room_id is null and real_estate_unit_id is null and is_cover;
+create unique index property_media_one_room_cover
+  on public.property_media (organization_id, property_id, room_id)
+  where room_id is not null and is_cover;
+create unique index property_media_one_real_estate_unit_cover
+  on public.property_media (organization_id, property_id, real_estate_unit_id)
+  where real_estate_unit_id is not null and is_cover;
 
--- A real-estate unit or its media must belong to an active real-estate property.
+-- A real-estate unit must belong to an active real-estate property.
 create or replace function private.enforce_real_estate_property()
 returns trigger
 language plpgsql
@@ -92,7 +99,7 @@ begin
       and property.vertical = 'real_estate'
       and property.status = 'active'
   ) then
-    raise exception 'Real-estate inventory and media must belong to an active real-estate property'
+    raise exception 'Real-estate inventory must belong to an active real-estate property'
       using errcode = '23514';
   end if;
   return new;
@@ -100,13 +107,49 @@ end;
 $function$;
 revoke all on function private.enforce_real_estate_property() from public, anon, authenticated;
 
+-- Property-level media works for both hospitality and real estate. Optional
+-- room/unit links are constrained to the matching vertical and property.
+create or replace function private.enforce_property_media_scope()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  target_vertical text;
+begin
+  select property.vertical into target_vertical
+  from public.properties property
+  where property.organization_id = new.organization_id
+    and property.id = new.property_id
+    and property.status = 'active';
+
+  if not found then
+    raise exception 'Property media must belong to an active property'
+      using errcode = '23514';
+  end if;
+
+  if new.room_id is not null and target_vertical <> 'hospitality' then
+    raise exception 'Room media must belong to a hospitality property'
+      using errcode = '23514';
+  end if;
+
+  if new.real_estate_unit_id is not null and target_vertical <> 'real_estate' then
+    raise exception 'Real-estate unit media must belong to a real-estate property'
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$function$;
+revoke all on function private.enforce_property_media_scope() from public, anon, authenticated;
+
 create trigger real_estate_units_require_active_property
 before insert or update of organization_id, property_id on public.real_estate_units
 for each row execute function private.enforce_real_estate_property();
 
 create trigger property_media_require_active_property
-before insert or update of organization_id, property_id on public.property_media
-for each row execute function private.enforce_real_estate_property();
+before insert or update of organization_id, property_id, room_id, real_estate_unit_id on public.property_media
+for each row execute function private.enforce_property_media_scope();
 
 create trigger real_estate_units_touch_updated_at
 before update on public.real_estate_units
