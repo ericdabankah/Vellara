@@ -2164,10 +2164,17 @@ if (!root) {
       if (!mediaResult.error) { allPropertyMedia = mediaResult.data || []; propertyMediaAvailable = true; }
       else console.warn("VELLARA property photo metadata is not available yet.",mediaResult.error);
     } catch (mediaError) { console.warn("VELLARA property photo metadata is not available yet.",mediaError); }
-    if (activeTab === "calls") renderCallWorkspace(allCallRows);
-    if (activeTab === "inbox") renderGuestWorkspace();
-    if (activeTab === "bookings") renderBookingsWorkspace();
-    if (activeTab === "properties") renderPropertiesWorkspace();
+    if (activeTab !== "command") {
+      if (isNativeConcierge) {
+        if (activeTab === "settings") renderSettingsWorkspace();
+        else renderNativeWorkspace(activeTab);
+      } else {
+        if (activeTab === "calls") renderCallWorkspace(allCallRows);
+        if (activeTab === "inbox") renderGuestWorkspace();
+        if (activeTab === "bookings") renderBookingsWorkspace();
+        if (activeTab === "properties") renderPropertiesWorkspace();
+      }
+    }
     const callRows: Row[] = calls.data || [];
     callExperience.render(callRows, allCallRows);
     const numberRows: Row[] = numbers.data || [];
