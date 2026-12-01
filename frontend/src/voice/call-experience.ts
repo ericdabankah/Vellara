@@ -258,7 +258,7 @@ export function mountCallExperience(
   window.setInterval(() => {
     const state = stage.dataset.state;
     if (!state || state === "idle" || !stage.classList.contains("is-visible")) return;
-    const currentTime = timer.textContent;
+    const currentTime = timer.textContent || "";
     const [minutes, seconds] = currentTime.split(":").map(Number);
     if (!Number.isFinite(minutes) || !Number.isFinite(seconds)) return;
     const status = stage.dataset.state;
