@@ -2049,7 +2049,7 @@ document.head.append(propertyFormThemeStyles);
     const priorPropertyChoice=(tabWorkspace.querySelector("[data-property-photo-target]") as HTMLSelectElement|null)?.value||"";
     const selectedProperty=allPropertyRows.find(property=>property.id===priorPropertyChoice)||allPropertyRows[0]||null;
     const propertyRooms=selectedProperty?rooms.filter(r=>r.property_id===selectedProperty.id):rooms;
-    const totalCapacity=propertyRooms.reduce((sum,r)=>sum+Math.max(0,Number(r.capacity)||0),0),available=propertyRooms.filter(r=>r.status==="available").length,occupied=propertyRooms.filter(r=>r.status==="occupied").length,maintenance=propertyRooms.filter(r=>["maintenance","out_of_service"].includes(String(r.status))).length;
+    const totalCapacity=propertyRooms.reduce((sum,r)=>sum+Math.max(0,Number(r.capacity)||0),0),available=propertyRooms.filter(r=>r.status==="available").length,occupied=propertyRooms.filter(r=>r.status==="occupied").length;
     const propertyGallery=el("section",undefined,"vellara-data-panel");
     const propertyGalleryHead=el("div",undefined,"vellara-panel-heading");
     propertyGalleryHead.append(el("strong",selectedProperty?String(selectedProperty.name||"Property")+" · "+String(selectedProperty.property_type||"Property").replaceAll("_"," "):"Property photos"));
