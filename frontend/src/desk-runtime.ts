@@ -1,4 +1,5 @@
 import { supabase } from "./lib/supabase";
+import { mountCallExperience } from "./voice/call-experience";
 
 type Row = Record<string, any>;
 const db: any = supabase;
@@ -26,6 +27,10 @@ if (!root || !db) {
   let allRoomRows: Row[] = [];
   let selectedReservationId = "";
   let selectedRoomId = "";
+  const callExperience = mountCallExperience(hero, summary, (callId) => {
+    selectedCallId = callId;
+    setActiveTab("calls");
+  });
 
   const setMetric = (index: number, value: string, label: string) => {
     const item = stats.children[index] as HTMLElement | undefined;
@@ -694,7 +699,7 @@ if (!root || !db) {
     if (!activeOrgId) return;
     const orgId = activeOrgId;
     const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations] = await Promise.all([
-      db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).in("status", ["ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
+      db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).in("status", ["queued","ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
       db.from("reservations").select("id,status,arrival_date,departure_date,created_at,confirmation_code").eq("organization_id", orgId).in("status", ["inquiry", "pending"]).order("created_at", { ascending: false }).limit(5),
       db.from("reservations").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
       db.from("organization_phone_numbers").select("id,label,phone_e164,status,verification_status,created_at").eq("organization_id", orgId).order("created_at", { ascending: true }).limit(10),
@@ -702,8 +707,8 @@ if (!root || !db) {
       db.from("activity_events").select("id,event_type,summary,entity_type,entity_id,created_at,metadata").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(40),
       db.from("rooms").select("id,room_number,room_type,status").eq("organization_id", orgId).order("room_number", { ascending: true }),
       db.from("reservations").select("id,room_id,status,arrival_date,departure_date,confirmation_code,guest_id,created_at").eq("organization_id", orgId).limit(250),
-      db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).in("status", ["completed","missed","transferred"]).order("started_at", { ascending: false }).limit(1),
-      db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).order("started_at", { ascending: false }).limit(100),
+      db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).in("status", ["completed","missed","transferred","failed"]).order("started_at", { ascending: false }).limit(1),
+      db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).order("started_at", { ascending: false }).limit(100),
       db.from("guests").select("id,full_name,phone_e164,email,notes,tags,source,last_seen_at,created_at,updated_at").eq("organization_id", orgId).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200),
       db.from("reservations").select("id,guest_id,confirmation_code,status,arrival_date,departure_date,created_at").eq("organization_id", orgId).not("guest_id","is",null).order("created_at", { ascending: false }).limit(250),
       db.from("reservations").select("id,guest_id,room_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at,updated_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(500)
@@ -722,6 +727,7 @@ if (!root || !db) {
     if (activeTab === "bookings") renderBookingsWorkspace();
     if (activeTab === "properties") renderPropertiesWorkspace();
     const callRows: Row[] = calls.data || [];
+    callExperience.render(callRows, allCallRows);
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
     const eventRows: Row[] = events.data || [];
