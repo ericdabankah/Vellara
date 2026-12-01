@@ -155,14 +155,10 @@ if (!root || !db) {
       tile.title = `${roomLabel} · ${status === "allocating" ? "Currently allocating" : status === "booked" ? "Booked / unavailable for requested dates" : "Available for requested dates"}`;
       roomAllocationMap.append(tile);
     });
-    if (!activeOrgId) {
-      roomAllocationLegend.hidden = true;
-    } else if (!rooms.length) {
-      roomAllocationMap.append(el("span", "No rooms have been added to this property yet.", "font-size:11px;color:#68736B"));
-      roomAllocationLegend.hidden = true;
-    } else {
-      roomAllocationLegend.hidden = false;
+    if (!rooms.length) {
+      roomAllocationMap.append(el("span", activeOrgId ? "No rooms have been added to this property yet." : "Connect workspace to load room inventory.", "font-size:12px;color:#68736B;line-height:1.5"));
     }
+    roomAllocationLegend.hidden = false;
   };
 
   const operationalOverview = el("section");
