@@ -233,40 +233,9 @@ document.querySelectorAll('input[name=plan]').forEach(r=>r.onchange=setPlanKey);
 $('next').onclick=()=>show('up');
 /* shared */
 document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'HIDE':'SHOW'});
-const valid=v=>/^\S+@\S+\.\S+$/.test(v);
-const fail=(id,m)=>{const e=$(id);e.textContent=m;e.style.display='block'};
-function granted(gl,ar,label,after){
-  $('stage').classList.add('granted');gl.parentElement.classList.add('ok');
-  setKey('ACCESS GRANTED','Welcome in','Opening your desk…');if(label==='Desk is open')confetti();gl.textContent=label;ar.textContent='✓';
-  setTimeout(()=>{$('stage').classList.remove('granted');gl.parentElement.classList.remove('ok');ar.textContent='→';after()},3200)}
-$('f').onsubmit=e=>{
-  e.preventDefault();$('err').style.display='none';
-  if(!valid($('em').value))return fail('err','Enter a valid email address.');
-  if($('pw').value.length<8)return fail('err','Password needs at least 8 characters.');
-  $('gl').textContent='Turning your key…';
-  // TODO Supabase: supabase.auth.signInWithPassword({email:$('em').value,password:$('pw').value})
-  setTimeout(()=>granted($('gl'),$('ar'),'Welcome in',()=>{$('gl').textContent='Sign in';setKey('ACCESS','Suite 204','Vellara is on the line')}),1100)};
-$('f2').onsubmit=e=>{
-  e.preventDefault();$('serr').style.display='none';
-  if(!$('sn').value.trim())return fail('serr','Tell us your property or full name.');
-  if(!valid($('se').value))return fail('serr','Enter a valid email address.');
-  if($('sp').value.length<8)return fail('serr','Password needs at least 8 characters.');
-  $('sgl').textContent='Cutting your key…';
-  // TODO Supabase: supabase.auth.signUp({email:$('se').value,password:$('sp').value,options:{data:{name:$('sn').value,plan:sel().value}}})
-  setTimeout(()=>granted($('sgl'),$('sar'),'Desk is open',()=>{$('sgl').textContent='Open my desk';setPlanKey()}),1100)};
-$('ml').onclick=()=>{
-  if(!valid($('em').value))return fail('err','Enter your email first, then tap magic link.');
-  $('err').style.display='none';$('ml').textContent='✓ Check your inbox';
-  // TODO Supabase: supabase.auth.signInWithOtp({email:$('em').value})
-};
-
 /* plan card spotlight + confetti */
 document.querySelectorAll('.plan').forEach(p=>p.addEventListener('pointermove',e=>{const b=p.getBoundingClientRect();p.style.setProperty('--px',(e.clientX-b.left)+'px');p.style.setProperty('--py',(e.clientY-b.top)+'px')}));
-function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const b=$('key').getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,AC=getComputedStyle(document.documentElement).getPropertyValue('--acconf').trim()||'#F3EEE3',cols=['#C9A15B','#F3EEE3','#F0D9A4',AC,'#ffffff'];
-  for(let i=0;i<48;i++){const c=document.createElement('i'),a=Math.random()*Math.PI*2,d=120+Math.random()*260;
-    c.className='conf';c.style.cssText=`left:${x}px;top:${y}px;background:${cols[i%5]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-60}px;--r:${Math.random()*720-360}deg`;
-    document.body.appendChild(c);setTimeout(()=>c.remove(),1500)}}
+
 </script>
 <script type="module" src="/auth-panel.js"></script>
 </body>
