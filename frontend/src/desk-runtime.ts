@@ -2107,9 +2107,10 @@ if (!root) {
     const rateNode=root!.querySelector("#occupancy-rate"); if(rateNode)rateNode.textContent=totalRooms?rate+"%":"—";
     const roomsNode=root!.querySelector("#occupancy-rooms");if(roomsNode)roomsNode.textContent=totalRooms?occupied+"/"+totalRooms:"—";
     const arrivalsNode=root!.querySelector("#occupancy-arrivals");if(arrivalsNode)arrivalsNode.textContent=String(arrivals?reservations.filter(item=>item.arrival_date&&new Date(item.arrival_date+"T00:00:00").toDateString()===today.toDateString()).length:0);
+    const adrNode=root!.querySelector("#occupancy-adr");if(adrNode)adrNode.textContent="—";
     const arc=root!.querySelector("#ga") as SVGElement|null;if(arc)arc.setAttribute("stroke-dashoffset",String(totalRooms?264*(1-rate/100):264));
     const chart=root!.querySelector("#chart") as HTMLElement;
-    if(chart){chart.replaceChildren();const counts=Array.from({length:24},(_,hour)=>todayCalls.filter(call=>call.started_at&&new Date(call.started_at).getHours()===hour).length);const max=Math.max(1,...counts);const bars=safeText("div","","concierge-bars");counts.forEach((count,index)=>{const bar=safeText("div","","concierge-bar-wrap");const fill=safeText("span","","concierge-bar");fill.style.height=Math.max(3,count/max*100)+"%";fill.title=count+" calls";bar.append(fill,safeText("small",String((new Date().getHours()-11+index+24)%24)+":00"));bars.append(bar);});chart.append(bars);const countLabel=root!.querySelector("#cvn");if(countLabel)countLabel.textContent=String(todayCalls.length)+" calls";}
+    if(chart){chart.replaceChildren();const counts=Array.from({length:13},(_,index)=>todayCalls.filter(call=>call.started_at&&new Date(call.started_at).getHours()===index+6).length);const max=Math.max(1,...counts);const bars=safeText("div","","concierge-bars");counts.forEach((count,index)=>{const bar=safeText("div","","concierge-bar-wrap");const fill=safeText("span","","concierge-bar");fill.style.height=Math.max(3,count/max*100)+"%";fill.title=(index+6)+":00 · "+count+" calls";bar.append(fill,safeText("small",String(index+6)+":00"));bars.append(bar);});chart.append(bars);const countLabel=root!.querySelector("#cvn");if(countLabel)countLabel.textContent=String(todayCalls.length)+" calls";}
   };
   async function refreshDesk() {
     if (!activeOrgId) return;
