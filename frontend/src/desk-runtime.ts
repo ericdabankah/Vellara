@@ -2208,7 +2208,7 @@ if (!root) {
         const isVip=tags.some(tag=>/vip/i.test(tag));
         const kind=isVip?"vip":reservations.length>1?"ret":"new";
         const history=reservations.slice(0,8).map(row=>[dateLabel(row.arrival_date||row.created_at),String(row.status||"Reservation").replaceAll("_"," ")+" · "+String(row.confirmation_code||"Reservation")]);
-        return {n:String(guest.full_name||guest.phone_e164||"Guest"),g:kind,s:reservations.length,sp:shortMoney(spend),currency:reservations[0]?.currency||"GHS",l:guest.last_seen_at?timeLabel(guest.last_seen_at):"No recent activity",like:tags,h:history};
+        return {n:String(guest.full_name||guest.phone_e164||"Guest"),g:kind,s:reservations.length,sp:shortMoney(spend),avg:reservations.length?shortMoney(spend/reservations.length):"—",currency:reservations[0]?.currency||"GHS",l:guest.last_seen_at?timeLabel(guest.last_seen_at):"No recent activity",like:tags,h:history};
       });
       const pageRooms = allRoomRows.map(room=>{
         const bookingsForRoom=allReservationRows.filter(row=>row.room_id===room.id).map(row=>{
