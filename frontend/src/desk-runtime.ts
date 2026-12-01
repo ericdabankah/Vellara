@@ -1154,6 +1154,7 @@ if (!root || !db) {
     const cells=[occupancyCell,roomCell,arrivalsCell,recentCell];
     cells.forEach((cell,index)=>{if(index>0){cell.style.borderLeft="2px solid #1F5C4A";}panel.append(cell);});
     operationalOverview.replaceChildren(panel);
+    [occupancyCell,roomCell,arrivalsCell,recentCell].forEach((cell,index)=>makeNavigable(cell,["Open property inventory","Open room allocation details","Open today's arrivals","Open the latest call record"][index],()=>{if(index<2)setActiveTab("properties");else if(index===2)setActiveTab("bookings");else{if(call)selectedCallId=call.id;setActiveTab("calls");}}));
   };
 
   const makeNavigable = (node: HTMLElement, label: string, activate: () => void) => {
@@ -1179,7 +1180,7 @@ if (!root || !db) {
     button.classList.add("vellara-desk-action");
     if (variant === "secondary") button.classList.add("secondary");
     button.disabled = disabled;
-    button.title = "This action will be enabled when the workflow is connected.";
+    button.title = disabled ? "This action will be enabled when the workflow is connected." : "";
     return button;
   };
 
@@ -1902,7 +1903,8 @@ if (!root || !db) {
       item.style.color = active ? "#F4F1EA" : "#A9C0B4";
       item.style.fontWeight = active ? "600" : "500";
       item.style.borderBottomColor = active ? "#E0A93B" : "transparent";
-      item.setAttribute("aria-current",active?"page":"false");
+      item.classList.toggle("on", active);
+      if (active) item.setAttribute("aria-current","page"); else item.removeAttribute("aria-current");
     });
   };
 
