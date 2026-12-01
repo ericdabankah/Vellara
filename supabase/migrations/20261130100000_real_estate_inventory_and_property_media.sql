@@ -33,12 +33,16 @@ create table public.real_estate_units (
   foreign key (organization_id, property_id)
     references public.properties(organization_id, id) on delete restrict,
   unique (organization_id, property_id, id),
-  unique (organization_id, property_id, unit_code),
+  check (status <> 'sold' or listing_type = 'sale'),
+  check (status <> 'rented' or listing_type in ('rent','lease')),
   check (
     (listing_type = 'sale' and rent_period is null)
     or (listing_type in ('rent','lease') and rent_period is not null)
   )
 );
+
+create unique index real_estate_units_unit_code_unique
+  on public.real_estate_units (organization_id, property_id, lower(btrim(unit_code)));
 
 create index real_estate_units_property_status_idx
   on public.real_estate_units (organization_id, property_id, status, created_at desc);
