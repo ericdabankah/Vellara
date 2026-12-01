@@ -1931,7 +1931,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const state:Row={name:"",type:"Room",loc:"",desc:"",cap:2,beds:1,baths:1,size:"",price:"",am:[],avail:true,imgs:[]};
     const propertyTypes=["Room","Studio","Suite","Apartment","Villa"];
     const amenityOptions=["Wi-Fi","Air conditioning","Pool","Parking","Kitchen","Breakfast","Airport pickup","Generator","Security","Laundry"];
-    const addOption=(list:string[],raw:string)=>{const value=raw.trim().replace(/\\s+/g," ");if(!value)return "empty";if(list.some(x=>x.toLocaleLowerCase()===value.toLocaleLowerCase()))return "duplicate";list.push(value);return "added";};
+    const addOption=(list:string[],raw:string)=>{const value=raw.trim().replace(/\s+/g," ");if(!value)return "empty";if(list.some(x=>x.toLocaleLowerCase()===value.toLocaleLowerCase()))return "duplicate";list.push(value);return "added";};
     let closed=false;
     const close=()=>{if(closed)return;closed=true;state.imgs.forEach((x:Row)=>URL.revokeObjectURL(x.url));overlay.remove();style.remove();document.removeEventListener("keydown",keyHandler);};
     const keyHandler=(e:KeyboardEvent)=>{if(e.key==="Escape")close();};
