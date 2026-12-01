@@ -1909,13 +1909,13 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const panelCss = css.slice(css.indexOf(marker)+marker.length);
     const style = document.createElement("style");
     style.textContent = ".vellara-add-property-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.68);backdrop-filter:blur(12px)}"+
-      ".vellara-add-property-overlay .ap{width:min(1120px,calc(100vw - 48px));max-width:1120px;max-height:calc(100dvh - 48px);margin:0;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);overflow:hidden;background:var(--bg);color:var(--tx);border-color:var(--line)}"+
-      ".vellara-add-property-overlay .ap-l,.vellara-add-property-overlay .ap-r{min-height:0;max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain}"+
+      ".vellara-add-property-overlay .ap{width:min(1080px,calc(100vw - 64px));max-width:1080px;height:min(860px,calc(100dvh - 64px));max-height:calc(100dvh - 64px);min-height:0;margin:0;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;background:var(--bg);color:var(--tx);border-color:var(--line)}"+
+      ".vellara-add-property-overlay .ap-l,.vellara-add-property-overlay .ap-r{min-width:0;min-height:0;height:100%;max-height:100%;overflow-y:auto;overscroll-behavior:contain}"+
       ".vellara-add-property-overlay .ap-ft{position:sticky;bottom:0;z-index:2}"+
       ".vellara-add-property-overlay .ap-x{color:var(--tx)}"+
       ".vellara-add-property-overlay .ap input,.vellara-add-property-overlay .ap textarea{color:var(--tx)}"+
       ".vellara-add-property-overlay .ap{--apt:176,126,36}"+
-      "@media(max-width:860px){.vellara-add-property-overlay{padding:0;place-items:stretch}.vellara-add-property-overlay .ap{width:100vw;max-width:none;max-height:100dvh;height:100dvh;border-radius:0;grid-template-columns:1fr}.vellara-add-property-overlay .ap-l{max-height:100dvh;padding:24px 22px 0}.vellara-add-property-overlay .ap-r{display:none}.vellara-add-property-overlay .ap-ft{margin:0 -22px;padding:14px 22px}}"+
+      "@media(max-width:860px){.vellara-add-property-overlay{padding:0;place-items:stretch}.vellara-add-property-overlay .ap{width:100vw;max-width:none;max-height:100dvh;height:100dvh;min-height:100dvh;border-radius:0;grid-template-columns:1fr}.vellara-add-property-overlay .ap-l{max-height:100dvh;padding:24px 22px 0}.vellara-add-property-overlay .ap-r{display:none}.vellara-add-property-overlay .ap-ft{margin:0 -22px;padding:14px 22px}}"+
       "@media(max-width:520px){.vellara-add-property-overlay .ap-g{grid-template-columns:1fr}.vellara-add-property-overlay .ap-g .w{grid-column:1}.vellara-add-property-overlay .ap-hd h1{font-size:28px}}"+panelCss;
     document.head.append(style);
     const overlay=document.createElement("div");overlay.className="vellara-add-property-overlay";
