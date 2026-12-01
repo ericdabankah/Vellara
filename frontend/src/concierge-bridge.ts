@@ -33,16 +33,37 @@ nav.append(settingsButton);
 
 const conciergeStyle = document.createElement("style");
 conciergeStyle.textContent = `
-  .rail{position:relative}
+  /* Keep the existing rail visually unchanged while anchoring it to the viewport. */
+  .app{grid-template-columns:84px minmax(0,1fr);align-items:start}
+  .rail{position:fixed!important;inset:0 auto 0 0;width:84px;height:100vh;min-height:100vh;z-index:60;overflow-y:auto;overscroll-behavior:contain}
+  main{grid-column:2;min-width:0;max-width:none;width:100%;box-sizing:border-box}
+  /* Native hidden attributes must win over the desk's display:grid/flex rules. */
+  .hero[hidden],.grid[hidden],.vellara-workspace[hidden],.vp[hidden]{display:none!important}
+  #vp-root.vp{grid-column:1/-1;width:100%;max-width:none;min-width:0;margin:0;padding:24px clamp(24px,3vw,52px) 80px;box-sizing:border-box}
+  #vp-root .vp-pg{width:100%;min-width:0}
+  #vp-root .vp-k{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  #vp-root .vp-k .card{min-height:128px;padding:22px 24px}
+  #vp-root .vp-k b{font-size:34px}
+  #vp-root .vp-ms{grid-template-columns:minmax(0,1.2fr) minmax(340px,1fr);gap:22px}
+  #vp-root .vp-pg2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}
+  #vp-root .vp-bl{grid-template-columns:minmax(0,2fr) minmax(300px,.9fr);gap:22px}
+  #vp-root .vp-sg>.card{padding:24px 28px}
   .rail .vellara-settings-nav{margin-top:auto}
   .rail button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   .rail button[aria-current="page"]{color:var(--gold);background:var(--s1)}
+  @media(max-width:1000px){
+    #vp-root .vp-k{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #vp-root .vp-ms,#vp-root .vp-bl{grid-template-columns:1fr}
+  }
   @media(max-width:720px){
     .app{grid-template-columns:1fr}
-    .rail{display:flex!important;position:fixed;z-index:50;left:12px;right:12px;bottom:12px;top:auto;height:62px;width:auto;flex-direction:row;justify-content:space-around;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);box-shadow:var(--sh)}
+    .rail{display:flex!important;position:fixed!important;z-index:60;left:12px;right:12px;bottom:12px;top:auto;inset:auto 12px 12px;height:62px;min-height:62px;width:auto;flex-direction:row;justify-content:space-around;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);box-shadow:var(--sh);overflow:visible}
     .rail .logo{display:none}
     .rail .vellara-settings-nav{margin-top:0}
-    main{padding-bottom:92px!important}
+    main{grid-column:1;padding:16px 16px 92px!important}
+    #vp-root.vp{padding:18px 0 96px}
+    #vp-root .vp-k{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #vp-root .vp-ms,#vp-root .vp-bl,#vp-root .vp-sl{grid-template-columns:1fr}
   }
 `;
 document.head.append(conciergeStyle);
