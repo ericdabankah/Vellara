@@ -1754,11 +1754,21 @@ document.head.append(propertyFormThemeStyles);
     const name=field("Property name","name","e.g. Vellara Heights",true);
     const slug=field("Property URL slug","slug","vellara-heights",true);
     const categoryWrap=el("label",undefined,"vellara-room-form-field");
-    categoryWrap.append(el("span","Property type"));
+    categoryWrap.append(el("span","Business category"));
     const category=el("select") as HTMLSelectElement;
     category.name="vertical";
-    [["hospitality","Hotel / hospitality"],["real_estate","Real estate / rentals"]].forEach(([value,label])=>{const option=el("option",label) as HTMLOptionElement;option.value=value;category.append(option);});
+    [["hospitality","Hospitality"],["real_estate","Real estate"]].forEach(([value,label])=>{const option=el("option",label) as HTMLOptionElement;option.value=value;category.append(option);});
     categoryWrap.append(category);
+    const propertyTypeWrap=el("label",undefined,"vellara-room-form-field");
+    propertyTypeWrap.append(el("span","Property type"));
+    const propertyType=el("select") as HTMLSelectElement;propertyType.name="property_type";
+    const propertyTypesByVertical:Record<string,[string,string][]>={
+      hospitality:[["hotel","Hotel"],["resort","Resort"],["guesthouse","Guesthouse"],["lodge","Lodge"],["hostel","Hostel"],["serviced_apartment","Serviced apartment"],["bed_breakfast","Bed & breakfast"]],
+      real_estate:[["apartment","Apartment"],["villa","Villa"],["house","House"],["commercial","Commercial property"],["land","Land"]]
+    };
+    const refreshPropertyTypes=()=>{propertyType.replaceChildren();propertyTypesByVertical[category.value].forEach(([value,label])=>{const option=el("option",label) as HTMLOptionElement;option.value=value;propertyType.append(option);});};
+    category.addEventListener("change",refreshPropertyTypes);refreshPropertyTypes();
+    propertyTypeWrap.append(propertyType);
     const city=field("City","city","e.g. Accra");
     const region=field("Region","region","e.g. Greater Accra");
     const description=el("label",undefined,"vellara-room-form-field vellara-room-form-notes");
@@ -1775,7 +1785,7 @@ document.head.append(propertyFormThemeStyles);
     const save=el("button","Create property") as HTMLButtonElement;
     save.type="submit";save.className="vellara-desk-action";
     actions.append(cancel,save);
-    form.append(name.wrap,slug.wrap,categoryWrap,city.wrap,region.wrap,description,message,actions);
+    form.append(name.wrap,slug.wrap,categoryWrap,propertyTypeWrap,city.wrap,region.wrap,description,message,actions);
     top.append(heading,close);dialog.append(top,form);overlay.append(dialog);document.body.append(overlay);
     const opener=document.activeElement as HTMLElement|null;
     const dismiss=()=>{overlay.remove();if(opener?.isConnected)opener.focus();};
@@ -1806,6 +1816,7 @@ document.head.append(propertyFormThemeStyles);
       const {data,error}=await db.rpc("create_property",{
         p_organization_id:activeOrgId,
         p_vertical:category.value,
+        p_property_type:propertyType.value,
         p_name:propertyName,
         p_slug:propertySlug,
         p_description:descriptionInput.value.trim(),
@@ -1863,7 +1874,7 @@ document.head.append(propertyFormThemeStyles);
     propertyWrap.append(el("span","Property *"));
     const propertySelect=el("select") as HTMLSelectElement;
     propertySelect.name="property_id";propertySelect.required=true;
-    allPropertyRows.forEach(property=>{
+    allPropertyRows.filter(property=>property.vertical==="hospitality").forEach(property=>{
       const option=el("option",String(property.name||"Property")) as HTMLOptionElement;
       option.value=property.id;propertySelect.append(option);
     });
@@ -2209,7 +2220,7 @@ document.head.append(propertyFormThemeStyles);
     propertyMediaAvailable = false;
     propertyLoadError = false;
     try {
-      const propertyResult = await db.from("properties").select("id,organization_id,vertical,status,name,address_line_1,city,region,country_code,created_at").eq("organization_id",orgId).eq("vertical","hospitality").eq("status","active").order("created_at",{ascending:true});
+      const propertyResult = await db.from("properties").select("id,organization_id,vertical,property_type,status,name,address_line_1,city,region,country_code,created_at").eq("organization_id",orgId).eq("status","active").order("created_at",{ascending:true});
       if (!propertyResult.error) allPropertyRows = propertyResult.data || []; else propertyLoadError = true;
     } catch (propertyError) { propertyLoadError = true; console.warn("VELLARA property context is not available yet.",propertyError); }
     try {
