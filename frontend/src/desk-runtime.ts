@@ -1298,6 +1298,10 @@ if (!root || !db) {
   };
 
   const showNoSession = () => {
+    if (window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
+      window.location.replace("/");
+      return;
+    }
     renderRoomAllocation([], [], []);
     renderOperationalOverview([], [], []);
     setMetric(0, "0", "calls live now");
@@ -1332,13 +1336,15 @@ if (!root || !db) {
       .in("id", orgIds)
       .eq("status", "active");
     if (organizations.error) throw organizations.error;
-    const organization = (organizations.data || [])[0];
+    const preferredOrganizationId = window.localStorage.getItem("vellara.activeWorkspaceId");
+    const organization = (organizations.data || []).find((item: Row) => item.id === preferredOrganizationId) || (organizations.data || [])[0];
     if (!organization) {
       activeOrgId = "";
       showNoSession();
       return;
     }
     activeOrgId = organization.id;
+    window.localStorage.setItem("vellara.activeWorkspaceId", organization.id);
     await refreshDesk();
   }
 
