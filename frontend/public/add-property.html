@@ -1,0 +1,113 @@
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vellara Desk · Add property panel</title>
+<!--
+HANDOFF · ADD PROPERTY PANEL ONLY. The desk (sidebar, top bar with theme toggle, Console, Calls, Guests, Bookings, Properties, Settings) already exists and must stay intact.
+  1. Open this panel from the "+ Add property" button on the Properties page. Show it as a centred modal (or full-width sheet on small screens) over the desk. Do not alter the sidebar or the theme toggle.
+  2. CSS: copy the block marked PANEL CSS. All classes start with ap-. DESK TOKENS already exist in the desk: do not redefine them.
+  3. The panel works in light and dark mode through the desk's existing theme setting.
+  4. Palette: the desk's own gold and ink only. No blue.
+  5. On Publish, the panel returns one object with exactly these fields, which the customer storefront reads:
+     {name, type, loc, price, cap, beds, baths, size, am:[...], desc, avail, imgs:[File...]}
+     Upload imgs to storage, save the resulting URLs (first = cover) with the row, and write it to the database. Do not invent other fields.
+  6. The "preview shell" bar and the Demo script at the end are for viewing this file alone. Do not copy them.
+-->
+<style>/* ===== DESK TOKENS (already in the desk) ===== */
+
+:root{--bg:#EEE8DA;--s0:rgba(255,251,240,.72);--s1:rgba(255,253,247,.97);--line:rgba(96,66,16,.16);--tx:#15130E;--mut:#756F61;--gold:#9A7428;--glow:rgba(168,129,47,.16);--sh:0 1px 0 rgba(255,255,255,.9) inset,0 22px 44px -26px rgba(84,56,10,.4),0 2px 6px -2px rgba(84,56,10,.08);--ink:#07090A;--iv:#F3EEE3;--g1:#F0D9A4;--g2:#C9A15B;--hbg:radial-gradient(58% 115% at 17% 52%,#FFFEF8 0%,rgba(255,254,248,0) 72%),linear-gradient(135deg,#FCF8EC 0%,#F5EACF 52%,#EDDAAE 100%);--hbd:rgba(150,108,36,.42);--hsh:inset 0 1px 0 rgba(255,255,255,.95),0 50px 80px -44px rgba(110,76,18,.55),0 14px 30px -18px rgba(110,76,18,.35);--htx:#1B160C;--h38:rgba(27,22,12,.68);--h40:rgba(27,22,12,.62);--h50:rgba(27,22,12,.66);--h70:rgba(27,22,12,.78);--h90:rgba(27,22,12,.94);--hac:#7A5516;--hacrgb:176,126,36;--hdot:#B8862F;--hconic:#B8862F;--hsweep:rgba(255,255,255,.6);--hg1:#6B4A10;--hg2:#A8761F;--hchipbd:rgba(122,85,22,.38);--hchipbg:rgba(122,85,22,.1);--hcsbd:rgba(122,85,22,.4);--hcsbg:rgba(122,85,22,.13);--hbtnbd:rgba(27,22,12,.24);--hbtnbg:rgba(255,255,255,.55);--hbtnhv:rgba(255,255,255,.9);--hpbg:linear-gradient(180deg,#3A2E1B,#17120A);--hptx:#F5E2B4;--hpi:rgba(255,255,255,.16);--hpsh:inset 0 1px 0 var(--hpi),0 14px 28px -12px rgba(40,28,8,.7);--hdbd:rgba(168,48,36,.55);--hdtx:#9B2C20;--hdbg:rgba(168,48,36,.08);--hspot:rgba(255,255,255,.55);--cl:#A8761F;--ch:#8A6420;--gg1:#7A5516;--gg2:#C9A15B;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07090A;--s0:rgba(255,255,255,.035);--s1:rgba(255,255,255,.065);--line:rgba(255,255,255,.09);--tx:#F1ECE0;--mut:#8C9088;--gold:#D6B06A;--glow:rgba(214,176,106,.13);--sh:0 30px 60px -30px #000;--hbg:linear-gradient(160deg,#0d100e,#060807);--hbd:rgba(214,176,106,.16);--hsh:0 30px 60px -30px #000;--htx:#F3EEE3;--h38:rgba(243,238,227,.38);--h40:rgba(243,238,227,.4);--h50:rgba(243,238,227,.5);--h70:rgba(243,238,227,.7);--h90:rgba(243,238,227,.9);--hac:#F0D9A4;--hacrgb:214,176,106;--hdot:#C9A15B;--hconic:#F0D9A4;--hsweep:rgba(240,217,164,.1);--hg1:#F0D9A4;--hg2:#C9A15B;--hchipbd:rgba(240,217,164,.22);--hchipbg:rgba(240,217,164,.07);--hcsbd:rgba(240,217,164,.28);--hcsbg:rgba(240,217,164,.1);--hbtnbd:rgba(243,238,227,.2);--hbtnbg:rgba(243,238,227,.06);--hbtnhv:rgba(243,238,227,.14);--hpbg:linear-gradient(180deg,#F5E2B4,#C9A15B);--hptx:#1A1306;--hpi:rgba(255,255,255,.6);--hpsh:inset 0 1px 0 var(--hpi),0 12px 30px -10px rgba(214,176,106,.7);--hdbd:rgba(214,92,80,.5);--hdtx:#F2B5AD;--hdbg:rgba(214,92,80,.08);--hspot:rgba(240,217,164,.13);--cl:#D6B06A;--ch:#F0D9A4;--gg1:#8F6B2C;--gg2:#F0D9A4;color-scheme:dark}}
+
+:root[data-theme="dark"]{--bg:#07090A;--s0:rgba(255,255,255,.035);--s1:rgba(255,255,255,.065);--line:rgba(255,255,255,.09);--tx:#F1ECE0;--mut:#8C9088;--gold:#D6B06A;--glow:rgba(214,176,106,.13);--sh:0 30px 60px -30px #000;--hbg:linear-gradient(160deg,#0d100e,#060807);--hbd:rgba(214,176,106,.16);--hsh:0 30px 60px -30px #000;--htx:#F3EEE3;--h38:rgba(243,238,227,.38);--h40:rgba(243,238,227,.4);--h50:rgba(243,238,227,.5);--h70:rgba(243,238,227,.7);--h90:rgba(243,238,227,.9);--hac:#F0D9A4;--hacrgb:214,176,106;--hdot:#C9A15B;--hconic:#F0D9A4;--hsweep:rgba(240,217,164,.1);--hg1:#F0D9A4;--hg2:#C9A15B;--hchipbd:rgba(240,217,164,.22);--hchipbg:rgba(240,217,164,.07);--hcsbd:rgba(240,217,164,.28);--hcsbg:rgba(240,217,164,.1);--hbtnbd:rgba(243,238,227,.2);--hbtnbg:rgba(243,238,227,.06);--hbtnhv:rgba(243,238,227,.14);--hpbg:linear-gradient(180deg,#F5E2B4,#C9A15B);--hptx:#1A1306;--hpi:rgba(255,255,255,.6);--hpsh:inset 0 1px 0 var(--hpi),0 12px 30px -10px rgba(214,176,106,.7);--hdbd:rgba(214,92,80,.5);--hdtx:#F2B5AD;--hdbg:rgba(214,92,80,.08);--hspot:rgba(240,217,164,.13);--cl:#D6B06A;--ch:#F0D9A4;--gg1:#8F6B2C;--gg2:#F0D9A4;color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+
+body{margin:0;color:var(--tx);font:500 14px/1.45 Manrope,system-ui,sans-serif;background:radial-gradient(900px 520px at 10% -6%,var(--glow),transparent),radial-gradient(760px 480px at 98% -4%,rgba(201,161,91,.1),transparent),var(--bg);min-height:100vh;transition:background .6s}
+
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:99;opacity:.05;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:2px solid var(--g2);outline-offset:3px}
+
+.card{position:relative;background:linear-gradient(180deg,var(--s1),var(--s0));border:1px solid var(--line);border-radius:26px;padding:24px;min-width:0;backdrop-filter:blur(20px);box-shadow:var(--sh)}
+
+.card::before{content:'';position:absolute;left:28px;right:28px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--g2),transparent);opacity:.55}
+
+.card h3{margin:0 0 16px;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);display:flex;justify-content:space-between;align-items:center}
+.card h3 em{font-style:normal;color:var(--gold);letter-spacing:.06em}
+
+.btn{min-height:36px;padding:0 15px;border-radius:11px;border:1px solid var(--line);background:linear-gradient(180deg,#F5E2B4,#C9A15B);color:#1A1306;font-weight:700;font-size:13px;transition:.2s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.btn.o{background:var(--s0);color:var(--tx)}
+
+.card::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(320px 320px at var(--cx,50%) var(--cy,50%),var(--glow),transparent 70%)}
+.card:hover::after{opacity:1}
+
+/* ===== PANEL CSS ===== */
+.ap-shell{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:1080px;margin:0 auto;padding:18px 24px 0}.ap-shell small{color:var(--mut)}
+.ap-stage{max-width:1080px;margin:18px auto 60px;padding:0 24px}
+.ap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);border:1px solid var(--line);border-radius:28px;background:linear-gradient(180deg,var(--s1),var(--s0));box-shadow:var(--sh);overflow:hidden}@media(max-width:860px){.ap{grid-template-columns:1fr}}
+.ap-l{padding:28px 30px 0;min-width:0}.ap-r{padding:28px 26px;border-left:1px solid var(--line);background:rgba(var(--apt),.05)}@media(max-width:860px){.ap-r{border-left:0;border-top:1px solid var(--line)}}
+.ap-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:6px}.ap-hd h1{margin:0;font-size:32px;line-height:1.05}.ap-hd p{margin:8px 0 0;color:var(--mut);font-size:14px}
+.ap-x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--s0);font-size:18px;cursor:pointer;flex:none}
+.ap-sec{padding:22px 0;border-top:1px solid var(--line);margin-top:18px}.ap-sec>h2{margin:0 0 14px;font-size:17px;display:flex;align-items:center;gap:10px}.ap-sec>h2 i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px inherit;background:var(--glow);color:var(--gold)}
+.ap-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ap-g .w{grid-column:1/-1}
+.ap label,.ap .lb{display:block;font-size:13px;font-weight:600;margin-bottom:6px}.ap .h{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:5px}
+.ap input[type=text],.ap input[type=number],.ap textarea{width:100%;border:1px solid var(--line);background:var(--s0);color:var(--tx);border-radius:13px;padding:11px 14px;min-height:44px;font:inherit}.ap textarea{resize:vertical;min-height:92px}
+.ap input:focus,.ap textarea:focus,.ap button:focus-visible{outline:2px solid var(--g2);outline-offset:2px}.ap .bad{border-color:#D65C50!important}.ap .er{color:#C9544A;font-size:12.5px;margin-top:5px;min-height:0}
+.ap-pre{position:relative}.ap-pre b{position:absolute;left:14px;top:12px;color:var(--mut);font-weight:600;font-size:14px}.ap-pre input{padding-left:52px!important}
+.ap-ch{display:flex;flex-wrap:wrap;gap:8px}.ap-ch button{border:1px solid var(--line);background:var(--s0);color:var(--mut);border-radius:99px;padding:8px 15px;font:600 13px inherit;cursor:pointer;transition:.2s}.ap-ch button:hover{border-color:var(--gold)}.ap-ch .a{background:var(--glow);border-color:var(--gold);color:var(--gold)}
+.ap-st{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--s0);border-radius:13px;padding:6px 8px;width:fit-content}.ap-st button{width:34px;height:34px;border-radius:10px;border:0;background:var(--glow);color:var(--gold);font-size:18px;cursor:pointer}.ap-st b{min-width:30px;text-align:center;font-size:16px}
+.ap-dz{border:1.5px dashed var(--hbd);border-radius:20px;padding:26px;text-align:center;background:var(--glow);cursor:pointer;transition:.2s}.ap-dz:hover,.ap-dz.o{background:rgba(var(--apt),.14);transform:translateY(-1px)}.ap-dz b{display:block;font-size:15px}.ap-dz span{color:var(--mut);font-size:13px}.ap-dz svg{width:30px;height:30px;color:var(--gold);margin-bottom:6px}
+.ap-th{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:12px}.ap-th div{position:relative;aspect-ratio:1;border-radius:14px;background-size:cover;background-position:center;border:1px solid var(--line)}.ap-th em{position:absolute;left:6px;bottom:6px;font-style:normal;font-size:11px;font-weight:700;background:#F0D9A4;color:#1A1306;border-radius:99px;padding:2px 9px}.ap-th button{position:absolute;right:5px;top:5px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(7,9,10,.65);color:#fff;cursor:pointer}
+.ap-sw{display:flex;justify-content:space-between;align-items:center;gap:16px}.ap-sw b{font-size:14px}.ap-sw small{display:block;color:var(--mut);font-size:12.5px}
+.ap-tg{width:46px;height:26px;border-radius:99px;border:0;background:var(--line);position:relative;cursor:pointer;transition:.2s;flex:none}.ap-tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}.ap-tg.on{background:var(--gold)}.ap-tg.on::after{left:23px}
+.ap-ft{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:0 -30px;padding:16px 30px;border-top:1px solid var(--line);background:linear-gradient(180deg,var(--s0),var(--s1));backdrop-filter:blur(14px)}.ap-ft span{margin-right:auto;color:var(--mut);font-size:13px}
+.ap-pv h3{margin:0 0 4px;font-size:17px}.ap-pv>small{color:var(--mut);display:block;margin-bottom:14px;font-size:12.5px}
+.ap-cd{border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--s1);box-shadow:var(--sh)}.ap-cv{position:relative;aspect-ratio:4/3;display:flex;align-items:flex-end;padding:14px;background-size:cover;background-position:center;color:#FFF8E6}.ap-cv i{position:absolute;right:16px;top:4px;font:500 84px/1 Georgia,serif;opacity:.22;font-style:normal}.ap-cv span{background:rgba(7,9,10,.55);backdrop-filter:blur(6px);border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:600}
+.ap-cb{padding:16px 18px 18px}.ap-cb h4{margin:0;font-size:19px}.ap-cb small{color:var(--mut)}.ap-sp{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:8px 0 12px}.ap-pr{display:flex;justify-content:space-between;align-items:baseline}.ap-pr b{font-size:20px}.ap-na{color:#C9544A;font-weight:600;font-size:13px}.ap-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.ap-tags span{background:var(--glow);color:var(--gold);border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600}
+.ap-ok{margin-top:14px;padding:14px;border-radius:16px;background:var(--glow);color:var(--gold);font-weight:600;display:none}.ap-ok.on{display:block}
+.ap{--apt:176,126,36}:root[data-theme="dark"] .ap{--apt:240,217,164}
+</style></head><body>
+<div class="ap-shell"><div><b class="serif" style="font-size:20px">Vellara</b> <small>· add property panel · preview shell</small></div><button class="btn o" id="th">Switch light or dark</button></div>
+<div class="ap-stage"><div class="ap" role="dialog" aria-labelledby="aph">
+<div class="ap-l">
+<div class="ap-hd"><div><h1 class="serif" id="aph">Add a property</h1><p>Guests will see this on the booking site as soon as you publish.</p></div><button class="ap-x" aria-label="Close">×</button></div>
+<div class="ap-sec"><h2 class="serif"><i>1</i>Photos</h2><div class="ap-dz" id="dz" tabindex="0" role="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><b>Drop photos here or click to browse</b><span>JPG or PNG. The first photo becomes the cover.</span></div><input type="file" id="fi" accept="image/*" multiple hidden><div class="ap-th" id="th2"></div></div>
+<div class="ap-sec"><h2 class="serif"><i>2</i>Basics</h2><div class="ap-g"><div class="w"><label for="nm">Property name</label><input type="text" id="nm" placeholder="Garden Suite"><div class="er" id="e-nm"></div></div><div class="w"><span class="lb">Type</span><div class="ap-ch" id="ty"></div></div><div class="w"><label for="lc">Area</label><input type="text" id="lc" placeholder="East Legon, Accra"></div><div class="w"><label for="ds">Description</label><textarea id="ds" placeholder="What makes this place worth booking?"></textarea><span class="h">Two or three sentences work best.</span></div></div></div>
+<div class="ap-sec"><h2 class="serif"><i>3</i>Capacity and size</h2><div class="ap-g"><div><span class="lb">Guests</span><div class="ap-st" data-k="cap"><button aria-label="Fewer">−</button><b>2</b><button aria-label="More">+</button></div></div><div><span class="lb">Bedrooms</span><div class="ap-st" data-k="beds"><button aria-label="Fewer">−</button><b>1</b><button aria-label="More">+</button></div></div><div><span class="lb">Bathrooms</span><div class="ap-st" data-k="baths"><button aria-label="Fewer">−</button><b>1</b><button aria-label="More">+</button></div></div><div><label for="sz">Size</label><div class="ap-pre"><input type="number" id="sz" min="0" placeholder="0" style="padding-left:14px!important"></div><span class="h">In square metres</span></div></div></div>
+<div class="ap-sec"><h2 class="serif"><i>4</i>Price</h2><div class="ap-g"><div><label for="pr">Price per night</label><div class="ap-pre"><b>GHS</b><input type="number" id="pr" min="0" placeholder="0"></div><div class="er" id="e-pr"></div></div></div></div>
+<div class="ap-sec"><h2 class="serif"><i>5</i>Amenities</h2><div class="ap-ch" id="am"></div></div>
+<div class="ap-sec"><div class="ap-sw"><div><b>Available to book</b><small>Turn off to show it as booked out.</small></div><button class="ap-tg on" id="av" aria-pressed="true" aria-label="Available to book"></button></div></div>
+<div class="ap-ft"><span id="st">Not saved yet</span><button class="btn o" id="cn">Cancel</button><button class="btn o" id="dr">Save draft</button><button class="btn" id="pb">Publish property</button></div>
+</div>
+<div class="ap-r"><div class="ap-pv"><h3 class="serif">What guests will see</h3><small>Updates as you type</small><div class="ap-cd" id="cd"></div><div class="ap-ok" id="ok">Published. Guests can now find and book this property.</div></div></div>
+</div></div>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TY=['Room','Studio','Suite','Apartment','Villa'],AM=['Wi-Fi','Air conditioning','Pool','Parking','Kitchen','Breakfast','Airport pickup','Generator','Security','Laundry'],GR=['#6B4A10,#C9A15B','#2B2315,#9A7428','#3A2E1B,#B8872F','#17120B,#7A5516','#7A5516,#E2BF77'];
+const S={name:'',type:'Room',loc:'',desc:'',cap:2,beds:1,baths:1,size:'',price:'',am:[],avail:true,imgs:[]};
+const M=n=>'GHS '+Math.round(n).toLocaleString('en-US');
+$('ty').innerHTML=TY.map(t=>`<button data-t="${t}">${t}</button>`).join('');$('am').innerHTML=AM.map(a=>`<button data-a="${a}" aria-pressed="false">${a}</button>`).join('');
+function pv(){const i=Math.max(0,TY.indexOf(S.type)),im=S.imgs[0];$('cd').innerHTML=`<div class="ap-cv" style="${im?`background-image:url('${im.url}')`:`background-image:linear-gradient(135deg,${GR[i]})`}">${im?'':`<i>${E((S.name||'N')[0])}</i>`}<span>${S.type}</span></div><div class="ap-cb"><h4 class="serif">${E(S.name)||'Property name'}</h4><small>${E(S.loc)||'Area, Accra'}</small><div class="ap-sp"><span>${S.cap} guests</span><span>${S.beds} bed${S.beds==1?'':'s'}</span><span>${S.baths} bath${S.baths==1?'':'s'}</span>${S.size?`<span>${+S.size} m²</span>`:''}</div><div class="ap-pr"><span><b>${S.price?M(S.price):'GHS 0'}</b> <small>a night</small></span>${S.avail?'':'<span class="ap-na">Booked out</span>'}</div>${S.am.length?`<div class="ap-tags">${S.am.slice(0,5).map(a=>`<span>${E(a)}</span>`).join('')}${S.am.length>5?`<span>+${S.am.length-5}</span>`:''}</div>`:''}</div>`;
+document.querySelectorAll('#ty button').forEach(b=>b.classList.toggle('a',b.dataset.t===S.type));document.querySelectorAll('#am button').forEach(b=>{const o=S.am.includes(b.dataset.a);b.classList.toggle('a',o);b.setAttribute('aria-pressed',o)});document.querySelectorAll('.ap-st').forEach(w=>w.children[1].textContent=S[w.dataset.k]);
+$('th2').innerHTML=S.imgs.map((m,k)=>`<div style="background-image:url('${m.url}')">${k?'':'<em>Cover</em>'}<button data-r="${k}" aria-label="Remove photo">×</button></div>`).join('');$('st').textContent='Not saved yet'}
+$('ty').onclick=e=>{const t=e.target.dataset.t;if(t){S.type=t;pv()}};
+$('am').onclick=e=>{const a=e.target.dataset.a;if(a){S.am=S.am.includes(a)?S.am.filter(x=>x!==a):[...S.am,a];pv()}};
+document.querySelectorAll('.ap-st').forEach(w=>w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=w.dataset.k,d=b===w.children[0]?-1:1,mn=k==='cap'?1:0;S[k]=Math.min(30,Math.max(mn,S[k]+d));pv()});
+[['nm','name'],['lc','loc'],['ds','desc'],['sz','size'],['pr','price']].forEach(([i,k])=>$(i).oninput=e=>{S[k]=e.target.value;e.target.classList.remove('bad');const er=$('e-'+i);if(er)er.textContent='';pv()});
+$('av').onclick=()=>{S.avail=!S.avail;$('av').classList.toggle('on',S.avail);$('av').setAttribute('aria-pressed',S.avail);pv()};
+const dz=$('dz'),add=fs=>{[...fs].filter(f=>f.type.startsWith('image/')).forEach(f=>S.imgs.push({file:f,url:URL.createObjectURL(f)}));pv()};
+dz.onclick=()=>$('fi').click();dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('fi').click()}};$('fi').onchange=e=>add(e.target.files);
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('o')};dz.ondragleave=()=>dz.classList.remove('o');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('o');add(e.dataTransfer.files)};
+$('th2').onclick=e=>{const r=e.target.dataset.r;if(r!==undefined){URL.revokeObjectURL(S.imgs[r].url);S.imgs.splice(+r,1);pv()}};
+const val=()=>{let ok=true;if(!S.name.trim()){$('nm').classList.add('bad');$('e-nm').textContent='Give the property a name.';ok=false}if(!(+S.price>0)){$('pr').classList.add('bad');$('e-pr').textContent='Add a price per night.';ok=false}return ok};
+const out=()=>({name:S.name.trim(),type:S.type,loc:S.loc.trim(),price:+S.price,cap:S.cap,beds:S.beds,baths:S.baths,size:+S.size||0,am:S.am,desc:S.desc.trim(),avail:S.avail,imgs:S.imgs.map(m=>m.file)});
+$('dr').onclick=()=>{$('st').textContent='Draft saved just now'};
+$('pb').onclick=()=>{if(!val()){document.querySelector('.bad')?.scrollIntoView({block:'center',behavior:'smooth'});return}$('ok').classList.add('on');$('st').textContent='Published';window.APanel.onPublish&&window.APanel.onPublish(out())};
+window.APanel={value:out,onPublish:null,onCancel:null};$('cn').onclick=$('cd2')?null:()=>window.APanel.onCancel&&window.APanel.onCancel();
+$('th').onclick=()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'};
+pv();
+})();
+</script></body></html>
