@@ -1650,7 +1650,7 @@ if (!root || !db) {
         if(storageError){message.textContent="Uploaded "+uploaded+" of "+chosen.length+" photos. "+storageError.message+" Select the remaining photos again to retry.";break;}
         const mediaPayload:Row={id:mediaId,organization_id:activeOrgId,property_id:room.property_id,room_id:room.id,real_estate_unit_id:null,bucket_id:"property-assets",storage_path:storagePath,mime_type:file.type,file_size_bytes:file.size,alt_text:room.room_type+" · "+room.room_number,display_order:prior+uploaded,is_cover:prior===0&&uploaded===0,uploaded_by:userData.user.id};
         const {data:mediaRow,error:mediaError}=await db.from("property_media").insert(mediaPayload).select("id,organization_id,property_id,room_id,storage_path,mime_type,file_size_bytes,alt_text,display_order,is_cover,created_at").single();
-        if(mediaError){message.textContent="The image uploaded but its listing record could not be saved. Contact workspace support before retrying this image. "+mediaError.message;break;}
+        if(mediaError){message.textContent="The image uploaded but its listing record could not be saved. Contact workspace support before retrying this image. "+mediaError.message;uploaded++;break;}
         allPropertyMedia.push(mediaRow);uploaded++;
       }
       if(uploaded===chosen.length){
@@ -1755,7 +1755,18 @@ if (!root || !db) {
       const propertyResult = await db.from("properties").select("id,organization_id,vertical,status,name").eq("organization_id",orgId).eq("vertical","hospitality").eq("status","active").order("created_at",{ascending:true});
       if (!propertyResult.error) allPropertyRows = propertyResult.data || [];
     } catch (propertyError) { console.warn("VELLARA property context is not available yet.",propertyError); }
-    if (allPropertyRows.length === 1) allRoomRows = allRoomRows.map(room => ({...room,property_id:room.property_id||allPropertyRows[0].id}));
+    try {
+      const roomPropertyResult = await db.from("rooms").select("id,property_id").eq("organization_id",orgId);
+      if (!roomPropertyResult.error) {
+        const propertyByRoom = new Map((roomPropertyResult.data || []).map((row:Row)=>[row.id,row.property_id]));
+        allRoomRows = allRoomRows.map(room=>({...room,property_id:room.property_id||propertyByRoom.get(room.id)}));
+      } else if (allPropertyRows.length === 1) {
+        allRoomRows = allRoomRows.map(room => ({...room,property_id:room.property_id||allPropertyRows[0].id}));
+      }
+    } catch (roomPropertyError) {
+      if (allPropertyRows.length === 1) allRoomRows = allRoomRows.map(room => ({...room,property_id:room.property_id||allPropertyRows[0].id}));
+      console.warn("VELLARA room-to-property links are not available yet.",roomPropertyError);
+    }
     try {
       const mediaResult = await db.from("property_media").select("id,organization_id,property_id,room_id,storage_path,mime_type,file_size_bytes,alt_text,display_order,is_cover,created_at").eq("organization_id",orgId).not("room_id","is",null).order("display_order",{ascending:true});
       if (!mediaResult.error) { allPropertyMedia = mediaResult.data || []; propertyMediaAvailable = true; }
