@@ -1992,63 +1992,6 @@ if (!root) {
     if(fi)fi.addEventListener("change",()=>renderPropertiesWorkspace());
   };
 
-  const renderNativeWorkspace = (tab: string) => {
-    const config:Record<string,{kicker:string;title:string;copy:string;count:number;emptyTitle:string;emptyCopy:string}> = {
-      calls:{kicker:"RECEPTION OPERATIONS",title:"AI Calls & Records",copy:"Your call records remain connected to the VELLARA workspace. The new call-card layout will be introduced in the next design pass.",count:allCallRows.length,emptyTitle:"Call workspace reset",emptyCopy:"No legacy sample cards are being shown. Real call records are retained and will populate the redesigned workspace."},
-      inbox:{kicker:"GUEST RELATIONSHIPS",title:"Guest Inbox",copy:"Guest profiles and their reservation relationships are still loaded from your organization database.",count:allGuestRows.length,emptyTitle:"Guest inbox reset",emptyCopy:"The previous demo cards have been removed. Your real guest records remain in the workspace data layer."},
-      bookings:{kicker:"RESERVATION MANAGEMENT",title:"Bookings",copy:"Reservation records and room relationships remain connected to the database.",count:allReservationRows.length,emptyTitle:"Bookings workspace reset",emptyCopy:"The old booking cards are no longer displayed. Real reservations are retained for the redesigned booking experience."},
-      properties:{kicker:"PROPERTY & INVENTORY",title:"Properties",copy:"Property records, room inventory and property-media storage remain connected. Use the actions below to keep managing your inventory while the new layout is prepared.",count:allPropertyRows.length,emptyTitle:allPropertyRows.length?"Property records retained":"No properties registered yet",emptyCopy:allPropertyRows.length?"Your property records are loaded. The former room cards have been removed from this interim view.":"Create your first property to begin adding property images, rooms, rates and capacity."}
-    };
-    const item=config[tab];
-    if(!item)return;
-    const header=el("header",undefined,"vellara-native-workspace-head");
-    const copy=el("div");
-    copy.append(el("div",item.kicker,"vellara-native-workspace-kicker"),el("h1",item.title,"vellara-native-workspace-title"),el("p",item.copy,"vellara-native-workspace-copy"));
-    header.append(copy);
-    const panel=el("section",undefined,"vellara-native-workspace-panel");
-    panel.append(el("div",String(item.count),"vellara-native-workspace-count"));
-    const message=el("div");message.append(el("strong",item.emptyTitle));
-    message.append(el("p",item.emptyCopy));
-    panel.append(message);
-    tabWorkspace.replaceChildren(header,panel);
-    if(tab==="properties"){
-      const actions=el("div",undefined,"vellara-native-workspace-actions");
-      const addProperty=el("button","+ Add property") as HTMLButtonElement;
-      addProperty.type="button";addProperty.className="vellara-desk-action";addProperty.disabled=!activeOrgId;addProperty.addEventListener("click",()=>openPropertyForm());
-      const addRoom=el("button","+ Add room") as HTMLButtonElement;
-      addRoom.type="button";addRoom.className="vellara-desk-action";addRoom.disabled=!allPropertyRows.length;addRoom.addEventListener("click",()=>openRoomForm());
-      const selectedProperty=allPropertyRows[0]||null;
-      const addPhotos=el("button","Add property photos") as HTMLButtonElement;
-      addPhotos.type="button";addPhotos.className="vellara-desk-action";addPhotos.disabled=!propertyMediaAvailable||!selectedProperty;
-      if(selectedProperty)addPhotos.addEventListener("click",()=>openPropertyMediaUploader(selectedProperty));
-      actions.append(addProperty,addRoom,addPhotos);tabWorkspace.append(actions);
-    }
-  };
-
-  const renderSettingsWorkspace = () => {
-    const header=el("header",undefined,"vellara-native-workspace-head"),copy=el("div");
-    copy.append(el("div","OWNER CONTROL CENTRE","vellara-native-workspace-kicker"),el("h1","Settings","vellara-native-workspace-title"),el("p","Manage how your VELLARA workspace operates. Configuration panels will be connected in staged releases so no payment, access or receptionist setting is presented as active before its backend is ready.","vellara-native-workspace-copy"));
-    header.append(copy);
-    const grid=el("div",undefined,"vellara-settings-grid");
-    const entries=[
-      ["◉","Workspace & profile","Business details, operating preferences and workspace identity","FOUNDATION"],
-      ["♙","Team & permissions","Invite staff, assign roles and define what each person can access","ACCESS CONTROL"],
-      ["₵","Payments & collections","Paystack collection, settlement preferences and sub-account configuration","PAYMENTS"],
-      ["◎","Receptionist & channels","AI behaviour, connected phone numbers, WhatsApp and voice routing","RECEPTION"],
-      ["◷","Notifications","Alerts, escalation rules and owner activity notifications","ALERTS"],
-      ["◐","Appearance","Dashboard theme, display preferences and accessibility","PREFERENCES"]
-    ];
-    entries.forEach(([icon,title,description,status])=>{
-      const card=el("article",undefined,"vellara-settings-item");
-      card.append(el("div",icon,"vellara-settings-item-icon"));
-      const body=el("div");body.append(el("strong",title),el("span",description),el("em",status));card.append(body);grid.append(card);
-    });
-    tabWorkspace.replaceChildren(header,grid);
-  };
-
-  void renderNativeWorkspace;
-  void renderSettingsWorkspace;
-
   const setActiveTab = (tab: string) => {
     activeTab = tab;
     const label=root.querySelector("#ddl");
