@@ -22,6 +22,10 @@ if (!root || !db) {
   let allGuestRows: Row[] = [];
   let guestReservationRows: Row[] = [];
   let selectedGuestId = "";
+  let allReservationRows: Row[] = [];
+  let allRoomRows: Row[] = [];
+  let selectedReservationId = "";
+  let selectedRoomId = "";
 
   const setMetric = (index: number, value: string, label: string) => {
     const item = stats.children[index] as HTMLElement | undefined;
@@ -93,6 +97,35 @@ if (!root || !db) {
   const guestStyles = document.createElement("style");
   guestStyles.textContent = `.vellara-guest-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#FFFEFB;border:1px solid #B99A62;border-radius:14px;overflow:hidden;margin:0 0 18px;box-shadow:0 2px 8px rgba(45,55,42,.035)}.vellara-guest-metric{min-width:0;padding:16px 20px;position:relative}.vellara-guest-metric+.vellara-guest-metric:before{content:"";position:absolute;left:0;top:18%;height:64%;width:1px;background:#7B9A83}.vellara-guest-metric-label{font-size:10px;font-weight:750;letter-spacing:.35px;color:#53675B}.vellara-guest-metric-value{font:600 27px/1.2 Fraunces,serif;color:#1F5C4A;margin:5px 0 3px}.vellara-guest-metric-note{font-size:10px;color:#81877F;line-height:1.4}@media(max-width:760px){.vellara-guest-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.vellara-guest-metric:nth-child(3):before{display:none}.vellara-guest-metric:nth-child(n+3){border-top:1px solid #E5DFD2}.vellara-guest-metric{padding:13px 14px}}.vellara-guest-layout{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,1.5fr);gap:16px;align-items:start}.vellara-guest-list,.vellara-guest-detail{background:#FFFEFB;border:1px solid #E5DFD2;border-radius:16px;overflow:hidden;min-width:0}.vellara-guest-list-body{max-height:620px;overflow:auto}.vellara-guest-item{width:100%;border:0;border-bottom:1px solid #F0ECE4;background:transparent;padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer}.vellara-guest-item:hover{background:#F7F6F0}.vellara-guest-item.is-selected{background:#EEF4EF;box-shadow:inset 3px 0 #1F5C4A}.vellara-guest-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:0 0 38px;background:#E9EEE8;color:#1F5C4A;font:600 14px Fraunces,serif}.vellara-guest-item-copy{min-width:0;flex:1}.vellara-guest-item-name{display:block;color:#17382D;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vellara-guest-item-meta{display:block;color:#81877F;font-size:10px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vellara-guest-source{color:#8A5A00;font-size:9px;font-weight:750;text-transform:uppercase;white-space:nowrap}.vellara-guest-profile{padding:20px;border-bottom:1px solid #EEE9DF}.vellara-guest-name{font:600 25px/1.15 Fraunces,serif;color:#17382D;overflow-wrap:anywhere}.vellara-guest-contact{color:#68736B;font-size:11px;line-height:1.8;margin-top:8px;white-space:pre-line}.vellara-guest-section{padding:17px 20px;border-bottom:1px solid #EEE9DF}.vellara-guest-section-title{color:#8A5A00;font-size:9px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;margin-bottom:12px}.vellara-guest-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #F0ECE4;font-size:11px;color:#4F5B53}.vellara-guest-row strong{display:block;color:#17382D;font-size:11px;margin-bottom:4px}.vellara-guest-empty{padding:38px 20px;text-align:center;color:#68736B;font-size:12px;line-height:1.6}@media(max-width:900px){.vellara-guest-layout{grid-template-columns:1fr}.vellara-guest-list-body{max-height:340px}}`;
   document.head.append(guestStyles);
+  const bookingPropertyStyles = document.createElement("style");
+  bookingPropertyStyles.textContent = `
+    .vellara-data-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:16px;align-items:start}
+    .vellara-data-panel{background:#FFFEFB;border:1px solid #E5DFD2;border-radius:16px;overflow:hidden;min-width:0}
+    .vellara-data-table-wrap{overflow:auto}
+    .vellara-data-table{width:100%;border-collapse:collapse;text-align:left}
+    .vellara-data-table th{padding:12px 14px;font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:#8A5A00;background:#F8F5EE;font-weight:750;white-space:nowrap}
+    .vellara-data-table td{padding:13px 14px;border-top:1px solid #F0ECE4;font-size:11px;color:#4F5B53;vertical-align:middle}
+    .vellara-data-table tbody tr{cursor:pointer}
+    .vellara-data-table tbody tr:hover{background:#F5F7F2}
+    .vellara-data-table tbody tr.is-selected{background:#EEF4EF;box-shadow:inset 3px 0 #1F5C4A}
+    .vellara-property-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .vellara-property-card{border:1px solid #E5DFD2;border-radius:14px;background:#FFFEFB;padding:16px;min-width:0;text-align:left;cursor:pointer}
+    .vellara-property-card.is-selected{border-color:#1F5C4A;background:#F2F6F1;box-shadow:inset 0 0 0 1px #1F5C4A}
+    .vellara-property-card strong{display:block;color:#17382D;font:600 17px Fraunces,serif;margin:8px 0 4px;overflow-wrap:anywhere}
+    .vellara-property-card span{display:block;color:#68736B;font-size:10px;line-height:1.5}
+    .vellara-data-detail{padding:18px}
+    .vellara-data-detail-title{font:600 22px/1.2 Fraunces,serif;color:#17382D;overflow-wrap:anywhere}
+    .vellara-data-detail-meta{color:#68736B;font-size:11px;line-height:1.7;margin-top:6px;overflow-wrap:anywhere}
+    .vellara-data-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+    .vellara-data-field{border-top:1px solid #EEE9DF;padding-top:10px;min-width:0}
+    .vellara-data-field label{display:block;color:#8A5A00;font-size:9px;font-weight:750;letter-spacing:.7px;text-transform:uppercase;margin-bottom:5px}
+    .vellara-data-field span{display:block;color:#263D32;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+    .vellara-data-empty{padding:42px 22px;text-align:center;color:#68736B;font-size:12px;line-height:1.65}
+    .vellara-data-empty strong{display:block;color:#17382D;font:600 18px Fraunces,serif;margin-bottom:6px}
+    @media(max-width:1000px){.vellara-data-layout{grid-template-columns:1fr}.vellara-property-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:760px){.vellara-data-fields{grid-template-columns:1fr 1fr}.vellara-property-grid{grid-template-columns:1fr 1fr}}
+  `;
+  document.head.append(bookingPropertyStyles);
 
 
   const commandNav = hero.querySelector("nav");
@@ -570,6 +603,61 @@ if (!root || !db) {
     if(fi)fi.addEventListener("change",()=>renderGuestWorkspace());
   };
 
+
+  const renderBookingsWorkspace = () => {
+    const header=el("div",undefined,"vellara-workspace-head"),title=el("div"),tools=el("div",undefined,"vellara-workspace-tools");
+    title.append(el("div","RESERVATION MANAGEMENT","vellara-workspace-kicker"),el("h1","Bookings","vellara-workspace-title"),el("p","Track reservation requests, confirmed stays, guest details and room assignments.","vellara-workspace-subtitle"));
+    const search=el("input") as HTMLInputElement;search.className="vellara-workspace-input";search.placeholder="Search guest, confirmation or room";search.value=(tabWorkspace.querySelector("[data-booking-search]") as HTMLInputElement|null)?.value||"";search.setAttribute("data-booking-search","1");
+    const filter=el("select") as HTMLSelectElement;filter.className="vellara-workspace-select";filter.setAttribute("data-booking-filter","1");filter.setAttribute("aria-label","Filter booking status");
+    const oldFilter=(tabWorkspace.querySelector("[data-booking-filter]") as HTMLSelectElement|null)?.value||"all";
+    [["all","All bookings"],["inquiry","Inquiry"],["pending","Pending"],["confirmed","Confirmed"],["checked_in","Checked in"],["checked_out","Checked out"],["cancelled","Cancelled"],["rejected","Rejected"]].forEach(([v,l])=>{const o=el("option",l) as HTMLOptionElement;o.value=v;filter.append(o);});filter.value=oldFilter;tools.append(search,filter);header.append(title,tools);
+    const rows=allReservationRows;
+    const count=(s:string)=>rows.filter(r=>String(r.status||"").toLowerCase()===s).length;
+    const metrics=el("div",undefined,"vellara-call-metrics");
+    [["All reservations",rows.length,"Records saved"],["Needs review",count("inquiry")+count("pending"),"Inquiry and pending"],["Confirmed",count("confirmed"),"Confirmed reservations"],["Currently staying",count("checked_in"),"Checked-in guests"]].forEach(([a,b,d])=>{const m=el("div",undefined,"vellara-call-metric");m.append(el("div",String(a),"vellara-call-metric-label"),el("div",String(b),"vellara-call-metric-value"),el("div",String(d),"vellara-call-metric-note"));metrics.append(m);});
+    const layout=el("div",undefined,"vellara-data-layout"),list=el("section",undefined,"vellara-data-panel"),listHead=el("div",undefined,"vellara-panel-heading");listHead.append(el("strong","Reservation register"),el("span",rows.length+" records"));
+    const wrap=el("div",undefined,"vellara-data-table-wrap"),table=el("table",undefined,"vellara-data-table"),thead=el("thead"),hr=el("tr");
+    ["Guest / reference","Stay dates","Guests","Room","Status"].forEach(x=>hr.append(el("th",x)));thead.append(hr);
+    const tbody=el("tbody"),q=search.value.trim().toLowerCase(),statusFilter=filter.value;
+    const roomById=new Map(allRoomRows.map(r=>[r.id,r]));
+    const guestById=new Map(allGuestRows.map(g=>[g.id,g]));
+    const filtered=rows.filter(r=>{const g=guestById.get(r.guest_id),room=roomById.get(r.room_id);const hay=[g?.full_name,g?.phone_e164,r.confirmation_code,r.source,r.status,room?.room_number,room?.room_type].join(" ").toLowerCase();return (!q||hay.includes(q))&&(statusFilter==="all"||r.status===statusFilter);}).sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime());
+    const selected=filtered.find(r=>r.id===selectedReservationId)||filtered[0]||null;if(selected&&!selectedReservationId)selectedReservationId=selected.id;
+    filtered.forEach(r=>{const g=guestById.get(r.guest_id),room=roomById.get(r.room_id),tr=el("tr");if(r.id===selected?.id)tr.classList.add("is-selected");const guestCell=el("td");guestCell.append(el("strong",g?.full_name||"Guest details unavailable","vellara-call-primary"),el("span",r.confirmation_code||"No confirmation code","vellara-call-secondary"));tr.append(guestCell,el("td",String(r.arrival_date||"Arrival TBD")+" → "+String(r.departure_date||"Departure TBD")),el("td",String(r.adults??0)+" adults · "+String(r.children??0)+" children"),el("td",room?String(room.room_number)+" · "+String(room.room_type||"Room"):"Not assigned"),el("td").appendChild(pill(String(r.status||"unknown").replaceAll("_"," "),/cancel|reject/i.test(String(r.status))?"gold":"green")));tr.addEventListener("click",()=>{selectedReservationId=r.id;renderBookingsWorkspace();});tbody.append(tr);});
+    table.append(thead,tbody);wrap.append(table);if(!filtered.length){const empty=el("div",undefined,"vellara-data-empty");empty.append(el("strong",rows.length?"No matching bookings":"No bookings recorded yet"),el("span",rows.length?"Try another search or status filter.":"New reservations will appear here when a guest makes a request or the team records a booking. No sample bookings are being shown."));wrap.replaceChildren(empty);}list.append(listHead,wrap);
+    const detail=el("aside",undefined,"vellara-data-panel"),dh=el("div",undefined,"vellara-panel-heading");dh.append(el("strong","Booking details"),el("span",selected?"Selected reservation":"No selection"));detail.append(dh);
+    const body=el("div",undefined,"vellara-data-detail");
+    if(selected){const g=guestById.get(selected.guest_id),room=roomById.get(selected.room_id);body.append(el("div",g?.full_name||"Guest details unavailable","vellara-data-detail-title"),el("div",selected.confirmation_code||"No confirmation reference","vellara-data-detail-meta"),pill(String(selected.status||"unknown").replaceAll("_"," "),"green"));const fields=el("div",undefined,"vellara-data-fields");const field=(a:string,b:string)=>{const x=el("div",undefined,"vellara-data-field");x.append(el("label",a),el("span",b));fields.append(x);};field("Arrival",String(selected.arrival_date||"Not set"));field("Departure",String(selected.departure_date||"Not set"));field("Adults",String(selected.adults??"Not recorded"));field("Children",String(selected.children??"Not recorded"));field("Room",room?String(room.room_number)+" · "+String(room.room_type||""):"Not assigned");field("Booking source",String(selected.source||"Not recorded"));field("Total amount",selected.total_amount_minor==null?"Not recorded":String(selected.currency||"")+" "+(Number(selected.total_amount_minor)/100).toFixed(2));field("Created",formatDate(selected.created_at));body.append(fields);const guestNote=el("div","Guest contact: "+String(g?.phone_e164||"Not recorded")+(g?.email?" · "+g.email:""),"vellara-call-detail-note");body.append(guestNote);const request=el("div",selected.special_requests||"No special requests were recorded.","vellara-call-summary");request.prepend(el("label","Special requests"));body.append(request);}else body.append(el("div",undefined,"vellara-data-empty").appendChild(el("span",rows.length?"Choose a reservation to inspect its details.":"Booking details will appear here when reservations are recorded.")));
+    detail.append(body);layout.append(list,detail);tabWorkspace.replaceChildren(header,metrics,layout);
+    const si=tabWorkspace.querySelector("[data-booking-search]") as HTMLInputElement|null,fi=tabWorkspace.querySelector("[data-booking-filter]") as HTMLSelectElement|null;
+    if(si)si.addEventListener("input",()=>{const pos=si.selectionStart;renderBookingsWorkspace();const next=tabWorkspace.querySelector("[data-booking-search]") as HTMLInputElement|null;if(next){next.focus();if(pos!==null)next.setSelectionRange(pos,pos);}});
+    if(fi)fi.addEventListener("change",()=>renderBookingsWorkspace());
+  };
+
+  const renderPropertiesWorkspace = () => {
+    const header=el("div",undefined,"vellara-workspace-head"),title=el("div"),tools=el("div",undefined,"vellara-workspace-tools");
+    title.append(el("div","ROOM & INVENTORY MANAGEMENT","vellara-workspace-kicker"),el("h1","Properties","vellara-workspace-title"),el("p","Review the rooms currently registered for this business and their availability status.","vellara-workspace-subtitle"));
+    const search=el("input") as HTMLInputElement;search.className="vellara-workspace-input";search.placeholder="Search room number or room type";search.value=(tabWorkspace.querySelector("[data-property-search]") as HTMLInputElement|null)?.value||"";search.setAttribute("data-property-search","1");
+    const filter=el("select") as HTMLSelectElement;filter.className="vellara-workspace-select";filter.setAttribute("data-property-filter","1");filter.setAttribute("aria-label","Filter room status");
+    const oldFilter=(tabWorkspace.querySelector("[data-property-filter]") as HTMLSelectElement|null)?.value||"all";
+    [["all","All rooms"],["available","Available"],["occupied","Occupied"],["maintenance","Maintenance"],["out_of_service","Out of service"]].forEach(([v,l])=>{const o=el("option",l) as HTMLOptionElement;o.value=v;filter.append(o);});filter.value=oldFilter;tools.append(search,filter);header.append(title,tools);
+    const rooms=allRoomRows,available=rooms.filter(r=>r.status==="available").length,occupied=rooms.filter(r=>r.status==="occupied").length,maintenance=rooms.filter(r=>["maintenance","out_of_service"].includes(String(r.status))).length;
+    const metrics=el("div",undefined,"vellara-call-metrics");
+    [["Registered rooms",rooms.length,"Rooms in inventory"],["Available",available,"Marked available"],["Occupied",occupied,"Marked occupied"],["Maintenance",maintenance,"Unavailable for guests"]].forEach(([a,b,d])=>{const m=el("div",undefined,"vellara-call-metric");m.append(el("div",String(a),"vellara-call-metric-label"),el("div",String(b),"vellara-call-metric-value"),el("div",String(d),"vellara-call-metric-note"));metrics.append(m);});
+    const panel=el("section",undefined,"vellara-data-panel"),panelHead=el("div",undefined,"vellara-panel-heading");panelHead.append(el("strong","Room inventory"),el("span",rooms.length+" rooms"));panel.append(panelHead);
+    const grid=el("div",undefined,"vellara-property-grid");grid.style.padding="16px";const q=search.value.trim().toLowerCase(),status=filter.value;
+    const filtered=rooms.filter(r=>[r.room_number,r.room_type,r.floor_label,r.status].join(" ").toLowerCase().includes(q)&&(status==="all"||r.status===status)).sort((a,b)=>String(a.room_number||"").localeCompare(String(b.room_number||""),undefined,{numeric:true}));
+    const selected=filtered.find(r=>r.id===selectedRoomId)||filtered[0]||null;if(selected&&!selectedRoomId)selectedRoomId=selected.id;
+    filtered.forEach(r=>{const card=el("button",undefined,"vellara-property-card"+(r.id===selected?.id?" is-selected":"")) as HTMLButtonElement;card.type="button";card.append(el("span",String(r.status||"status not set").replaceAll("_"," ").toUpperCase(),"vellara-call-status"),el("strong","Room "+String(r.room_number||"Unnumbered")),el("span",String(r.room_type||"Room type not set")+" · "+String(r.floor_label||"Floor not set")),el("span","Capacity: "+String(r.capacity??"Not set")));card.addEventListener("click",()=>{selectedRoomId=r.id;renderPropertiesWorkspace();});grid.append(card);});
+    if(!filtered.length){const empty=el("div",undefined,"vellara-data-empty");empty.style.gridColumn="1/-1";empty.append(el("strong",rooms.length?"No matching rooms":"No rooms registered yet"),el("span",rooms.length?"Try a different search or status filter.":"Room records will appear here when the business inventory is configured. This database currently has no separate property/listing records or property image assets connected to the desk."));grid.append(empty);}panel.append(grid);
+    const detail=el("aside",undefined,"vellara-data-panel"),dh=el("div",undefined,"vellara-panel-heading");dh.append(el("strong","Room details"),el("span",selected?"Selected room":"No selection"));detail.append(dh);
+    const body=el("div",undefined,"vellara-data-detail");if(selected){body.append(el("div","Room "+String(selected.room_number||"Unnumbered"),"vellara-data-detail-title"),el("div",String(selected.room_type||"Room type not set")+" · "+String(selected.floor_label||"Floor not set"),"vellara-data-detail-meta"),pill(String(selected.status||"unknown").replaceAll("_"," "),"green"));const fields=el("div",undefined,"vellara-data-fields");const field=(a:string,b:string)=>{const x=el("div",undefined,"vellara-data-field");x.append(el("label",a),el("span",b));fields.append(x);};field("Capacity",String(selected.capacity??"Not set"));field("Nightly rate",selected.nightly_rate_minor==null?"Not set":String(selected.currency||"")+" "+(Number(selected.nightly_rate_minor)/100).toFixed(2));field("Room number",String(selected.room_number||"Not set"));field("Floor",String(selected.floor_label||"Not set"));field("Created",formatDate(selected.created_at));field("Updated",formatDate(selected.updated_at));body.append(fields);body.append(el("div",selected.notes||"No room notes recorded.","vellara-call-detail-note"));}else{const empty=el("div",undefined,"vellara-data-empty");empty.append(el("strong","No room selected"),el("span","Select a room to inspect its inventory details."));body.append(empty);}detail.append(body);
+    const layout=el("div",undefined,"vellara-data-layout");layout.append(panel,detail);tabWorkspace.replaceChildren(header,metrics,layout);
+    const si=tabWorkspace.querySelector("[data-property-search]") as HTMLInputElement|null,fi=tabWorkspace.querySelector("[data-property-filter]") as HTMLSelectElement|null;
+    if(si)si.addEventListener("input",()=>{const pos=si.selectionStart;renderPropertiesWorkspace();const next=tabWorkspace.querySelector("[data-property-search]") as HTMLInputElement|null;if(next){next.focus();if(pos!==null)next.setSelectionRange(pos,pos);}});
+    if(fi)fi.addEventListener("change",()=>renderPropertiesWorkspace());
+  };
+
   const setActiveTab = (tab: string) => {
     activeTab = tab;
     const isCommand = tab === "command";
@@ -578,6 +666,8 @@ if (!root || !db) {
     tabWorkspace.hidden = isCommand;
     if (tab === "calls") renderCallWorkspace(allCallRows);
     if (tab === "inbox") renderGuestWorkspace();
+    if (tab === "bookings") renderBookingsWorkspace();
+    if (tab === "properties") renderPropertiesWorkspace();
     if (commandNav) Array.from(commandNav.children).forEach((node,index)=>{
       const item=node as HTMLElement;
       const active = ["command","calls","inbox","bookings","properties"][index] === tab;
@@ -603,7 +693,7 @@ if (!root || !db) {
   async function refreshDesk() {
     if (!activeOrgId) return;
     const orgId = activeOrgId;
-    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations] = await Promise.all([
+    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations] = await Promise.all([
       db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).in("status", ["ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
       db.from("reservations").select("id,status,arrival_date,departure_date,created_at,confirmation_code").eq("organization_id", orgId).in("status", ["inquiry", "pending"]).order("created_at", { ascending: false }).limit(5),
       db.from("reservations").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
@@ -615,17 +705,22 @@ if (!root || !db) {
       db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).in("status", ["completed","missed","transferred"]).order("started_at", { ascending: false }).limit(1),
       db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).order("started_at", { ascending: false }).limit(100),
       db.from("guests").select("id,full_name,phone_e164,email,notes,tags,source,last_seen_at,created_at,updated_at").eq("organization_id", orgId).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200),
-      db.from("reservations").select("id,guest_id,confirmation_code,status,arrival_date,departure_date,created_at").eq("organization_id", orgId).not("guest_id","is",null).order("created_at", { ascending: false }).limit(250)
+      db.from("reservations").select("id,guest_id,confirmation_code,status,arrival_date,departure_date,created_at").eq("organization_id", orgId).not("guest_id","is",null).order("created_at", { ascending: false }).limit(250),
+      db.from("reservations").select("id,guest_id,room_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at,updated_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(500)
     ]);
-    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations]) {
+    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations]) {
       if (result.error) throw result.error;
     }
 
     allCallRows = allCalls.data || [];
     allGuestRows = guests.data || [];
     guestReservationRows = guestReservations.data || [];
+    allReservationRows = workspaceReservations.data || [];
+    allRoomRows = rooms.data || [];
     if (activeTab === "calls") renderCallWorkspace(allCallRows);
     if (activeTab === "inbox") renderGuestWorkspace();
+    if (activeTab === "bookings") renderBookingsWorkspace();
+    if (activeTab === "properties") renderPropertiesWorkspace();
     const callRows: Row[] = calls.data || [];
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
