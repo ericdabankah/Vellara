@@ -1329,16 +1329,31 @@ if (!root) {
 
   const showNoSession = () => {
     activeOrgId = "";
-    if (window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
-      window.location.replace("/");
-      return;
-    }
+    // Never bounce between the desk and sign-in page. A missing session on
+    // the desk is shown as a blocking message with an explicit sign-in link.
     renderConciergeDashboard([], [], [], [], [], []);
     setMetric(0, "—", "live calls");
     setMetric(1, "—", "bookings");
     setMetric(2, "—", "guest profiles");
     setMetric(3, "—", "properties");
     mount([], []);
+    let notice = root!.querySelector<HTMLElement>(".vellara-runtime-error");
+    if (!notice) {
+      notice = document.createElement("section");
+      notice.className = "vellara-runtime-error";
+      notice.setAttribute("role", "alert");
+      hero.parentElement?.insertBefore(notice, hero);
+    }
+    notice.replaceChildren();
+    const heading = document.createElement("strong");
+    heading.textContent = "Sign in required";
+    const message = document.createElement("span");
+    message.textContent = "Your VELLARA session is not available on this page. ";
+    const link = document.createElement("a");
+    link.href = "/";
+    link.textContent = "Return to secure sign in";
+    link.style.cssText = "color:#1F5C4A;font-weight:700;text-decoration:underline;margin-left:4px";
+    notice.append(heading, message, link);
     document.documentElement.classList.remove("vellara-auth-pending");
   };
 
