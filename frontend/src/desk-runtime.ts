@@ -3,19 +3,19 @@ import { mountCallExperience } from "./voice/call-experience";
 
 type Row = Record<string, any>;
 const db: any = supabase;
-const root = document.querySelector("#owner-desk[data-canvas-width]") as HTMLElement | null;
+const root = document.querySelector("#owner-desk") as HTMLElement | null;
 
 if (!root) {
   console.error("VELLARA desk data connection is unavailable.");
 } else {
-  const hero = root.querySelector("#hero-stage") as HTMLElement;
-  const summary = hero.querySelector("#hero-call-panel") as HTMLElement;
-  const main = root.querySelector("#workspace") as HTMLElement;
-  const stats = root.querySelector("#stats") as HTMLElement;
-  const needsColumn = main.children[0] as HTMLElement;
-  const liveColumn = main.children[1] as HTMLElement;
-  const needsHeading = needsColumn.children[0] as HTMLElement;
-  const liveHeading = liveColumn.children[0] as HTMLElement;
+  const hero = root.querySelector("#hero") as HTMLElement;
+  const summary = hero.querySelector(".hr") as HTMLElement;
+  const main = root.querySelector(".grid") as HTMLElement;
+  const stats = root.querySelector(".kpis") as HTMLElement;
+  const needsColumn = document.createElement("div");
+  const liveColumn = document.createElement("div");
+  const needsHeading = document.createElement("div");
+  const liveHeading = document.createElement("div");
   let activeOrgId = "";
   let activeTab = "command";
   let allCallRows: Row[] = [];
@@ -38,18 +38,20 @@ if (!root) {
   const setMetric = (index: number, value: string, label: string) => {
     const item = stats.children[index] as HTMLElement | undefined;
     if (!item) return;
-    const number = item.children[0] as HTMLElement;
-    const caption = item.children[1] as HTMLElement;
+    const number = item.querySelector(".v") as HTMLElement | null;
+    const caption = item.querySelector(".l") as HTMLElement | null;
     if (number) number.textContent = value;
     if (caption) caption.textContent = label;
+    item.querySelector(".dl")?.remove();
+    item.querySelector("svg")?.remove();
   };
 
   const motionStyles = document.createElement("style");
   motionStyles.textContent = `
-    .vellara-command-nav > * { position:relative; border-radius:9px; padding-left:10px !important; padding-right:10px !important; cursor:pointer; transform:translateY(0); transition:color 180ms ease, background-color 180ms ease, transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, border-color 180ms ease; }
-    .vellara-command-nav > *:hover { color:#F0B43D !important; background:rgba(224,169,59,.12); transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.12); border-bottom-color:#E0A93B !important; }
-    .vellara-command-nav > *:active { transform:translateY(-1px) scale(.985); }
-    .vellara-command-nav > *:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
+    .vellara-command-nav > button { position:relative; border-radius:9px; padding-left:10px !important; padding-right:10px !important; cursor:pointer; transform:translateY(0); transition:color 180ms ease, background-color 180ms ease, transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, border-color 180ms ease; }
+    .vellara-command-nav > button:hover { color:#F0B43D !important; background:rgba(224,169,59,.12); transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.12); border-bottom-color:#E0A93B !important; }
+    .vellara-command-nav > button:active { transform:translateY(-1px) scale(.985); }
+    .vellara-command-nav > button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
     .vellara-room-allocation { margin:0 !important; padding:20px !important; border:1px solid #E0A93B !important; border-radius:16px !important; background:#fff !important; box-shadow:0 5px 16px rgba(35,48,37,.045) !important; display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:12px; min-height:116px; height:116px; box-sizing:border-box; overflow:hidden; }
     .vellara-room-allocation[hidden] { display:none !important; }
     .vellara-room-legend[hidden] { display:none !important; }
@@ -1033,10 +1035,10 @@ if (!root) {
   liveHeading.classList.add("vellara-desk-column-heading");
   Array.from(stats.children).forEach((item) => item.classList.add("vellara-desk-stat"));
 
-  const commandNav = hero.querySelector("nav");
+  const commandNav = root.querySelector(".rail") as HTMLElement | null;
   if (commandNav) {
     commandNav.classList.add("vellara-command-nav");
-    Array.from(commandNav.children).forEach((tab) => {
+    Array.from(commandNav.querySelectorAll("button")).forEach((tab) => {
       (tab as HTMLElement).style.transition = "color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease";
     });
   }
@@ -1364,6 +1366,7 @@ if (!root) {
       return;
     }
     activeOrgId = organization.id;
+    (window as any).__vellaraWorkspaceName = organization.name || "Your workspace";
     window.localStorage.setItem("vellara.activeWorkspaceId", organization.id);
     await refreshDesk();
   }
@@ -1894,19 +1897,17 @@ if (!root) {
   const setActiveTab = (tab: string) => {
     activeTab = tab;
     const isCommand = tab === "command";
-    main.style.display = isCommand ? "flex" : "none";
-    operationalOverview.hidden = !isCommand;
+    main.style.display = isCommand ? "grid" : "none";
+    hero.hidden = !isCommand;
+    operationalOverview.hidden = true;
     tabWorkspace.hidden = isCommand;
     if (tab === "calls") renderCallWorkspace(allCallRows);
     if (tab === "inbox") renderGuestWorkspace();
     if (tab === "bookings") renderBookingsWorkspace();
     if (tab === "properties") renderPropertiesWorkspace();
-    if (commandNav) Array.from(commandNav.children).forEach((node,index)=>{
+    if (commandNav) Array.from(commandNav.querySelectorAll("button")).forEach((node,index)=>{
       const item=node as HTMLElement;
       const active = ["command","calls","inbox","bookings","properties"][index] === tab;
-      item.style.color = active ? "#F4F1EA" : "#A9C0B4";
-      item.style.fontWeight = active ? "600" : "500";
-      item.style.borderBottomColor = active ? "#E0A93B" : "transparent";
       item.classList.toggle("on", active);
       if (active) item.setAttribute("aria-current","page"); else item.removeAttribute("aria-current");
     });
@@ -1916,17 +1917,55 @@ if (!root) {
   makeNavigable(roomAllocationPanel,"Open property inventory and room allocation",()=>setActiveTab("properties"));
 
   if (commandNav) {
-    Array.from(commandNav.children).forEach((node,index)=>{
+    Array.from(commandNav.querySelectorAll("button")).forEach((node,index)=>{
       const tab = ["command","calls","inbox","bookings","properties"][index];
-      (node as HTMLElement).style.cursor = "pointer";
-      (node as HTMLElement).setAttribute("role","button");
-      (node as HTMLElement).tabIndex = 0;
       const activate = () => setActiveTab(tab);
       node.addEventListener("click",activate);
-      node.addEventListener("keydown",(event)=>{if((event as KeyboardEvent).key==="Enter"||(event as KeyboardEvent).key===" "){event.preventDefault();activate();}});
     });
   }
 
+  const safeText = (tag: string, value: unknown, className = "") => { const node = document.createElement(tag); node.textContent = String(value ?? ""); if (className) node.className = className; return node; };
+  const initials = (value: string) => value.trim().split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()||"").join("") || "VC";
+  const emptyRow = (message: string, detail: string) => { const row = safeText("div","", "row"); const copy = safeText("div","", "t"); copy.append(safeText("b",message),safeText("small",detail)); row.append(copy); return row; };
+  const renderConciergeDashboard = (activeCalls: Row[], pendingReservations: Row[], recent: Row[], attentionEvents: Row[], rooms: Row[], reservations: Row[]) => {
+    const lines = root.querySelector("#lines") as HTMLElement;
+    const needs = root.querySelector("#need") as HTMLElement;
+    const records = root.querySelector("#recs") as HTMLElement;
+    const arrivals = root.querySelector("#arrivals") as HTMLElement;
+    if (lines) {
+      lines.replaceChildren();
+      if (!activeCalls.length) lines.append(emptyRow("No active calls","Live call records will appear here"));
+      activeCalls.slice(0,3).forEach(call=>{ const row=safeText("div","","row"); const avatar=safeText("div",initials(String(call.guest_name||call.caller_e164||"Guest")),"av"); const copy=safeText("div","","t"); const title=safeText("b",call.guest_name||call.caller_e164||"Unknown caller"); const detail=safeText("small",String(call.status||"").replaceAll("_"," ")+" · "+formatDate(call.started_at)); copy.append(title,detail); const state=safeText("span",String(call.status||"Live").replaceAll("_"," "),"tag"); row.append(avatar,copy,state); makeNavigable(row,"Open call record",()=>{selectedCallId=String(call.id||"");setActiveTab("calls");}); lines.append(row); });
+    }
+    if (needs) {
+      needs.replaceChildren();
+      const items=[...pendingReservations.map(item=>({kind:"Reservation request",title:item.confirmation_code||"Pending reservation",detail:formatDate(item.arrival_date)+" · "+String(item.status||"pending"),id:item.id,tab:"bookings"})),...attentionEvents.slice(0,3).map(item=>({kind:"Needs attention",title:item.summary||item.event_type||"Review required",detail:formatDate(item.created_at),id:item.entity_id,tab:item.entity_type==="guest"?"inbox":item.entity_type==="call"?"calls":"bookings"}))].slice(0,5);
+      if(!items.length) needs.append(emptyRow("Nothing needs your attention","New requests and escalations will appear here"));
+      items.forEach(item=>{const row=safeText("div","","row");const copy=safeText("div","","t");copy.append(safeText("b",item.title),safeText("small",item.kind+" · "+item.detail));row.append(copy,safeText("span",item.kind,"tag"));makeNavigable(row,"Open "+item.kind,()=>{if(item.tab==="bookings")selectedReservationId=String(item.id||"");if(item.tab==="inbox")selectedGuestId=String(item.id||"");if(item.tab==="calls")selectedCallId=String(item.id||"");setActiveTab(item.tab);});needs.append(row);});
+    }
+    if (records) {
+      records.replaceChildren();
+      if(!recent.length) records.append(emptyRow("No call records yet","Completed and missed calls will appear here"));
+      recent.slice(0,4).forEach(call=>{const row=safeText("div","","row");const copy=safeText("div","","t");copy.append(safeText("b",call.guest_name||call.caller_e164||"Unknown caller"),safeText("small",formatDate(call.started_at)+" · "+String(call.summary||call.outcome||call.status||"Call record")));row.append(safeText("div",initials(String(call.guest_name||"Guest")),"av q"),copy,safeText("span",String(call.status||"recorded").replaceAll("_"," "),"tag"));makeNavigable(row,"Open call record",()=>{selectedCallId=String(call.id||"");setActiveTab("calls");});records.append(row);});
+    }
+    if (arrivals) {
+      arrivals.replaceChildren();
+      const today=new Date(); const todayRows=reservations.filter(item=>item.arrival_date&&new Date(item.arrival_date+"T00:00:00").toDateString()===today.toDateString()).slice(0,4);
+      if(!todayRows.length) arrivals.append(emptyRow("No arrivals scheduled today","Confirmed guest arrivals will appear here"));
+      todayRows.forEach(item=>{const card=safeText("div","","ar");card.append(safeText("span",String(item.status||"Scheduled"),"tag"),safeText("div",String(item.confirmation_code||"Arrival"),"h"),safeText("b","Guest arrival"),safeText("small",String(item.arrival_date||"")+" · "+String(item.status||"")));makeNavigable(card,"Open arrival booking",()=>{selectedReservationId=String(item.id||"");setActiveTab("bookings");});arrivals.append(card);});
+    }
+    const totalRooms=rooms.length;
+    const today=new Date();
+    const occupiedIds=new Set(reservations.filter(item=>item.room_id&&["confirmed","checked_in","in_house","occupied"].includes(String(item.status||"").toLowerCase())&&item.arrival_date&&new Date(item.arrival_date+"T00:00:00")<=today&&(!item.departure_date||new Date(item.departure_date+"T00:00:00")>today)).map(item=>String(item.room_id)));
+    const occupied=rooms.filter(room=>String(room.status||"").toLowerCase()==="occupied"||occupiedIds.has(String(room.id))).length;
+    const rate=totalRooms?Math.round(occupied/totalRooms*100):0;
+    const rateNode=root.querySelector("#occupancy-rate"); if(rateNode)rateNode.textContent=totalRooms?rate+"%":"—";
+    const roomsNode=root.querySelector("#occupancy-rooms");if(roomsNode)roomsNode.textContent=totalRooms?occupied+"/"+totalRooms:"—";
+    const arrivalsNode=root.querySelector("#occupancy-arrivals");if(arrivalsNode)arrivalsNode.textContent=String(arrivals?reservations.filter(item=>item.arrival_date&&new Date(item.arrival_date+"T00:00:00").toDateString()===today.toDateString()).length:0);
+    const arc=root.querySelector("#ga") as SVGElement|null;if(arc)arc.setAttribute("stroke-dashoffset",String(totalRooms?264*(1-rate/100):264));
+    const chart=root.querySelector("#chart") as HTMLElement;
+    if(chart){chart.replaceChildren();const counts=Array.from({length:12},(_,index)=>{const hour=new Date();hour.setHours(hour.getHours()-(11-index),0,0,0);return recent.filter(call=>call.started_at&&new Date(call.started_at).getHours()===hour.getHours()&&new Date(call.started_at).toDateString()===hour.toDateString()).length;});const max=Math.max(1,...counts);const bars=safeText("div","","concierge-bars");counts.forEach((count,index)=>{const bar=safeText("div","","concierge-bar-wrap");const fill=safeText("span","","concierge-bar");fill.style.height=Math.max(3,count/max*100)+"%";fill.title=count+" calls";bar.append(fill,safeText("small",String((new Date().getHours()-11+index+24)%24)+":00"));bars.append(bar);});chart.append(bars);const countLabel=root.querySelector("#cvn");if(countLabel)countLabel.textContent=String(recent.length)+" records";}
+  };
   async function refreshDesk() {
     if (!activeOrgId) return;
     const orgId = activeOrgId;
@@ -1984,16 +2023,19 @@ if (!root) {
     if (activeTab === "properties") renderPropertiesWorkspace();
     const callRows: Row[] = calls.data || [];
     callExperience.render(callRows, allCallRows);
+    const organizationName=root.querySelector("[data-workspace-name]");if(organizationName)organizationName.textContent=String((window as any).__vellaraWorkspaceName||"Your workspace");
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
     const eventRows: Row[] = events.data || [];
-    renderRoomAllocation(rooms.data || [], allocationReservations.data || [], eventRows);
-    renderOperationalOverview(rooms.data || [], allocationReservations.data || [], recentCalls.data || []);
+    renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || []);
 
-    setMetric(0, String(callRows.filter((call: Row) => ["ringing","in_progress"].includes(String(call.status || ""))).length), "calls live now");
-    setMetric(1, String(allBookings.count || 0), "bookings");
     const humanEvents = eventRows.filter((event: Row) => /^(human_required|handoff_requested|manual_review_required|escalation_created)$/i.test(String(event.event_type || "")));
-    setMetric(2, String(humanEvents.length), "need attention");
+    setMetric(0, String(callRows.length), "live calls");
+    setMetric(1, String(allBookings.count || 0), "bookings");
+    setMetric(2, String(guests.data?.length || 0), "guest profiles");
+    setMetric(3, String(allPropertyRows.length), "properties");
+    const workspaceName=root.querySelector("[data-workspace-name]");if(workspaceName)workspaceName.textContent=String((window as any).__vellaraWorkspaceName||"Your workspace");
+    const status=root.querySelector("#workspace-status");if(status)status.lastChild!.textContent="Workspace connected";
 
     const reservationRows: Row[] = bookings.data || [];
     const needs: HTMLElement[] = [
@@ -2033,8 +2075,7 @@ if (!root) {
       setMetric(0, "—", "calls live now");
       setMetric(1, "—", "bookings");
       setMetric(2, "—", "need attention");
-      renderRoomAllocation([], [], []);
-      renderOperationalOverview([], [], []);
+      renderConciergeDashboard([], [], [], [], [], []);
       mount([
         reservationCard(),
         needsHumanCard(),
@@ -2047,6 +2088,8 @@ if (!root) {
     }
   }
 
+  const themeButton=root.querySelector("#th");
+  themeButton?.addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;try{window.localStorage.setItem("vl-theme",next);}catch{}});
   void boot();
   if (db) {
   db.auth.onAuthStateChange((_event: string, session: any) => {
