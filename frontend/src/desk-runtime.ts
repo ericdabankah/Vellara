@@ -32,6 +32,18 @@ if (!root || !db) {
     .vellara-command-nav > *:hover { color:#F0B43D !important; background:rgba(224,169,59,.12); transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.12); border-bottom-color:#E0A93B !important; }
     .vellara-command-nav > *:active { transform:translateY(-1px) scale(.985); }
     .vellara-command-nav > *:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
+    .vellara-room-allocation { margin:0 48px 18px; padding:10px 14px; border:1px solid #E2DCCD; border-radius:12px; background:#FBFAF7; display:flex; align-items:center; gap:16px; min-height:54px; box-sizing:border-box; }
+    .vellara-room-allocation[hidden] { display:none !important; }
+    .vellara-room-allocation-meta { min-width:150px; flex:0 0 auto; }
+    .vellara-room-allocation-map { display:flex; flex:1; flex-wrap:wrap; align-items:flex-start; gap:7px 8px; min-width:0; }
+    .vellara-room-tile { width:27px; height:27px; padding:0; border:0; border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:8px; line-height:1; font-weight:750; letter-spacing:-.2px; box-sizing:border-box; }
+    .vellara-room-tile.available { background:#E9E5DA; color:#55584F; }
+    .vellara-room-tile.booked { background:#D9A43B; color:#30230B; }
+    .vellara-room-tile.allocating { background:#243B2B; color:#fff; box-shadow:0 0 0 2px rgba(36,59,43,.16); }
+    .vellara-room-legend { display:flex; align-items:center; gap:10px; flex-wrap:wrap; color:#68736B; font-size:10px; white-space:nowrap; }
+    .vellara-room-legend span { display:inline-flex; align-items:center; gap:4px; }
+    .vellara-room-legend i { width:7px; height:7px; border-radius:2px; display:inline-block; }
+    @media (max-width:760px) { .vellara-room-allocation { margin:0 16px 14px; align-items:flex-start; flex-direction:column; gap:8px; } .vellara-room-allocation-meta { min-width:0; } .vellara-room-map-wrap { display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px; } .vellara-room-legend { white-space:normal; } }
     .vellara-desk-card { transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease, border-color 220ms ease; will-change: transform; }
     .vellara-desk-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20,45,35,.09); border-color: #D69B2D !important; }
     .vellara-desk-action { display:inline-flex !important; align-items:center !important; justify-content:center !important; height:44px !important; min-height:44px !important; max-height:44px !important; width:172px !important; min-width:172px !important; max-width:172px !important; flex:0 0 44px !important; box-sizing:border-box !important; padding:0 16px !important; line-height:1 !important; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#243B2B !important; border:1px solid #243B2B !important; color:#fff !important; border-radius:12px !important; font-size:13px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(25,45,33,.12); cursor:pointer !important; }
@@ -60,6 +72,53 @@ if (!root || !db) {
       (tab as HTMLElement).style.transition = "color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease";
     });
   }
+
+  const roomAllocationPanel = el("section", undefined, "");
+  roomAllocationPanel.className = "vellara-room-allocation";
+  roomAllocationPanel.hidden = true;
+  const roomAllocationMeta = el("div", undefined, "vellara-room-allocation-meta");
+  const roomAllocationMap = el("div", undefined, "vellara-room-allocation-map");
+  const roomAllocationLegend = el("div", undefined, "vellara-room-legend");
+  const legendItem = (color: string, label: string) => { const item = el("span"); const swatch = el("i", undefined, `background:${color}`); item.append(swatch, document.createTextNode(label)); return item; };
+  roomAllocationLegend.append(legendItem("#E9E5DA", "Available"), legendItem("#D9A43B", "Booked"), legendItem("#243B2B", "Allocating"));
+  const roomAllocationMapWrap = el("div", undefined, "display:flex;align-items:center;justify-content:space-between;gap:14px;flex:1;min-width:0");
+  roomAllocationMapWrap.append(roomAllocationMap, roomAllocationLegend);
+  roomAllocationPanel.append(roomAllocationMeta, roomAllocationMapWrap);
+  root.insertBefore(roomAllocationPanel, main);
+
+  const renderRoomAllocation = (rooms: Row[], reservations: Row[], events: Row[]) => {
+    const allocationEvents = events.filter((event) => /^room_allocation_(started|room_selected|completed|cancelled)$/i.test(String(event.event_type || "")));
+    const latestStart = allocationEvents.find((event) => /^room_allocation_started$/i.test(String(event.event_type || "")));
+    if (!latestStart) { roomAllocationPanel.hidden = true; return; }
+    const allocationId = latestStart.metadata?.allocation_id;
+    const relatedEvents = allocationEvents.filter((event) => allocationId ? event.metadata?.allocation_id === allocationId : new Date(event.created_at).getTime() >= new Date(latestStart.created_at).getTime());
+    const terminal = relatedEvents.find((event) => /^(room_allocation_completed|room_allocation_cancelled)$/i.test(String(event.event_type || "")));
+    if (terminal) { roomAllocationPanel.hidden = true; return; }
+    roomAllocationPanel.hidden = false;
+    const selectedEvent = relatedEvents.find((event) => /^room_allocation_room_selected$/i.test(String(event.event_type || "")));
+    const selectedRoomId = selectedEvent?.metadata?.room_id || latestStart.metadata?.room_id || null;
+    const reservationId = latestStart.metadata?.reservation_id || null;
+    const reservation = reservations.find((item) => item.id === reservationId);
+    roomAllocationMeta.replaceChildren(
+      el("div", "ROOM ALLOCATION · LIVE", "font-size:9px;font-weight:800;letter-spacing:.8px;color:#8A5A00"),
+      el("div", reservation?.confirmation_code || reservation?.guest_name || "Assigning a room", "font-size:13px;font-weight:700;color:#14201C;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),
+      el("div", `${rooms.length} rooms · live assignment`, "font-size:10px;color:#68736B;margin-top:2px")
+    );
+    roomAllocationMap.replaceChildren();
+    const bookedStatuses = new Set(["confirmed", "booked", "checked_in", "occupied", "in_house"]);
+    const today = new Date(); today.setHours(0,0,0,0);
+    rooms.forEach((room) => {
+      const roomReservations = reservations.filter((item) => item.room_id === room.id && bookedStatuses.has(String(item.status || "").toLowerCase()));
+      const hasCurrentBooking = roomReservations.some((item) => { const start = item.arrival_date ? new Date(item.arrival_date + "T00:00:00") : null; const end = item.departure_date ? new Date(item.departure_date + "T00:00:00") : null; return (!start || start <= today) && (!end || end > today); });
+      const isAllocating = room.id === selectedRoomId;
+      const status = isAllocating ? "allocating" : (hasCurrentBooking || /^(booked|occupied|maintenance|out_of_service)$/i.test(String(room.status || ""))) ? "booked" : "available";
+      const tile = el("div", String(room.room_number || "").slice(0,5), "");
+      tile.className = `vellara-room-tile ${status}`;
+      tile.title = `${room.room_number} · ${status === "allocating" ? "Currently allocating" : status === "booked" ? "Booked / unavailable" : "Available"}`;
+      roomAllocationMap.append(tile);
+    });
+    if (!rooms.length) roomAllocationMap.append(el("span", "No rooms have been added to this property yet.", "font-size:11px;color:#68736B"));
+  };
 
   const el = (tag: string, text?: string, css = "") => {
     const node = document.createElement(tag);
@@ -259,15 +318,17 @@ if (!root || !db) {
   async function refreshDesk() {
     if (!activeOrgId) return;
     const orgId = activeOrgId;
-    const [calls, bookings, allBookings, numbers, channels, events] = await Promise.all([
+    const [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations] = await Promise.all([
       db.from("calls").select("id,guest_name,caller_e164,direction,status,started_at,summary,outcome").eq("organization_id", orgId).in("status", ["ringing", "in_progress"]).order("started_at", { ascending: false }).limit(5),
       db.from("reservations").select("id,status,arrival_date,departure_date,created_at,confirmation_code").eq("organization_id", orgId).in("status", ["inquiry", "pending"]).order("created_at", { ascending: false }).limit(5),
       db.from("reservations").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
       db.from("organization_phone_numbers").select("id,label,phone_e164,status,verification_status,created_at").eq("organization_id", orgId).order("created_at", { ascending: true }).limit(10),
       db.from("phone_number_channels").select("phone_number_id,channel,status,connected_at").eq("organization_id", orgId),
-      db.from("activity_events").select("id,event_type,summary,entity_type,created_at,metadata").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(12)
+      db.from("activity_events").select("id,event_type,summary,entity_type,entity_id,created_at,metadata").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(40),
+      db.from("rooms").select("id,room_number,room_type,status").eq("organization_id", orgId).order("room_number", { ascending: true }),
+      db.from("reservations").select("id,room_id,status,arrival_date,departure_date,confirmation_code,guest_id").eq("organization_id", orgId).limit(250)
     ]);
-    for (const result of [calls, bookings, allBookings, numbers, channels, events]) {
+    for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations]) {
       if (result.error) throw result.error;
     }
 
@@ -275,6 +336,7 @@ if (!root || !db) {
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
     const eventRows: Row[] = events.data || [];
+    renderRoomAllocation(rooms.data || [], allocationReservations.data || [], eventRows);
 
     setMetric(0, String(callRows.length), "calls live now");
     setMetric(1, String(allBookings.count || 0), "bookings");
@@ -343,6 +405,7 @@ if (!root || !db) {
     .on("postgres_changes", { event: "*", schema: "public", table: "calls" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "activity_events" }, () => void refreshDesk())
+    .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "organization_phone_numbers" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "phone_number_channels" }, () => void refreshDesk())
     .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_number_routes" }, () => void refreshDesk())
