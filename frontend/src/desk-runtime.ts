@@ -101,7 +101,7 @@ if (!root || !db) {
     if (text !== undefined) node.textContent = text;
     if (css) {
       // Workspace components pass VELLARA class names here; legacy desk components pass inline CSS.
-      if (/^vellara-[\\w-]+(?:\\s+vellara-[\\w-]+)*$/.test(css)) node.className = css;
+      if (/^vellara-[\w-]+(?:\s+vellara-[\w-]+)*$/.test(css)) node.className = css;
       else node.style.cssText = css;
     }
     return node;
