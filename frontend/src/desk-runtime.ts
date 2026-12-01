@@ -1328,24 +1328,44 @@ if (!root) {
   };
 
   const showNoSession = () => {
-    if (window.location.pathname !== "/" && window.location.pathname !== "/index.html" && window.location.pathname !== "/desk.html" && window.location.pathname !== "/desk") {
+    activeOrgId = "";
+    if (window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
       window.location.replace("/");
       return;
     }
     renderConciergeDashboard([], [], [], [], [], []);
-    setMetric(0, "0", "live calls");
-    setMetric(1, "0", "bookings");
-    setMetric(2, "0", "guest profiles");
-    setMetric(3, "0", "properties");
-    mount([
-      reservationCard(),
-      needsHumanCard(),
-      paymentCard()
-    ], [
-      lineCard(0),
-      lineCard(1),
-      backgroundCard([])
-    ]);
+    setMetric(0, "—", "live calls");
+    setMetric(1, "—", "bookings");
+    setMetric(2, "—", "guest profiles");
+    setMetric(3, "—", "properties");
+    mount([], []);
+    document.documentElement.classList.remove("vellara-auth-pending");
+  };
+
+  const showConnectionError = (error: unknown) => {
+    console.error("VELLARA workspace data connection failed:", error);
+    activeOrgId = "";
+    renderConciergeDashboard([], [], [], [], [], []);
+    setMetric(0, "—", "live calls");
+    setMetric(1, "—", "bookings");
+    setMetric(2, "—", "guest profiles");
+    setMetric(3, "—", "properties");
+    mount([], []);
+    let notice = root!.querySelector<HTMLElement>(".vellara-runtime-error");
+    if (!notice) {
+      notice = document.createElement("section");
+      notice.className = "vellara-runtime-error";
+      notice.setAttribute("role", "alert");
+      hero.parentElement?.insertBefore(notice, hero);
+    }
+    const detail = error instanceof Error ? error.message : "Unknown database connection error.";
+    notice.replaceChildren();
+    const heading = document.createElement("strong");
+    heading.textContent = "Your workspace data could not be loaded";
+    const message = document.createElement("span");
+    message.textContent = "The desk has stopped showing prototype records. Refresh the page or return to sign in. Connection detail: " + detail;
+    notice.append(heading, message);
+    document.documentElement.classList.remove("vellara-auth-pending");
   };
 
   async function loadWorkspace(user: Row) {
@@ -2065,6 +2085,8 @@ if (!root) {
     live.push(backgroundCard(backgroundEvents));
     
     mount(needs, live);
+    root!.querySelector(".vellara-runtime-error")?.remove();
+    document.documentElement.classList.remove("vellara-auth-pending");
   }
 
   async function boot() {
@@ -2079,21 +2101,7 @@ if (!root) {
       }
       await loadWorkspace(data.session.user);
     } catch (error) {
-      console.error("VELLARA desk data load failed:", error);
-      setMetric(0, "—", "live calls");
-      setMetric(1, "—", "bookings");
-      setMetric(2, "—", "guest profiles");
-      setMetric(3, "—", "properties");
-      renderConciergeDashboard([], [], [], [], [], []);
-      mount([
-        reservationCard(),
-        needsHumanCard(),
-        paymentCard()
-      ], [
-        lineCard(0),
-        lineCard(1),
-        backgroundCard([])
-      ]);
+      showConnectionError(error);
     }
   }
 
@@ -2102,7 +2110,7 @@ if (!root) {
   void boot();
   if (db) {
   db.auth.onAuthStateChange((_event: string, session: any) => {
-    if (session?.user) void loadWorkspace(session.user);
+    if (session?.user) void loadWorkspace(session.user).catch(showConnectionError);
     else {
       activeOrgId = "";
       showNoSession();
