@@ -39,7 +39,10 @@ ${animationLayer}
       output = output.replace("<b>41/50</b>", "<b>—</b>");
       output = output.replace("<b>GHS 920</b>", "<b>—</b>");
       output = output.replace('<div><b>4</b><small>Arrivals</small></div>', '<div><b>0</b><small>Arrivals</small></div>');
-      output = output.replace(/<div class="arr">[\\s\\S]*?<\\/div><\\/div><\\/div>/, '<div class="arr" id="arrivals"></div></div></div>');
+      const arrivalsStart = output.indexOf('<div class="arr">');
+      const arrivalsEnd = output.indexOf("</div></div></div>", arrivalsStart);
+      if (arrivalsStart < 0 || arrivalsEnd < 0) throw new Error("The sample arrivals block could not be safely cleared.");
+      output = output.slice(0, arrivalsStart) + '<div class="arr" id="arrivals"></div></div></div>' + output.slice(arrivalsEnd + "</div></div></div>".length);
       const runtimeTag = '<script type="module" src="/concierge-bridge.js"></script>';
       if (!output.includes(runtimeTag)) {
         if (!output.includes("</body>")) throw new Error("Could not locate the Concierge document body for runtime injection.");
