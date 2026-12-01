@@ -1122,6 +1122,7 @@ if (!root) {
 
   const operationalOverview = el("section");
   operationalOverview.className = "vellara-ops-overview";
+  operationalOverview.hidden = true;
   operationalOverview.append(roomAllocationPanel);
   root.insertBefore(operationalOverview, main);
 
@@ -1324,11 +1325,11 @@ if (!root) {
       window.location.replace("/");
       return;
     }
-    renderRoomAllocation([], [], []);
-    renderOperationalOverview([], [], []);
-    setMetric(0, "0", "calls live now");
+    renderConciergeDashboard([], [], [], [], [], []);
+    setMetric(0, "0", "live calls");
     setMetric(1, "0", "bookings");
-    setMetric(2, "0", "need attention");
+    setMetric(2, "0", "guest profiles");
+    setMetric(3, "0", "properties");
     mount([
       reservationCard(),
       needsHumanCard(),
@@ -2027,9 +2028,8 @@ if (!root) {
     const numberRows: Row[] = numbers.data || [];
     const channelRows: Row[] = channels.data || [];
     const eventRows: Row[] = events.data || [];
-    renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || []);
-
     const humanEvents = eventRows.filter((event: Row) => /^(human_required|handoff_requested|manual_review_required|escalation_created)$/i.test(String(event.event_type || "")));
+    renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || []);
     setMetric(0, String(callRows.length), "live calls");
     setMetric(1, String(allBookings.count || 0), "bookings");
     setMetric(2, String(guests.data?.length || 0), "guest profiles");
@@ -2072,9 +2072,10 @@ if (!root) {
       await loadWorkspace(data.session.user);
     } catch (error) {
       console.error("VELLARA desk data load failed:", error);
-      setMetric(0, "—", "calls live now");
+      setMetric(0, "—", "live calls");
       setMetric(1, "—", "bookings");
-      setMetric(2, "—", "need attention");
+      setMetric(2, "—", "guest profiles");
+      setMetric(3, "—", "properties");
       renderConciergeDashboard([], [], [], [], [], []);
       mount([
         reservationCard(),
