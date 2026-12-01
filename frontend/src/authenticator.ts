@@ -20,7 +20,6 @@ const views: Record<string, HTMLElement> = {
 };
 const planHost = $("plans-list");
 const nextButton = $("next") as HTMLButtonElement;
-const planError = $("plans-error");
 let plans: Plan[] = [];
 let prices: Price[] = [];
 let isBusy = false;
