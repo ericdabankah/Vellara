@@ -20,6 +20,25 @@ const signInButton = byId<HTMLButtonElement>("go");
 const signupButton = byId<HTMLButtonElement>("sgo");
 const nextButton = byId<HTMLButtonElement>("next");
 
+// Keep deployment diagnostics out of the customer-facing authentication panel.
+function removePanelDiagnostics() {
+  const phrases = [
+    "VELLARA authentication is not configured in this deployment. Please contact support.",
+    "VELLARA authentication is not configured. Set the Supabase URL and publishable key.",
+    "Secure access powered by Supabase",
+  ];
+  document.querySelectorAll<HTMLElement>("body *").forEach((element) => {
+    if (element.childElementCount !== 0) return;
+    const copy = element.textContent?.replace(/\\s+/g, " ").trim() ?? "";
+    if (!copy || !phrases.some((phrase) => copy.includes(phrase))) return;
+    const target = element.closest<HTMLElement>(".sec, .auth-config-notice, .supabase-attribution, footer") ?? element;
+    target.hidden = true;
+    target.setAttribute("aria-hidden", "true");
+  });
+}
+
+removePanelDiagnostics();
+
 function showStatus(id: string, message: string, kind: "error" | "success" = "error") {
   const element = byId(id);
   element.textContent = message;
