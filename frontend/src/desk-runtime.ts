@@ -113,7 +113,7 @@ if (!root || !db) {
     roomAllocationMeta.replaceChildren(
       el("div", isActive ? "ROOM ALLOCATION · LIVE" : "ROOM ALLOCATION", "font-size:9px;font-weight:800;letter-spacing:.8px;color:#8A5A00"),
       el("div", isActive ? (reservation?.confirmation_code || "Assigning a room") : "Waiting for an assignment", "font-size:13px;font-weight:700;color:#14201C;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"),
-      el("div", isActive ? `${rooms.length} rooms · live assignment` : `${rooms.length} rooms in inventory`, "font-size:10px;color:#68736B;margin-top:2px")
+      el("div", !activeOrgId ? "Connect workspace to load room inventory" : isActive ? `${rooms.length} rooms · live assignment` : `${rooms.length} rooms in inventory`, "font-size:10px;color:#68736B;margin-top:2px")
     );
     roomAllocationMap.replaceChildren();
     const bookedStatuses = new Set(["confirmed", "booked", "checked_in", "occupied", "in_house"]);
@@ -289,6 +289,7 @@ if (!root || !db) {
   };
 
   const showNoSession = () => {
+    renderRoomAllocation([], [], []);
     setMetric(0, "0", "calls live now");
     setMetric(1, "0", "bookings");
     setMetric(2, "0", "need attention");
