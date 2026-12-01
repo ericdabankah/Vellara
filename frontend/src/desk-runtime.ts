@@ -28,11 +28,15 @@ if (!root || !db) {
 
   const motionStyles = document.createElement("style");
   motionStyles.textContent = `
+    .vellara-command-nav > * { position:relative; border-radius:9px; padding-left:10px !important; padding-right:10px !important; cursor:pointer; transform:translateY(0); transition:color 180ms ease, background-color 180ms ease, transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, border-color 180ms ease; }
+    .vellara-command-nav > *:hover { color:#F0B43D !important; background:rgba(224,169,59,.12); transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.12); border-bottom-color:#E0A93B !important; }
+    .vellara-command-nav > *:active { transform:translateY(-1px) scale(.985); }
+    .vellara-command-nav > *:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
     .vellara-desk-card { transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease, border-color 220ms ease; will-change: transform; }
     .vellara-desk-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20,45,35,.09); border-color: #D69B2D !important; }
-    .vellara-desk-action { display:inline-flex !important; align-items:center !important; justify-content:center !important; height:44px !important; min-height:44px !important; max-height:44px !important; width:172px !important; min-width:172px !important; max-width:172px !important; flex:0 0 44px !important; box-sizing:border-box !important; padding:0 16px !important; line-height:1 !important; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#183F35 !important; border:1px solid #183F35 !important; color:#fff !important; border-radius:12px !important; font-size:13px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(15,48,38,.12); cursor:pointer !important; }
-    .vellara-desk-action:hover:not(:disabled) { background:#102F28 !important; border-color:#102F28 !important; transform:translateY(-2px); box-shadow:0 7px 16px rgba(15,48,38,.2); }
-    .vellara-desk-action:active:not(:disabled) { transform:translateY(0) scale(.985); box-shadow:0 2px 5px rgba(15,48,38,.16); }
+    .vellara-desk-action { display:inline-flex !important; align-items:center !important; justify-content:center !important; height:44px !important; min-height:44px !important; max-height:44px !important; width:172px !important; min-width:172px !important; max-width:172px !important; flex:0 0 44px !important; box-sizing:border-box !important; padding:0 16px !important; line-height:1 !important; transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease; background:#243B2B !important; border:1px solid #243B2B !important; color:#fff !important; border-radius:12px !important; font-size:13px !important; font-weight:650 !important; letter-spacing:.1px; box-shadow:0 2px 5px rgba(25,45,33,.12); cursor:pointer !important; }
+    .vellara-desk-action:hover:not(:disabled) { background:#192D21 !important; border-color:#192D21 !important; transform:translateY(-2px); box-shadow:0 7px 16px rgba(25,45,33,.2); }
+    .vellara-desk-action:active:not(:disabled) { transform:translateY(0) scale(.985); box-shadow:0 2px 5px rgba(25,45,33,.16); }
     .vellara-desk-action:focus-visible { outline:3px solid rgba(224,169,59,.55); outline-offset:3px; }
     .vellara-desk-action:disabled { opacity:.76; cursor:not-allowed !important; box-shadow:none; }
     .vellara-desk-wave span { display:block; flex:0 0 4px; animation:vellara-signal 1.05s ease-in-out infinite alternate; transform-origin:center; }
@@ -48,6 +52,14 @@ if (!root || !db) {
     }
   `;
   document.head.append(motionStyles);
+
+  const commandNav = hero.querySelector("nav");
+  if (commandNav) {
+    commandNav.classList.add("vellara-command-nav");
+    Array.from(commandNav.children).forEach((tab) => {
+      (tab as HTMLElement).style.transition = "color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease";
+    });
+  }
 
   const el = (tag: string, text?: string, css = "") => {
     const node = document.createElement(tag);
@@ -69,7 +81,7 @@ if (!root || !db) {
   };
 
   const actionButton = (text: string, disabled = true) => {
-    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #183F35;background:#183F35;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:${disabled ? "0.76" : "1"}`) as HTMLButtonElement;
+    const button = el("button", text, `height:44px;width:172px;min-width:172px;flex:none;box-sizing:border-box;border-radius:12px;padding:0 16px;border:1px solid #243B2B;background:#243B2B;color:#fff;font-size:13px;font-weight:650;cursor:not-allowed;opacity:${disabled ? "0.76" : "1"}`) as HTMLButtonElement;
     button.classList.add("vellara-desk-action");
     button.disabled = disabled;
     button.title = "This action will be enabled when the workflow is connected.";
@@ -82,11 +94,11 @@ if (!root || !db) {
     labels.forEach((label, index) => {
       const item = el("div", undefined, "position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px");
       const circle = el("span", index < activeStage ? "✓" : index === activeStage ? "•" : "•",
-        `width:29px;height:29px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid ${index < activeStage ? "#183F35" : index === activeStage ? "#A66B00" : "#A3A39B"};background:${index < activeStage ? "#183F35" : "#fff"};color:${index < activeStage ? "#fff" : index === activeStage ? "#A66B00" : "#9A9A91"};font-size:15px;font-weight:700;z-index:1`);
+        `width:29px;height:29px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid ${index < activeStage ? "#243B2B" : index === activeStage ? "#A66B00" : "#A3A39B"};background:${index < activeStage ? "#243B2B" : "#fff"};color:${index < activeStage ? "#fff" : index === activeStage ? "#A66B00" : "#9A9A91"};font-size:15px;font-weight:700;z-index:1`);
       const caption = el("span", label, "font-size:11px;color:#14201C;text-align:center;white-space:nowrap");
       item.append(circle, caption);
       if (index < labels.length - 1) {
-        const line = el("span", undefined, `position:absolute;top:13px;left:calc(50% + 15px);width:calc(100% - 26px);height:2px;background:${index < activeStage ? "#183F35" : "#D8D4CA"}`);
+        const line = el("span", undefined, `position:absolute;top:13px;left:calc(50% + 15px);width:calc(100% - 26px);height:2px;background:${index < activeStage ? "#243B2B" : "#D8D4CA"}`);
         item.append(line);
       }
       wrap.append(item);
@@ -154,7 +166,7 @@ if (!root || !db) {
     const wrap = el("div", undefined, "height:18px;display:flex;align-items:center;gap:3px;margin:10px 0 8px");
     wrap.classList.add("vellara-desk-wave");
     const heights = [5,8,11,7,14,9,16,8,12,6,14,10,7,13,9,15,6,11,8,5];
-    heights.forEach((height) => wrap.append(el("span", undefined, `width:4px;height:${height}px;border-radius:3px;background:#183F35`)));
+    heights.forEach((height) => wrap.append(el("span", undefined, `width:4px;height:${height}px;border-radius:3px;background:#243B2B`)));
     return wrap;
   };
 
@@ -181,7 +193,7 @@ if (!root || !db) {
     header.append(el("div", "Background work", "font-size:15px;font-weight:650;color:#14201C"));
     header.append(el("div", events.length ? `${events.length} recent events` : "No active tasks", "font-size:12px;color:#68736B"));
     const bar = el("div", undefined, "display:flex;gap:5px;margin:12px 0 9px");
-    for (let i = 0; i < 10; i++) bar.append(el("span", undefined, `height:11px;flex:1;border-radius:3px;background:${i < Math.min(events.length, 10) ? "#183F35" : "#E3DED2"}`));
+    for (let i = 0; i < 10; i++) bar.append(el("span", undefined, `height:11px;flex:1;border-radius:3px;background:${i < Math.min(events.length, 10) ? "#243B2B" : "#E3DED2"}`));
     const summary = events.length
       ? events.slice(0, 3).map((event) => event.summary || String(event.event_type || "").replaceAll("_", " ")).join(" · ")
       : "Automated confirmations and updates will appear here when recorded.";
