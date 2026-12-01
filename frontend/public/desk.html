@@ -1,10 +1,14 @@
 <!doctype html>
-<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<html lang="en" data-theme="dark" class="vellara-auth-pending"><head><meta charset="utf-8">
 <script>try{var t=localStorage.getItem("vl-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vellara · Concierge</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+html.vellara-auth-pending body{visibility:hidden}
+.vellara-runtime-error{margin:0 48px 20px;padding:16px 18px;border:1px solid #B99A62;border-radius:14px;background:#FBF7ED;color:#5B4930;font:500 12px/1.6 Inter,system-ui,sans-serif}
+.vellara-runtime-error strong{display:block;color:#17382D;font-size:13px;margin-bottom:3px}
+@media(max-width:760px){.vellara-runtime-error{margin:0 16px 16px}}
 :root{--bg:#EEE8DA;--s0:rgba(255,251,240,.72);--s1:rgba(255,253,247,.97);--line:rgba(96,66,16,.16);--tx:#15130E;--mut:#756F61;--gold:#9A7428;--glow:rgba(168,129,47,.16);--sh:0 1px 0 rgba(255,255,255,.9) inset,0 22px 44px -26px rgba(84,56,10,.4),0 2px 6px -2px rgba(84,56,10,.08);--ink:#07090A;--iv:#F3EEE3;--g1:#F0D9A4;--g2:#C9A15B;--hbg:radial-gradient(58% 115% at 17% 52%,#FFFEF8 0%,rgba(255,254,248,0) 72%),linear-gradient(135deg,#FCF8EC 0%,#F5EACF 52%,#EDDAAE 100%);--hbd:rgba(150,108,36,.42);--hsh:inset 0 1px 0 rgba(255,255,255,.95),0 50px 80px -44px rgba(110,76,18,.55),0 14px 30px -18px rgba(110,76,18,.35);--htx:#1B160C;--h38:rgba(27,22,12,.68);--h40:rgba(27,22,12,.62);--h50:rgba(27,22,12,.66);--h70:rgba(27,22,12,.78);--h90:rgba(27,22,12,.94);--hac:#7A5516;--hacrgb:176,126,36;--hice:96,150,210;--hdot:#B8862F;--hconic:#B8862F;--hsweep:rgba(255,255,255,.6);--hg1:#6B4A10;--hg2:#A8761F;--hchipbd:rgba(122,85,22,.38);--hchipbg:rgba(122,85,22,.1);--hcsbd:rgba(122,85,22,.4);--hcsbg:rgba(122,85,22,.13);--hbtnbd:rgba(27,22,12,.24);--hbtnbg:rgba(255,255,255,.55);--hbtnhv:rgba(255,255,255,.9);--hpbg:linear-gradient(180deg,#3A2E1B,#17120A);--hptx:#F5E2B4;--hpi:rgba(255,255,255,.16);--hpsh:inset 0 1px 0 var(--hpi),0 14px 28px -12px rgba(40,28,8,.7);--hdbd:rgba(168,48,36,.55);--hdtx:#9B2C20;--hdbg:rgba(168,48,36,.08);--hspot:rgba(255,255,255,.55);--cl:#A8761F;--ch:#8A6420;--gg1:#7A5516;--gg2:#C9A15B;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07090A;--s0:rgba(255,255,255,.035);--s1:rgba(255,255,255,.065);--line:rgba(255,255,255,.09);--tx:#F1ECE0;--mut:#8C9088;--gold:#D6B06A;--glow:rgba(214,176,106,.13);--sh:0 30px 60px -30px #000;--hbg:linear-gradient(160deg,#0d100e,#060807);--hbd:rgba(214,176,106,.16);--hsh:0 30px 60px -30px #000;--htx:#F3EEE3;--h38:rgba(243,238,227,.38);--h40:rgba(243,238,227,.4);--h50:rgba(243,238,227,.5);--h70:rgba(243,238,227,.7);--h90:rgba(243,238,227,.9);--hac:#F0D9A4;--hacrgb:214,176,106;--hice:160,205,245;--hdot:#C9A15B;--hconic:#F0D9A4;--hsweep:rgba(240,217,164,.1);--hg1:#F0D9A4;--hg2:#C9A15B;--hchipbd:rgba(240,217,164,.22);--hchipbg:rgba(240,217,164,.07);--hcsbd:rgba(240,217,164,.28);--hcsbg:rgba(240,217,164,.1);--hbtnbd:rgba(243,238,227,.2);--hbtnbg:rgba(243,238,227,.06);--hbtnhv:rgba(243,238,227,.14);--hpbg:linear-gradient(180deg,#F5E2B4,#C9A15B);--hptx:#1A1306;--hpi:rgba(255,255,255,.6);--hpsh:inset 0 1px 0 var(--hpi),0 12px 30px -10px rgba(214,176,106,.7);--hdbd:rgba(214,92,80,.5);--hdtx:#F2B5AD;--hdbg:rgba(214,92,80,.08);--hspot:rgba(240,217,164,.13);--cl:#D6B06A;--ch:#F0D9A4;--gg1:#8F6B2C;--gg2:#F0D9A4;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#07090A;--s0:rgba(255,255,255,.035);--s1:rgba(255,255,255,.065);--line:rgba(255,255,255,.09);--tx:#F1ECE0;--mut:#8C9088;--gold:#D6B06A;--glow:rgba(214,176,106,.13);--sh:0 30px 60px -30px #000;--hbg:linear-gradient(160deg,#0d100e,#060807);--hbd:rgba(214,176,106,.16);--hsh:0 30px 60px -30px #000;--htx:#F3EEE3;--h38:rgba(243,238,227,.38);--h40:rgba(243,238,227,.4);--h50:rgba(243,238,227,.5);--h70:rgba(243,238,227,.7);--h90:rgba(243,238,227,.9);--hac:#F0D9A4;--hacrgb:214,176,106;--hice:160,205,245;--hdot:#C9A15B;--hconic:#F0D9A4;--hsweep:rgba(240,217,164,.1);--hg1:#F0D9A4;--hg2:#C9A15B;--hchipbd:rgba(240,217,164,.22);--hchipbg:rgba(240,217,164,.07);--hcsbd:rgba(240,217,164,.28);--hcsbg:rgba(240,217,164,.1);--hbtnbd:rgba(243,238,227,.2);--hbtnbg:rgba(243,238,227,.06);--hbtnhv:rgba(243,238,227,.14);--hpbg:linear-gradient(180deg,#F5E2B4,#C9A15B);--hptx:#1A1306;--hpi:rgba(255,255,255,.6);--hpsh:inset 0 1px 0 var(--hpi),0 12px 30px -10px rgba(214,176,106,.7);--hdbd:rgba(214,92,80,.5);--hdtx:#F2B5AD;--hdbg:rgba(214,92,80,.08);--hspot:rgba(240,217,164,.13);--cl:#D6B06A;--ch:#F0D9A4;--gg1:#8F6B2C;--gg2:#F0D9A4;color-scheme:dark}
@@ -117,70 +121,7 @@ $('date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:
 const setTheme=(v,keep)=>{document.documentElement.dataset.theme=v;if(keep)try{localStorage.setItem('vl-theme',v)}catch(e){}};
 $('th').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true);
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',e=>{if(!localStorage.getItem('vl-theme'))setTheme(e.matches?'light':'dark')})}catch(e){}
-const C={n:'Efua Mensah',p:'+233 24 555 0142'};
-const SC=[['Receptionist','Good afternoon, Sample Stays Accra. How can I help?',3400,'Greeting the guest'],['Guest','Is the Garden Suite free from 12 to 14 December?',3800,'Checking Garden Suite availability'],['Receptionist','It is free. Two nights is GHS 1,840. Shall I send a request?',4400,'Quoting 2 nights · GHS 1,840'],['Guest','Yes please. Can I pay by mobile money?',3200,'Guest asks about mobile money'],['Receptionist','You can. The team confirms payment before it is booked.',4400,'Noting payment to verify'],['Guest','Great, thank you.',2200,'Closing the call']];
-const HU=[['Yaw','Hello Efua, this is Yaw at the front desk.',3400],['Guest','Hi Yaw, can I add an early check-in?',3200],['Yaw','Let me check the rota for that morning.',3400],['Guest','Thank you.',2000]];
-const DET=['Garden Suite','12–14 Dec','2 nights','GHS 1,840','Mobile money'];
-let S='idle',mode='ai',idx=0,rt=0,cn=0,ct=0,hs=0,fin=0,T=[],sT=0,human=false,cur=null,prev=null,calls=47,rev=18420,t0=Date.now(),vol=[4,7,12,9,14,18,22,19,25,31,27,34,39];
-let need=[{k:'Reservation request',t:'Ama K. · Garden Suite',s:'12 to 14 Dec · payment not verified',a:'Confirm'},{k:'Needs a human',t:'Early check-in with a pet',s:'No approved answer on file',a:'Take over'}];
-let recs=[{k:'Ended',t:'Esi T. · 3:12',s:'AI handled · late checkout request'}];
-const lines=[{n:'Line 1 · Reservations',w:'Ama K.',b:134,s:'Checking availability'},{n:'Line 2 · Viewings',w:'Kojo M.',b:58,s:'Collecting a viewing time'}];
-const bars=n=>'<span class="mini">'+Array.from({length:n},(_,i)=>`<i style="animation-delay:${i*90}ms"></i>`).join('')+'</span>';
-function tween(el,to,f,d=1100){const s=performance.now(),a=+el.dataset.n||0;el.dataset.n=to;(function k(n){const p=Math.min(1,(n-s)/d),e=1-Math.pow(1-p,4);el.innerHTML=f(a+(to-a)*e);if(p<1)requestAnimationFrame(k)})(s)}
-const nf=v=>Math.round(v).toLocaleString('en-US');
-function kpis(){tween($('kc'),calls,nf);tween($('ka'),94,v=>nf(v)+'<small>%</small>');tween($('kr'),rev,v=>'<small>GHS </small>'+nf(v));tween($('kp'),3.8,v=>v.toFixed(1)+'<small>s</small>')}
-function spark(id,seed){const p=Array.from({length:12},(_,i)=>20+10*Math.sin(i*.7+seed)+i*.9*(seed%2?1:-1)+6*Math.sin(i*1.9*seed));const d=p.map((y,i)=>(i?'L':'M')+(i*200/11).toFixed(1)+' '+Math.max(3,Math.min(33,y)).toFixed(1)).join(' ');
-$(id).innerHTML=`<defs><linearGradient id="g${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--cl)" stop-opacity=".3"/><stop offset="1" stop-color="var(--cl)" stop-opacity="0"/></linearGradient></defs><path d="${d} L200 36 L0 36Z" fill="url(#g${id})"/><path d="${d}" fill="none" stroke="var(--cl)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`}
-[1,2,3,4].forEach(i=>spark('s'+i,i+1));
-function chart(hi){const el=$('chart'),w=el.clientWidth||700,h=230,pd=14,mx=Math.max(...vol)*1.15,X=i=>pd+i*(w-2*pd)/(vol.length-1),Y=v=>h-26-(v/mx)*(h-50);
-let d='M'+X(0)+' '+Y(vol[0]);for(let i=1;i<vol.length;i++){const x0=X(i-1),x1=X(i),m=(x0+x1)/2;d+=` C${m} ${Y(vol[i-1])} ${m} ${Y(vol[i])} ${x1} ${Y(vol[i])}`}
-const L=vol.length-1,hh=hi==null?L:hi;$('cvn').textContent=vol[L]+' calls';
-el.innerHTML=`<svg width="${w}" height="${h}"><defs><linearGradient id="ca" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--cl)" stop-opacity=".38"/><stop offset="1" stop-color="var(--cl)" stop-opacity="0"/></linearGradient><filter id="bl"><feGaussianBlur stdDeviation="5"/></filter></defs>
-${[0,1,2,3].map(i=>`<line x1="${pd}" x2="${w-pd}" y1="${24+i*(h-50)/3}" y2="${24+i*(h-50)/3}" stroke="var(--line)" stroke-dasharray="3 6"/>`).join('')}
-<path d="${d} L${X(L)} ${h-26} L${X(0)} ${h-26}Z" fill="url(#ca)"/><path d="${d}" fill="none" stroke="var(--cl)" stroke-width="6" opacity=".5" filter="url(#bl)"/><path d="${d}" fill="none" stroke="var(--ch)" stroke-width="2.2"/>
-${vol.map((v,i)=>`<text x="${X(i)}" y="${h-6}" text-anchor="middle" fill="var(--mut)" font-size="11">${6+i}:00</text>`).join('')}
-<line x1="${X(hh)}" x2="${X(hh)}" y1="${Y(vol[hh])}" y2="${h-26}" stroke="var(--cl)" stroke-opacity=".5" stroke-dasharray="2 4"/><circle cx="${X(hh)}" cy="${Y(vol[hh])}" r="9" fill="var(--cl)" opacity=".25"><animate attributeName="r" values="6;13;6" dur="2s" repeatCount="indefinite"/></circle><circle cx="${X(hh)}" cy="${Y(vol[hh])}" r="4.5" fill="var(--ch)"/>
-<g transform="translate(${Math.min(w-80,Math.max(4,X(hh)-38))},${Math.max(0,Y(vol[hh])-44)})"><rect width="76" height="28" rx="9" fill="#0A0C0B" stroke="#D6B06A" stroke-opacity=".5"/><text x="38" y="18" text-anchor="middle" fill="#F0D9A4" font-size="12" font-weight="700">${vol[hh]} calls</text></g></svg>`}
-$('chart').onmousemove=e=>{const r=$('chart').getBoundingClientRect(),i=Math.round((e.clientX-r.left-14)/((r.width-28)/(vol.length-1)));chart(Math.max(0,Math.min(vol.length-1,i)))};$('chart').onmouseleave=()=>chart();
-addEventListener('resize',()=>chart());
-function swap(id,h){const e=$(id);if(e.dataset.v===h)return;e.dataset.v=h;e.classList.add('o');setTimeout(()=>{e.innerHTML=h;e.classList.remove('o')},180)}
-const B={idle:[['start','Test incoming call','w']],incoming:[['answer','Answer Call','p'],['decline','Decline Call','']],connecting:[['cancel','Cancel','']],
-ai:[['hold','Hold',''],['take','Take over','w'],['end','End call','d']],hold:[['resume','Resume','w'],['end','End call','d']],human:[['hold','Hold',''],['back','Hand back to AI',''],['end','End call','d']],ended:[['done','Done','w']],missed:[['done','Done','w']]};B.guest=B.ai;
-const words=t=>t.split(' ').map((w,i)=>`<span style="animation-delay:${i*60}ms">${w}</span>`).join(' ');
-function capt(){if(!cur)return null;return (prev?`<div class="pv">${prev[0]}: ${prev[1]}</div>`:'<div class="pv"></div>')+`<div class="cu"><b>${cur[0]}</b>${words('“'+cur[1]+'”')}</div>`}
-const one=t=>`<div class="pv"></div><div class="cu o1">${t}</div>`;
-function copy(){const q=capt();
-return({idle:['Desk live · 2 calls in progress','Good afternoon,','your desk is calm.',one('41 of 50 rooms occupied tonight · 4 arrivals expected'),''],
-incoming:['Incoming call',C.n,'is calling the desk',one(C.p+' · Reservations line'),'ringing'],connecting:['Connecting','Connecting you to',C.n,one(Date.now()-cn>1200?'Bringing in your receptionist…':'Securing the line…'),'connecting'],
-ai:['AI receptionist speaking','The receptionist','is speaking to Efua',q,'on call'],guest:['Guest speaking',C.n,'is speaking',q,'on call'],hold:['On hold',C.n,'is on hold',one('Receptionist paused. Resume or end the call.'),'on hold'],
-human:['Human takeover · AI stopped','Yaw Boateng','has taken over',q,'on call'],ended:['Call ended','Call ended',C.n,one(human?'Handled by Yaw Boateng. Saved to the call record.':'Handled by the AI. Booking request saved to Needs you.'),'call length'],
-missed:['Missed call','Missed call',C.n,one('Nobody answered. A call-back task is waiting in Needs you.'),'rang for']})[S]}
-function paint(){const h=$('hero');h.dataset.s=S;document.body.dataset.live=S==='idle'?'off':'on';const v=copy();swap('chip',v[0]);swap('h1',v[1]);swap('h2',v[2]);swap('mt',v[3]);$('tl').textContent=v[4];
-const n=idx>=5?5:idx>=4?4:idx>=3?4:idx>=2?2:0,k=/ai|guest|hold|human|ended/.test(S)?(idx>=5?5:idx>=4?5:idx>=3?4:idx>=2?2:0):0;
-const cs=$('chips');if(cs.dataset.k!=k){const o=+cs.dataset.k||0;cs.dataset.k=k;cs.innerHTML=k?'<em>Detected</em>'+DET.slice(0,k).map((c,i)=>`<span ${i<o?'style="animation:none"':''}>${c}</span>`).join(''):''}
-const a=$('ac');a.style.opacity=0;setTimeout(()=>{a.innerHTML=B[S].map(b=>`<button class="b ${b[2]}" data-a="${b[0]}">${b[1]}</button>`).join('');a.style.opacity=1},160);renderLines()}
-function secs(){const n=Date.now();return({incoming:n-rt,connecting:n-cn,ai:n-ct,guest:n-ct,human:n-ct,hold:n-hs,ended:fin,missed:fin}[S]||0)/1000}
-function renderLines(){const e=Math.floor((Date.now()-t0)/1000),act=S!=='idle',on=/ai|guest|human|hold/.test(S);$('ln').textContent=(2+(on?1:0))+' active';
-let h=lines.map(l=>`<div class="row"><div class="av">${ini(l.w)}</div><div class="t"><b>${l.n}</b><small>${fmt(l.b+e)} · ${l.w} · ${l.s}</small></div>${bars(7)}</div>`).join('');
-if(act){const lt={incoming:'Ringing '+fmt(secs()),connecting:'Connecting',ai:'Live '+fmt(secs()),guest:'Live '+fmt(secs()),human:'Live '+fmt(secs()),hold:'Hold '+fmt(secs()),ended:'Ended '+fmt(fin/1000),missed:'Missed'}[S],
-tk={incoming:'Calling Reservations',connecting:'Securing the line',hold:'Call paused',ended:'Saved to the call record',missed:'Nobody answered'}[S]||(cur?(mode==='ai'?cur[2]:cur[0]+' is handling this'):'');
-h=`<div class="row ${S==='hold'?'hold':''} ${renderLines.n!==S?'new':''}"><div class="av">EM</div><div class="t"><b>Line 3 <span class="tag">${lt}</span></b><small>${C.n} · ${tk}</small></div>${bars(7)}</div>`+h;renderLines.n=S}else renderLines.n=null;$('lines').innerHTML=h}
-function renderNeed(first){$('nn').textContent=need.length+' open';$('need').innerHTML=need.map((n,i)=>`<div class="row ${first&&i===0?'new':''}"><div class="av q">${ini(n.t)}</div><div class="t"><b>${n.t}</b><small>${n.k} · ${n.s}</small></div><button class="btn" data-n="${i}">${n.a}</button></div>`).join('')}
-function renderRecs(){$('recs').innerHTML=recs.slice(0,4).map((r,i)=>`<div class="row ${i===0&&recs.length>1?'new':''}"><div class="av q">${ini(r.t)}</div><div class="t"><b>${r.t}</b><small>${r.s}</small></div><span class="tag ${r.k==='Missed'?'m':r.k==='Declined'?'q':''}">${r.k}</span></div>`).join('')}
-const go=s=>{S=s;paint()},clr=()=>{T.forEach(clearTimeout);T=[];clearTimeout(sT)},later=(f,ms)=>T.push(setTimeout(f,ms));
-function turn(){const A=mode==='ai'?SC:HU,L=A[idx%A.length];prev=cur;cur=[L[0],L[1],L[3]];idx++;S=mode==='human'?'human':(L[0]==='Guest'?'guest':'ai');paint();sT=setTimeout(turn,L[2])}
-const act={start(){if(S!=='idle')return;clr();rt=Date.now();human=false;cur=prev=null;idx=0;go('incoming');later(miss,25000)},
-answer(){clr();cn=Date.now();go('connecting');later(paint,1300);later(()=>{ct=Date.now();mode='ai';idx=0;turn()},2800)},
-decline(){clr();recs.unshift({k:'Declined',t:C.n+' · '+fmt(secs()),s:'Declined while ringing'});renderRecs();cur=prev=null;go('idle')},cancel(){clr();cur=prev=null;go('idle')},
-hold(){clearTimeout(sT);hs=Date.now();go('hold')},resume(){turn()},take(){human=true;mode='human';idx=0;clearTimeout(sT);turn()},back(){mode='ai';idx=1;clearTimeout(sT);turn()},
-end(){clr();fin=Date.now()-ct;const booked=!human&&idx>=3;calls++;vol[vol.length-1]++;chart();recs.unshift({k:'Ended',t:C.n+' · '+fmt(fin/1000),s:(human?'Handled by Yaw Boateng':'AI handled')+' · Garden Suite enquiry'});renderRecs();
-if(booked){rev+=1840;need.unshift({k:'Reservation request',t:'Efua M. · Garden Suite',s:'12 to 14 Dec · from your call',a:'Confirm'});renderNeed(1)}kpis();go('ended');later(act.done,7000)},
-done(){clr();cur=prev=null;idx=0;go('idle')}};
-function miss(){clr();fin=Date.now()-rt;recs.unshift({k:'Missed',t:C.n+' · '+C.p,s:'Rang for '+fmt(fin/1000)});renderRecs();need.unshift({k:'Call back',t:'Efua M. · missed call',s:C.p,a:'Call back'});renderNeed(1);go('missed');later(act.done,6500)}
-$('ac').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a&&act[a])act[a]()};
-$('need').onclick=e=>{const i=e.target.dataset.n;if(i!=null){need.splice(+i,1);renderNeed()}};
-setInterval(()=>{$('tn').textContent=S==='idle'?'':fmt(secs());if(S==='connecting')paint();renderLines()},500);
-renderNeed();renderRecs();paint();kpis();chart();setTimeout(()=>$('ga').style.strokeDashoffset=264*(1-.82),300);
+let S='idle';
 /* orb */
 let LT=false;const syncT=()=>{LT=document.documentElement.dataset.theme==='light'};syncT();new MutationObserver(syncT).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const cv=$('orb'),cx=cv.getContext('2d'),R=cv.width,rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
