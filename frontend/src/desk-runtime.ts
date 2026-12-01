@@ -412,6 +412,20 @@ if (!root || !db) {
   document.head.append(guestStyles);
   const bookingPropertyStyles = document.createElement("style");
   bookingPropertyStyles.textContent = `
+    .vellara-room-form-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:rgba(13,30,23,.52);backdrop-filter:blur(5px)}
+    .vellara-room-form-dialog{width:min(620px,100%);max-height:min(88vh,820px);overflow:auto;background:#FFFEFB;border:1px solid #B99A62;border-radius:18px;box-shadow:0 24px 70px rgba(12,29,22,.28);padding:24px}
+    .vellara-room-form-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid #E9E2D5}
+    .vellara-room-form-title{font:600 25px/1.15 Fraunces,serif;color:#17382D}
+    .vellara-room-form-close{width:34px;height:34px;border:1px solid #E5DFD2;border-radius:50%;background:#F7F4ED;color:#53675B;font-size:22px;cursor:pointer}
+    .vellara-room-form{display:grid;grid-template-columns:1fr 1fr;gap:13px;padding-top:18px}
+    .vellara-room-form-field{display:flex;flex-direction:column;gap:6px;min-width:0;color:#53675B;font:700 10px Inter,sans-serif;letter-spacing:.45px;text-transform:uppercase}
+    .vellara-room-form-field input,.vellara-room-form-field select,.vellara-room-form-field textarea{width:100%;min-height:42px;padding:10px 12px;border:1px solid #DCD6C9;border-radius:10px;background:#fff;color:#243B2B;font:500 12px Inter,sans-serif;letter-spacing:0;text-transform:none;outline:none}
+    .vellara-room-form-field input:focus,.vellara-room-form-field select:focus,.vellara-room-form-field textarea:focus{border-color:#1F5C4A;box-shadow:0 0 0 3px rgba(31,92,74,.1)}
+    .vellara-room-form-notes,.vellara-room-form-message,.vellara-room-form-actions{grid-column:1/-1}
+    .vellara-room-form-message{min-height:16px;color:#A13D31;font:500 11px Inter,sans-serif}
+    .vellara-room-form-actions{display:flex;justify-content:flex-end;gap:9px;padding-top:5px}
+    .vellara-room-form-cancel{height:44px;padding:0 17px;border:1px solid #D8D1C3;border-radius:10px;background:#fff;color:#53675B;font:650 12px Inter,sans-serif;cursor:pointer}
+    @media(max-width:560px){.vellara-room-form-dialog{padding:18px}.vellara-room-form{grid-template-columns:1fr}.vellara-room-form-notes,.vellara-room-form-message,.vellara-room-form-actions{grid-column:1}}
     .vellara-data-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:16px;align-items:start}
     .vellara-data-panel{background:#FFFEFB;border:1px solid #E5DFD2;border-radius:16px;overflow:hidden;min-width:0}
     .vellara-data-table-wrap{overflow:auto}
@@ -685,26 +699,26 @@ if (!root || !db) {
     .vellara-desk-stats {
       gap:12px !important;
     }
+    /* Keep the three hero KPIs directly on the forest stage. No white tile or filter panel over them. */
+    .vellara-desk-stats {
+      background:transparent !important;
+      border:0 !important;
+      box-shadow:none !important;
+      backdrop-filter:none !important;
+      -webkit-backdrop-filter:none !important;
+    }
     .vellara-desk-stat {
       position:relative;
       min-width:0;
-      border:1px solid rgba(185,154,98,.32);
-      border-radius:11px;
-      background:linear-gradient(145deg,#FFFEFB 0%,#F8F6EF 100%);
-      box-shadow:var(--vellara-shadow-rest);
-      transition:transform var(--vellara-motion-standard) var(--vellara-motion-ease),
-        box-shadow var(--vellara-motion-standard) var(--vellara-motion-ease),
-        border-color var(--vellara-motion-standard) ease,
-        background-color var(--vellara-motion-standard) ease;
+      border:0 !important;
+      border-radius:0 !important;
+      background:transparent !important;
+      box-shadow:none !important;
+      backdrop-filter:none !important;
+      -webkit-backdrop-filter:none !important;
+      transition:color var(--vellara-motion-standard) ease;
     }
-    .vellara-desk-stat:before {
-      content:"";
-      position:absolute;
-      top:0;left:16px;
-      width:34px;height:2px;
-      border-radius:0 0 2px 2px;
-      background:#B99A62;
-    }
+    .vellara-desk-stat:before { display:none !important; }
     .vellara-desk-main {
       align-items:flex-start;
       gap:22px;
@@ -727,12 +741,7 @@ if (!root || !db) {
       transform:translateZ(0);
     }
     @media (hover:hover) and (pointer:fine) {
-      .vellara-desk-stat:hover {
-        transform:translateY(-3px);
-        border-color:var(--vellara-gold);
-        box-shadow:var(--vellara-shadow-hover);
-        background:#FFFFFF;
-      }
+      .vellara-desk-stat:hover { transform:none; box-shadow:none; background:transparent; }
       .vellara-desk-card:hover {
         transform:translateY(-3px);
         box-shadow:var(--vellara-shadow-hover);
@@ -755,9 +764,7 @@ if (!root || !db) {
       .vellara-desk-stat {
         transition:none !important;
       }
-      .vellara-desk-stat:hover {
-        transform:none !important;
-      }
+      .vellara-desk-stat:hover { transform:none !important; }
     }
     @media (prefers-reduced-motion:reduce) {
       .vellara-command-nav > *,
@@ -1317,13 +1324,62 @@ if (!root || !db) {
     if(fi)fi.addEventListener("change",()=>renderBookingsWorkspace());
   };
 
+  const openRoomForm = () => {
+    const overlay=el("div",undefined,"vellara-room-form-overlay");
+    overlay.setAttribute("role","presentation");
+    const dialog=el("section",undefined,"vellara-room-form-dialog");
+    dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","vellara-room-form-title");
+    const top=el("div",undefined,"vellara-room-form-head");
+    const heading=el("div");heading.append(el("div","PROPERTY INVENTORY","vellara-workspace-kicker"),el("h2","Add room / unit","vellara-room-form-title"));
+    const close=el("button","×") as HTMLButtonElement;close.type="button";close.className="vellara-room-form-close";close.setAttribute("aria-label","Close form");
+    const form=el("form",undefined,"vellara-room-form");
+    const field=(label:string,name:string,type="text",placeholder="",required=false)=>{
+      const wrap=el("label",undefined,"vellara-room-form-field");wrap.append(el("span",label));
+      const input=el("input") as HTMLInputElement;input.name=name;input.type=type;input.placeholder=placeholder;input.required=required;
+      if(type==="number"){input.min="0";input.step="1";}
+      wrap.append(input);return {wrap,input};
+    };
+    const number=field("Room / unit number","room_number","text","e.g. 101",true);
+    const kind=field("Room / unit type","room_type","text","e.g. Deluxe suite",true);
+    const floor=field("Floor / location","floor_label","text","e.g. First floor");
+    const capacity=field("Guest capacity","capacity","number","2",true);capacity.input.value="2";capacity.input.min="1";capacity.input.max="30";
+    const rate=field("Nightly rate (GHS)","nightly_rate","number","Optional");rate.input.min="0";rate.input.step="0.01";
+    const statusWrap=el("label",undefined,"vellara-room-form-field");statusWrap.append(el("span","Availability status"));
+    const status=el("select") as HTMLSelectElement;status.name="status";[["available","Available"],["occupied","Occupied"],["maintenance","Maintenance"],["out_of_service","Out of service"]].forEach(([v,l])=>{const o=el("option",l) as HTMLOptionElement;o.value=v;status.append(o);});statusWrap.append(status);
+    const notes=el("label",undefined,"vellara-room-form-field vellara-room-form-notes");notes.append(el("span","Notes"));const note=el("textarea") as HTMLTextAreaElement;note.name="notes";note.rows=3;note.placeholder="Optional details about this room or unit";notes.append(note);
+    const message=el("div",undefined,"vellara-room-form-message");message.setAttribute("role","status");
+    const actions=el("div",undefined,"vellara-room-form-actions");const cancel=el("button","Cancel") as HTMLButtonElement;cancel.type="button";cancel.className="vellara-room-form-cancel";
+    const save=el("button","Save room") as HTMLButtonElement;save.type="submit";save.className="vellara-desk-action";actions.append(cancel,save);
+    form.append(number.wrap,kind.wrap,floor.wrap,capacity.wrap,rate.wrap,statusWrap,notes,message,actions);
+    top.append(heading,close);dialog.append(top,form);overlay.append(dialog);document.body.append(overlay);
+    const dismiss=()=>overlay.remove();close.addEventListener("click",dismiss);cancel.addEventListener("click",dismiss);
+    overlay.addEventListener("click",(event)=>{if(event.target===overlay)dismiss();});
+    form.addEventListener("submit",async(event)=>{
+      event.preventDefault();if(!activeOrgId){message.textContent="Your business workspace is not connected. Please sign in again.";return;}
+      const roomNumber=number.input.value.trim(),roomType=kind.input.value.trim(),capacityValue=Number(capacity.input.value);
+      if(!roomNumber||!roomType||!Number.isInteger(capacityValue)||capacityValue<1||capacityValue>30){message.textContent="Enter a room number, type and a capacity between 1 and 30.";return;}
+      const rateValue=rate.input.value.trim();
+      const payload:Row={organization_id:activeOrgId,room_number:roomNumber,room_type:roomType,floor_label:floor.input.value.trim()||null,capacity:capacityValue,status:status.value,currency:"GHS",nightly_rate_minor:rateValue===""?null:Math.round(Number(rateValue)*100),notes:note.value.trim()};
+      if(rateValue!==""&&(!Number.isFinite(Number(rateValue))||Number(rateValue)<0)){message.textContent="Enter a valid nightly rate.";return;}
+      save.disabled=true;save.textContent="Saving…";message.textContent="";
+      const {data,error}=await db.from("rooms").insert(payload).select("id").single();
+      if(error){message.textContent=error.message||"The room could not be saved. Check your access and try again.";save.disabled=false;save.textContent="Save room";return;}
+      if(data?.id)selectedRoomId=data.id;
+      await refreshDesk();if(activeTab==="properties")renderPropertiesWorkspace();dismiss();
+    });
+    number.input.focus();
+  };
+
   const renderPropertiesWorkspace = () => {
     const header=el("div",undefined,"vellara-workspace-head"),title=el("div"),tools=el("div",undefined,"vellara-workspace-tools");
     title.append(el("div","ROOM & INVENTORY MANAGEMENT","vellara-workspace-kicker"),el("h1","Properties","vellara-workspace-title"),el("p","Review the rooms currently registered for this business and their availability status.","vellara-workspace-subtitle"));
     const search=el("input") as HTMLInputElement;search.className="vellara-workspace-input";search.placeholder="Search room number or room type";search.value=(tabWorkspace.querySelector("[data-property-search]") as HTMLInputElement|null)?.value||"";search.setAttribute("data-property-search","1");
     const filter=el("select") as HTMLSelectElement;filter.className="vellara-workspace-select";filter.setAttribute("data-property-filter","1");filter.setAttribute("aria-label","Filter room status");
     const oldFilter=(tabWorkspace.querySelector("[data-property-filter]") as HTMLSelectElement|null)?.value||"all";
-    [["all","All rooms"],["available","Available"],["occupied","Occupied"],["maintenance","Maintenance"],["out_of_service","Out of service"]].forEach(([v,l])=>{const o=el("option",l) as HTMLOptionElement;o.value=v;filter.append(o);});filter.value=oldFilter;tools.append(search,filter);header.append(title,tools);
+    [["all","All rooms"],["available","Available"],["occupied","Occupied"],["maintenance","Maintenance"],["out_of_service","Out of service"]].forEach(([v,l])=>{const o=el("option",l) as HTMLOptionElement;o.value=v;filter.append(o);});filter.value=oldFilter;
+    const addRoom=el("button","+ Add room") as HTMLButtonElement;addRoom.type="button";addRoom.className="vellara-desk-action";addRoom.style.width="auto";addRoom.style.minWidth="132px";addRoom.style.flex="0 0 auto";addRoom.setAttribute("aria-label","Add room to property inventory");
+    addRoom.addEventListener("click",()=>openRoomForm());
+    tools.append(search,filter,addRoom);header.append(title,tools);
     const rooms=allRoomRows,available=rooms.filter(r=>r.status==="available").length,occupied=rooms.filter(r=>r.status==="occupied").length,maintenance=rooms.filter(r=>["maintenance","out_of_service"].includes(String(r.status))).length;
     const metrics=el("div",undefined,"vellara-call-metrics");
     [["Registered rooms",rooms.length,"Rooms in inventory"],["Available",available,"Marked available"],["Occupied",occupied,"Marked occupied"],["Maintenance",maintenance,"Unavailable for guests"]].forEach(([a,b,d])=>{const m=el("div",undefined,"vellara-call-metric");m.append(el("div",String(a),"vellara-call-metric-label"),el("div",String(b),"vellara-call-metric-value"),el("div",String(d),"vellara-call-metric-note"));metrics.append(m);});
