@@ -2046,6 +2046,9 @@ if (!root) {
     tabWorkspace.replaceChildren(header,grid);
   };
 
+  void renderNativeWorkspace;
+  void renderSettingsWorkspace;
+
   const setActiveTab = (tab: string) => {
     activeTab = tab;
     const label=root.querySelector("#ddl");
