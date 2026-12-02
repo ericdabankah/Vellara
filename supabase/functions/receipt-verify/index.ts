@@ -4,7 +4,7 @@ function reply(status:number,body:Record<string,unknown>){return new Response(JS
 function hex(bytes:Uint8Array){return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");}
 async function sha(value:string){return hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))));}
 Deno.serve(async(req:Request)=>{
- if(req.method==="OPTIONS")return reply(204,{});
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"apikey, authorization, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store"}});
  if(req.method!=="POST")return reply(405,{error:"Method not allowed."});
  try{
   const url=Deno.env.get("SUPABASE_URL");if(!url)throw new Error("Supabase URL is not configured.");
