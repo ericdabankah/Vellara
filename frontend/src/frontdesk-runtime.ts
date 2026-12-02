@@ -64,7 +64,9 @@ export function mountCheckinPage(host: HTMLElement): void {
       showMessage(host, "Workspace connection unavailable.", true);
       return;
     }
-    const client = supabase;\n    if (!client) { showMessage(host, "Workspace connection unavailable.", true); return; }\n    const orgId = localStorage.getItem("vellara.activeWorkspaceId") || "";
+    const client = supabase;
+    if (!client) { showMessage(host, "Workspace connection unavailable.", true); return; }
+    const orgId = localStorage.getItem("vellara.activeWorkspaceId") || "";
     if (!orgId) {
       showMessage(host, "Select a workspace first.", true);
       return;
