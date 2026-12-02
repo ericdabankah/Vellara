@@ -1,10 +1,13 @@
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
+import { type BusinessTypeKey } from "./business-template-registry";
+
 export type Workspace = {
   id: string;
   name: string;
-  businessType: string;
+  businessType: BusinessTypeKey | "other";
+  moduleKeys: string[];
   role: string;
 };
 
@@ -194,14 +197,11 @@ export async function loadWorkspaces(userId: string): Promise<Workspace[]> {
   return organizations.map((organization) => {
     const business = businessByOrganization.get(organization.id);
     const membership = membershipByOrganization.get(organization.id);
-    const moduleNames = (modulesByOrganization.get(organization.id) ?? [])
-      .map((key) => key === "hospitality" ? "Hospitality" : key === "real_estate" ? "Real estate" : key);
     return {
       id: organization.id,
       name: business?.display_name || organization.name,
-      businessType: moduleResult.error
-        ? business?.business_type || "workspace"
-        : moduleNames.join(" + ") || "No modules enabled",
+      businessType: (business?.business_type || "other") as BusinessTypeKey | "other",
+      moduleKeys: modulesByOrganization.get(organization.id) ?? [],
       role: membership?.role || "member",
     };
   }).sort((left, right) => left.name.localeCompare(right.name));
@@ -224,9 +224,7 @@ export async function refreshWorkspaceModules(workspaces: Workspace[]): Promise<
 
   return workspaces.map((workspace) => ({
     ...workspace,
-    businessType: (modulesByOrganization.get(workspace.id) ?? [])
-      .map((key) => key === "hospitality" ? "Hospitality" : key === "real_estate" ? "Real estate" : key)
-      .join(" + ") || "No modules enabled",
+    moduleKeys: modulesByOrganization.get(workspace.id) ?? [],
   }));
 }
 
