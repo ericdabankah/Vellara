@@ -455,6 +455,30 @@ if (!root) {
     @media(max-width:600px) { .vellara-photo-form-overlay { padding:10px; } .vellara-photo-form-head,.vellara-photo-form-body { padding-left:17px; padding-right:17px; } .vellara-photo-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .vellara-room-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(prefers-reduced-motion:reduce) { .vellara-photo-form-overlay { backdrop-filter:none; } }
   `;
+  motionStyles.textContent += `
+    /* VELLARA desk performance pass: avoid promoting every card to its own GPU layer. */
+    html { scroll-behavior:smooth; scroll-padding-top:20px; }
+    body { overscroll-behavior-y:contain; }
+    .vellara-workspace,.vp { scroll-margin-top:18px; }
+    .vellara-desk-card {
+      will-change:auto !important;
+      backface-visibility:visible !important;
+      transform:none !important;
+      transition:border-color 150ms ease,box-shadow 150ms ease,background-color 150ms ease !important;
+    }
+    @media(hover:hover) and (pointer:fine) {
+      .vellara-desk-card:hover { transform:none !important; box-shadow:0 8px 20px rgba(20,45,35,.07) !important; }
+    }
+    .vellara-data-table-wrap,.vellara-guest-list-body,.vellara-property-list-body {
+      overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch;
+      scrollbar-gutter:stable;
+    }
+    @media(prefers-reduced-motion:reduce) {
+      html { scroll-behavior:auto !important; }
+      .vellara-desk-card { transition:none !important; }
+    }
+  `;
   document.head.append(motionStyles);
   const guestStyles = document.createElement("style");
   guestStyles.textContent = `.vellara-guest-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#FFFEFB;border:1px solid #B99A62;border-radius:14px;overflow:hidden;margin:0 0 18px;box-shadow:0 2px 8px rgba(45,55,42,.035)}.vellara-guest-metric{min-width:0;padding:16px 20px;position:relative}.vellara-guest-metric+.vellara-guest-metric:before{content:"";position:absolute;left:0;top:18%;height:64%;width:1px;background:#7B9A83}.vellara-guest-metric-label{font-size:10px;font-weight:750;letter-spacing:.35px;color:#53675B}.vellara-guest-metric-value{font:600 27px/1.2 Fraunces,serif;color:#1F5C4A;margin:5px 0 3px}.vellara-guest-metric-note{font-size:10px;color:#81877F;line-height:1.4}@media(max-width:760px){.vellara-guest-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.vellara-guest-metric:nth-child(3):before{display:none}.vellara-guest-metric:nth-child(n+3){border-top:1px solid #E5DFD2}.vellara-guest-metric{padding:13px 14px}}.vellara-guest-layout{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,1.5fr);gap:16px;align-items:start}.vellara-guest-list,.vellara-guest-detail{background:#FFFEFB;border:1px solid #E5DFD2;border-radius:16px;overflow:hidden;min-width:0}.vellara-guest-list-body{max-height:620px;overflow:auto}.vellara-guest-item{width:100%;border:0;border-bottom:1px solid #F0ECE4;background:transparent;padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer}.vellara-guest-item:hover{background:#F7F6F0}.vellara-guest-item.is-selected{background:#EEF4EF;box-shadow:inset 3px 0 #1F5C4A}.vellara-guest-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:0 0 38px;background:#E9EEE8;color:#1F5C4A;font:600 14px Fraunces,serif}.vellara-guest-item-copy{min-width:0;flex:1}.vellara-guest-item-name{display:block;color:#17382D;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vellara-guest-item-meta{display:block;color:#81877F;font-size:10px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vellara-guest-source{color:#8A5A00;font-size:9px;font-weight:750;text-transform:uppercase;white-space:nowrap}.vellara-guest-profile{padding:20px;border-bottom:1px solid #EEE9DF}.vellara-guest-name{font:600 25px/1.15 Fraunces,serif;color:#17382D;overflow-wrap:anywhere}.vellara-guest-contact{color:#68736B;font-size:11px;line-height:1.8;margin-top:8px;white-space:pre-line}.vellara-guest-section{padding:17px 20px;border-bottom:1px solid #EEE9DF}.vellara-guest-section-title{color:#8A5A00;font-size:9px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;margin-bottom:12px}.vellara-guest-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #F0ECE4;font-size:11px;color:#4F5B53}.vellara-guest-row strong{display:block;color:#17382D;font-size:11px;margin-bottom:4px}.vellara-guest-empty{padding:38px 20px;text-align:center;color:#68736B;font-size:12px;line-height:1.6}@media(max-width:900px){.vellara-guest-layout{grid-template-columns:1fr}.vellara-guest-list-body{max-height:340px}}`;
@@ -2390,7 +2414,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
           const guest=allGuestRows.find(item=>item.id===row.guest_id);
           const label=guest?.full_name||row.confirmation_code||"Reserved";
           const pending=/payment/i.test(String(row.status||""));
-          return [String(label),start,end,pending?"p":""];
+          return [String(label),start,end,pending?"p":"",String(row.id||"")];
         }).filter(Boolean);
         return [String(room.room_number||room.room_type||"Room"),bookingsForRoom];
       });
@@ -2430,7 +2454,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
           guests:[["Guests",String(allGuestRows.length),"Saved profiles",[]],["VIP",String(pageGuests.filter(guest=>guest.g==="vip").length),"Based on saved guest tags",[]],["Return rate",guestIds.size?String(Math.round(returningGuests/guestIds.size*100))+"%":"—","Derived from linked reservations",[]],["Guest spend",money(totalSpend,allReservationRows.find(row=>row.currency)?.currency||"GHS"),"Recorded reservation totals",[]]],
           bookings:[["Revenue · 7 days",money(weeklyRevenue,weeklyReservations.find(row=>row.currency)?.currency||"GHS"),"Recorded reservation totals",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",[]],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
         },
-        calls:pageCalls,guests:pageGuests,rooms:pageRooms,attn:pageAttention,props:pageProperties,days,settings:{greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en"),timezone:String(activeReceptionist?.timezone||"")}
+        calls:pageCalls,guests:pageGuests,rooms:pageRooms,reservations:allReservationRows.map(row=>({id:String(row.id||""),confirmation_code:String(row.confirmation_code||""),status:String(row.status||""),arrival_date:String(row.arrival_date||""),departure_date:String(row.departure_date||""),total_amount_minor:Number(row.total_amount_minor||0),currency:String(row.currency||"GHS"),guest_name:String(allGuestRows.find(guest=>guest.id===row.guest_id)?.full_name||"Guest details unavailable"),room_number:String(allRoomRows.find(room=>room.id===row.room_id)?.room_number||"Room not allocated")})),attn:pageAttention,props:pageProperties,days,settings:{greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en"),timezone:String(activeReceptionist?.timezone||"")}
       });
       const states:Record<string,[string,string]>={calls:[pageCalls.length?"":"empty","No call records have been saved yet."],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[propertyLoadError?"error":allPropertyRows.length?"":"empty",propertyLoadError?"Property records could not be loaded. Check workspace access and refresh.":"No active hospitality properties have been saved yet."],settings:[activeReceptionist?"":"empty","No receptionist settings record is available for this workspace."]};
       Object.entries(states).forEach(([key,value])=>vp.setState(key,value[0]||null,value[1]));
@@ -2495,17 +2519,17 @@ const openRoomForm = (preferredPropertyId?:string) => {
     }
   });
 
-  db.channel("vellara-owner-desk-live")
-    .on("postgres_changes", { event: "*", schema: "public", table: "calls" }, () => void refreshDesk())
-    .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, () => void refreshDesk())
-    .on("postgres_changes", { event: "*", schema: "public", table: "activity_events" }, () => void refreshDesk())
-    .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, () => void refreshDesk())
-    .on("postgres_changes", { event: "*", schema: "public", table: "property_media" }, () => void refreshDesk())
-    .on("postgres_changes", { event: "*", schema: "public", table: "guests" }, () => void refreshDesk())
-    .on("postgres_changes", { event: "*", schema: "public", table: "organization_phone_numbers" }, () => void refreshDesk())
-    .on("postgres_changes", { event: "*", schema: "public", table: "phone_number_channels" }, () => void refreshDesk())
-    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_number_routes" }, () => void refreshDesk())
-    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_instances" }, () => void refreshDesk())
+  let liveRefreshTimer: number | undefined;\n  const scheduleLiveRefresh = () => {\n    window.clearTimeout(liveRefreshTimer);\n    liveRefreshTimer = window.setTimeout(scheduleLiveRefresh, 240);\n  };\n  db.channel("vellara-owner-desk-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "calls" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "activity_events" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "property_media" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "guests" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "organization_phone_numbers" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "phone_number_channels" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_number_routes" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_instances" }, scheduleLiveRefresh)
     .subscribe();
   }
 }
