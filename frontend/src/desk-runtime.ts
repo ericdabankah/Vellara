@@ -1176,6 +1176,31 @@ document.head.append(propertyFormThemeStyles);
     }
   }
 
+  const staffBar = document.querySelector<HTMLElement>(".tr");
+  if (staffBar && !staffBar.querySelector("[data-vellara-staff-profile]")) {
+    const profile = document.createElement("div");
+    profile.dataset.vellaraStaffProfile = "true";
+    profile.style.cssText = "display:flex;align-items:center;gap:9px;padding:5px 11px 5px 6px;border:1px solid rgba(214,176,106,.2);border-radius:999px;background:rgba(255,255,255,.035);min-height:38px;max-width:210px";
+    const avatar = document.createElement("span");
+    avatar.style.cssText = "width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#F0D9A4,#A8761F);color:#17130A;font-size:11px;font-weight:800;overflow:hidden;flex:none";
+    const label = document.createElement("span");
+    label.style.cssText = "font-size:11px;font-weight:650;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px";
+    label.textContent = "Staff";
+    profile.append(avatar,label);
+    staffBar.append(profile);
+    void supabase.auth.getUser().then(({data}) => {
+      const user = data.user;
+      if (!user) { label.textContent = "Sign in"; avatar.textContent = "•"; return; }
+      const metadata = user.user_metadata || {};
+      const displayName = String(metadata.full_name || metadata.name || user.email?.split("@")[0] || "Staff");
+      label.textContent = displayName;
+      avatar.textContent = displayName.trim().split(/\\s+/).slice(0,2).map((part:string)=>part[0]||"").join("").toUpperCase();
+      const photo = String(metadata.avatar_url || metadata.picture || "");
+      if (/^https:\\/\\//i.test(photo)) { const image=document.createElement("img");image.src=photo;image.alt="";image.referrerPolicy="no-referrer";image.style.cssText="width:100%;height:100%;object-fit:cover";avatar.replaceChildren(image); }
+      profile.setAttribute("aria-label","Signed in as "+displayName);
+    }).catch(()=>{label.textContent="Staff";});
+  }
+
   const el = (tag: string, text?: string, css = "") => {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
