@@ -55,6 +55,9 @@ if (!root) {
     .vellara-command-nav > button:hover { color:#F0B43D !important; background:rgba(224,169,59,.12); transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.12); border-bottom-color:#E0A93B !important; }
     .vellara-command-nav > button:active { transform:translateY(-1px) scale(.985); }
     .vellara-command-nav > button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
+    .rail button[data-v-tooltip] { position:relative; overflow:visible; }
+    .rail button[data-v-tooltip]::after { content:attr(data-v-tooltip); position:absolute; left:calc(100% + 12px); top:50%; transform:translate(4px,-50%); opacity:0; visibility:hidden; pointer-events:none; white-space:nowrap; z-index:10000; padding:8px 11px; border:1px solid rgba(214,176,106,.28); border-radius:9px; background:#171812; color:#F3EEE3; font:600 12px/1.2 Inter,Arial,sans-serif; box-shadow:0 10px 24px rgba(0,0,0,.28); transition:opacity 70ms ease,transform 90ms ease,visibility 70ms ease; }
+    .rail button[data-v-tooltip]:hover::after,.rail button[data-v-tooltip]:focus-visible::after { opacity:1;visibility:visible;transform:translate(0,-50%); }
     .hero[hidden], .vellara-workspace[hidden] { display:none !important; }
     .concierge-bars { height:190px; display:flex; align-items:flex-end; gap:10px; padding:12px 8px 0; }
     .concierge-bar-wrap { height:100%; flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; }
@@ -1163,9 +1166,10 @@ document.head.append(propertyFormThemeStyles);
       frontDeskButton = document.createElement("button");
       frontDeskButton.type = "button";
       frontDeskButton.dataset.deskTab = "frontdesk";
-      frontDeskButton.textContent = "Front Desk";
+      frontDeskButton.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h14v11H3z\"/><path d=\"M6 3v5m8-5v5M6.5 12l2.2 2.2 4.8-4.8\"/></svg>";
       frontDeskButton.setAttribute("aria-label", "Front Desk");
-      frontDeskButton.title = "Front Desk";
+      frontDeskButton.dataset.vTooltip = "Front Desk";
+      frontDeskButton.removeAttribute("title");
       const reference = commandNav.querySelector<HTMLElement>('[data-desk-tab="bookings"]');
       if (reference?.nextSibling) commandNav.insertBefore(frontDeskButton, reference.nextSibling);
       else commandNav.append(frontDeskButton);
@@ -2237,6 +2241,21 @@ const openRoomForm = (preferredPropertyId?:string) => {
 
   Array.from(stats.children).forEach((node,index)=>{const item=node as HTMLElement;const targets=["calls","bookings","inbox","properties"];if(index<4)makeNavigable(item,"Open "+["AI call records","bookings","guest inbox","properties"][index],()=>setActiveTab(targets[index]));});
   makeNavigable(roomAllocationPanel,"Open property inventory and room allocation",()=>setActiveTab("properties"));
+
+  const sidebar = document.querySelector<HTMLElement>(".rail");
+  if (sidebar) {
+    sidebar.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
+      const label = button.getAttribute("aria-label") || button.getAttribute("title") || button.dataset.vTooltip || "";
+      if (label) { button.dataset.vTooltip = label; button.removeAttribute("title"); }
+    });
+    if (!sidebar.querySelector("[data-sidebar-tab=\"frontdesk\"]")) {
+      const front = document.createElement("button"); front.type="button"; front.dataset.sidebarTab="frontdesk"; front.dataset.vTooltip="Front Desk"; front.setAttribute("aria-label","Front Desk");
+      front.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h14v11H3z\"/><path d=\"M6 3v5m8-5v5M6.5 12l2.2 2.2 4.8-4.8\"/></svg>";
+      const booking = sidebar.querySelector<HTMLButtonElement>('button[aria-label="Bookings"]');
+      if (booking?.nextSibling) sidebar.insertBefore(front, booking.nextSibling); else sidebar.append(front);
+      front.addEventListener("click", () => commandNav?.querySelector<HTMLElement>('[data-desk-tab="frontdesk"]')?.click());
+    }
+  }
 
   if (commandNav) {
     Array.from(commandNav.querySelectorAll("[data-desk-tab]")).forEach((node)=>{
