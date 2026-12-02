@@ -64,7 +64,7 @@ export function mountCheckinPage(host: HTMLElement): void {
       showMessage(host, "Workspace connection unavailable.", true);
       return;
     }
-    const orgId = localStorage.getItem("vellara.activeWorkspaceId") || "";
+    const client = supabase;\n    if (!client) { showMessage(host, "Workspace connection unavailable.", true); return; }\n    const orgId = localStorage.getItem("vellara.activeWorkspaceId") || "";
     if (!orgId) {
       showMessage(host, "Select a workspace first.", true);
       return;
@@ -109,7 +109,7 @@ export function mountCheckinPage(host: HTMLElement): void {
         action.addEventListener("click",async()=>{
           action.disabled=true;action.textContent="Confirming…";
           try {
-            const {data,error}=await supabase.functions.invoke("issue-guest-pass",{body:{reservation_id:reservation.id}});
+            const {data,error}=await client.functions.invoke("issue-guest-pass",{body:{reservation_id:reservation.id}});
             if(error)throw error;
             if(!data?.pass?.manual_code)throw new Error(data?.error||"Guest pass could not be issued.");
             const pass=node("div");pass.className="card";pass.style.marginTop="14px";
