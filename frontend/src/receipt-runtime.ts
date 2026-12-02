@@ -125,6 +125,13 @@ async function renderReceipt(host: HTMLElement, row: ReceiptRow): Promise<void> 
   let link = "";
   try { link = sessionStorage.getItem("vellara.receipt.url." + row.stay_id) || ""; } catch { /* session storage is optional */ }
   const db: any = supabase;
+  if (!link && db) {
+    const { data: linkResult, error: linkError } = await db.functions.invoke("receipt-link-issue", { body: { receiptId: row.id } });
+    if (!linkError && typeof linkResult?.url === "string") {
+      link = linkResult.url;
+      try { sessionStorage.setItem("vellara.receipt.url." + row.stay_id, link); } catch { /* optional session storage */ }
+    }
+  }
   const deliveryResult = await db.from("receipt_deliveries").select("channel,status,sent_at,delivered_at,opened_at")
     .eq("receipt_id", row.id).order("created_at", { ascending: false }).limit(10);
   const deliveries = deliveryResult?.data || [];
@@ -155,9 +162,10 @@ async function renderReceipt(host: HTMLElement, row: ReceiptRow): Promise<void> 
       '<div class="vlr-receipt-total"><span>TOTAL PAID</span><strong>' + esc(fmtMoney(total === "—" ? 0 : total, currency)) + '</strong></div>' +
       '<div class="vlr-receipt-auth">' + sealSvg(row.seal_hash) + '<div class="vlr-receipt-qr">' + (qr || '<span style="font-size:9px;color:#333;text-align:center">Secure QR link is issued by the receipt service</span>') + '</div></div>' +
       '<div class="vlr-receipt-footer"><b>The Vellara Seal.</b> This seal is drawn from the server-issued receipt fingerprint. The frozen snapshot and seal are not editable after issue. Verify the receipt using its secure QR link.</div>' +
-      '<div class="vlr-receipt-actions"><button type="button" data-print>Print receipt</button><button type="button" data-copy>Copy receipt number</button></div>' +
+      '<div class="vlr-receipt-actions"><button type="button" data-print>Print receipt</button><button type="button" data-copy>Copy receipt number</button><button type="button" data-copy-link ' + (link ? '' : 'disabled') + '>Copy secure guest link</button></div>' +
       '<div class="vlr-receipt-delivery">' + (deliveries.length ? deliveries.map((d: any) => esc(d.channel) + " · " + esc(d.status)).join(" / ") : "No delivery attempts recorded yet.") + '</div>' +
     '</article>';
   stage.querySelector("[data-print]")?.addEventListener("click", () => window.print());
   stage.querySelector("[data-copy]")?.addEventListener("click", () => navigator.clipboard?.writeText(row.receipt_no));
+  stage.querySelector("[data-copy-link]")?.addEventListener("click", () => { if (link) void navigator.clipboard?.writeText(link); });
 }
