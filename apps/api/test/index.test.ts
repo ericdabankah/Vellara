@@ -27,17 +27,12 @@ describe("VELLARA API foundation", () => {
     vi.stubGlobal("fetch", upstream);
     const response = await exports.default.fetch(
       new Request("https://api.example.test/v1/me", { headers: { Authorization: "Bearer test-token" } }),
-      {
-        SUPABASE_URL: "https://project.supabase.co",
-        SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
-        WEB_ORIGINS: "https://desk.example.test",
-      },
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ data: { id: "user-123", email: "owner@example.test", phone: null } });
     expect(upstream).toHaveBeenCalledOnce();
     const [url, init] = upstream.mock.calls[0] as unknown as [URL, RequestInit];
-    expect(String(url)).toBe("https://project.supabase.co/auth/v1/user");
+    expect(String(url)).toBe("https://vellara-test.supabase.co/auth/v1/user");
     expect(new Headers(init.headers).get("apikey")).toBe("test-publishable-key");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer test-token");
   });
