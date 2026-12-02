@@ -22,10 +22,11 @@ export type Database = {
           entity_type: string | null
           event_type: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           organization_id: string
           summary: string
         }
+        ComputedFields: never
         Insert: {
           actor_user_id?: string | null
           created_at?: string
@@ -33,7 +34,7 @@ export type Database = {
           entity_type?: string | null
           event_type: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           organization_id: string
           summary: string
         }
@@ -44,7 +45,7 @@ export type Database = {
           entity_type?: string | null
           event_type?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           organization_id?: string
           summary?: string
         }
@@ -55,6 +56,65 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_log: {
+        Row: {
+          action: string
+          actor: string
+          at: string
+          detail: NonNullable<Json>
+          hash: string
+          id: number
+          organization_id: string
+          prev_hash: string | null
+          property_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor: string
+          at?: string
+          detail?: NonNullable<Json>
+          hash: string
+          id?: never
+          organization_id: string
+          prev_hash?: string | null
+          property_id: string
+        }
+        Update: {
+          action?: string
+          actor?: string
+          at?: string
+          detail?: NonNullable<Json>
+          hash?: string
+          id?: never
+          organization_id?: string
+          prev_hash?: string | null
+          property_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_log_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "audit_log_property_scope_fk"
+            columns: ["organization_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -79,6 +139,7 @@ export type Database = {
           updated_at: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           address_line_1?: string | null
           address_line_2?: string | null
@@ -140,6 +201,7 @@ export type Database = {
           released_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           call_id: string
           created_at?: string
@@ -199,6 +261,7 @@ export type Database = {
           summary: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           answered_at?: string | null
           called_e164?: string | null
@@ -265,6 +328,231 @@ export type Database = {
           },
         ]
       }
+      checkout_manager_reviews: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          organization_id: string
+          property_id: string
+          report: string
+          resolution: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          stay_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id: string
+          property_id: string
+          report: string
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          stay_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id?: string
+          property_id?: string
+          report?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          stay_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_manager_reviews_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_manager_reviews_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_manager_reviews_property_scope_fk"
+            columns: ["organization_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "checkout_manager_reviews_stay_id_fkey"
+            columns: ["stay_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_manager_reviews_stay_scope_fk"
+            columns: ["organization_id", "stay_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["organization_id", "id", "property_id"]
+          },
+        ]
+      }
+      folio_items: {
+        Row: {
+          amount: number
+          created_at: string
+          folio_id: string
+          id: string
+          item_type: string
+          label: string
+          metadata: NonNullable<Json>
+          organization_id: string
+          property_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          folio_id: string
+          id?: string
+          item_type?: string
+          label: string
+          metadata?: NonNullable<Json>
+          organization_id: string
+          property_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          folio_id?: string
+          id?: string
+          item_type?: string
+          label?: string
+          metadata?: NonNullable<Json>
+          organization_id?: string
+          property_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folio_items_folio_id_fkey"
+            columns: ["folio_id"]
+            isOneToOne: false
+            referencedRelation: "folios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folio_items_folio_scope_fk"
+            columns: ["organization_id", "folio_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "folios"
+            referencedColumns: ["organization_id", "id", "property_id"]
+          },
+          {
+            foreignKeyName: "folio_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folio_items_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folio_items_property_scope_fk"
+            columns: ["organization_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      folios: {
+        Row: {
+          created_at: string
+          currency: string
+          deposit_held: number
+          id: string
+          organization_id: string
+          property_id: string
+          status: string
+          stay_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          currency?: string
+          deposit_held?: number
+          id?: string
+          organization_id: string
+          property_id: string
+          status?: string
+          stay_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          deposit_held?: number
+          id?: string
+          organization_id?: string
+          property_id?: string
+          status?: string
+          stay_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folios_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folios_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folios_property_scope_fk"
+            columns: ["organization_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "folios_stay_id_fkey"
+            columns: ["stay_id"]
+            isOneToOne: true
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folios_stay_scope_fk"
+            columns: ["organization_id", "stay_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["organization_id", "id", "property_id"]
+          },
+        ]
+      }
       guests: {
         Row: {
           created_at: string
@@ -279,6 +567,7 @@ export type Database = {
           tags: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -326,6 +615,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -366,6 +656,7 @@ export type Database = {
           organization_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           disabled_at?: string | null
@@ -407,6 +698,7 @@ export type Database = {
           verification_status: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -453,7 +745,7 @@ export type Database = {
           ended_at: string | null
           entitlements_configured: boolean
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           organization_id: string
           phone_number_limit: number | null
           plan_id: string
@@ -467,6 +759,7 @@ export type Database = {
           trial_start: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           billing_provider?: string | null
           cancel_at_period_end?: boolean
@@ -478,7 +771,7 @@ export type Database = {
           ended_at?: string | null
           entitlements_configured?: boolean
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           organization_id: string
           phone_number_limit?: number | null
           plan_id: string
@@ -503,7 +796,7 @@ export type Database = {
           ended_at?: string | null
           entitlements_configured?: boolean
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           organization_id?: string
           phone_number_limit?: number | null
           plan_id?: string
@@ -550,6 +843,7 @@ export type Database = {
           status: Database["public"]["Enums"]["organization_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -568,6 +862,179 @@ export type Database = {
         }
         Relationships: []
       }
+      pass_tokens: {
+        Row: {
+          created_at: string
+          device_id: string | null
+          expires_at: string
+          failed_attempts: number
+          id: string
+          issued_by: string | null
+          locked_at: string | null
+          nonce: string
+          organization_id: string
+          property_id: string
+          revoked_at: string | null
+          stay_id: string
+          token_hash: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_id?: string | null
+          expires_at: string
+          failed_attempts?: number
+          id?: string
+          issued_by?: string | null
+          locked_at?: string | null
+          nonce: string
+          organization_id: string
+          property_id: string
+          revoked_at?: string | null
+          stay_id: string
+          token_hash: string
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          device_id?: string | null
+          expires_at?: string
+          failed_attempts?: number
+          id?: string
+          issued_by?: string | null
+          locked_at?: string | null
+          nonce?: string
+          organization_id?: string
+          property_id?: string
+          revoked_at?: string | null
+          stay_id?: string
+          token_hash?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pass_tokens_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pass_tokens_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pass_tokens_property_scope_fk"
+            columns: ["organization_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "pass_tokens_stay_id_fkey"
+            columns: ["stay_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pass_tokens_stay_scope_fk"
+            columns: ["organization_id", "stay_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["organization_id", "id", "property_id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          folio_id: string
+          id: string
+          idempotency_key: string | null
+          metadata: NonNullable<Json>
+          method: string
+          organization_id: string
+          property_id: string
+          provider: string | null
+          provider_ref: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          folio_id: string
+          id?: string
+          idempotency_key?: string | null
+          metadata?: NonNullable<Json>
+          method: string
+          organization_id: string
+          property_id: string
+          provider?: string | null
+          provider_ref?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          folio_id?: string
+          id?: string
+          idempotency_key?: string | null
+          metadata?: NonNullable<Json>
+          method?: string
+          organization_id?: string
+          property_id?: string
+          provider?: string | null
+          provider_ref?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_folio_id_fkey"
+            columns: ["folio_id"]
+            isOneToOne: false
+            referencedRelation: "folios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_folio_scope_fk"
+            columns: ["organization_id", "folio_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "folios"
+            referencedColumns: ["organization_id", "id", "property_id"]
+          },
+          {
+            foreignKeyName: "payments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_property_scope_fk"
+            columns: ["organization_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       phone_number_channels: {
         Row: {
           channel: string
@@ -579,6 +1046,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           channel: string
           connected_at?: string | null
@@ -618,6 +1086,7 @@ export type Database = {
           phone_e164: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           created_at?: string
@@ -640,37 +1109,56 @@ export type Database = {
         Row: {
           address_line_1: string | null
           address_line_2: string | null
+          amenities: string[]
+          bathrooms: number
+          bedrooms: number
           city: string | null
           country_code: string
           created_at: string
           created_by: string | null
           currency_override: string | null
           description: string
+          guest_capacity: number
           id: string
+          is_available: boolean
+          listing_type: string
           name: string
+          nightly_price_minor: number
           organization_id: string
           postal_code: string | null
+          property_type: string
           region: string | null
+          size_sqm: number | null
           slug: string
           status: string
           timezone_override: string | null
           updated_at: string
           vertical: string
         }
+        ComputedFields: never
         Insert: {
           address_line_1?: string | null
           address_line_2?: string | null
+          amenities?: string[]
+          bathrooms?: number
+          bedrooms?: number
           city?: string | null
           country_code?: string
           created_at?: string
           created_by?: string | null
           currency_override?: string | null
           description?: string
+          guest_capacity?: number
           id?: string
+          is_available?: boolean
+          listing_type?: string
           name: string
+          nightly_price_minor?: number
           organization_id: string
           postal_code?: string | null
+          property_type?: string
           region?: string | null
+          size_sqm?: number | null
           slug: string
           status?: string
           timezone_override?: string | null
@@ -680,17 +1168,26 @@ export type Database = {
         Update: {
           address_line_1?: string | null
           address_line_2?: string | null
+          amenities?: string[]
+          bathrooms?: number
+          bedrooms?: number
           city?: string | null
           country_code?: string
           created_at?: string
           created_by?: string | null
           currency_override?: string | null
           description?: string
+          guest_capacity?: number
           id?: string
+          is_available?: boolean
+          listing_type?: string
           name?: string
+          nightly_price_minor?: number
           organization_id?: string
           postal_code?: string | null
+          property_type?: string
           region?: string | null
+          size_sqm?: number | null
           slug?: string
           status?: string
           timezone_override?: string | null
@@ -724,6 +1221,7 @@ export type Database = {
           storage_path: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           alt_text?: string
           bucket_id?: string
@@ -790,6 +1288,7 @@ export type Database = {
           revoked_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           granted_by?: string | null
@@ -834,7 +1333,7 @@ export type Database = {
           created_by: string | null
           currency: string
           description: string
-          features: Json
+          features: NonNullable<Json>
           floor_area_sqm: number | null
           id: string
           land_area_sqm: number | null
@@ -849,6 +1348,7 @@ export type Database = {
           unit_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amenities?: string[]
           bathrooms?: number | null
@@ -857,7 +1357,7 @@ export type Database = {
           created_by?: string | null
           currency?: string
           description?: string
-          features?: Json
+          features?: NonNullable<Json>
           floor_area_sqm?: number | null
           id?: string
           land_area_sqm?: number | null
@@ -880,7 +1380,7 @@ export type Database = {
           created_by?: string | null
           currency?: string
           description?: string
-          features?: Json
+          features?: NonNullable<Json>
           floor_area_sqm?: number | null
           id?: string
           land_area_sqm?: number | null
@@ -905,9 +1405,252 @@ export type Database = {
           },
         ]
       }
+      receipt_deliveries: {
+        Row: {
+          channel: string
+          created_at: string
+          delivered_at: string | null
+          error_code: string | null
+          id: string
+          opened_at: string | null
+          organization_id: string
+          property_id: string
+          provider_ref: string | null
+          receipt_id: string
+          sent_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          created_at?: string
+          delivered_at?: string | null
+          error_code?: string | null
+          id?: string
+          opened_at?: string | null
+          organization_id: string
+          property_id: string
+          provider_ref?: string | null
+          receipt_id: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          delivered_at?: string | null
+          error_code?: string | null
+          id?: string
+          opened_at?: string | null
+          organization_id?: string
+          property_id?: string
+          provider_ref?: string | null
+          receipt_id?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receipt_deliveries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipt_deliveries_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipt_deliveries_property_scope_fk"
+            columns: ["organization_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "receipt_deliveries_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipt_deliveries_receipt_scope_fk"
+            columns: ["organization_id", "receipt_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "receipts"
+            referencedColumns: ["organization_id", "id", "property_id"]
+          },
+        ]
+      }
+      receipt_links: {
+        Row: {
+          bound_device_id: string | null
+          channel: string
+          created_at: string
+          expires_at: string
+          failed_attempts: number
+          id: string
+          locked_at: string | null
+          opened_count: number
+          organization_id: string
+          property_id: string
+          receipt_id: string
+          revoked_at: string | null
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          bound_device_id?: string | null
+          channel: string
+          created_at?: string
+          expires_at: string
+          failed_attempts?: number
+          id?: string
+          locked_at?: string | null
+          opened_count?: number
+          organization_id: string
+          property_id: string
+          receipt_id: string
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          bound_device_id?: string | null
+          channel?: string
+          created_at?: string
+          expires_at?: string
+          failed_attempts?: number
+          id?: string
+          locked_at?: string | null
+          opened_count?: number
+          organization_id?: string
+          property_id?: string
+          receipt_id?: string
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receipt_links_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipt_links_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipt_links_property_scope_fk"
+            columns: ["organization_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "receipt_links_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipt_links_receipt_scope_fk"
+            columns: ["organization_id", "receipt_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "receipts"
+            referencedColumns: ["organization_id", "id", "property_id"]
+          },
+        ]
+      }
+      receipts: {
+        Row: {
+          created_at: string
+          id: string
+          idempotency_key: string | null
+          issued_at: string
+          organization_id: string
+          property_id: string
+          receipt_no: string
+          seal_hash: string
+          snapshot: NonNullable<Json>
+          stay_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          idempotency_key?: string | null
+          issued_at?: string
+          organization_id: string
+          property_id: string
+          receipt_no: string
+          seal_hash: string
+          snapshot: NonNullable<Json>
+          stay_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          idempotency_key?: string | null
+          issued_at?: string
+          organization_id?: string
+          property_id?: string
+          receipt_no?: string
+          seal_hash?: string
+          snapshot?: NonNullable<Json>
+          stay_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receipts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipts_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipts_property_scope_fk"
+            columns: ["organization_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "receipts_stay_id_fkey"
+            columns: ["stay_id"]
+            isOneToOne: true
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipts_stay_scope_fk"
+            columns: ["organization_id", "stay_id", "property_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["organization_id", "id", "property_id"]
+          },
+        ]
+      }
       receptionist_instances: {
         Row: {
-          configuration: Json
+          configuration: NonNullable<Json>
           created_at: string
           created_by: string | null
           description: string
@@ -920,8 +1663,9 @@ export type Database = {
           timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          configuration?: Json
+          configuration?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
           description?: string
@@ -935,7 +1679,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          configuration?: Json
+          configuration?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
           description?: string
@@ -970,6 +1714,7 @@ export type Database = {
           receptionist_instance_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           channel: string
           created_at?: string
@@ -1037,6 +1782,7 @@ export type Database = {
           total_amount_minor: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           adults?: number
           arrival_date: string
@@ -1119,7 +1865,7 @@ export type Database = {
         Row: {
           amenities: string[]
           archived_at: string | null
-          bed_configuration: Json
+          bed_configuration: NonNullable<Json>
           created_at: string
           default_capacity: number
           default_nightly_rate_minor: number | null
@@ -1131,10 +1877,11 @@ export type Database = {
           property_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amenities?: string[]
           archived_at?: string | null
-          bed_configuration?: Json
+          bed_configuration?: NonNullable<Json>
           created_at?: string
           default_capacity?: number
           default_nightly_rate_minor?: number | null
@@ -1149,7 +1896,7 @@ export type Database = {
         Update: {
           amenities?: string[]
           archived_at?: string | null
-          bed_configuration?: Json
+          bed_configuration?: NonNullable<Json>
           created_at?: string
           default_capacity?: number
           default_nightly_rate_minor?: number | null
@@ -1188,6 +1935,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capacity?: number
           created_at?: string
@@ -1255,6 +2003,7 @@ export type Database = {
           team_member_limit: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           concurrent_call_limit?: number | null
           configuration_status?: string
@@ -1297,6 +2046,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1335,6 +2085,7 @@ export type Database = {
           provider: string
           provider_price_ref: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_minor: number
           billing_interval: string
@@ -1377,19 +2128,20 @@ export type Database = {
           id: string
           last_error: string | null
           organization_id: string | null
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
           processing_status: string
           provider: string
           provider_event_id: string
           received_at: string
         }
+        ComputedFields: never
         Insert: {
           event_type: string
           id?: string
           last_error?: string | null
           organization_id?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           processing_status?: string
           provider: string
@@ -1401,7 +2153,7 @@ export type Database = {
           id?: string
           last_error?: string | null
           organization_id?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           processing_status?: string
           provider?: string
@@ -1439,6 +2191,7 @@ export type Database = {
           p_description?: string
           p_name: string
           p_organization_id: string
+          p_property_type?: string
           p_region?: string
           p_slug: string
           p_timezone_override?: string
@@ -1447,17 +2200,26 @@ export type Database = {
         Returns: {
           address_line_1: string | null
           address_line_2: string | null
+          amenities: string[]
+          bathrooms: number
+          bedrooms: number
           city: string | null
           country_code: string
           created_at: string
           created_by: string | null
           currency_override: string | null
           description: string
+          guest_capacity: number
           id: string
+          is_available: boolean
+          listing_type: string
           name: string
+          nightly_price_minor: number
           organization_id: string
           postal_code: string | null
+          property_type: string
           region: string | null
+          size_sqm: number | null
           slug: string
           status: string
           timezone_override: string | null
