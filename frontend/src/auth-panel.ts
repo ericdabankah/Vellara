@@ -8,6 +8,7 @@ import {
 } from "./auth/auth-service";
 import { isSupabaseConfigured } from "./lib/supabase";
 import type { User } from "@supabase/supabase-js";
+import { getBusinessTemplate, isBusinessType } from "./business-template-registry";
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -168,8 +169,8 @@ async function openWorkspace(user: User) {
     const metadata = user.user_metadata ?? {};
     const name = String(metadata.full_name ?? metadata.name ?? "").trim();
     const businessType = String(metadata.business_type ?? "");
-    if (name.length < 2 || !["hotel", "real_estate", "other"].includes(businessType)) {
-      throw new Error("Your account is signed in, but workspace setup is incomplete. Contact VELLARA support so your workspace can be provisioned safely.");
+    if (name.length < 2 || !isBusinessType(businessType)) {
+      throw new Error("Your account is signed in, but its business setup is incomplete. Return to signup or contact VELLARA support.");
     }
     await createWorkspace(name, businessType);
     workspaces = await loadWorkspaces(user.id);
@@ -177,7 +178,13 @@ async function openWorkspace(user: User) {
   if (!workspaces.length) {
     throw new Error("Your account is authenticated, but no active workspace is available yet.");
   }
-  window.localStorage.setItem("vellara.activeWorkspaceId", workspaces[0].id);
+  const workspace = workspaces[0];
+  window.localStorage.setItem("vellara.activeWorkspaceId", workspace.id);
+  const template = getBusinessTemplate(workspace.businessType);
+  if (!template || template.launchState !== "live") {
+    window.location.replace("/workspace-setup.html?template=" + encodeURIComponent(workspace.businessType));
+    return;
+  }
   byId("stage").classList.add("granted");
   byId("go").classList.add("ok");
   byId("ks").textContent = "ACCESS GRANTED";
@@ -219,7 +226,7 @@ if (!isSupabaseConfigured) {
     const password = byId<HTMLInputElement>("sp").value;
     const planCode = selectedPlanCode();
     if (name.length < 2) return showStatus("serr", "Enter your business or property name.");
-    if (!["hotel", "real_estate", "other"].includes(businessType)) return showStatus("serr", "Choose your business type.");
+    if (!isBusinessType(businessType)) return showStatus("serr", "Choose one of the supported business types.");
     if (!/^\S+@\S+\.\S+$/.test(email)) return showStatus("serr", "Enter a valid email address.");
     if (password.length < 8) return showStatus("serr", "Use a password with at least 8 characters.");
     if (!planCode) return showStatus("serr", "Choose an available plan before creating your account.");
