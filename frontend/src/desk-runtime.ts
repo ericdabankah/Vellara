@@ -2519,7 +2519,12 @@ const openRoomForm = (preferredPropertyId?:string) => {
     }
   });
 
-  let liveRefreshTimer: number | undefined;\n  const scheduleLiveRefresh = () => {\n    window.clearTimeout(liveRefreshTimer);\n    liveRefreshTimer = window.setTimeout(scheduleLiveRefresh, 240);\n  };\n  db.channel("vellara-owner-desk-live")
+  let liveRefreshTimer: number | undefined;
+  const scheduleLiveRefresh = () => {
+    window.clearTimeout(liveRefreshTimer);
+    liveRefreshTimer = window.setTimeout(() => void refreshDesk(), 240);
+  };
+  db.channel("vellara-owner-desk-live")
     .on("postgres_changes", { event: "*", schema: "public", table: "calls" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "reservations" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "activity_events" }, scheduleLiveRefresh)
