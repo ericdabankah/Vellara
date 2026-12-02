@@ -2007,7 +2007,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     addRoom.disabled=!allPropertyRows.some(property=>property.vertical==="hospitality");
     addRoom.title=addRoom.disabled?"Create a hospitality property before adding rooms.":"Add a room to an active hospitality property";
     addRoom.addEventListener("click",()=>openRoomForm());
-    tools.append(search,filter,addProperty,addRoom);header.append(title,tools);
+    const miniSite=el("button","View mini website") as HTMLButtonElement;miniSite.type="button";miniSite.className="vellara-desk-action secondary";miniSite.disabled=!activeOrgId;miniSite.title=miniSite.disabled?"Your workspace is still loading.":"Open the public property website";miniSite.addEventListener("click",()=>{if(activeOrgId)window.open("/stays.html?workspace="+encodeURIComponent(activeOrgId),"_blank","noopener");});tools.append(search,filter,miniSite,addProperty,addRoom);header.append(title,tools);
     const rooms=allRoomRows;
     const priorPropertyChoice=(tabWorkspace.querySelector("[data-property-photo-target]") as HTMLSelectElement|null)?.value||"";
     const selectedProperty=allPropertyRows.find(property=>property.id===priorPropertyChoice)||allPropertyRows[0]||null;
