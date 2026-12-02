@@ -11,6 +11,7 @@ type Catalog = {
   owner: boolean; properties: Stay[];
 };
 const $ = (id: string) => document.getElementById(id)!;
+const db: any = supabase;
 const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c] || c));
 const money = (n: number, currency = "GHS") => currency + " " + Math.round(n || 0).toLocaleString("en-US");
 const workspaceId = new URLSearchParams(location.search).get("workspace") || localStorage.getItem("vellara.activeWorkspaceId") || "";
@@ -115,26 +116,26 @@ const form = (existing?:Stay) => {
     if(!value("fn")||!(Number(value("fp"))>0)||!(Number(value("fc"))>0)){fe.textContent="Name, price and capacity are needed.";return;}
     const save=$("fv") as HTMLButtonElement;save.disabled=true;save.textContent="Saving…";
     try{
-      const {data:{user},error:userError}=await supabase!.auth.getUser();if(userError||!user)throw new Error("Sign in again to manage this property.");
-      const {data:profile,error:profileError}=await supabase!.from("business_profiles").select("business_type").eq("organization_id",workspaceId).single();if(profileError)throw profileError;
+      const {data:{user},error:userError}=await db.auth.getUser();if(userError||!user)throw new Error("Sign in again to manage this property.");
+      const {data:profile,error:profileError}=await db.from("business_profiles").select("business_type").eq("organization_id",workspaceId).single();if(profileError)throw profileError;
       const vertical=profile.business_type==="real_estate"?"real_estate":"hospitality";
       const propertyType=vertical==="real_estate"?"apartment":"hotel";
       const slug=value("fn").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80)+"-"+crypto.randomUUID().slice(0,8);
       let propertyId=existing?.id;
       if(!propertyId){
-        const {data,error}=await (supabase as any).rpc("create_property",{p_organization_id:workspaceId,p_vertical:vertical,p_name:value("fn"),p_slug:slug,p_description:($("fd") as HTMLTextAreaElement).value.trim(),p_city:value("fl"),p_region:undefined,p_timezone_override:undefined,p_currency_override:"GHS",p_property_type:propertyType});
+        const {data,error}=await db.rpc("create_property",{p_organization_id:workspaceId,p_vertical:vertical,p_name:value("fn"),p_slug:slug,p_description:($("fd") as HTMLTextAreaElement).value.trim(),p_city:value("fl"),p_region:undefined,p_timezone_override:undefined,p_currency_override:"GHS",p_property_type:propertyType});
         if(error)throw error;const row=Array.isArray(data)?data[0]:data;propertyId=row?.id;if(!propertyId)throw new Error("The property record was not returned.");
       }
       const selectedAmenities=Array.from(d.querySelectorAll<HTMLInputElement>('.ck input[type="checkbox"]:checked')).map(x=>x.value);
       const payload={listing_type:($("ft2") as HTMLSelectElement).value,description:($("fd") as HTMLTextAreaElement).value.trim(),city:value("fl"),nightly_price_minor:Math.round(Number(value("fp"))*100),guest_capacity:Number(value("fc")),bedrooms:Number(value("fb"))||0,bathrooms:Number(value("fh"))||0,size_sqm:value("fs")?Number(value("fs")):null,amenities:selectedAmenities,is_available:($("fa") as HTMLInputElement).checked,status:"active"};
-      const {error:updateError}=await (supabase as any).from("properties").update(payload).eq("id",propertyId).eq("organization_id",workspaceId);if(updateError)throw updateError;
+      const {error:updateError}=await db.from("properties").update(payload).eq("id",propertyId).eq("organization_id",workspaceId);if(updateError)throw updateError;
       const file=($("fi") as HTMLInputElement).files?.[0];
       if(file){
         if(!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)||file.size>20*1024*1024)throw new Error("Use JPG, PNG, WebP or AVIF up to 20 MB.");
         const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"} as Record<string,string>)[file.type];
         const path=workspaceId+"/"+propertyId+"/"+crypto.randomUUID()+"."+ext;
-        const {error:uploadError}=await supabase!.storage.from("property-assets").upload(path,file,{upsert:false,contentType:file.type});if(uploadError)throw uploadError;
-        const {error:mediaError}=await supabase!.from("property_media").insert({organization_id:workspaceId,property_id:propertyId,room_id:null,real_estate_unit_id:null,bucket_id:"property-assets",storage_path:path,mime_type:file.type,file_size_bytes:file.size,alt_text:value("fn")+" · Property photo",display_order:0,is_cover:true,uploaded_by:user.id});if(mediaError)throw mediaError;
+        const {error:uploadError}=await db.storage.from("property-assets").upload(path,file,{upsert:false,contentType:file.type});if(uploadError)throw uploadError;
+        const {error:mediaError}=await db.from("property_media").insert({organization_id:workspaceId,property_id:propertyId,room_id:null,real_estate_unit_id:null,bucket_id:"property-assets",storage_path:path,mime_type:file.type,file_size_bytes:file.size,alt_text:value("fn")+" · Property photo",display_order:0,is_cover:true,uploaded_by:user.id});if(mediaError)throw mediaError;
       }
       d.close();await loadCatalog();
     }catch(error){fe.textContent=error instanceof Error?error.message:"Could not save property.";save.disabled=false;save.textContent="Save property";}
@@ -157,7 +158,7 @@ $("gr").addEventListener("click",e=>{const target=e.target as HTMLElement;const 
 $("gr").addEventListener("keydown",e=>{if((e as KeyboardEvent).key==="Enter"){const card=(e.target as HTMLElement).closest("[data-o]") as HTMLElement|null;if(card)open(card.dataset.o!);}});
 $("sv").addEventListener("click",()=>{const on=$("sv").classList.toggle("p");if(on)$("gr").dataset.w="1";else delete $("gr").dataset.w;draw();});
 $("add").addEventListener("click",()=>form());
-$("own").addEventListener("click",async()=>{const value=prompt("Business WhatsApp number with country code, for example +233201234567",CT);if(value===null)return;const phone=value.trim();if(phone&&!/^\+[1-9][0-9]{7,14}$/.test(phone)){alert("Use international format, e.g. +233201234567.");return;}const {error}=await supabase!.from("business_profiles").update({contact_phone_e164:phone||null}).eq("organization_id",workspaceId);if(error)alert("Could not save the booking contact: "+error.message);else{CT=phone;alert("Booking contact saved.");}});
+$("own").addEventListener("click",async()=>{const value=prompt("Business WhatsApp number with country code, for example +233201234567",CT);if(value===null)return;const phone=value.trim();if(phone&&!/^\+[1-9][0-9]{7,14}$/.test(phone)){alert("Use international format, e.g. +233201234567.");return;}const {error}=await db.from("business_profiles").update({contact_phone_e164:phone||null}).eq("organization_id",workspaceId);if(error)alert("Could not save the booking contact: "+error.message);else{CT=phone;alert("Booking contact saved.");}});
 $("sc").textContent=String(W.length);
 const emptyState=(message:string)=>{loaded=true;$("ct").textContent="";$("gr").innerHTML='<div class="em">'+esc(message)+'</div>';};
 loadCatalog().catch(error=>emptyState(error instanceof Error?error.message:"This mini website could not connect to VELLARA."));
