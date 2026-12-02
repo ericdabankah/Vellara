@@ -88,7 +88,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
     $(HTMLInputElement,host,"#wk-arrival")?.addEventListener("change",async e=>{state.arrival=(e.target as HTMLInputElement).value;state.roomId="";await loadReservations();render();});
     $$(host,"[data-step]").forEach(button=>button.addEventListener("click",()=>{const key=(button as HTMLElement).dataset.step as "nights"|"adults"|"children";const delta=button===button.parentElement?.firstElementChild?-1:1;state[key]=Math.max(key==="children"?0:1,Math.min(30,state[key]+delta));state.roomId="";void loadReservations().then(render);}));
     $("#wk-rooms",host)?.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-room]");if(b){state.roomId=b.dataset.room||"";render();}});
-    $("#wk-payment",host)?.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-payment]");if(b){state.payment=b.dataset.payment as "cash"|"later";if(state.payment==="later")state.checkin=false;render();}});
+    $("#wk-reason",host)?.addEventListener("input",e=>{state.reason=(e.target as HTMLInputElement).value;});\n    $("#wk-payment",host)?.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-payment]");if(b){state.payment=b.dataset.payment as "cash"|"later";if(state.payment==="later")state.checkin=false;render();}});
     $("#wk-checkin",host)?.addEventListener("click",()=>{state.checkin=!state.checkin;render();});
     $("#wk-save",host)?.addEventListener("click",()=>void save());
   };
