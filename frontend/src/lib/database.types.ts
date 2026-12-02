@@ -871,6 +871,7 @@ export type Database = {
           id: string
           issued_by: string | null
           locked_at: string | null
+          manual_code_hash: string | null
           nonce: string
           organization_id: string
           property_id: string
@@ -888,6 +889,7 @@ export type Database = {
           id?: string
           issued_by?: string | null
           locked_at?: string | null
+          manual_code_hash?: string | null
           nonce: string
           organization_id: string
           property_id: string
@@ -904,6 +906,7 @@ export type Database = {
           id?: string
           issued_by?: string | null
           locked_at?: string | null
+          manual_code_hash?: string | null
           nonce?: string
           organization_id?: string
           property_id?: string
@@ -2244,6 +2247,10 @@ export type Database = {
           p_timezone?: string
         }
         Returns: string
+      }
+      register_pass_failure: {
+        Args: { p_pass_token_id: string }
+        Returns: number
       }
       register_verified_phone_number: {
         Args: {
