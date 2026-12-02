@@ -93,7 +93,8 @@ async function loadReceipts(host: HTMLElement): Promise<void> {
     list.innerHTML = '<p class="vlr-receipt-error">Connect to an active VELLARA workspace to load receipts.</p>';
     return;
   }
-  const { data, error } = await supabase.from("receipts").select("id,receipt_no,snapshot,seal_hash,issued_at,stay_id,property_id")
+  const db: any = supabase;
+  const { data, error } = await db.from("receipts").select("id,receipt_no,snapshot,seal_hash,issued_at,stay_id,property_id")
     .eq("organization_id", orgId).order("issued_at", { ascending: false }).limit(30);
   if (error) { list.innerHTML = '<p class="vlr-receipt-error">' + esc(error.message) + '</p>'; return; }
   const rows = (data || []) as ReceiptRow[];
@@ -123,7 +124,8 @@ async function renderReceipt(host: HTMLElement, row: ReceiptRow): Promise<void> 
   const items = (snap.items || snap.line_items || snap.folio?.items || []) as any[];
   let link = "";
   try { link = sessionStorage.getItem("vellara.receipt.url." + row.stay_id) || ""; } catch { /* session storage is optional */ }
-  const deliveryResult = await supabase?.from("receipt_deliveries").select("channel,status,sent_at,delivered_at,opened_at")
+  const db: any = supabase;
+  const deliveryResult = await db.from("receipt_deliveries").select("channel,status,sent_at,delivered_at,opened_at")
     .eq("receipt_id", row.id).order("created_at", { ascending: false }).limit(10);
   const deliveries = deliveryResult?.data || [];
   const itemRows = items.map(item => {
