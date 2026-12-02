@@ -96,12 +96,13 @@ const checkoutApi = {
   },
   async getFolio(stayId: string) {
     if (!supabase || !isSupabaseConfigured) throw new Error("VELLARA database connection is unavailable.");
-    const { data: folio, error: folioError } = await supabase.from("folios").select("id,deposit_held,status,currency").eq("stay_id", stayId).maybeSingle();
+    const db: any = supabase;
+    const { data: folio, error: folioError } = await db.from("folios").select("id,deposit_held,status,currency").eq("stay_id", stayId).maybeSingle();
     if (folioError) throw folioError;
     if (!folio) throw new Error("No folio has been opened for this stay yet.");
     const [itemsResult, paymentsResult] = await Promise.all([
-      supabase.from("folio_items").select("label,amount").eq("folio_id", folio.id).order("created_at", { ascending: true }),
-      supabase.from("payments").select("amount,status").eq("folio_id", folio.id).eq("status", "paid")
+      db.from("folio_items").select("label,amount").eq("folio_id", folio.id).order("created_at", { ascending: true }),
+      db.from("payments").select("amount,status").eq("folio_id", folio.id).eq("status", "paid")
     ]);
     if (itemsResult.error) throw itemsResult.error;
     if (paymentsResult.error) throw paymentsResult.error;
