@@ -57,7 +57,7 @@ The service calls `checkout_finalize_stay`, which locks the reservation, folio a
 
 On success, the transaction marks the reservation `checked_out`, closes the folio, moves the room to `cleaning`, freezes the guest/property/room/charges/deposit/payment snapshot, issues a receipt number and seal, and stores a hash of a random 256-bit receipt-link token. A retry for an already checked-out stay returns the same immutable receipt and issues a fresh link token; it does not create a second receipt.
 
-The public `receipt-verify` function checks the bearer token hash and expiry, then returns the immutable snapshot. The token expires after 365 days. Anyone holding the link can view that receipt, so share it only with the guest.
+The public `receipt-verify` function checks the bearer token hash and expiry, then returns the immutable snapshot. The authenticated `receipt-link-issue` function lets authorized property staff generate a fresh link when the original has expired or is no longer available. Each token expires after 365 days. Anyone holding the link can view that receipt, so share it only with the guest.
 
 ## Deployed Edge Functions
 
@@ -71,6 +71,7 @@ The public `receipt-verify` function checks the bearer token hash and expiry, th
 | `paystack-webhook` | Validate webhook signature and settle verified payment | Disabled; signature checked in code |
 | `checkout-complete` | Atomic stay close and immutable receipt issue | Required |
 | `receipt-verify` | Public token-based read-only receipt lookup | Disabled; 256-bit token checked in code |
+| `receipt-link-issue` | Authorized staff reissues a secure receipt QR link | Required |
 
 ## Not activated yet
 
