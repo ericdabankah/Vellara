@@ -151,6 +151,9 @@ Deno.serve(async (req: Request) => {
     const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
     const token = hex(tokenBytes);
     const tokenHash = await sha256(token);
+    const manualCodeRaw = hex(crypto.getRandomValues(new Uint8Array(10))).toUpperCase();
+    const manualCodeHash = await sha256(manualCodeRaw);
+    const manualCode = manualCodeRaw.match(/.{1,4}/g)?.join("-") ?? manualCodeRaw;
     const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
 
     // Replace any previous unused pass. The partial unique index is the final
@@ -170,6 +173,7 @@ Deno.serve(async (req: Request) => {
         property_id: reservation.property_id,
         stay_id: reservation.id,
         token_hash: tokenHash,
+        manual_code_hash: manualCodeHash,
         nonce,
         expires_at: expiresAt,
         issued_by: authData.user.id,
@@ -188,6 +192,7 @@ Deno.serve(async (req: Request) => {
       pass: {
         id: pass.id,
         token,
+        manual_code: manualCode,
         expires_at: pass.expires_at,
         issued_at: pass.created_at,
       },
