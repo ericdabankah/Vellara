@@ -101,13 +101,13 @@ const checkoutApi = {
     if (folioError) throw folioError;
     if (!folio) throw new Error("No folio has been opened for this stay yet.");
     const [itemsResult, paymentsResult] = await Promise.all([
-      db.from("folio_items").select("label,amount").eq("folio_id", folio.id).order("created_at", { ascending: true }),
+      db.from("folio_items").select("label,amount,item_type").eq("folio_id", folio.id).order("created_at", { ascending: true }),
       db.from("payments").select("amount,status").eq("folio_id", folio.id).eq("status", "paid")
     ]);
     if (itemsResult.error) throw itemsResult.error;
     if (paymentsResult.error) throw paymentsResult.error;
     return {
-      items: (itemsResult.data || []).map((item: any) => [String(item.label), Number(item.amount)]),
+      items: (itemsResult.data || []).map((item: any) => [String(item.label), String(item.item_type) === "discount" ? -Math.abs(Number(item.amount)) : Number(item.amount)]),
       deposit: Number(folio.deposit_held || 0),
       paid: (paymentsResult.data || []).reduce((sum: number, payment: any) => sum + Number(payment.amount || 0), 0)
     };
