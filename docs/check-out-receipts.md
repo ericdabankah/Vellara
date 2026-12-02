@@ -37,6 +37,12 @@ The database enforces at most one pending Paystack payment per folio. This prote
 
 Paystack credentials are server-side only. The Edge Functions require `PAYSTACK_SECRET_KEY`. For the current timestamped Paystack webhook signature, configure `PAYSTACK_WEBHOOK_SECRET` as well. Do not put either key in Git, browser code or a chat message.
 
+Configure the webhook in Paystack Developers → API configuration with this HTTPS endpoint:
+
+`https://iztktfglrvdpnwtvefdw.supabase.co/functions/v1/paystack-webhook`
+
+Use Paystack test credentials for a controlled test transaction first, then replace them with live credentials only when ready to accept real payments. The test and live webhook signing secrets are separate.
+
 ## Atomic checkout and receipt
 
 `checkout-complete` requires an authenticated, property-authorized staff member, confirmation that the key was returned, confirmation that the room was checked, and an idempotency key.
