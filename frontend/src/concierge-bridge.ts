@@ -17,23 +17,19 @@ main.id = "command-main";
 nav.id = "tabs";
 
 const destinations = ["command", "calls", "inbox", "bookings", "properties"];
-nav.querySelectorAll<HTMLButtonElement>("button").forEach((button, index) => {
+const navButtons = Array.from(nav.querySelectorAll<HTMLButtonElement>("button"));
+navButtons.forEach((button, index) => {
   button.type = "button";
+  // Claude handoff shell: hide Guest and Bookings destinations only.
+  // Their page code, data and backend workflows remain in the project.
+  if (index === 2 || index === 3) {
+    button.remove();
+    return;
+  }
   button.dataset.deskTab = destinations[index] ?? "command";
 });
-
-const addWorkflowNav = (tab: string, label: string, svg: string) => {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.title = label;
-  button.setAttribute("aria-label", label);
-  button.dataset.deskTab = tab;
-  button.innerHTML = svg;
-  nav.append(button);
-};
-addWorkflowNav("checkin", "Check-in", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M8 8h8M8 12h5M9 19v-3h6v3M3 19h18"/></svg>');
-addWorkflowNav("checkout", "Check-out", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M7 3v4m10-4v4M5 7v13h14V7"/><path d="m9 14 2 2 4-4"/></svg>');
-addWorkflowNav("receipts", "Receipts", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>');
+// Check-in, Check-out and Receipts are retained as Front Desk workflows,
+// but their standalone navigation entries are intentionally absent in this handoff.
 
 const settingsButton = document.createElement("button");
 settingsButton.type = "button";
