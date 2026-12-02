@@ -1713,9 +1713,10 @@ document.head.append(propertyFormThemeStyles);
 
     const result = await db.functions.invoke("issue-guest-pass", { body: { reservation_id: reservation.id } });
     if (result.error) {
-      let detail = result.error.message || "The guest pass could not be issued.";
+      const functionError: any = result.error;
+      let detail = functionError.message || "The guest pass could not be issued.";
       try {
-        const body = await result.error.context?.json?.();
+        const body = await functionError.context?.json?.();
         if (body?.error) detail = body.error;
       } catch { /* keep the safe fallback */ }
       window.alert(detail);
