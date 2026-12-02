@@ -291,7 +291,7 @@ async function handle(token) {
   try {
     const r = await api.verifyToken(token); S.stay = r.stay;
     $('#det').innerHTML = [['Guest', r.stay.guest], ['Unit', r.stay.unit], ['Checked in', r.stay.checkIn], ['Check-out time', r.stay.checkOut]].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
-    $('#seal').innerHTML = sealSVG(r.seal, 120) + '<p class="mut" style="font-size:12px;text-align:center">Match this to the guest’s screen</p>';
+    $('#seal').innerHTML = sealSVG(r.seal, 120) + '<p class="mut" style="font-size:12px;text-align:center">Server-generated verification seal</p>';
     $('#checks').innerHTML = r.checks.map(c => `<div class="ck"><svg viewBox="0 0 18 18"><path d="M3 9.5l4 4 8-8"/></svg><span>${esc(c[0])}</span><span>${esc(c[1])}</span></div>`).join('');
     let ok = true;
     for (const [i, el] of $$('#checks .ck').entries()) { await wait(260); if (r.checks[i][2]) el.classList.add('on'); else { el.classList.add('fail'); ok = false; } }
