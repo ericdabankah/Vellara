@@ -16,18 +16,13 @@ root.dataset.conciergeNative = "true";
 main.id = "command-main";
 nav.id = "tabs";
 
-const destinations = ["command", "calls", "inbox", "bookings", "properties"];
-const navButtons = Array.from(nav.querySelectorAll<HTMLButtonElement>("button"));
-navButtons.forEach((button, index) => {
+const destinations = ["command", "calls", "properties"];
+nav.querySelectorAll<HTMLButtonElement>("button").forEach((button, index) => {
   button.type = "button";
-  // Claude handoff shell: hide Guest and Bookings destinations only.
-  // Their page code, data and backend workflows remain in the project.
-  if (index === 2 || index === 3) {
-    button.remove();
-    return;
-  }
   button.dataset.deskTab = destinations[index] ?? "command";
 });
+// Guest and Bookings navigation entries are absent from this handoff shell.
+// Their existing page code, data and backend workflows remain in the project.
 // Check-in, Check-out and Receipts are retained as Front Desk workflows,
 // but their standalone navigation entries are intentionally absent in this handoff.
 
