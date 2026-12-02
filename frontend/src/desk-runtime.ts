@@ -1194,9 +1194,9 @@ document.head.append(propertyFormThemeStyles);
       const metadata = user.user_metadata || {};
       const displayName = String(metadata.full_name || metadata.name || user.email?.split("@")[0] || "Staff");
       label.textContent = displayName;
-      avatar.textContent = displayName.trim().split(/\\s+/).slice(0,2).map((part:string)=>part[0]||"").join("").toUpperCase();
+      avatar.textContent = displayName.trim().split(/\s+/).slice(0,2).map((part:string)=>part[0]||"").join("").toUpperCase();
       const photo = String(metadata.avatar_url || metadata.picture || "");
-      if (/^https:\\/\\//i.test(photo)) { const image=document.createElement("img");image.src=photo;image.alt="";image.referrerPolicy="no-referrer";image.style.cssText="width:100%;height:100%;object-fit:cover";avatar.replaceChildren(image); }
+      if (photo.startsWith("https://")) { const image=document.createElement("img");image.src=photo;image.alt="";image.referrerPolicy="no-referrer";image.style.cssText="width:100%;height:100%;object-fit:cover";avatar.replaceChildren(image); }
       profile.setAttribute("aria-label","Signed in as "+displayName);
     }).catch(()=>{label.textContent="Staff";});
   }
