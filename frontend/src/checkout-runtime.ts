@@ -1,0 +1,226 @@
+import checkoutSource from "./checkout-source.html?raw";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
+
+const ROOT = ".vlr-checkout";
+let activeStayId = "";
+
+function scopeCss(css: string): string {
+  const splitSelectors = (value: string) => {
+    const parts: string[] = [];
+    let start = 0, depth = 0, quote = "";
+    for (let i = 0; i < value.length; i++) {
+      const c = value[i];
+      if (quote) { if (c === quote && value[i - 1] !== "\\") quote = ""; continue; }
+      if (c === '"' || c === "'") { quote = c; continue; }
+      if (c === "(" || c === "[") depth++;
+      else if (c === ")" || c === "]") depth--;
+      else if (c === "," && depth === 0) { parts.push(value.slice(start, i).trim()); start = i + 1; }
+    }
+    parts.push(value.slice(start).trim());
+    return parts.filter(Boolean);
+  };
+  const prefix = (selector: string) => {
+    const s = selector.trim();
+    if (s.startsWith(":root")) return s.replace(/^:root/, ROOT);
+    if (/^(html|body)(?=$|[\s.#:[>+~])/.test(s)) return s.replace(/^(html|body)/, ROOT);
+    if (s === "*") return ROOT + " *";
+    return ROOT + " " + s;
+  };
+  const matchingBrace = (input: string, open: number) => {
+    let depth = 1, quote = "", comment = false;
+    for (let i = open + 1; i < input.length; i++) {
+      const c = input[i], n = input[i + 1];
+      if (comment) { if (c === "*" && n === "/") { comment = false; i++; } continue; }
+      if (quote) { if (c === quote && input[i - 1] !== "\\") quote = ""; continue; }
+      if (c === "/" && n === "*") { comment = true; i++; continue; }
+      if (c === '"' || c === "'") { quote = c; continue; }
+      if (c === "{") depth++;
+      if (c === "}") { depth--; if (depth === 0) return i; }
+    }
+    return input.length - 1;
+  };
+  const parse = (input: string): string => {
+    let out = "", i = 0;
+    while (i < input.length) {
+      const start = i;
+      let quote = "", paren = 0, comment = false;
+      while (i < input.length) {
+        const c = input[i], n = input[i + 1];
+        if (comment) { if (c === "*" && n === "/") { comment = false; i += 2; continue; } i++; continue; }
+        if (quote) { if (c === quote && input[i - 1] !== "\\") quote = ""; i++; continue; }
+        if (c === "/" && n === "*") { comment = true; i += 2; continue; }
+        if (c === '"' || c === "'") { quote = c; i++; continue; }
+        if (c === "(" || c === "[") paren++;
+        if (c === ")" || c === "]") paren--;
+        if (paren === 0 && (c === "{" || c === ";")) break;
+        i++;
+      }
+      if (i >= input.length) { out += input.slice(start); break; }
+      const prelude = input.slice(start, i);
+      if (input[i] === ";") { out += prelude + ";"; i++; continue; }
+      const end = matchingBrace(input, i);
+      const body = input.slice(i + 1, end);
+      const rule = prelude.trim();
+      if (/^@(media|supports|container|layer|document)\b/i.test(rule)) out += prelude + "{" + parse(body) + "}";
+      else if (rule.startsWith("@")) out += prelude + "{" + body + "}";
+      else out += splitSelectors(prelude).map(prefix).join(",") + "{" + body + "}";
+      i = end + 1;
+    }
+    return out;
+  };
+  return ROOT + "{box-sizing:border-box;min-width:0}" + parse(css);
+}
+
+function functionError(name: string, error: unknown): Error {
+  const detail = error instanceof Error ? error.message : String(error ?? "");
+  return new Error(detail || "The secure " + name + " service is unavailable. No client-side success was assumed.");
+}
+
+async function invoke<T>(name: string, body: Record<string, unknown>, headers?: Record<string, string>): Promise<T> {
+  if (!isSupabaseConfigured || !supabase) throw new Error("VELLARA database connection is unavailable.");
+  const { data, error } = await supabase.functions.invoke(name, { body, headers });
+  if (error) throw functionError(name, error);
+  if (!data) throw new Error("The " + name + " service returned no result.");
+  return data as T;
+}
+
+const checkoutApi = {
+  async verifyToken(token: string) {
+    const value = String(token || "").trim();
+    const split = value.lastIndexOf(":");
+    const body = split > 0 ? { code: value.slice(0, split), last4: value.slice(split + 1) } : { token: value };
+    const result = await invoke<any>("checkout-verify", body);
+    if (!result.stay?.id || !result.seal || !Array.isArray(result.checks)) throw new Error("The verification service returned an incomplete pass result.");
+    activeStayId = result.stay.id;
+    return result;
+  },
+  async getFolio(stayId: string) {
+    if (!supabase || !isSupabaseConfigured) throw new Error("VELLARA database connection is unavailable.");
+    const { data: folio, error: folioError } = await supabase.from("folios").select("id,deposit_held,status,currency").eq("stay_id", stayId).maybeSingle();
+    if (folioError) throw folioError;
+    if (!folio) throw new Error("No folio has been opened for this stay yet.");
+    const [itemsResult, paymentsResult] = await Promise.all([
+      supabase.from("folio_items").select("label,amount").eq("folio_id", folio.id).order("created_at", { ascending: true }),
+      supabase.from("payments").select("amount,status").eq("folio_id", folio.id).eq("status", "paid")
+    ]);
+    if (itemsResult.error) throw itemsResult.error;
+    if (paymentsResult.error) throw paymentsResult.error;
+    return {
+      items: (itemsResult.data || []).map((item: any) => [String(item.label), Number(item.amount)]),
+      deposit: Number(folio.deposit_held || 0),
+      paid: (paymentsResult.data || []).reduce((sum: number, payment: any) => sum + Number(payment.amount || 0), 0)
+    };
+  },
+  async startPayment(stayId: string, method: string) {
+    const result = await invoke<any>("checkout-payment-start", { stayId, method });
+    if (!result.ref) throw new Error("The payment service did not return a payment reference.");
+    return { ref: String(result.ref) };
+  },
+  async pollPayment(ref: string) {
+    const result = await invoke<any>("checkout-payment-status", { ref });
+    if (!["paid", "pending", "failed"].includes(result.status)) throw new Error("The payment service returned an invalid status.");
+    return { status: result.status as "paid" | "pending" | "failed" };
+  },
+  async complete(stayId: string, idempotencyKey: string) {
+    const result = await invoke<any>("checkout-complete", { stayId }, { "Idempotency-Key": idempotencyKey });
+    if (!Array.isArray(result.events) || !result.receipt?.no || !result.receipt?.seal || !result.receipt?.url) throw new Error("The completion service returned an incomplete receipt.");
+    try { sessionStorage.setItem("vellara.receipt.url." + stayId, String(result.receipt.url)); } catch { /* optional session-only QR cache */ }
+    return result;
+  },
+  async sendReceipt(stayId: string, channel: string) {
+    const result = await invoke<any>("receipt-deliver", { stayId, channel });
+    if (result.ok !== true) throw new Error(result.message || "Receipt delivery was not confirmed.");
+    return { ok: true };
+  },
+  async sendManagerReview(report: string) {
+    if (!activeStayId) throw new Error("Verify a guest pass before submitting a room review.");
+    return invoke<any>("checkout-manager-review", { stayId: activeStayId, report });
+  }
+};
+
+function ensureQrCode(): Promise<void> {
+  if ((window as any).qrcode) return Promise.resolve();
+  return new Promise(resolve => {
+    const script = document.createElement("script");
+    script.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => resolve();
+    document.head.append(script);
+  });
+}
+
+export function mountCheckoutPage(host: HTMLElement): void {
+  if (host.dataset.checkoutMounted === "true") return;
+  const parsed = new DOMParser().parseFromString(checkoutSource, "text/html");
+  const sourceMain = parsed.querySelector("main");
+  const sourceStyle = parsed.querySelector("head style");
+  const sourceScript = parsed.querySelector("body script");
+  if (!sourceMain || !sourceStyle || !sourceScript) {
+    host.textContent = "The supplied Check-out page could not be mounted.";
+    return;
+  }
+  const style = document.createElement("style");
+  style.id = "vlr-checkout-scoped-style";
+  style.textContent = scopeCss(sourceStyle.textContent || "");
+  document.head.append(style);
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "vlr-checkout";
+  wrapper.dataset.theme = document.documentElement.dataset.theme || "dark";
+  const main = document.createElement("main");
+  main.innerHTML = sourceMain.innerHTML;
+  main.querySelector("#menu")?.remove();
+  wrapper.append(main);
+  const toast = parsed.querySelector("#toast");
+  if (toast) wrapper.append(toast.cloneNode(true));
+  host.replaceChildren(wrapper);
+  host.dataset.checkoutMounted = "true";
+  (window as any).__vellaraCheckoutApi = checkoutApi;
+
+  const themeObserver = new MutationObserver(() => { wrapper.dataset.theme = document.documentElement.dataset.theme || "dark"; });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  const routeObserver = new MutationObserver(() => {
+    if (!host.classList.contains("on")) {
+      const video = wrapper.querySelector<HTMLVideoElement>("#cam");
+      const stream = video?.srcObject as MediaStream | null;
+      stream?.getTracks().forEach(track => track.stop());
+      if (video) video.srcObject = null;
+    }
+  });
+  routeObserver.observe(host, { attributes: true, attributeFilter: ["class"] });
+
+  const scriptText = sourceScript.textContent || "";
+  const apiStart = scriptText.indexOf("const api = {");
+  const apiEnd = apiStart >= 0 ? scriptText.indexOf("\n};", apiStart) : -1;
+  if (apiStart < 0 || apiEnd < 0) {
+    host.textContent = "The supplied Check-out data layer could not be safely replaced.";
+    return;
+  }
+  const beforeApi = scriptText.slice(0, apiStart).replace("const DEMO = true;", "const DEMO = false;");
+  const wiredScript = beforeApi + "const api = window.__vellaraCheckoutApi;" + scriptText.slice(apiEnd + 3);
+  const script = document.createElement("script");
+  script.dataset.vellaraCheckoutRuntime = "true";
+  script.textContent = wiredScript;
+  wrapper.append(script);
+
+  wrapper.querySelector<HTMLButtonElement>("#done")?.addEventListener("click", async event => {
+    const damage = wrapper.querySelector<HTMLInputElement>("#dmg");
+    if (!damage?.checked) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const report = wrapper.querySelector<HTMLTextAreaElement>("#dmgTxt")?.value.trim() || "";
+    const button = event.currentTarget as HTMLButtonElement;
+    const status = wrapper.querySelector<HTMLElement>("#doneSt");
+    if (!report) { if (status) status.textContent = "Describe the damage or missing item before sending it to the manager."; return; }
+    button.disabled = true;
+    try {
+      await checkoutApi.sendManagerReview(report);
+      if (status) status.textContent = "Sent to the manager for review. The stay remains open and the room is not released.";
+    } catch (error) {
+      if (status) status.textContent = error instanceof Error ? error.message : "Manager review could not be submitted.";
+      button.disabled = false;
+    }
+  }, true);
+  void ensureQrCode();
+}
