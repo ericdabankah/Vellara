@@ -139,8 +139,8 @@ Deno.serve(async (req: Request) => {
       if (!assignment) return response(403, { error: "You are not assigned to this property." }, origin);
     }
 
-    if (reservation.status !== "checked_in") {
-      return response(409, { error: "A guest pass can only be issued for a checked-in reservation." }, origin);
+    if (!["confirmed", "checked_in"].includes(String(reservation.status))) {
+      return response(409, { error: "Only a confirmed reservation can be checked in and issued a guest pass." }, origin);
     }
 
     const expiresAt = expiryForDeparture(reservation.departure_date);
@@ -156,49 +156,37 @@ Deno.serve(async (req: Request) => {
     const manualCode = manualCodeRaw.match(/.{1,4}/g)?.join("-") ?? manualCodeRaw;
     const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
 
-    // Replace any previous unused pass. The partial unique index is the final
-    // concurrency guard if two staff members issue simultaneously.
-    const { error: revokeError } = await admin
-      .from("pass_tokens")
-      .update({ revoked_at: new Date().toISOString() })
-      .eq("stay_id", reservation.id)
-      .is("used_at", null)
-      .is("revoked_at", null);
-    if (revokeError) throw revokeError;
-
-    const { data: pass, error: insertError } = await admin
-      .from("pass_tokens")
-      .insert({
-        organization_id: reservation.organization_id,
-        property_id: reservation.property_id,
-        stay_id: reservation.id,
-        token_hash: tokenHash,
-        manual_code_hash: manualCodeHash,
-        nonce,
-        expires_at: expiresAt,
-        issued_by: authData.user.id,
-      })
-      .select("id, expires_at, created_at")
-      .single();
-
-    if (insertError) {
-      if (insertError.code === "23505") {
-        return response(409, { error: "A pass was issued at the same time. Refresh and try again." }, origin);
+    // The database RPC locks the reservation and atomically checks it in,
+    // opens its folio, revokes the previous pass, and creates the new pass.
+    const { data: issuedRows, error: issueError } = await admin.rpc("checkin_issue_guest_pass", {
+      p_reservation_id: reservation.id,
+      p_issued_by: authData.user.id,
+      p_token_hash: tokenHash,
+      p_manual_code_hash: manualCodeHash,
+      p_nonce: nonce,
+      p_expires_at: expiresAt,
+    });
+    if (issueError) {
+      if (["55000", "23514", "P0002", "23505"].includes(issueError.code ?? "")) {
+        return response(409, { error: issueError.message || "This reservation is not ready for check-in." }, origin);
       }
-      throw insertError;
+      throw issueError;
     }
+    const issued = Array.isArray(issuedRows) ? issuedRows[0] : issuedRows;
+    if (!issued?.pass_id) throw new Error("The check-in service did not return a pass record.");
 
     return response(201, {
       pass: {
-        id: pass.id,
+        id: issued.pass_id,
         token,
         manual_code: manualCode,
-        expires_at: pass.expires_at,
-        issued_at: pass.created_at,
+        expires_at: issued.expires_at,
+        issued_at: issued.issued_at,
       },
       reservation: {
         id: reservation.id,
-        confirmation_code: reservation.confirmation_code,
+        confirmation_code: issued.confirmation_code,
+        status: "checked_in",
       },
     }, origin);
   } catch (error) {
