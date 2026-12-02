@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vellara Desk: Check-out</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
+<style>
+:root{--bg:#07090A;--s0:rgba(255,255,255,.035);--s1:rgba(255,255,255,.065);--line:rgba(255,255,255,.09);--tx:#F1ECE0;--mut:#8C9088;--gold:#D6B06A;--glow:rgba(214,176,106,.13);--ok:#6FCFA3;--bad:#F08A7E;--btn:linear-gradient(180deg,#F5E2B4,#C9A15B);--ink:#1A1306;color-scheme:dark}
+:root[data-theme=light]{--bg:#EEE8DA;--s0:rgba(255,251,240,.72);--s1:rgba(255,253,247,.97);--line:rgba(96,66,16,.16);--tx:#15130E;--mut:#6A6457;--gold:#7A5516;--glow:rgba(168,129,47,.16);--ok:#0F5C48;--bad:#A8392D;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(900px 480px at 8% -6%,var(--glow),transparent),var(--bg);color:var(--tx);font:500 14px/1.55 Manrope,system-ui,sans-serif;min-height:100vh}
+h1,h2,h3,.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400;margin:0}
+h1{font-size:34px;line-height:1.1}h2{font-size:26px}h3{font-size:19px}
+p{margin:0}.mut{color:var(--mut)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:24px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px;background:var(--bg);z-index:30}
+.brand{display:flex;align-items:center;gap:10px;font-size:24px;padding:0 8px}
+.mark{width:34px;height:34px;border-radius:50%;background:var(--btn);color:var(--ink);display:grid;place-items:center;font:400 20px 'Instrument Serif',serif}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.side a{padding:11px 12px;border-radius:10px;color:var(--mut);text-decoration:none;min-height:44px;display:flex;align-items:center;transition:background .2s,color .2s}
+.side a:hover{background:var(--s0);color:var(--tx)}
+.side a[aria-current]{background:var(--s1);color:var(--tx);box-shadow:inset 2px 0 0 var(--gold)}
+.sfoot{margin-top:auto}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+main{padding:28px clamp(16px,3vw,40px) 48px;min-width:0}
+.top{display:flex;align-items:flex-start;gap:14px;margin-bottom:22px}
+.top>div{flex:1}.top .mut{margin-top:4px;max-width:56ch}
+#menu{display:none}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--s0);font-size:12px;font-weight:600;white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:beat 2.4s infinite}
+.btn{min-height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--s0);font-weight:600;transition:transform .15s,background .2s,opacity .2s}
+.btn:hover{background:var(--s1)}.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--btn);color:var(--ink);border:0;font-weight:700}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.steps{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 20px;overflow-x:auto}
+.steps li{flex:1;min-width:92px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--s0);color:var(--mut);font-weight:700;font-size:13px;transition:all .35s}
+.steps li.on{color:var(--tx);border-color:var(--gold);background:var(--s1)}
+.steps li.done{color:var(--ok)}
+.grid{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:20px;align-items:start}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:22px}
+.cam{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#050606;border:1px solid var(--line);display:grid;place-items:center}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ret{position:absolute;inset:14%;pointer-events:none}
+.ret b{position:absolute;width:26px;height:26px;border:3px solid var(--gold)}
+.ret b:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
+.ret b:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+.ret b:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 8px}
+.ret b:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.ret em{position:absolute;left:4%;right:4%;height:2px;background:var(--gold);box-shadow:0 0 14px var(--gold);animation:sweep 2.6s ease-in-out infinite alternate}
+.camMsg{position:relative;text-align:center;padding:20px;color:#cfd2cb;display:flex;flex-direction:column;gap:12px;align-items:center;font-size:13px}
+.manual{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.manual label{font-size:13px;color:var(--mut);font-weight:600}
+.manual input[type=text],.manual input[type=tel]{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px;width:100%}
+.row2{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.err{color:var(--bad);font-weight:600;min-height:20px}
+.steps+.grid .stage{min-height:480px}
+.pane{display:none}.pane.show{display:block;animation:rise .5s cubic-bezier(.2,.8,.2,1)}
+.empty{display:grid;place-items:center;text-align:center;gap:10px;min-height:400px}
+.pulse{width:64px;height:64px;border-radius:50%;border:2px solid var(--gold);animation:ring 2.2s infinite}
+.vh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.vt{color:var(--ok)}.vt.bad{color:var(--bad)}
+.vgrid{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;margin-bottom:18px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}dt{color:var(--mut)}dd{margin:0;text-align:right}
+.seal{width:120px;height:120px}
+.seal circle{fill:none;stroke-width:2;stroke:var(--tx);opacity:0;animation:fade .6s .3s forwards}
+.seal circle.g{stroke:var(--gold)}
+.seal ellipse{fill:none;stroke:var(--tx);stroke-width:1;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s .2s ease forwards}
+.seal .core{fill:var(--gold);stroke:none;opacity:0;animation:fade .5s 1.2s forwards}
+.checks{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:16px;margin-bottom:18px}
+.ck{display:flex;align-items:center;gap:10px;opacity:.25;transform:translateX(-6px);transition:all .4s}
+.ck.on{opacity:1;transform:none}.ck.fail{color:var(--bad);opacity:1}
+.ck svg{width:18px;height:18px;flex:none}.ck path{fill:none;stroke:var(--ok);stroke-width:2;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .4s .1s}
+.ck.on path{stroke-dashoffset:0}.ck span:last-child{margin-left:auto;color:var(--mut);font-size:12px}
+.tick{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.tick input{width:20px;height:20px;accent-color:var(--gold)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+table{width:100%;border-collapse:collapse}
+td{padding:10px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+tr.t td{border:0;font-weight:700}
+.bal{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0}
+.bal .serif{font-size:38px;transition:color .4s}.bal.paid .serif{color:var(--ok)}
+.methods{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.methods label{display:block}.methods input{position:absolute;opacity:0}
+.methods span{display:grid;place-items:center;min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--s0);text-align:center;padding:6px;transition:all .2s;font-weight:600}
+.methods input:checked+span{border-color:var(--gold);background:var(--s1)}
+.methods input:focus-visible+span{outline:2px solid var(--gold)}
+.status{margin-top:12px;color:var(--mut);min-height:22px}
+.bar{height:3px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:35%;background:var(--gold);animation:slide 1.1s infinite}
+textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);padding:12px;font:inherit;margin-top:10px}
+.tl{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:10px}
+.tl li{display:flex;gap:12px;align-items:center;opacity:0;transform:translateY(8px);transition:all .45s}.tl li.on{opacity:1;transform:none}
+.tl svg{width:22px;height:22px;flex:none}.tl circle{fill:none;stroke:var(--ok);stroke-width:2}.tl path{fill:none;stroke:var(--ok);stroke-width:2.4}
+.rc{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;border:1px dashed var(--line);border-radius:14px;padding:18px;margin-bottom:20px}
+.qr{width:128px;background:#fff;padding:8px;border-radius:10px}.qr svg{display:block;width:100%;height:auto}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.seg button[aria-pressed=true]{border-color:var(--gold);background:var(--s1)}
+.sec{background:var(--s0);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:6px;font-size:13px}
+.sec ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.sms{background:var(--s0);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:13px;max-width:340px;margin-top:10px;word-break:break-word}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,30px);background:var(--s1);border:1px solid var(--gold);backdrop-filter:blur(10px);padding:12px 18px;border-radius:12px;opacity:0;transition:all .35s;z-index:50;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fade{to{opacity:1}}@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes sweep{from{top:6%}to{top:92%}}
+@keyframes ring{0%{box-shadow:0 0 0 0 var(--glow);transform:scale(.92)}70%{box-shadow:0 0 0 26px transparent;transform:scale(1)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes beat{70%{box-shadow:0 0 0 8px transparent}}@keyframes slide{from{margin-left:-35%}to{margin-left:100%}}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}.steps+.grid .stage{min-height:0}}
+@media(max-width:860px){
+.app{grid-template-columns:1fr}
+.side{position:fixed;inset:0 auto 0 0;width:260px;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.side.open{transform:none}.scrim.on{opacity:1;pointer-events:auto}
+#menu{display:inline-flex;align-items:center}
+h1{font-size:28px}
+}
+@media(max-width:520px){.vgrid,.rc{grid-template-columns:1fr;justify-items:start}.methods{grid-template-columns:1fr}.card{padding:16px}.row2{grid-template-columns:1fr 90px}.top .chip{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="scrim" id="scrim"></div>
+<div class="app">
+<aside class="side" id="side" aria-label="Main navigation">
+  <div class="brand"><span class="mark">V</span><span class="serif">Vellara</span></div>
+  <nav>
+    <a href="#">Overview</a><a href="#">Reservations</a><a href="#">Properties</a><a href="#">Check-in</a>
+    <a href="#" aria-current="page">Check-out</a><a href="#">Receipts</a><a href="#">Housekeeping</a>
+  </nav>
+  <div class="sfoot"><button class="btn" id="theme" style="width:100%">Switch light or dark</button></div>
+</aside>
+<main>
+  <header class="top">
+    <button class="btn" id="menu" aria-label="Open menu">Menu</button>
+    <div><h1>Check-out</h1><p class="mut">Scan the guest's live pass, settle the bill, then take the room back.</p></div>
+    <span class="chip"><i></i>Ledger in sync</span>
+  </header>
+  <ol class="steps" id="steps"><li>Scan</li><li>Verify</li><li>Bill</li><li>Room handback</li><li>Receipt</li></ol>
+  <div class="grid">
+    <section class="card" aria-label="Scan pass">
+      <div class="cam">
+        <video id="cam" playsinline muted></video>
+        <div class="ret" aria-hidden="true"><b></b><b></b><b></b><b></b><em></em></div>
+        <div class="camMsg" id="camMsg"><p id="camTxt">The camera stays off until you start it.</p><button class="btn pri" id="camBtn">Start camera</button></div>
+      </div>
+      <form class="manual" id="manual" autocomplete="off">
+        <label for="code">No camera? Spoken code from the guest's pass</label>
+        <div class="row2">
+          <input type="text" id="code" placeholder="amber lagoon nine" required>
+          <input type="tel" id="last4" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Last 4 digits of guest phone" required>
+        </div>
+        <p class="mut" style="font-size:12px">Needs the last 4 digits of the guest's phone too. Three wrong tries lock the code.</p>
+        <button class="btn pri" type="submit">Verify code</button>
+        <p class="err" id="err" role="alert"></p>
+        <button class="btn" type="button" id="demo">Load a sample pass (demo only)</button>
+      </form>
+    </section>
+    <section class="card stage" aria-live="polite">
+      <div class="pane show" id="p0"><div class="empty"><div class="pulse"></div><h2>Waiting for a pass</h2><p class="mut" style="max-width:36ch">Scan the guest's live QR code or enter their code. Screenshots are refused.</p></div></div>
+      <div class="pane" id="p1">
+        <div class="vh"><h2 class="vt" id="vt">Checking the pass</h2><span class="chip" id="risk"></span></div>
+        <div class="vgrid"><dl id="det"></dl><div id="seal" aria-label="Seal from the server"></div></div>
+        <div class="checks" id="checks"></div>
+        <label class="tick"><input type="checkbox" id="idok"> The guest's name matches their ID</label>
+        <div class="acts"><button class="btn pri" id="toBill" disabled>Continue to bill</button><button class="btn" data-act="reset">Decline and flag</button></div>
+      </div>
+      <div class="pane" id="p2">
+        <h2>Bill</h2>
+        <table id="folio"></table>
+        <div class="bal" id="bal"><span>Balance to pay</span><span class="serif" id="balv"></span></div>
+        <div id="payBox">
+          <div class="methods" id="methods" role="radiogroup" aria-label="Payment method">
+            <label><input type="radio" name="m" value="momo" checked><span>Mobile money</span></label>
+            <label><input type="radio" name="m" value="card"><span>Card</span></label>
+            <label><input type="radio" name="m" value="desk"><span>Paid at the desk</span></label>
+          </div>
+          <div class="acts"><button class="btn pri" id="pay">Request payment</button></div>
+        </div>
+        <div class="status" id="payst"></div>
+        <div class="acts"><button class="btn pri" id="toHand" disabled>Continue to room handback</button></div>
+      </div>
+      <div class="pane" id="p3">
+        <h2>Room handback</h2>
+        <p class="mut" style="margin:6px 0 14px">The digital key is switched off the moment you complete check-out.</p>
+        <label class="tick"><input type="checkbox" id="key"> Key or card returned</label>
+        <label class="tick"><input type="checkbox" id="room"> Room checked, nothing missing or damaged</label>
+        <label class="tick"><input type="checkbox" id="dmg"> Report damage or a missing item</label>
+        <div id="dmgBox" hidden><textarea id="dmgTxt" aria-label="Describe the damage" placeholder="What is damaged or missing, and where?"></textarea></div>
+        <div class="acts"><button class="btn pri" id="done" disabled>Complete check-out</button></div>
+        <p class="status" id="doneSt"></p>
+      </div>
+      <div class="pane" id="p4">
+        <h2>Check-out complete</h2>
+        <ul class="tl" id="tl" style="margin-top:16px"></ul>
+        <div class="rc"><dl id="rd"></dl><div style="display:grid;gap:10px;justify-items:center"><div id="rseal"></div><div class="qr" id="rqr"></div></div></div>
+        <h3>Send the receipt</h3>
+        <div class="seg" id="seg"><button class="btn" aria-pressed="true" data-ch="whatsapp">WhatsApp</button><button class="btn" aria-pressed="false" data-ch="email">Email</button><button class="btn" aria-pressed="false" data-ch="sms">SMS</button></div>
+        <div id="chInfo"></div>
+        <div class="acts"><button class="btn pri" id="send">Send receipt</button><button class="btn" data-act="reset">Start a new check-out</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===== DATA LAYER =====
+   Everything below `api` is the real front end. Replace the bodies of `api` with calls to your
+   database or server. Keep the return shapes the same and the UI needs no other change.
+   The server, never this page, decides if a pass is valid, if a payment is paid, and what the seal is. */
+const DEMO = true;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const api = {
+  async verifyToken(token) {            // POST /v1/stays/checkout/request  { token | code+last4 }
+    await wait(700);
+    if (!token || token.trim().length < 4) throw new Error('This pass is not recognised. Ask the guest to open it again.');
+    return { stay: { id: 'stay_8f21', guest: 'Ama Mensah', unit: 'Room 12, Deluxe', checkIn: '28 Nov, 14:00', checkOut: '02 Dec, 11:00' },
+      seal: '7f3a91c4e2b86d05a1c97e3b44d8f260', risk: 4,
+      checks: [['Signature valid', 'server key', 1], ['Pass is fresh and not replayed', '12 s', 1], ['Stay is in house', 'checked in 28 Nov', 1],
+               ['Payment records match', 'mobile money', 1], ['Guest is on their registered phone', 'device bound', 1], ['Guest is on site', 'proximity ping', 1]] };
+  },
+  async getFolio(stayId) {              // GET /v1/stays/{id}/folio
+    await wait(300);
+    return { items: [['Room, 4 nights', 1840], ['Restaurant', 210], ['Laundry', 45], ['Service charge and tax', 312.5]], deposit: 500, paid: 0 };
+  },
+  async startPayment(stayId, method) {  // POST /v1/stays/{id}/checkout/settle
+    await wait(500); return { ref: 'pay_' + Date.now() };
+  },
+  async pollPayment(ref) {              // GET /v1/payments/{ref}   (paid status comes from the gateway webhook)
+    await wait(1800); return { status: 'paid' };
+  },
+  async complete(stayId, key) {         // POST /v1/stays/{id}/checkout/complete  (Idempotency-Key header)
+    await wait(600);
+    return { events: ['Stay marked completed', 'Bill closed and paid', 'Digital key switched off', 'Room set to Cleaning', 'Housekeeping messaged on WhatsApp', 'Final receipt issued'],
+      receipt: { no: 'VLR-7K4Q-92XA', seal: '7f3a91c4e2b86d05a1c97e3b44d8f260', url: 'https://velara.link/v/Qm7x9aTt3KpD2wLz' } };
+  },
+  async sendReceipt(stayId, channel) {  // POST /v1/receipts/send
+    await wait(500); return { ok: true };
+  }
+};
+
+/* ===== HELPERS ===== */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const money = n => 'GHS ' + n.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const S = { stay: null, balance: 0, busy: false, token: null };
+
+/* The Seal: drawn from a hash the SERVER issues. Same hash gives the same drawing, any change gives a new one. */
+function sealSVG(hex, size) {
+  const n = i => parseInt(hex.substr((i * 2) % (hex.length - 1), 2), 16);
+  const rings = [57, 52, 45].map((r, i) => `<circle class="${i % 2 === 0 ? 'g' : ''}" cx="60" cy="60" r="${r}" stroke-dasharray="${[0, 1, 2, 3].map(k => i === 0 ? 400 : 1 + n(i * 4 + k) % 11).join(' ')}"/>`).join('');
+  const el = [0, 1, 2, 3, 4, 5].map(i => `<ellipse pathLength="1" cx="60" cy="60" rx="${30 + n(i) % 10}" ry="${10 + n(i + 6) % 7}" transform="rotate(${i * 30 + n(i + 12) % 14} 60 60)"/>`).join('');
+  return `<svg class="seal" viewBox="0 0 120 120" role="img" aria-label="Velara Seal" style="width:${size}px;height:${size}px">${rings}${el}<circle class="core" cx="60" cy="60" r="8"/></svg>`;
+}
+function qrSVG(text) {
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+  catch (e) { return '<p style="color:#000;font-size:11px">QR code library did not load. Check the network and reload.</p>'; }
+}
+
+/* ===== STEPS ===== */
+function setStep(n) {
+  $$('.pane').forEach((p, i) => p.classList.toggle('show', i === n));
+  $$('#steps li').forEach((li, i) => { li.classList.toggle('on', i === n); li.classList.toggle('done', i < n); });
+  if (window.innerWidth < 1000 && n > 0) $('.stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
+function reset() { S.stay = null; S.busy = false; $('#err').textContent = ''; ['idok', 'key', 'room', 'dmg'].forEach(i => $('#' + i).checked = false); $('#dmgBox').hidden = true; $('#toBill').disabled = $('#toHand').disabled = $('#done').disabled = true; $('#payBox').hidden = false; $('#payst').textContent = ''; $('#manual').reset(); setStep(0); }
+
+/* ===== 1. SCAN ===== */
+let stream, timer;
+function camMsg(t, showBtn) { $('#camTxt').textContent = t; $('#camBtn').hidden = !showBtn; $('#camMsg').hidden = false; }
+async function startCam() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const v = $('#cam'); v.srcObject = stream; await v.play(); $('#camMsg').hidden = true;
+    if (!('BarcodeDetector' in window)) return camMsg('This browser cannot read QR codes. Use the code entry below.', false);
+    const det = new BarcodeDetector({ formats: ['qr_code'] });
+    timer = setInterval(async () => { try { const c = await det.detect(v); if (c[0]) handle(c[0].rawValue); } catch (e) {} }, 300);
+  } catch (e) { camMsg('The camera is blocked or missing. Allow it in the browser, or use the code entry below.', true); }
+}
+function stopCam() { clearInterval(timer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+
+/* ===== 2. VERIFY ===== */
+async function handle(token) {
+  if (S.busy) return; S.busy = true; stopCam(); S.token = token;
+  setStep(1); const vt = $('#vt'); vt.className = 'vt'; vt.textContent = 'Checking the pass'; $('#risk').textContent = ''; $('#checks').innerHTML = ''; $('#det').innerHTML = ''; $('#seal').innerHTML = '';
+  try {
+    const r = await api.verifyToken(token); S.stay = r.stay;
+    $('#det').innerHTML = [['Guest', r.stay.guest], ['Unit', r.stay.unit], ['Checked in', r.stay.checkIn], ['Check-out time', r.stay.checkOut]].map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');
+    $('#seal').innerHTML = sealSVG(r.seal, 120) + '<p class="mut" style="font-size:12px;text-align:center">Match this to the guest’s screen</p>';
+    $('#checks').innerHTML = r.checks.map(c => `<div class="ck"><svg viewBox="0 0 18 18"><path d="M3 9.5l4 4 8-8"/></svg><span>${esc(c[0])}</span><span>${esc(c[1])}</span></div>`).join('');
+    let ok = true;
+    for (const [i, el] of $$('#checks .ck').entries()) { await wait(260); if (r.checks[i][2]) el.classList.add('on'); else { el.classList.add('fail'); ok = false; } }
+    $('#risk').innerHTML = `<i></i>Risk ${r.risk} of 100`;
+    vt.textContent = ok ? 'Verified' : 'Pass refused'; vt.classList.toggle('bad', !ok);
+    S.verified = ok; syncVerify();
+  } catch (e) { setStep(0); $('#err').textContent = e.message; camMsg('Scan again, or use the code entry below.', true); }
+  S.busy = false;
+}
+const syncVerify = () => $('#toBill').disabled = !(S.verified && $('#idok').checked);
+
+/* ===== 3. BILL ===== */
+async function loadBill() {
+  setStep(2); const f = await api.getFolio(S.stay.id);
+  const total = f.items.reduce((s, i) => s + i[1], 0); S.balance = Math.max(0, total - f.deposit - f.paid);
+  $('#folio').innerHTML = f.items.map(i => `<tr><td>${esc(i[0])}</td><td>${money(i[1])}</td></tr>`).join('') + `<tr><td>Deposit held</td><td>-${money(f.deposit)}</td></tr><tr class="t"><td>Total due</td><td>${money(S.balance)}</td></tr>`;
+  $('#balv').textContent = money(S.balance); $('#bal').classList.remove('paid');
+  if (S.balance === 0) paid(); else { $('#payBox').hidden = false; $('#toHand').disabled = true; }
+}
+function paid() { S.balance = 0; $('#balv').textContent = money(0); $('#bal').classList.add('paid'); $('#payBox').hidden = true; $('#payst').textContent = 'Payment confirmed by the payment provider.'; $('#toHand').disabled = false; }
+async function pay() {
+  const btn = $('#pay'); btn.disabled = true; const st = $('#payst'); st.innerHTML = 'Waiting for the payment provider to confirm<div class="bar"><i></i></div>';
+  try {
+    const { ref } = await api.startPayment(S.stay.id, $('input[name=m]:checked').value);
+    for (let i = 0; i < 5; i++) { const r = await api.pollPayment(ref); if (r.status === 'paid') return paid(); if (r.status === 'failed') break; }
+    st.textContent = 'The payment did not go through. Try another method or ask the guest to approve it again.';
+  } catch (e) { st.textContent = 'We could not reach the payment provider. Nothing was charged. Try again.'; }
+  btn.disabled = false;
+}
+
+/* ===== 4. HANDBACK AND COMPLETE ===== */
+const syncDone = () => { const d = $('#dmg').checked; $('#dmgBox').hidden = !d; $('#done').textContent = d ? 'Send to manager review' : 'Complete check-out'; $('#done').disabled = !($('#key').checked && ($('#room').checked || d)); };
+async function complete() {
+  const b = $('#done'); b.disabled = true;
+  if ($('#dmg').checked) { $('#doneSt').textContent = 'Sent to the manager. The room stays blocked and the stay stays open until they resolve it.'; return; }
+  try {
+    const r = await api.complete(S.stay.id, crypto.randomUUID()); setStep(4);
+    $('#tl').innerHTML = r.events.map(e => `<li><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5"/><path d="M6.5 11.5l3.2 3.2 6-6.4"/></svg>${esc(e)}</li>`).join('');
+    $('#rd').innerHTML = [['Receipt', r.receipt.no], ['Guest', S.stay.guest], ['Unit', S.stay.unit], ['Paid in full', 'Yes']].map(([a, c]) => `<dt>${a}</dt><dd>${esc(c)}</dd>`).join('');
+    $('#rseal').innerHTML = sealSVG(r.receipt.seal, 104); $('#rqr').innerHTML = qrSVG(r.receipt.url);
+    for (const li of $$('#tl li')) { await wait(420); li.classList.add('on'); }
+    channel(document.querySelector('#seg [aria-pressed=true]').dataset.ch);
+  } catch (e) { $('#doneSt').textContent = 'Check-out did not finish. Nothing was changed. Try again.'; b.disabled = false; }
+}
+
+/* ===== RECEIPT DELIVERY (SMS is the weakest channel, so it carries the least) ===== */
+const CH = {
+  whatsapp: { t: "Sent to the guest's WhatsApp as a card with the Seal. The QR inside it is the guest's receipt, and it opens to a read-only page that shows Paid and Completed." },
+  email: { t: 'Sent as a PDF and a wallet pass with the Seal. Same read-only QR.' },
+  sms: { t: null }
+};
+function channel(c) {
+  $$('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ch === c));
+  $('#chInfo').innerHTML = c !== 'sms' ? `<p class="mut">${CH[c].t}</p>` :
+    `<div class="sec"><b>SMS carries a link only. Nothing in the text can be used on its own.</b><ul>
+      <li>No QR, no spoken code and no booking details in the message.</li>
+      <li>The link is random, works once per phone, expires in 24 hours, and is cancelled when check-out completes.</li>
+      <li>The first open binds the receipt to that phone with Face ID, fingerprint or PIN. Another phone must be approved on the guest's WhatsApp or email.</li>
+      <li>If the guest has no WhatsApp or email on file, SMS is not used for passes, only for this receipt link.</li>
+      <li>The guest is alerted when the link is opened somewhere new, and a recently changed SIM blocks the link until the guest confirms.</li></ul></div>
+     <div class="sms">Vellara for [BUSINESS NAME]: your receipt is ready. Open it once, on your own phone: velara.link/r/Qm7x9a. It expires in 24 hours. Never share this link.</div>`;
+}
+
+/* ===== EVENTS ===== */
+$('#camBtn').onclick = startCam;
+$('#manual').onsubmit = e => { e.preventDefault(); $('#err').textContent = ''; handle($('#code').value + ':' + $('#last4').value); };
+$('#demo').hidden = !DEMO; $('#demo').onclick = () => handle('vlr1.sample.pass');
+$('#idok').onchange = syncVerify;
+$('#toBill').onclick = loadBill; $('#pay').onclick = pay; $('#toHand').onclick = () => setStep(3);
+['key', 'room', 'dmg'].forEach(i => $('#' + i).onchange = syncDone);
+$('#done').onclick = complete;
+$('#seg').onclick = e => { const b = e.target.closest('button'); if (b) channel(b.dataset.ch); };
+$('#send').onclick = async () => { const c = document.querySelector('#seg [aria-pressed=true]').dataset.ch; await api.sendReceipt(S.stay.id, c); toast('Receipt sent by ' + (c === 'sms' ? 'SMS link' : c === 'email' ? 'email' : 'WhatsApp')); };
+document.addEventListener('click', e => { if (e.target.closest('[data-act=reset]')) { reset(); } });
+/* Sample shell only: the drawer and theme switch below run only if those elements exist.
+   Inside Vellara Desk, delete the sample sidebar markup and these two blocks are skipped. */
+if ($('#side')) {
+  const side = $('#side'), scrim = $('#scrim'), drawer = o => { side.classList.toggle('open', o); scrim.classList.toggle('on', o); };
+  $('#menu').onclick = () => drawer(true); scrim.onclick = () => drawer(false);
+}
+if ($('#theme')) {
+  const root = document.documentElement;
+  root.dataset.theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  $('#theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+}
+setStep(0);
+</script>
+</body>
+</html>
