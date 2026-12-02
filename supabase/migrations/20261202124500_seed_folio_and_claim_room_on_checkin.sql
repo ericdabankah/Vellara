@@ -102,7 +102,7 @@ begin
       end,
       v_res.total_amount_minor::numeric / 100,
       'charge',
-      jsonb_build_object('source', 'reservation_total', 'reservation_id', v_res.id);
+      jsonb_build_object('source', 'reservation_total', 'reservation_id', v_res.id)
     from public.folios f
     where f.stay_id = v_res.id;
   end if;
