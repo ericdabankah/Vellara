@@ -27,6 +27,21 @@ async function sha256(value: string) {
   return hex(new Uint8Array(digest));
 }
 
+function getPublishableKey() {
+  const legacy = Deno.env.get("SUPABASE_ANON_KEY");
+  if (legacy) return legacy;
+  const raw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (raw) {
+    try {
+      const keys = JSON.parse(raw);
+      if (typeof keys.default === "string") return keys.default;
+    } catch {
+      // Fail closed below.
+    }
+  }
+  throw new Error("Supabase publishable key is not configured.");
+}
+
 function getSecretKey() {
   const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (legacy) return legacy;
@@ -61,8 +76,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!supabaseUrl || !anonKey) throw new Error("Supabase function configuration is incomplete.");
+    const anonKey = getPublishableKey();
+    if (!supabaseUrl) throw new Error("Supabase function configuration is incomplete.");
 
     const authorization = req.headers.get("authorization") ?? "";
     const match = authorization.match(/^Bearer\s+(.+)$/i);
