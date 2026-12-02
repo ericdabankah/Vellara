@@ -4,7 +4,7 @@
 
 The Check-out route is mounted inside the existing vanilla TypeScript/Vite Desk shell. Its supplied vellara-checkout.html main markup and interaction script are retained as the page source. The sample sidebar, brand block, theme control and sample menu button are not mounted. Its CSS is scoped under .vlr-checkout, and the page follows the Desk data-theme value.
 
-The Desk navigation order is now: existing workspace items, Check-in, Check-out, Receipts, Settings. Check-in is intentionally a placeholder until its dedicated approved HTML design is supplied.
+The Desk navigation order is now: existing workspace items, Check-in, Check-out, Receipts, Settings. The Receipt design-system export also contains a combined Desk: Check-in and Check-out artboard in dark and light variants. It is a bundled artboard rather than a standalone Check-in HTML page. The Check-in navigation item remains a placeholder until that embedded artboard is confirmed as the intended Check-in workflow.
 
 The Check-out completion panel includes an Open full receipt action to move into the separate Receipts route. That route reads issued receipt snapshots and delivery records. It does not recalculate a bill or edit an issued receipt. A QR link is shown only when the secure completion response supplied a link during the current browser session.
 
