@@ -155,7 +155,7 @@ async function renderReceipt(host: HTMLElement, row: ReceiptRow): Promise<void> 
       '<div class="vlr-receipt-auth">' + sealSvg(row.seal_hash) + '<div class="vlr-receipt-qr">' + (qr || '<span style="font-size:9px;color:#333;text-align:center">Secure QR link is issued by the receipt service</span>') + '</div></div>' +
       '<div class="vlr-receipt-footer"><b>The Vellara Seal.</b> This seal is drawn from the server-issued receipt fingerprint. The frozen snapshot and seal are not editable after issue. Verify the receipt using its secure QR link.</div>' +
       '<div class="vlr-receipt-actions"><button type="button" data-print>Print receipt</button><button type="button" data-copy>Copy receipt number</button></div>' +
-      '<div class="vlr-receipt-delivery">' + (deliveries.length ? deliveries.map(d => esc(d.channel) + " · " + esc(d.status)).join(" / ") : "No delivery attempts recorded yet.") + '</div>' +
+      '<div class="vlr-receipt-delivery">' + (deliveries.length ? deliveries.map((d: any) => esc(d.channel) + " · " + esc(d.status)).join(" / ") : "No delivery attempts recorded yet.") + '</div>' +
     '</article>';
   stage.querySelector("[data-print]")?.addEventListener("click", () => window.print());
   stage.querySelector("[data-copy]")?.addEventListener("click", () => navigator.clipboard?.writeText(row.receipt_no));
