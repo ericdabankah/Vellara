@@ -46,7 +46,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
     const p=properties.find(x=>x.id===state.propertyId);const c=calc();const av=availableRooms();
     const canCheckin=state.arrival===todayLocal()&&state.payment==="cash";
     host.innerHTML=`<div class="wk">
-      <div class="wk-h"><div><em>${esc(p?.name||"Front desk")}</em><h1 class="serif">Walk-in booking</h1><p>Book a guest arriving at the property.</p></div></div>
+      <div class="wk-h"><div><em>${esc(p?.name||"Front desk")}</em><h1 class="serif">Walk-in booking</h1><p>Book a guest arriving at the property.</p></div><button type="button" class="btn o" id="wk-close">Close</button></div>
       <div class="wk-g">
        <div class="card">
         <div class="wk-sec"><h2 class="serif"><i>1</i>Guest</h2><div class="wk-f">
@@ -83,7 +83,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
       </div>
     </div>`;
     const bind=(id:string,key:keyof typeof state)=>{const input=$(host,"#"+id);if(input)input.addEventListener("input",()=>{(state as any)[key]=input.value;if(key==="discount"||key==="name"){const pos=input.selectionStart;render();const next=$(host,"#"+id);next?.focus();if(pos!==null)next?.setSelectionRange(pos,pos);}else if(key==="phone"){} });};
-    bind("wk-name","name");bind("wk-phone","phone");bind("wk-discount","discount");
+    $(host,"#wk-close")?.addEventListener("click",()=>{const dialog=host.closest("dialog");if(dialog instanceof HTMLDialogElement)dialog.close();});\n    bind("wk-name","name");bind("wk-phone","phone");bind("wk-discount","discount");
     $(host,"#wk-property")?.addEventListener("change",async e=>{state.propertyId=(e.target as HTMLSelectElement).value;state.roomId="";await loadReservations();render();});
     $(host,"#wk-arrival")?.addEventListener("change",async e=>{state.arrival=(e.target as HTMLInputElement).value;state.roomId="";await loadReservations();render();});
     $$(host,"[data-step]").forEach(button=>button.addEventListener("click",()=>{const key=(button as HTMLElement).dataset.step as "nights"|"adults"|"children";const delta=button===button.parentElement?.firstElementChild?-1:1;state[key]=Math.max(key==="children"?0:1,Math.min(30,state[key]+delta));state.roomId="";void loadReservations().then(render);}));
