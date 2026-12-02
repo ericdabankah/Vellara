@@ -97,12 +97,12 @@ const open = (id:string) => {
   const today=new Date().toISOString().slice(0,10),ci=$("ci") as HTMLInputElement,co=$("co") as HTMLInputElement;ci.min=co.min=today;let nights=0;
   const calc=()=>{nights=ci.value&&co.value?Math.round((new Date(co.value).getTime()-new Date(ci.value).getTime())/864e5):0;$("nt").textContent=nights>0?nights+" night"+(nights>1?"s":""):"Choose your dates";$("tt").textContent=nights>0?money(nights*p.price,p.currency||currency):"";};
   ci.onchange=()=>{if(co.value<=ci.value)co.value="";co.min=ci.value||today;calc();};co.onchange=calc;
-  $("bk").addEventListener("click",()=>{const er=$("er");er.textContent="";if(nights<1){er.textContent="Please choose check in and check out dates.";return;}if(!$("nm").value.trim()||($("ph") as HTMLInputElement).value.trim().length<7){er.textContent="Please add your name and a phone number.";return;}const phone=CT.replace(/\D/g,"");if(!phone){er.textContent="Booking contact is not set up yet. Please contact the property directly.";return;}const msg="Hello, I would like to book "+p.name+" from "+ci.value+" to "+co.value+" for "+($("gs") as HTMLSelectElement).value+" guests ("+money(nights*p.price,p.currency||currency)+"). My name is "+$("nm").value.trim()+", phone "+($("ph") as HTMLInputElement).value.trim()+".";window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg),"_blank","noopener");});
+  $("bk").addEventListener("click",()=>{const er=$("er");er.textContent="";if(nights<1){er.textContent="Please choose check in and check out dates.";return;}if(!($("nm") as HTMLInputElement).value.trim()||($("ph") as HTMLInputElement).value.trim().length<7){er.textContent="Please add your name and a phone number.";return;}const phone=CT.replace(/\D/g,"");if(!phone){er.textContent="Booking contact is not set up yet. Please contact the property directly.";return;}const msg="Hello, I would like to book "+p.name+" from "+ci.value+" to "+co.value+" for "+($("gs") as HTMLSelectElement).value+" guests ("+money(nights*p.price,p.currency||currency)+"). My name is "+($("nm") as HTMLInputElement).value.trim()+", phone "+($("ph") as HTMLInputElement).value.trim()+".";window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg),"_blank","noopener");});
   if(owner)$("ed").addEventListener("click",()=>{d.close();form(p);});
   d.showModal();
 };
 const form = (existing?:Stay) => {
-  const d=$("df") as HTMLDialogElement;const p=existing||({type:types[0]||"Room",am:[],avail:true} as Stay);
+  const d=$("df") as HTMLDialogElement;const p=existing||({type:types[0]||"Room",am:[],avail:true} as unknown as Stay);
   d.innerHTML='<button class="x" aria-label="Close" onclick="this.closest(\'dialog\').close()">×</button><div class="fm"><h2 class="ser" style="margin:0;font-size:26px">'+(existing?"Edit property":"Add a property")+'</h2>'+
     '<div><label for="fn">Name</label><input id="fn" value="'+esc(p.name||"")+'"></div><div class="f2"><div><label for="ft2">Type</label><select id="ft2">'+types.map(t=>'<option '+(t===p.type?"selected":"")+'>'+esc(t)+'</option>').join("")+'</select></div><div><label for="fl">Area</label><input id="fl" value="'+esc(p.loc||"")+'" placeholder="East Legon, Accra"></div></div>'+
     '<div class="f2"><div><label for="fp">Price a night (GHS)</label><input id="fp" type="number" min="0" value="'+(p.price||"")+'"></div><div><label for="fc">Capacity (guests)</label><input id="fc" type="number" min="1" value="'+(p.cap||2)+'"></div></div>'+
@@ -122,12 +122,12 @@ const form = (existing?:Stay) => {
       const slug=value("fn").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80)+"-"+crypto.randomUUID().slice(0,8);
       let propertyId=existing?.id;
       if(!propertyId){
-        const {data,error}=await supabase!.rpc("create_property",{p_organization_id:workspaceId,p_vertical:vertical,p_name:value("fn"),p_slug:slug,p_description:($("fd") as HTMLTextAreaElement).value.trim(),p_city:value("fl"),p_region:null,p_timezone_override:null,p_currency_override:"GHS",p_property_type:propertyType});
+        const {data,error}=await (supabase as any).rpc("create_property",{p_organization_id:workspaceId,p_vertical:vertical,p_name:value("fn"),p_slug:slug,p_description:($("fd") as HTMLTextAreaElement).value.trim(),p_city:value("fl"),p_region:undefined,p_timezone_override:undefined,p_currency_override:"GHS",p_property_type:propertyType});
         if(error)throw error;const row=Array.isArray(data)?data[0]:data;propertyId=row?.id;if(!propertyId)throw new Error("The property record was not returned.");
       }
       const selectedAmenities=Array.from(d.querySelectorAll<HTMLInputElement>('.ck input[type="checkbox"]:checked')).map(x=>x.value);
       const payload={listing_type:($("ft2") as HTMLSelectElement).value,description:($("fd") as HTMLTextAreaElement).value.trim(),city:value("fl"),nightly_price_minor:Math.round(Number(value("fp"))*100),guest_capacity:Number(value("fc")),bedrooms:Number(value("fb"))||0,bathrooms:Number(value("fh"))||0,size_sqm:value("fs")?Number(value("fs")):null,amenities:selectedAmenities,is_available:($("fa") as HTMLInputElement).checked,status:"active"};
-      const {error:updateError}=await supabase!.from("properties").update(payload).eq("id",propertyId).eq("organization_id",workspaceId);if(updateError)throw updateError;
+      const {error:updateError}=await (supabase as any).from("properties").update(payload).eq("id",propertyId).eq("organization_id",workspaceId);if(updateError)throw updateError;
       const file=($("fi") as HTMLInputElement).files?.[0];
       if(file){
         if(!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)||file.size>20*1024*1024)throw new Error("Use JPG, PNG, WebP or AVIF up to 20 MB.");
