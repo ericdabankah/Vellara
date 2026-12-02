@@ -66,6 +66,7 @@ export default defineConfig({
         "auth-panel": "src/auth-panel.ts",
         "auth-test": "src/auth-test.ts",
         "stays-runtime": "src/stays-runtime.ts",
+        "receipt-verify": "src/receipt-verify.ts",
       },
       output: {
         entryFileNames: "[name].js",
