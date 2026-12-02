@@ -106,7 +106,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
     if(state.checkin&&(!canCheckinNow()||state.payment!=="cash")){setError("Immediate check-in requires today's arrival and cash payment.");return;}
     saving=true;render();
     try{
-      const {data,error:rpcError}=await client.rpc("create_walkin_booking",{
+      const {data,error:rpcError}=await (client as any).rpc("create_walkin_booking",{
         p_property_id:state.propertyId,p_room_id:state.roomId,p_guest_name:state.name.trim(),p_guest_phone:(()=>{const digits=state.phone.replace(/\\D/g,"");return digits.length===10&&digits.startsWith("0")?"+233"+digits.slice(1):digits.startsWith("233")?"+"+digits:state.phone.trim();})(),
         p_arrival_date:state.arrival,p_departure_date:c.departure,p_adults:state.adults,p_children:state.children,
         p_discount_amount_minor:c.discount,p_discount_reason:state.reason.trim(),p_payment_method:state.payment,p_checkin_now:state.checkin
