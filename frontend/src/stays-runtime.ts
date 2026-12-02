@@ -15,6 +15,7 @@ const db: any = supabase;
 const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c] || c));
 const money = (n: number, currency = "GHS") => currency + " " + Math.round(n || 0).toLocaleString("en-US");
 const workspaceId = new URLSearchParams(location.search).get("workspace") || localStorage.getItem("vellara.activeWorkspaceId") || "";
+const requestedPropertyId = new URLSearchParams(location.search).get("property") || "";
 const apiUrl = import.meta.env.VITE_SUPABASE_URL as string;
 const apiKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string;
 let P: Stay[] = [], W: string[] = [], owner = false, CT = "", currency = "GHS", loaded = false;
@@ -80,6 +81,11 @@ async function loadCatalog() {
   const payload=await response.json();
   if(!response.ok)throw new Error(payload.error||"Properties could not be loaded.");
   renderCatalog(payload as Catalog);
+  if (requestedPropertyId) {
+    const target = P.find(property => property.id === requestedPropertyId);
+    if (target) open(target.id);
+    else $("ct").textContent = "This property is not currently published. Showing the full property collection instead.";
+  }
 }
 const open = (id:string) => {
   const p=P.find(x=>x.id===id);if(!p)return;const d=$("dd") as HTMLDialogElement;
