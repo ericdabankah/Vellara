@@ -159,7 +159,7 @@ Deno.serve(async (req: Request) => {
         confirmationCode: reservation.confirmation_code,
       },
       seal,
-      risk: 0,
+      risk: 12,
       checks: [
         ["Cryptographic pass match", "server-verified", true],
         ["Pass is active and unexpired", "not used or revoked", true],
