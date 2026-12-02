@@ -82,20 +82,20 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
        </div>
       </div>
     </div>`;
-    const bind=(id:string,key:keyof typeof state)=>{const input=$(host,"#"+id);if(input)input.addEventListener("input",()=>{(state as any)[key]=input.value;if(key==="discount"||key==="name"){const pos=input.selectionStart;render();const next=$(HTMLInputElement,host,"#"+id);next?.focus();if(pos!==null)next?.setSelectionRange(pos,pos);}else if(key==="phone"){} });};
+    const bind=(id:string,key:keyof typeof state)=>{const input=$(host,"#"+id);if(input)input.addEventListener("input",()=>{(state as any)[key]=input.value;if(key==="discount"||key==="name"){const pos=input.selectionStart;render();const next=$(host,"#"+id);next?.focus();if(pos!==null)next?.setSelectionRange(pos,pos);}else if(key==="phone"){} });};
     bind("wk-name","name");bind("wk-phone","phone");bind("wk-discount","discount");
     $(host,"#wk-property")?.addEventListener("change",async e=>{state.propertyId=(e.target as HTMLSelectElement).value;state.roomId="";await loadReservations();render();});
     $(HTMLInputElement,host,"#wk-arrival")?.addEventListener("change",async e=>{state.arrival=(e.target as HTMLInputElement).value;state.roomId="";await loadReservations();render();});
     $$(host,"[data-step]").forEach(button=>button.addEventListener("click",()=>{const key=(button as HTMLElement).dataset.step as "nights"|"adults"|"children";const delta=button===button.parentElement?.firstElementChild?-1:1;state[key]=Math.max(key==="children"?0:1,Math.min(30,state[key]+delta));state.roomId="";void loadReservations().then(render);}));
-    $("#wk-rooms",host)?.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-room]");if(b){state.roomId=b.dataset.room||"";render();}});
-    $("#wk-reason",host)?.addEventListener("input",e=>{state.reason=(e.target as HTMLInputElement).value;});\n    $("#wk-payment",host)?.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-payment]");if(b){state.payment=b.dataset.payment as "cash"|"later";if(state.payment==="later")state.checkin=false;render();}});
-    $("#wk-checkin",host)?.addEventListener("click",()=>{state.checkin=!state.checkin;render();});
-    $("#wk-save",host)?.addEventListener("click",()=>void save());
+    $(host,"#wk-rooms")?.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-room]");if(b){state.roomId=b.dataset.room||"";render();}});
+    $("#wk-reason",host)?.addEventListener("input",e=>{state.reason=(e.target as HTMLInputElement).value;});\n    $(host,"#wk-payment")?.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-payment]");if(b){state.payment=b.dataset.payment as "cash"|"later";if(state.payment==="later")state.checkin=false;render();}});
+    $(host,"#wk-checkin")?.addEventListener("click",()=>{state.checkin=!state.checkin;render();});
+    $(host,"#wk-save")?.addEventListener("click",()=>void save());
   };
   const $$=(root:ParentNode,selector:string)=>Array.from(root.querySelectorAll<HTMLElement>(selector));
   const save=async()=>{
     if(saving)return;
-    const c=calc();const error=$("#wk-error",host);
+    const c=calc();const error=$(host,"#wk-error");
     const setError=(message:string)=>{if(error)error.textContent=message;};
     if(state.name.trim().length<2){setError("Enter the guest's full name.");return;}
     if(state.phone.replace(/\D/g,"").length<9){setError("Enter a valid phone number.");return;}
@@ -112,8 +112,8 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
       if(rpcError)throw rpcError;
       const result=data as any;
       host.innerHTML=`<div class="wk"><div class="wk-rc"><div class="wk-rh"><small>${esc(properties.find(x=>x.id===state.propertyId)?.name||"Property")}</small><b class="serif">Booking confirmation</b></div><div class="wk-ra"><small>${result.payment_status==="paid"?"Amount paid":"Amount due"}</small><b class="serif">${money(result.total_amount_minor,result.currency)}</b><span class="wk-t ${result.payment_status==="paid"?"":"x"}" style="margin-top:8px">${result.payment_status==="paid"?"Paid · Cash":"Unpaid"}</span></div><div class="wk-rr"><div><span>Guest</span><b>${esc(state.name)}</b></div><div><span>Room</span><b>${esc(selected()?.room_number||"")}</b></div><div><span>Stay</span><b>${state.arrival} to ${c.departure}</b></div><div><span>Booking</span><b>${esc(result.confirmation_code)} · Walk-in</b></div><div><span>Status</span><b>${esc(String(result.status).replaceAll("_"," "))}</b></div></div>${result.guest_pass?.manual_code?`<div class="wk-rq"><code>${esc(result.guest_pass.manual_code)}</code><small>Secure guest pass code. Keep this for check-in verification.</small></div>`:""}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="btn" type="button" id="wk-done">Done</button><button class="btn o" type="button" id="wk-print">Print confirmation</button></div></div></div>`;
-      $("#wk-done",host)?.addEventListener("click",()=>{const dialog=host.closest("dialog");if(dialog instanceof HTMLDialogElement)dialog.close();});
-      $("#wk-print",host)?.addEventListener("click",()=>window.print());
+      $(host,"#wk-done")?.addEventListener("click",()=>{const dialog=host.closest("dialog");if(dialog instanceof HTMLDialogElement)dialog.close();});
+      $(host,"#wk-print")?.addEventListener("click",()=>window.print());
       onSaved?.(result);
     }catch(e){
       saving=false;render();
