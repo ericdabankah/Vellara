@@ -1,7 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
-import { type BusinessTypeKey } from "./business-template-registry";
+import { type BusinessTypeKey } from "../business-template-registry";
 
 export type Workspace = {
   id: string;
