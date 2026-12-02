@@ -22,9 +22,14 @@ Install dependencies in this directory, then run:
 
 - `npm run typecheck`
 - `npm test`
+- `npm run build`
 - `npm run dev`
 
 Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `WEB_ORIGINS` as local Worker secrets/variables. Never put a Supabase service-role key or provider signing secret in browser-accessible configuration.
+
+## Test configuration
+
+The Cloudflare Vitest integration supplies deterministic, non-secret test bindings through `miniflare.bindings` in `vitest.config.ts`. The identity test stubs outbound `fetch()` and asserts the exact Supabase Auth URL, publishable key and bearer token. It does not contact a real Supabase project and does not need repository secrets.
 
 ## Integration gates
 
