@@ -56,6 +56,13 @@ Deno.serve(async(req:Request)=>{
    if(existing.status==="paid")return reply(200,{ref:existing.provider_ref,authorization_url:null,status:"paid",amount:existing.amount,currency:"GHS",reused:true},origin);
    return reply(409,{error:"A payment session with this key is already being processed. Check its status before starting another payment.",ref:existing.provider_ref},origin);
   }
+  const {data:pending,error:pendingError}=await admin.from("payments").select("provider_ref,amount,method,status,metadata").eq("folio_id",folio.id).eq("provider","paystack").eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(pendingError)throw pendingError;
+  if(pending){
+   const pendingUrl=typeof pending.metadata?.authorization_url==="string"?pending.metadata.authorization_url:null;
+   if(pendingUrl)return reply(200,{ref:pending.provider_ref,authorization_url:pendingUrl,amount:pending.amount,currency:"GHS",reused:true,method:pending.method},origin);
+   return reply(409,{error:"A previous Paystack payment is still pending. Check its status before creating another payment.",ref:pending.provider_ref},origin);
+  }
   paymentRef="VLR-"+crypto.randomUUID().replaceAll("-","").toUpperCase();
   const {data:payment,error:insertError}=await admin.from("payments").insert({
    organization_id:stay.organization_id,property_id:stay.property_id,folio_id:folio.id,method,amount:(amountMinor/100).toFixed(2),
