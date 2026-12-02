@@ -21,7 +21,7 @@ organization_id is the existing VELLARA tenant/business identifier. The schema a
 - checkout_manager_reviews for damage/missing-item review.
 - audit_log for a hash-linked audit chain.
 
-RLS is enabled on every new table. Composite foreign keys bind each folio, payment, receipt, delivery, pass and review record to the same organization, property and stay, preventing cross-tenant/property mismatches even if a server write is malformed. Authenticated users can read folios, items, payments, receipts, delivery records and manager-review records only where the existing property-role helper grants access. Token tables and audit writes are not exposed to the browser. Receipts have no authenticated update or delete grant. Trusted server functions use the service role for writes.
+RLS is enabled on every new table. Composite foreign keys bind each folio, payment, receipt, delivery, pass and review record to the same organization, property and stay, preventing cross-tenant/property mismatches even if a server write is malformed. Authenticated users can read folios, items, payments, receipts, delivery records and manager-review records only where the existing property-role helper grants access. Token tables and audit writes are not exposed to the browser. Receipts have no authenticated update or delete grant and database triggers reject updates/deletes even from service-role code. Audit events are append-only as well. Trusted server functions use the service role for inserts and controlled operational writes.
 
 The existing rooms.status constraint now accepts cleaning as well as the previous states. Existing reservations.status already supports checked_out.
 
