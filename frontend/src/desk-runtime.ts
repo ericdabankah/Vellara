@@ -1153,9 +1153,23 @@ document.head.append(propertyFormThemeStyles);
   const commandNav = root.querySelector("#tabs") as HTMLElement | null;
   if (commandNav) {
     commandNav.classList.add("vellara-command-nav");
-    Array.from(commandNav.querySelectorAll("[data-desk-tab]")).forEach((tab) => {
-      (tab as HTMLElement).style.transition = "color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease";
+    // Front Desk is one destination. Check-in, Check-out and Receipts live inside it.
+    Array.from(commandNav.querySelectorAll<HTMLElement>("[data-desk-tab]")).forEach((tab) => {
+      if (["checkin", "check-in", "checkout", "check-out", "receipts"].includes(String(tab.dataset.deskTab || "").toLowerCase())) tab.remove();
+      tab.style.transition = "color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease";
     });
+    let frontDeskButton = commandNav.querySelector<HTMLElement>('[data-desk-tab="frontdesk"]');
+    if (!frontDeskButton) {
+      frontDeskButton = document.createElement("button");
+      frontDeskButton.type = "button";
+      frontDeskButton.dataset.deskTab = "frontdesk";
+      frontDeskButton.textContent = "Front Desk";
+      frontDeskButton.setAttribute("aria-label", "Front Desk");
+      frontDeskButton.title = "Front Desk";
+      const reference = commandNav.querySelector<HTMLElement>('[data-desk-tab="bookings"]');
+      if (reference?.nextSibling) commandNav.insertBefore(frontDeskButton, reference.nextSibling);
+      else commandNav.append(frontDeskButton);
+    }
   }
 
   const el = (tag: string, text?: string, css = "") => {
