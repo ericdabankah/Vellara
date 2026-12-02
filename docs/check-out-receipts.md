@@ -1,79 +1,92 @@
-# VELLARA Check-out and Receipts
+# VELLARA Check-out, Paystack and Receipts
 
 ## Current integration
 
-The Check-out route is mounted inside the existing vanilla TypeScript/Vite Desk shell. Its supplied vellara-checkout.html main markup and interaction script are retained as the page source. The sample sidebar, brand block, theme control and sample menu button are not mounted. Its CSS is scoped under .vlr-checkout, and the page follows the Desk data-theme value.
+The Check-out route is mounted inside the existing vanilla TypeScript/Vite Desk shell. Its markup and interaction script are retained as the page source, with CSS scoped under `.vlr-checkout` and the existing Desk theme applied.
 
-The Desk navigation order is now: existing workspace items, Check-in, Check-out, Receipts, Settings. The Receipt design-system export also contains a combined Desk: Check-in and Check-out artboard in dark and light variants. It is a bundled artboard rather than a standalone Check-in HTML page. The Check-in navigation item remains a placeholder until that embedded artboard is confirmed as the intended Check-in workflow.
+The flow is now connected to server-side Paystack and receipt functions. The Desk supports Paystack-hosted Mobile Money and card checkout in GHS. The unsupported "Paid at the desk" option has been removed rather than pretending that a cash payment was verified.
 
-The Check-out completion panel includes an Open full receipt action to move into the separate Receipts route. That route reads issued receipt snapshots and delivery records. It does not recalculate a bill or edit an issued receipt. A QR link is shown only when the secure completion response supplied a link during the current browser session.
+After checkout, the desk displays a secure QR receipt link and can copy the link for sharing. The standalone `/receipt-verify.html?token=...` page verifies and renders the immutable receipt snapshot. WhatsApp, email and SMS sending are not activated yet; the UI does not claim a message was sent.
 
 ## Database
 
-organization_id is the existing VELLARA tenant/business identifier. The schema adds:
+`organization_id` is the existing VELLARA tenant/business identifier.
 
-- folios and folio_items for the itemized stay bill.
-- payments for pending/paid/failed/refunded payment records.
-- receipts for one frozen snapshot per stay and a unique receipt number per organization.
-- receipt_links for hashed 128-bit verification tokens, expiry, device binding, lockout and revocation metadata.
-- receipt_deliveries for WhatsApp, email and SMS delivery state.
-- pass_tokens for hashed, device-bound stay passes.
-- checkout_manager_reviews for damage/missing-item review.
-- audit_log for a hash-linked audit chain.
+- `folios` and `folio_items` hold the authoritative itemized stay bill.
+- `payments` records pending, paid, failed and refunded transactions.
+- `receipts` stores one immutable snapshot per stay and a unique receipt number per organization.
+- `receipt_links` stores hashed 256-bit QR-link tokens, expiry and revocation metadata.
+- `receipt_deliveries` is reserved for future WhatsApp, email and SMS delivery records.
+- `pass_tokens` stores hashed guest-pass credentials.
+- `checkout_manager_reviews` holds damage/missing-item reviews.
+- `audit_log` is append-only.
 
-RLS is enabled on every new table. Composite foreign keys bind each folio, payment, receipt, delivery, pass and review record to the same organization, property and stay, preventing cross-tenant/property mismatches even if a server write is malformed. Authenticated users can read folios, items, payments, receipts, delivery records and manager-review records only where the existing property-role helper grants access. Token tables and audit writes are not exposed to the browser. Receipts have no authenticated update or delete grant and database triggers reject updates/deletes even from service-role code. Audit events are append-only as well. Trusted server functions use the service role for inserts and controlled operational writes.
+RLS is enabled on the checkout tables. Authenticated users can read folios, items, payments, receipts and delivery records only where the existing property-role helper grants access. Pass and receipt-link token records are not readable from browser roles. Receipts cannot be updated or deleted, including by service-role code. Sensitive writes are performed by Edge Functions and service-role-only database RPCs.
 
-The existing rooms.status constraint now accepts cleaning as well as the previous states. Existing reservations.status already supports checked_out.
+The database enforces at most one pending Paystack payment per folio. This protects against concurrent clicks and duplicate payment sessions.
 
-## Browser data layer and server contracts
+## Paystack payment flow
 
-frontend/src/checkout-runtime.ts provides the API adapter. getFolio(stayId) reads the folio and paid payments through Supabase under RLS. All security-sensitive operations invoke Edge Functions:
+1. The authenticated desk calls `checkout-payment-start` with a stay ID and either `momo` or `card`.
+2. The server checks the staff member's organization membership and property assignment, loads the guest email and open folio, and calculates the balance from saved folio items, deposit and already-paid transactions.
+3. The server creates a pending payment record and initializes a Paystack transaction in GHS pesewas. The browser receives only the hosted checkout URL and VELLARA reference.
+4. The guest pays on Paystack's hosted page. Mobile Money prompts may take up to three minutes.
+5. `checkout-payment-status` independently calls Paystack's Verify Transaction API. The `paystack-webhook` endpoint verifies Paystack's signature and independently verifies the transaction before applying it.
+6. `apply_paystack_payment` checks the reference, exact amount and currency before marking the payment paid. It is executable only by `service_role`.
+7. A pending or failed browser state never reduces the folio balance.
 
-| Function | Request | Required response |
+Paystack credentials are server-side only. The Edge Functions require `PAYSTACK_SECRET_KEY`. For the current timestamped Paystack webhook signature, configure `PAYSTACK_WEBHOOK_SECRET` as well. Do not put either key in Git, browser code or a chat message.
+
+## Atomic checkout and receipt
+
+`checkout-complete` requires an authenticated, property-authorized staff member, confirmation that the key was returned, confirmation that the room was checked, and an idempotency key.
+
+The service calls `checkout_finalize_stay`, which locks the reservation, folio and room in one database transaction. It refuses checkout if:
+
+- The reservation is not checked in.
+- The folio is not open.
+- A damage/missing-item review remains pending.
+- The folio has an unpaid balance or an unresolved overpayment.
+- The room is not in the expected occupied state.
+
+On success, the transaction marks the reservation `checked_out`, closes the folio, moves the room to `cleaning`, freezes the guest/property/room/charges/deposit/payment snapshot, issues a receipt number and seal, and stores a hash of a random 256-bit receipt-link token. A retry for an already checked-out stay returns the same immutable receipt and issues a fresh link token; it does not create a second receipt.
+
+The public `receipt-verify` function checks the bearer token hash and expiry, then returns the immutable snapshot. The token expires after 365 days. Anyone holding the link can view that receipt, so share it only with the guest.
+
+## Deployed Edge Functions
+
+| Function | Purpose | Gateway JWT |
 |---|---|---|
-| checkout-verify | { token } or { code, last4 } | { stay, seal, risk, checks } |
-| checkout-payment-start | { stayId, method } | { ref } |
-| checkout-payment-status | { ref } | { status: paid / pending / failed } |
-| checkout-complete | { stayId }, Idempotency-Key header | { events, receipt: { no, seal, url } } |
-| receipt-deliver | { stayId, channel } | { ok: true } |
-| checkout-manager-review | { stayId, report } | { id, status: pending } |
+| `issue-guest-pass` | Atomic check-in and guest pass issuance | Required |
+| `checkout-verify` | QR or spoken-code verification | Required |
+| `checkout-manager-review` | Submit damage/missing-item review | Required |
+| `checkout-payment-start` | Create pending payment and initialize Paystack | Required |
+| `checkout-payment-status` | Verify transaction with Paystack | Required |
+| `paystack-webhook` | Validate webhook signature and settle verified payment | Disabled; signature checked in code |
+| `checkout-complete` | Atomic stay close and immutable receipt issue | Required |
+| `receipt-verify` | Public token-based read-only receipt lookup | Disabled; 256-bit token checked in code |
 
-These six Edge Functions are not deployed yet. The current project has only public-property-catalog. Calls to missing functions therefore fail safely. No browser-side demo pass, fake payment, fake completion, fake receipt or fake delivery is enabled.
+## Not activated yet
 
-### Server implementation requirements
-
-1. checkout-verify must validate the pass signature, expiry, replay status, stay status, payment records, device binding and on-site evidence. The manual code path must apply a three-attempt lockout.
-2. checkout-payment-start must create the pending payment server-side. Paystack/card secrets and provider credentials must remain server-side. The desk method must create a staff-attributed manual payment record, not accept a browser assertion.
-3. checkout-payment-status must report paid only after trusted provider verification/webhook processing.
-4. checkout-complete must run in one database transaction, enforce the idempotency key, require the folio to be fully settled, mark the reservation checked_out, set the room to cleaning, close the folio, issue the frozen receipt, revoke pass/link credentials, and append the chained audit event. Generate the readable receipt number, HMAC-SHA256 seal and random 128-bit verification token on the server. Store only the token hash. Do not put the HMAC secret or raw token in the database.
-5. receipt-deliver must record each delivery attempt and provider status. SMS must contain a one-time 24-hour receipt link only, never a QR, spoken pass code or booking details. Enforce device binding, alternate-channel approval for new devices, three-try lockout, SIM-change checks where available, and owner SMS settings.
-6. checkout-manager-review must create a manager review and leave the stay open and room unavailable until resolution.
-
-## Receipt snapshot contract
-
-The receipts.snapshot JSON must be a complete, immutable, server-generated transaction snapshot. The viewer tolerates these field names: guest.name, property.name, room.name, check_in, check_out, payment_method, currency, items and total_paid. Keep the authoritative snapshot contract stable when implementing the server.
-
-Corrections must be represented by a credit note or adjustment record, never by updating an issued receipt.
+- Paystack test/live keys and webhook signing secret must be added to Supabase Edge Function secrets before payment requests can run.
+- The Paystack dashboard webhook endpoint must be configured to point to the deployed `paystack-webhook` function.
+- WhatsApp, email and SMS receipt delivery providers and credentials are not configured. The current desk copies the secure receipt link instead of falsely reporting delivery.
+- A live end-to-end payment test still requires a Paystack test key, a real guest profile with an email address, an authorized staff account, and a test reservation/folio.
 
 ## Test plan
 
-- [ ] Scan a valid live QR pass and verify all six server-returned checks.
-- [ ] Enter the spoken code and last four phone digits; confirm three failed attempts lock the code.
-- [ ] Reject an expired, replayed, invalid-signature or wrong-device pass.
-- [ ] Confirm a failed verification cannot proceed to Bill.
-- [ ] Load a folio and verify items, deposit and previously paid amounts.
-- [ ] Confirm pending payment never changes the balance to zero.
-- [ ] Confirm only a trusted paid status changes the balance to zero.
-- [ ] Confirm payment failure leaves the stay open and permits retry.
-- [ ] Double-tap Complete with the same idempotency key; only one receipt and one completion event chain must exist.
-- [ ] Confirm the room moves to cleaning only after server-confirmed completion.
-- [ ] Submit a damage report; verify it enters manager review and the stay remains open.
-- [ ] Block camera permission and verify manual entry remains available.
-- [ ] Test the existing Desk mobile navigation at phone width, plus Check-out layout at 860px and 520px.
-- [ ] Switch Desk dark/light themes while Check-out and Receipts are open.
-- [ ] Verify receipts are read-only, the receipt snapshot is unchanged, and delivery statuses reflect provider callbacks.
-- [ ] Verify unauthorized organizations/property staff cannot read another property's folios or receipts.
+- [ ] Run Paystack test-mode Mobile Money and card payments.
+- [ ] Confirm the Paystack webhook is signature-verified and duplicate webhook delivery is idempotent.
+- [ ] Confirm a wrong amount, currency or reference cannot mark a payment paid.
+- [ ] Confirm pending/failed payments cannot close a folio or reservation.
+- [ ] Confirm parallel payment starts cannot create multiple pending Paystack sessions for one folio.
+- [ ] Confirm a pending damage review blocks checkout and room release.
+- [ ] Confirm successful checkout closes the folio, marks the reservation checked out, and moves the room to cleaning atomically.
+- [ ] Double-submit checkout and confirm only one immutable receipt exists.
+- [ ] Open the public QR link, verify its snapshot, and reject expired/revoked/invalid tokens.
+- [ ] Confirm unauthorized organizations/property staff cannot read another property's folios or receipts.
+- [ ] Test Desk mobile layout and light/dark themes at phone width.
 
-## Known boundary
+## Deployment boundary
 
-The frontend and schema foundation are connected. The secure Edge Functions, payment webhook verification, receipt verification page and delivery providers are backend work and are not represented as complete. The UI will not claim those operations succeeded until those services are deployed.
+The Paystack/receipt database functions and Edge Functions are deployed to the connected Supabase production project. The corresponding source, migration files and frontend changes are committed to `vellara-preview`. The production Git branch `main` has not been merged or changed by this work. Do not consider payment collection live until the Paystack secrets and webhook endpoint are configured and a test transaction passes.
