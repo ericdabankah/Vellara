@@ -1188,7 +1188,7 @@ document.head.append(propertyFormThemeStyles);
     label.textContent = "Staff";
     profile.append(avatar,label);
     staffBar.append(profile);
-    void supabase.auth.getUser().then(({data}) => {
+    const authClient = supabase;\n    if (authClient) void authClient.auth.getUser().then(({data}) => {
       const user = data.user;
       if (!user) { label.textContent = "Sign in"; avatar.textContent = "•"; return; }
       const metadata = user.user_metadata || {};
