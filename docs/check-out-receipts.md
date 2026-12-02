@@ -6,7 +6,7 @@ The Check-out route is mounted inside the existing vanilla TypeScript/Vite Desk 
 
 The Desk navigation order is now: existing workspace items, Check-in, Check-out, Receipts, Settings. Check-in is intentionally a placeholder until its dedicated approved HTML design is supplied.
 
-The separate Receipts route reads issued receipt snapshots and delivery records. It does not recalculate a bill or edit an issued receipt. A QR link is shown only when the secure completion response supplied a link during the current browser session.
+The Check-out completion panel includes an Open full receipt action to move into the separate Receipts route. That route reads issued receipt snapshots and delivery records. It does not recalculate a bill or edit an issued receipt. A QR link is shown only when the secure completion response supplied a link during the current browser session.
 
 ## Database
 
@@ -21,7 +21,7 @@ organization_id is the existing VELLARA tenant/business identifier. The schema a
 - checkout_manager_reviews for damage/missing-item review.
 - audit_log for a hash-linked audit chain.
 
-RLS is enabled on every new table. Authenticated users can read folios, items, payments, receipts, delivery records and manager-review records only where the existing property-role helper grants access. Token tables and audit writes are not exposed to the browser. Receipts have no authenticated update or delete grant. Trusted server functions use the service role for writes.
+RLS is enabled on every new table. Composite foreign keys bind each folio, payment, receipt, delivery, pass and review record to the same organization, property and stay, preventing cross-tenant/property mismatches even if a server write is malformed. Authenticated users can read folios, items, payments, receipts, delivery records and manager-review records only where the existing property-role helper grants access. Token tables and audit writes are not exposed to the browser. Receipts have no authenticated update or delete grant. Trusted server functions use the service role for writes.
 
 The existing rooms.status constraint now accepts cleaning as well as the previous states. Existing reservations.status already supports checked_out.
 
