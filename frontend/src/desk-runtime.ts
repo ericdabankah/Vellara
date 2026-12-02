@@ -1158,7 +1158,7 @@ document.head.append(propertyFormThemeStyles);
       if (["checkin", "check-in", "checkout", "check-out", "receipts"].includes(String(tab.dataset.deskTab || "").toLowerCase())) tab.remove();
       tab.style.transition = "color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease";
     });
-    let frontDeskButton = commandNav.querySelector<HTMLElement>('[data-desk-tab="frontdesk"]');
+    let frontDeskButton = commandNav.querySelector<HTMLButtonElement>('[data-desk-tab="frontdesk"]');
     if (!frontDeskButton) {
       frontDeskButton = document.createElement("button");
       frontDeskButton.type = "button";
