@@ -2011,6 +2011,31 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const rooms=allRoomRows;
     const priorPropertyChoice=(tabWorkspace.querySelector("[data-property-photo-target]") as HTMLSelectElement|null)?.value||"";
     const selectedProperty=allPropertyRows.find(property=>property.id===priorPropertyChoice)||allPropertyRows[0]||null;
+    const propertyLinks=el("section",undefined,"vellara-data-panel");
+    const propertyLinksHead=el("div",undefined,"vellara-panel-heading");
+    propertyLinksHead.append(el("strong","Property mini websites"),el("span",allPropertyRows.length+" properties"));
+    propertyLinks.append(propertyLinksHead);
+    const propertyLinksGrid=el("div",undefined,"vellara-property-grid");
+    propertyLinksGrid.style.padding="14px 16px";
+    allPropertyRows.forEach(property=>{
+      const tile=el("div",undefined,"vellara-property-card");
+      const copy=el("div",undefined,"vellara-property-card-copy");
+      copy.append(el("strong",String(property.name||"Property")),el("span",String(property.city||property.address_line_1||"Location not set")+" · "+String(property.property_type||"Property").replaceAll("_"," ")));
+      const openListing=el("button","Open mini website") as HTMLButtonElement;
+      openListing.type="button";openListing.className="vellara-desk-action secondary";
+      openListing.style.width="auto";openListing.style.minWidth="148px";openListing.style.maxWidth="none";openListing.style.flex="0 0 auto";
+      openListing.addEventListener("click",()=>{
+        const url="/stays.html?workspace="+encodeURIComponent(activeOrgId)+"&property="+encodeURIComponent(property.id);
+        window.open(url,"_blank","noopener");
+      });
+      tile.append(copy,openListing);propertyLinksGrid.append(tile);
+    });
+    if(!allPropertyRows.length){
+      const empty=el("div",undefined,"vellara-data-empty");
+      empty.append(el("strong","No property websites yet"),el("span","Create a property to generate its individual mini-website link."));
+      propertyLinksGrid.append(empty);
+    }
+    propertyLinks.append(propertyLinksGrid);
     const propertyRooms=selectedProperty?rooms.filter(r=>r.property_id===selectedProperty.id):rooms;
     const totalCapacity=propertyRooms.reduce((sum,r)=>sum+Math.max(0,Number(r.capacity)||0),0),available=propertyRooms.filter(r=>r.status==="available").length,occupied=propertyRooms.filter(r=>r.status==="occupied").length;
     const propertyGallery=el("section",undefined,"vellara-data-panel");
@@ -2036,7 +2061,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     if(!filtered.length){const empty=el("div",undefined,"vellara-data-empty");empty.style.gridColumn="1/-1";empty.append(el("strong",rooms.length?"No matching rooms":allPropertyRows.length?"No rooms registered yet":"Create your first property"),el("span",rooms.length?"Try a different search or status filter.":allPropertyRows.length?"Add rooms to this property to begin tracking capacity and availability.":"Create a property first. Once it is saved, you can add property photographs and register its rooms."));grid.append(empty);}panel.append(grid);
     const detail=el("aside",undefined,"vellara-data-panel"),dh=el("div",undefined,"vellara-panel-heading");dh.append(el("strong","Room details"),el("span",selected?"Selected room":"No selection"));detail.append(dh);
     const body=el("div",undefined,"vellara-data-detail");if(selected){body.append(el("div","Room "+String(selected.room_number||"Unnumbered"),"vellara-data-detail-title"),el("div",String(selected.room_type||"Room type not set")+" · "+String(selected.floor_label||"Floor not set"),"vellara-data-detail-meta"),pill(String(selected.status||"unknown").replaceAll("_"," "),"green"));const fields=el("div",undefined,"vellara-data-fields");const field=(a:string,b:string)=>{const x=el("div",undefined,"vellara-data-field");x.append(el("label",a),el("span",b));fields.append(x);};field("Capacity",String(selected.capacity??"Not set"));field("Nightly rate",selected.nightly_rate_minor==null?"Not set":String(selected.currency||"")+" "+(Number(selected.nightly_rate_minor)/100).toFixed(2));field("Room number",String(selected.room_number||"Not set"));field("Floor",String(selected.floor_label||"Not set"));field("Created",formatDate(selected.created_at));field("Updated",formatDate(selected.updated_at));body.append(fields);body.append(el("div",selected.notes||"No room notes recorded.","vellara-call-detail-note"));const gallery=el("section",undefined,"vellara-room-gallery"),galleryHead=el("div",undefined,"vellara-room-gallery-head");const roomPhotos=allPropertyMedia.filter(item=>item.room_id===selected.id).sort((a,b)=>Number(a.display_order||0)-Number(b.display_order||0));galleryHead.append(el("strong","Room photos"));const addPhotos=el("button",roomPhotos.length?"+ Add photos":"Add photos") as HTMLButtonElement;addPhotos.type="button";addPhotos.className="vellara-desk-action";addPhotos.style.width="auto";addPhotos.style.minWidth="112px";addPhotos.style.maxWidth="none";addPhotos.style.height="36px";addPhotos.style.minHeight="36px";addPhotos.style.maxHeight="36px";addPhotos.style.flex="0 0 auto";addPhotos.style.fontSize="11px";addPhotos.disabled=!propertyMediaAvailable||!selected.property_id;addPhotos.title=addPhotos.disabled?"Property media storage is not available for this workspace yet.":"Upload photos for this room";const selectedPropertyForRoom=allPropertyRows.find(property=>property.id===selected.property_id);if(selectedPropertyForRoom)addPhotos.addEventListener("click",()=>openPropertyMediaUploader(selectedPropertyForRoom,selected));galleryHead.append(addPhotos);gallery.append(galleryHead);if(roomPhotos.length){const galleryGrid=el("div",undefined,"vellara-room-gallery-grid");roomPhotos.forEach(item=>{const tile=el("div",undefined,"vellara-room-gallery-item");const img=el("img") as HTMLImageElement;img.alt=item.alt_text||"Room photo";img.loading="lazy";tile.append(img);if(item.is_cover)tile.append(el("span","Cover","vellara-room-gallery-cover"));galleryGrid.append(tile);void db.storage.from("property-assets").createSignedUrl(item.storage_path,3600).then((result:Row)=>{if(result.data?.signedUrl&&img.isConnected)img.src=result.data.signedUrl;}).catch(()=>{});});gallery.append(galleryGrid);}else{gallery.append(el("div",undefined,"vellara-room-gallery-empty",));const empty=gallery.lastElementChild as HTMLElement;empty.textContent=propertyMediaAvailable?"No room photos have been added yet. Add a few clear images so the listing has a visual reference.":"Photo uploads will appear here when the property-media storage migration is enabled."; }body.append(gallery);}else{const empty=el("div",undefined,"vellara-data-empty");empty.append(el("strong","No room selected"),el("span","Select a room to inspect its inventory details."));body.append(empty);}detail.append(body);
-    const layout=el("div",undefined,"vellara-data-layout");layout.append(panel,detail);tabWorkspace.replaceChildren(header,propertyGallery,metrics,layout);
+    const layout=el("div",undefined,"vellara-data-layout");layout.append(panel,detail);tabWorkspace.replaceChildren(header,propertyLinks,propertyGallery,metrics,layout);
     const propertyPhotoTarget=tabWorkspace.querySelector("[data-property-photo-target]") as HTMLSelectElement|null;if(propertyPhotoTarget)propertyPhotoTarget.addEventListener("change",()=>renderPropertiesWorkspace());
     const si=tabWorkspace.querySelector("[data-property-search]") as HTMLInputElement|null,fi=tabWorkspace.querySelector("[data-property-filter]") as HTMLSelectElement|null;
     if(si)si.addEventListener("input",()=>{const pos=si.selectionStart;renderPropertiesWorkspace();const next=tabWorkspace.querySelector("[data-property-search]") as HTMLInputElement|null;if(next){next.focus();if(pos!==null)next.setSelectionRange(pos,pos);}});
