@@ -85,7 +85,11 @@ export default {
     if (origin && !cors.has("access-control-allow-origin")) {
       return json({ error: { code: "FORBIDDEN", message: "This browser origin is not allowed.", request_id: requestId } }, 403, { "x-request-id": requestId, vary: "Origin" });
     }
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...Object.fromEntries(cors), "x-request-id": requestId } });
+    if (request.method === "OPTIONS") {
+      const preflightHeaders = new Headers(cors);
+      preflightHeaders.set("x-request-id", requestId);
+      return new Response(null, { status: 204, headers: preflightHeaders });
+    }
 
     const url = new URL(request.url);
     let response: Response;
