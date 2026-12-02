@@ -5,14 +5,14 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
-const allowedOrigins = new Set([
-  "https://vellara-37a.pages.dev",
-  "https://vellara-preview.vellara-37a.pages.dev",
-  "http://localhost:5173",
-]);
+function isAllowedOrigin(origin:string|null):boolean {
+ if(!origin)return false;
+ if(origin==="http://localhost:5173")return true;
+ try{const u=new URL(origin);return u.protocol==="https:"&&(u.hostname==="vellara-37a.pages.dev"||u.hostname.endsWith(".vellara-37a.pages.dev"));}catch{return false;}
+}
 function json(status: number, body: Record<string, unknown>, origin: string | null) {
   const headers = new Headers({ ...corsHeaders, "Content-Type": "application/json" });
-  if (origin && allowedOrigins.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+  if (isAllowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
   return new Response(JSON.stringify(body), { status, headers });
 }
 function hex(bytes: Uint8Array) {
@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
     const headers = new Headers(corsHeaders);
-    if (origin && allowedOrigins.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+    if (isAllowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
     return new Response(null, { status: 204, headers });
   }
   if (req.method !== "POST") return json(405, { error: "Method not allowed." }, origin);
