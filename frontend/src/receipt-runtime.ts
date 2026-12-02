@@ -149,6 +149,7 @@ async function renderReceipt(host: HTMLElement, row: ReceiptRow): Promise<void> 
         '<div class="vlr-receipt-field"><span>Paid via</span><b>' + esc(paidVia) + '</b></div>' +
         '<div class="vlr-receipt-field"><span>Check-in</span><b>' + esc(checkIn) + '</b></div>' +
         '<div class="vlr-receipt-field"><span>Check-out</span><b>' + esc(checkOut) + '</b></div>' +
+        '<div class="vlr-receipt-field"><span>Deposit applied</span><b>' + esc(fmtMoney(value(snap, "deposit_held"), currency)) + '</b></div>' +
       '</div>' +
       '<div class="vlr-receipt-lines">' + (itemRows || '<div class="vlr-receipt-sub">The frozen receipt snapshot contains no line-item breakdown.</div>') + '</div>' +
       '<div class="vlr-receipt-total"><span>TOTAL PAID</span><strong>' + esc(fmtMoney(total === "—" ? 0 : total, currency)) + '</strong></div>' +
