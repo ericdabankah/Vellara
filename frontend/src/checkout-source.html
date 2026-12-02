@@ -150,7 +150,7 @@ h1{font-size:28px}
       <form class="manual" id="manual" autocomplete="off">
         <label for="code">No camera? Spoken code from the guest's pass</label>
         <div class="row2">
-          <input type="text" id="code" placeholder="amber lagoon nine" required>
+          <input type="text" id="code" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required>
           <input type="tel" id="last4" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Last 4 digits of guest phone" required>
         </div>
         <p class="mut" style="font-size:12px">Needs the last 4 digits of the guest's phone too. Three wrong tries lock the code.</p>
@@ -160,7 +160,7 @@ h1{font-size:28px}
       </form>
     </section>
     <section class="card stage" aria-live="polite">
-      <div class="pane show" id="p0"><div class="empty"><div class="pulse"></div><h2>Waiting for a pass</h2><p class="mut" style="max-width:36ch">Scan the guest's live QR code or enter their code. Screenshots are refused.</p></div></div>
+      <div class="pane show" id="p0"><div class="empty"><div class="pulse"></div><h2>Waiting for a pass</h2><p class="mut" style="max-width:36ch">Scan the guest's QR pass or enter the spoken code. A QR screenshot can be copied, so always match the guest's name to their ID.</p></div></div>
       <div class="pane" id="p1">
         <div class="vh"><h2 class="vt" id="vt">Checking the pass</h2><span class="chip" id="risk"></span></div>
         <div class="vgrid"><dl id="det"></dl><div id="seal" aria-label="Seal from the server"></div></div>
