@@ -13,6 +13,27 @@ const sg=(items,on)=>`<div class="vp-seg">${items.map(([k,l])=>`<button data-f="
 const wave=(ai,d)=>`<div class="vp-wv ${ai?'ai':''}">${Array.from({length:44},(_,i)=>`<i style="height:${10+Math.abs(Math.sin(i*1.7)*Math.cos(i*.45))*80}%"></i>`).join('')}<span>${d}</span></div>`;
 const st={calls:{q:'',f:'all',i:0},guests:{q:'',f:'all',i:0},bookings:{selectedId:''}};
 const P={};
+const openGuestRegistration=()=>{
+ const dialog=document.createElement('dialog');
+ dialog.style.cssText='width:min(500px,calc(100vw - 28px));max-height:calc(100vh - 32px);overflow:auto;border:1px solid var(--line);border-radius:20px;padding:0;background:var(--s1);color:var(--tx);box-shadow:0 28px 80px rgba(0,0,0,.32)';
+ dialog.innerHTML='<form style="padding:24px;display:grid;gap:13px"><h2 style="margin:0;font-size:22px">Register a guest</h2><p style="margin:0;color:var(--mut);font-size:13px">Guest ID is generated automatically after saving. Phone number is optional.</p><label style="display:grid;gap:6px;font-size:11px;font-weight:700;color:var(--mut)">FULL NAME<input name="full_name" required style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--s0);color:var(--tx)"></label><label style="display:grid;gap:6px;font-size:11px;font-weight:700;color:var(--mut)">PHONE / WHATSAPP · OPTIONAL<input name="phone" type="tel" style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--s0);color:var(--tx)"></label><label style="display:grid;gap:6px;font-size:11px;font-weight:700;color:var(--mut)">EMAIL · OPTIONAL<input name="email" type="email" style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--s0);color:var(--tx)"></label><label style="display:grid;gap:6px;font-size:11px;font-weight:700;color:var(--mut)">NOTES · OPTIONAL<input name="notes" style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--s0);color:var(--tx)"></label><div data-form-error role="alert" style="min-height:18px;color:var(--gold);font-size:12px"></div><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn o" data-cancel>Cancel</button><button type="submit" class="btn" data-save>Save guest</button></div></form>';
+ const form=dialog.querySelector('form'),error=dialog.querySelector('[data-form-error]'),save=dialog.querySelector('[data-save]');
+ dialog.querySelector('[data-cancel]').addEventListener('click',()=>dialog.close());
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();error.textContent='';save.disabled=true;save.textContent='Saving…';
+  const values=Object.fromEntries(new FormData(form).entries());
+  try{
+   const result=await VP.createGuest(values),g=result.guest;
+   const mapped={id:g.id,guestCode:g.guest_code,n:g.full_name,g:'new',s:0,sp:'0',avg:'—',l:'No recent activity',like:Array.isArray(g.tags)?g.tags:[],h:[]};
+   const index=DATA.guests.findIndex(item=>item.id===g.id);
+   if(index>=0)DATA.guests[index]={...DATA.guests[index],...mapped};else DATA.guests.unshift(mapped);
+   st.guests.q='';st.guests.i=0;dialog.close();VP.go('guests');
+   if(!result.created)window.alert('Existing guest matched. Guest ID: '+g.guest_code);
+  }catch(err){error.textContent=err instanceof Error?err.message:'Guest could not be saved.';save.disabled=false;save.textContent='Save guest';}
+ });
+ dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
+};
+
 /* ===== pages ===== */
 P.calls=el=>{const S=st.calls,L=DATA.calls.filter(c=>(S.f==='all'||c.by===S.f)&&(c.n+c.i).toLowerCase().includes(S.q));if(!L.includes(DATA.calls[S.i]))S.i=DATA.calls.indexOf(L[0]);const c=DATA.calls[S.i];
 el.innerHTML=hd('Front desk','Calls','Every conversation the receptionist and your team handled',`<button class="btn o">Export</button>`)+kp('calls',1)+`<div class="vp-tb"><input class="vp-q" placeholder="Search callers or topics" value="${S.q}">${sg([['all','All'],['x','Missed / failed']],S.f)}</div><div class="vp-ms"><div class="card">${L.map(x=>`<div class="vp-r ${x===c?'s':''}" data-i="${DATA.calls.indexOf(x)}"><span class="vp-d ${x.by==='hu'?'':x.by}"></span><div><b>${x.n}</b><small>${x.i}</small></div><div class="e">${x.t} · ${x.d}<br><span class="vp-t ${x.by==='ai'?'ai':x.by==='x'?'x':''}">${x.o}</span></div></div>`).join('')||'<small>No calls match.</small>'}</div>${c?`<div class="card"><div class="vp-dh"><div class="vp-av">${c.n[0]}</div><div><b>${c.n}</b><small>${c.t} · ${c.i}</small></div><span class="vp-t ${c.by==='ai'?'ai':c.by==='x'?'x':''}">${c.by==='ai'?'AI handled':c.by==='hu'?'Front desk':'Missed'}</span></div>${wave(c.by==='ai',c.d)}<div class="vp-tx">${c.x.map(([w,t,m])=>`<p class="${w}"><span>${{ai:'Receptionist',hu:'Front desk',g:'Guest'}[w]} · ${t}</span>${m}</p>`).join('')}</div><div class="vp-ac"><span class="vp-t q">${c.next}</span><button class="btn o" style="margin-left:auto">Open guest</button><button class="btn">Call back</button></div></div>`:''}</div>`};
@@ -44,8 +65,22 @@ P.checkin=el=>{el.innerHTML=hd('Operations','Check-in','The dedicated Check-in s
 P.checkout=el=>mountCheckoutPage(el);
 P.receipts=el=>mountReceiptPage(el);
 /* ===== public API: VP.mount(rootEl) · VP.go('calls'|'guests'|'bookings'|'properties'|'settings') ===== */
-const VP={mount(root){this.root=root;root.innerHTML=Object.keys(P).map(k=>`<section class="vp-pg" id="vp-pg-${k}"></section>`).join('');
-root.addEventListener('click',e=>{const r=e.target.closest('.vp-r[data-i]'),b=e.target.closest('.vp-seg:not([data-one]) button'),booking=e.target.closest('.vp-bk[data-reservation-id]'),attention=e.target.closest('.vp-attn[data-reservation-id]'),metric=e.target.closest('.vp-kpi-link[data-kpi-action]');const pg=e.target.closest('.vp-pg');if(!pg)return;const k=pg.id.slice(6);if((booking||attention)&&k==='bookings'){st.bookings.selectedId=(booking||attention).dataset.reservationId||'';P.bookings(pg);return}if(metric&&k==='bookings'){const target=metric.dataset.kpiAction==='3'?pg.querySelector('.vp-attn'):pg.querySelector('#vp-booking-calendar');target?.scrollIntoView({behavior:'smooth',block:'center'});return}if(r&&st[k]){st[k].i=+r.dataset.i;P[k](pg)}if(b&&st[k]){st[k].f=b.dataset.f;P[k](pg)}});
+const VP={createGuest:async(input)=>{
+ const workspaceId=localStorage.getItem("vellara.activeWorkspaceId")||"";
+ if(!workspaceId)throw new Error("No active workspace is selected.");
+ const {data:{user},error:userError}=await supabase.auth.getUser();
+ if(userError||!user)throw new Error("Sign in again before registering a guest.");
+ const fullName=String(input.full_name||"").trim().replace(/\s+/g," ");
+ if(!fullName)throw new Error("Guest name is required.");
+ const raw=String(input.phone||"").trim();let phoneE164=null;
+ if(raw){const digits=raw.replace(/\D/g,"");phoneE164=raw.startsWith("+")?"+"+digits:digits.startsWith("0")&&digits.length===10?"+233"+digits.slice(1):digits.startsWith("233")?"+"+digits:"+"+digits;if(phoneE164.length<8||phoneE164.length>16)throw new Error("Enter a valid phone number or leave it blank.");}
+ const columns="id,guest_code,full_name,phone_e164,email,notes,tags,source,created_at,updated_at";
+ if(phoneE164){const existing=await supabase.from("guests").select(columns).eq("organization_id",workspaceId).eq("phone_e164",phoneE164).maybeSingle();if(existing.error)throw existing.error;if(existing.data)return {guest:existing.data,created:false};}
+ const saved=await supabase.from("guests").insert({organization_id:workspaceId,full_name:fullName,phone_e164:phoneE164,email:String(input.email||"").trim()||null,notes:String(input.notes||"").trim(),source:"owner_desk"}).select(columns).single();
+ if(saved.error){if(saved.error.code==="23505"&&phoneE164){const raced=await supabase.from("guests").select(columns).eq("organization_id",workspaceId).eq("phone_e164",phoneE164).maybeSingle();if(!raced.error&&raced.data)return {guest:raced.data,created:false};}throw saved.error;}
+ return {guest:saved.data,created:true};
+},mount(root){this.root=root;root.innerHTML=Object.keys(P).map(k=>`<section class="vp-pg" id="vp-pg-${k}"></section>`).join('');
+root.addEventListener('click',e=>{const addGuest=e.target.closest('[data-add-guest]');if(addGuest){openGuestRegistration();return}const r=e.target.closest('.vp-r[data-i]'),b=e.target.closest('.vp-seg:not([data-one]) button'),booking=e.target.closest('.vp-bk[data-reservation-id]'),attention=e.target.closest('.vp-attn[data-reservation-id]'),metric=e.target.closest('.vp-kpi-link[data-kpi-action]');const pg=e.target.closest('.vp-pg');if(!pg)return;const k=pg.id.slice(6);if((booking||attention)&&k==='bookings'){st.bookings.selectedId=(booking||attention).dataset.reservationId||'';P.bookings(pg);return}if(metric&&k==='bookings'){const target=metric.dataset.kpiAction==='3'?pg.querySelector('.vp-attn'):pg.querySelector('#vp-booking-calendar');target?.scrollIntoView({behavior:'smooth',block:'center'});return}if(r&&st[k]){st[k].i=+r.dataset.i;P[k](pg)}if(b&&st[k]){st[k].f=b.dataset.f;P[k](pg)}});
 root.addEventListener('keydown',e=>{const metric=e.target.closest('.vp-kpi-link[data-kpi-action]');if(metric&&(e.key==='Enter'||e.key===' ')){e.preventDefault();metric.click()}});
 root.addEventListener('input',e=>{if(e.target.classList.contains('vp-q')){const pg=e.target.closest('.vp-pg'),k=pg.id.slice(6),p=e.target.selectionStart;st[k].q=e.target.value.toLowerCase();P[k](pg);const q=$('.vp-q',pg);q.focus();q.setSelectionRange(p,p)}})},
 go(k){if(!P[k])return;$$('.vp-pg',this.root).forEach(p=>p.classList.toggle('on',p.id==='vp-pg-'+k));P[k]($('#vp-pg-'+k));$$('[data-vp]').forEach(b=>b.classList.toggle('a',b.dataset.vp===k))}};
