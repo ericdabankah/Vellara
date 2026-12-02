@@ -1,2 +1,11 @@
-import { defineWorkersConfig } from "@cloudflare/vitest-pool-workers/config";
-export default defineWorkersConfig({ test: { poolOptions: { workers: { wrangler: { configPath: "./cloudflare.config.ts" } } } } });
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  plugins: [
+    cloudflareTest({
+      config: "./cloudflare.config.ts",
+      remoteBindings: false,
+    }),
+  ],
+});
