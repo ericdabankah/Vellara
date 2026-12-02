@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Sample Stays Accra · Browse properties</title><meta name="color-scheme" content="light dark">
+<style>
+:root{color-scheme:dark;--bg:#060706;--s1:#111311;--s2:#1A1D1A;--line:rgba(255,255,255,.12);--tx:#F4F2EC;--mut:#A3A89F;--gold:#E2BF77;--gl:rgba(226,191,119,.12);--ink:#F4F2EC;--g1:#F0D9A4;--g2:#E5805B;--bad:#F08A7E;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#060706;--s1:#111311;--s2:#1A1D1A;--line:rgba(255,255,255,.12);--tx:#F4F2EC;--mut:#A3A89F;--gold:#E2BF77;--gl:rgba(226,191,119,.12);--g2:#E5805B;--ink:#F4F2EC;--bad:#E4837A}}
+:root[data-theme="dark"]{--bg:#060706;--s1:#111311;--s2:#1A1D1A;--line:rgba(255,255,255,.12);--tx:#F4F2EC;--mut:#A3A89F;--gold:#E2BF77;--gl:rgba(226,191,119,.12);--g2:#E5805B;--ink:#F4F2EC;--bad:#E4837A}
+*{box-sizing:border-box}html,body{height:auto}body{margin:0;background:radial-gradient(900px 480px at 8% -6%,var(--gl),transparent),var(--bg);color:var(--tx);font:15px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;background-color:var(--bg)}
+.ser{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:500;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}header b{font-size:22px}
+.btn{border:1px solid var(--line);background:var(--s1);border-radius:12px;padding:9px 16px;font-weight:600;font-size:13.5px;min-height:40px}.btn.p{background:var(--g2);color:#1A0D08;border-color:transparent}.btn:hover{filter:brightness(1.05)}.btn.d{color:var(--bad)}
+.hero{padding:clamp(28px,6vw,64px) 0 28px;max-width:720px}.hero h1{font-size:clamp(34px,6vw,60px);line-height:1.04;margin:0 0 14px}.hero p{color:var(--mut);font-size:17px;margin:0 0 22px;max-width:52ch}
+.sb{display:flex;gap:10px;flex-wrap:wrap}.sb input{flex:1;min-width:220px}
+input,select,textarea{border:1px solid var(--line);background:var(--s1);border-radius:12px;padding:10px 14px;min-height:42px;width:100%}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--g2);outline-offset:2px}
+.lay{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start;padding-bottom:60px}@media(max-width:860px){.lay{grid-template-columns:1fr}}
+aside{position:sticky;top:12px;background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:20px}@media(max-width:860px){aside{position:static}aside:not(.open) .fb{display:none}}
+aside h2{font-size:17px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}.fg{padding:14px 0;border-top:1px solid var(--line)}.fg>label,.fg>b{display:block;font-weight:600;font-size:13.5px;margin-bottom:8px}
+.ch{display:flex;flex-wrap:wrap;gap:7px}.ch button{border:1px solid var(--line);background:var(--s2);border-radius:99px;padding:6px 13px;font-size:13px;font-weight:600;color:var(--mut)}.ch .a{background:var(--gl);border-color:var(--gold);color:var(--gold)}
+.ck{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:13.5px}.ck label{display:flex;gap:8px;align-items:center}.ck input{width:auto;min-height:0}
+.st{display:flex;align-items:center;gap:12px}.st button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--s2);font-size:18px}.st b{min-width:22px;text-align:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}.top select{width:auto}.top span{color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;transition:.25s;cursor:pointer;text-align:left;padding:0}.card:hover{transform:translateY(-3px);box-shadow:0 24px 40px -26px rgba(84,56,10,.55)}
+.cv{position:relative;aspect-ratio:4/3;display:flex;align-items:flex-end;padding:14px;color:#FFF8E6;background-size:cover;background-position:center}.cv.g0{background-image:linear-gradient(135deg,#0F5C48,#4FA585)}.cv.g1{background-image:linear-gradient(135deg,#B8481F,#EDA06E)}.cv.g2{background-image:linear-gradient(135deg,#8A5A1C,#E0B25E)}.cv.g3{background-image:linear-gradient(135deg,#5B2A3E,#C4738D)}.cv.g4{background-image:linear-gradient(135deg,#183A2E,#7DB898)}
+.cv i{position:absolute;right:16px;top:6px;font:500 84px/1 Georgia,serif;opacity:.22;font-style:normal}.cv .t{background:rgba(11,12,10,.55);backdrop-filter:blur(6px);border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:600}
+.hb{position:absolute;top:12px;left:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(11,12,10,.5);color:#fff;font-size:17px}.hb.on{color:#FF9C7A}
+.cb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}.cb h3{margin:0;font-size:19px}.cb small{color:var(--mut)}.sp{display:flex;gap:14px;font-size:13px;color:var(--mut);flex-wrap:wrap}.pr{margin-top:auto;padding-top:10px;display:flex;justify-content:space-between;align-items:baseline}.pr b{font-size:20px;color:#5FD1A6}.na{color:var(--bad);font-weight:600;font-size:13px}
+.em{padding:60px 20px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:22px}
+dialog{border:0;border-radius:26px;padding:0;background:var(--s1);color:var(--tx);width:min(880px,calc(100vw - 24px));max-height:calc(100vh - 24px);box-shadow:0 40px 80px -20px rgba(0,0,0,.5)}dialog::backdrop{background:rgba(11,12,10,.6)}
+.dm{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}@media(max-width:760px){.dm{grid-template-columns:1fr}}.dm .l{padding:0}.dm .cv{aspect-ratio:16/10;border-radius:0}.dm .in{padding:22px 26px}.dm .r{padding:24px 26px;background:var(--s2)}
+.sp4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}.sp4 div{background:var(--s2);border-radius:14px;padding:11px 14px}.sp4 b{display:block}.sp4 small{color:var(--mut)}.tg{display:flex;flex-wrap:wrap;gap:7px}.tg span{background:var(--gl);color:var(--gold);border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:600}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.tot{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0;font-size:15px}.tot b{font-size:22px}.ok{background:var(--gl);border-radius:14px;padding:14px;color:var(--gold);font-weight:600}.er{color:var(--bad);font-size:13px;margin:6px 0}
+.x{position:absolute;right:14px;top:14px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(11,12,10,.55);color:#fff;font-size:18px}
+.fm{padding:24px 28px;display:grid;gap:12px}.fm .f2{margin:0}.fm label{font-size:13px;font-weight:600;display:block;margin-bottom:5px}
+.rq{padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+</style></head><body>
+<div class="wrap">
+<header><b class="ser">Sample Stays Accra</b><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="own" hidden>Booking contact</button><button class="btn p" id="add" hidden>Add property</button><button class="btn" id="sv">Saved <span id="sc">0</span></button></div></header>
+<section class="hero"><h1 class="ser">Find the room that suits your trip.</h1><p>Browse every property we manage in Accra. Filter by type, capacity and price, then send a booking request in a minute.</p><div class="sb"><input id="q" type="search" placeholder="Search by name or area" aria-label="Search properties"></div></section>
+<div class="lay"><aside id="side"><h2 class="ser">Filters <button class="btn" id="ft" style="display:none">Show</button></h2><div class="fb">
+<div class="fg"><b>Type</b><div class="ch" id="ty"></div></div>
+<div class="fg"><b>Guests</b><div class="st"><button id="gm" aria-label="Fewer guests">−</button><b id="gv">1</b><button id="gp" aria-label="More guests">+</button><span style="color:var(--mut);font-size:13px">or more</span></div></div>
+<div class="fg"><label for="pm">Max price per night: <b id="pv"></b></label><input id="pm" type="range" step="50" style="padding:0;min-height:0"></div>
+<div class="fg"><label for="bd">Bedrooms</label><select id="bd"><option value="0">Any</option><option value="1">1 or more</option><option value="2">2 or more</option><option value="3">3 or more</option></select></div>
+<div class="fg"><b>Amenities</b><div class="ck" id="am"></div></div>
+<div class="fg"><label class="ck" style="display:flex"><input type="checkbox" id="av"> Available now only</label></div>
+<button class="btn" id="rs" style="width:100%">Reset filters</button></div></aside>
+<main><div class="top"><span id="ct"></span><select id="so" aria-label="Sort"><option value="r">Recommended</option><option value="pa">Price, low to high</option><option value="pd">Price, high to low</option><option value="c">Largest capacity</option></select></div><div class="grid" id="gr"></div></main></div></div>
+<dialog id="dd"></dialog><dialog id="df"></dialog>
+<script type="module" src="/stays-runtime.js"></script></body></html>
