@@ -113,25 +113,22 @@ const checkoutApi = {
     };
   },
   async startPayment(stayId: string, method: string) {
-    const result = await invoke<any>("checkout-payment-start", { stayId, method });
+    const result = await invoke<any>("checkout-payment-start", { stayId, method }, { "Idempotency-Key": crypto.randomUUID() });
     if (!result.ref) throw new Error("The payment service did not return a payment reference.");
-    return { ref: String(result.ref) };
+    if (result.status === "paid") return { ref: String(result.ref), authorization_url: "", status: "paid" as const };
+    if (!result.authorization_url) throw new Error("A previous payment is still pending. Check its status before starting another payment.");
+    return { ref: String(result.ref), authorization_url: String(result.authorization_url), status: "pending" as const };
   },
   async pollPayment(ref: string) {
     const result = await invoke<any>("checkout-payment-status", { ref });
     if (!["paid", "pending", "failed"].includes(result.status)) throw new Error("The payment service returned an invalid status.");
-    return { status: result.status as "paid" | "pending" | "failed" };
+    return { status: result.status as "paid" | "pending" | "failed", authorization_url: typeof result.authorization_url === "string" ? result.authorization_url : null };
   },
-  async complete(stayId: string, idempotencyKey: string) {
-    const result = await invoke<any>("checkout-complete", { stayId }, { "Idempotency-Key": idempotencyKey });
+  async complete(stayId: string, idempotencyKey: string, handback: { keyReturned: boolean; roomChecked: boolean }) {
+    const result = await invoke<any>("checkout-complete", { stayId, ...handback }, { "Idempotency-Key": idempotencyKey });
     if (!Array.isArray(result.events) || !result.receipt?.no || !result.receipt?.seal || !result.receipt?.url) throw new Error("The completion service returned an incomplete receipt.");
     try { sessionStorage.setItem("vellara.receipt.url." + stayId, String(result.receipt.url)); } catch { /* optional session-only QR cache */ }
     return result;
-  },
-  async sendReceipt(stayId: string, channel: string) {
-    const result = await invoke<any>("receipt-deliver", { stayId, channel });
-    if (result.ok !== true) throw new Error(result.message || "Receipt delivery was not confirmed.");
-    return { ok: true };
   },
   async sendManagerReview(report: string) {
     if (!activeStayId) throw new Error("Verify a guest pass before submitting a room review.");
@@ -229,17 +226,14 @@ export function mountCheckoutPage(host: HTMLElement): void {
     event.preventDefault();
     event.stopImmediatePropagation();
     const button = event.currentTarget as HTMLButtonElement;
-    const channel = wrapper.querySelector<HTMLElement>("#seg [aria-pressed=true]")?.dataset.ch || "whatsapp";
     const info = wrapper.querySelector<HTMLElement>("#chInfo");
+    let url = "";
+    try { url = sessionStorage.getItem("vellara.receipt.url." + activeStayId) || ""; } catch { /* optional session storage */ }
+    if (!url) { if (info) info.textContent = "The secure receipt link is unavailable in this browser session. Open the issued receipt from the Receipts workspace."; return; }
     button.disabled = true;
-    try {
-      await checkoutApi.sendReceipt(activeStayId, channel);
-      if (info) info.textContent = "Receipt delivery confirmed by the delivery service.";
-    } catch (error) {
-      if (info) info.textContent = error instanceof Error ? error.message : "Receipt delivery could not be confirmed.";
-    } finally {
-      button.disabled = false;
-    }
+    try { await navigator.clipboard.writeText(url); if (info) info.textContent = "Secure receipt link copied. It expires after 365 days."; }
+    catch { if (info) info.textContent = "Copy was blocked by this browser. Use the QR code to open the secure receipt."; }
+    finally { button.disabled = false; }
   }, true);
 
   wrapper.querySelector<HTMLButtonElement>("#done")?.addEventListener("click", async event => {
