@@ -22,10 +22,9 @@ async function load(): Promise<void> {
     put("number", receipt.number); put("issued", "Issued " + new Date(receipt.issuedAt).toLocaleString());
     put("guest", snap.guest?.name); put("property", snap.property?.name);
     put("room", snap.room?.name); put("checkin", snap.check_in); put("checkout", snap.check_out);
-    put("method", snap.payment_method); put("total", money(snap.total_paid, currency)); put("seal", receipt.seal);
+    put("method", snap.payment_method); put("deposit", money(snap.deposit_held, currency)); put("total", money(snap.total_paid, currency)); put("seal", receipt.seal);
     const items = el("items"); items.replaceChildren();
     for (const item of Array.isArray(snap.items) ? snap.items : []) items.append(line(item.label, item.amount, currency));
-    if (snap.deposit_held) items.append(line("Deposit held", -Number(snap.deposit_held), currency));
     status.textContent = "Verified · Paid · Completed";
     status.style.color = "var(--ok)";
     el("receipt").hidden = false;
