@@ -22,6 +22,19 @@ nav.querySelectorAll<HTMLButtonElement>("button").forEach((button, index) => {
   button.dataset.deskTab = destinations[index] ?? "command";
 });
 
+const addWorkflowNav = (tab: string, label: string, svg: string) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.dataset.deskTab = tab;
+  button.innerHTML = svg;
+  nav.append(button);
+};
+addWorkflowNav("checkin", "Check-in", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M8 8h8M8 12h5M9 19v-3h6v3M3 19h18"/></svg>');
+addWorkflowNav("checkout", "Check-out", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M7 3v4m10-4v4M5 7v13h14V7"/><path d="m9 14 2 2 4-4"/></svg>');
+addWorkflowNav("receipts", "Receipts", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>');
+
 const settingsButton = document.createElement("button");
 settingsButton.type = "button";
 settingsButton.className = "vellara-settings-nav";
@@ -57,9 +70,9 @@ conciergeStyle.textContent = `
   }
   @media(max-width:720px){
     .app{grid-template-columns:1fr}
-    .rail{display:flex!important;position:fixed!important;z-index:60;left:12px;right:12px;bottom:12px;top:auto;inset:auto 12px 12px;height:62px;min-height:62px;width:auto;flex-direction:row;justify-content:space-around;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);box-shadow:var(--sh);overflow:visible}
+    .rail{display:flex!important;position:fixed!important;z-index:60;left:12px;right:12px;bottom:12px;top:auto;inset:auto 12px 12px;height:62px;min-height:62px;width:auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:2px;padding:6px 8px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);box-shadow:var(--sh);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
     .rail .logo{display:none}
-    .rail .vellara-settings-nav{margin-top:0}
+    .rail .vellara-settings-nav{margin-top:0;margin-left:auto;flex:0 0 40px}.rail button{flex:0 0 40px;width:40px;height:44px}
     main{grid-column:1;padding:16px 16px 92px!important}
     #vp-root.vp{padding:18px 0 96px}
     #vp-root .vp-k{grid-template-columns:repeat(2,minmax(0,1fr))}
