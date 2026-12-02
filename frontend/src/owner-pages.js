@@ -1,3 +1,5 @@
+import { mountCheckoutPage } from "./checkout-runtime";
+import { mountReceiptPage } from "./receipt-runtime";
 /* VELLARA Owner Desk pages */
 (()=>{
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],ini=n=>n.split(' ').map(x=>x[0]).slice(0,2).join('');
@@ -27,6 +29,9 @@ $$('.vp-seg[data-one],.vp-cps',el).forEach(w=>w.onclick=e=>{const b=e.target.clo
 const greeting=$('.vp-gr',el);if(greeting)greeting.oninput=e=>{$('#vp-pvt',el).textContent=e.target.value;dirty()};
 bar.onclick=e=>{if(e.target.dataset.s!==undefined){const save=window.__vellaraSaveOwnerSettings;if(typeof save==='function'){const lang=el.querySelector('.vp-cps .a')?.textContent;const code=lang==='Twi'?'tw':lang==='Ga'?'gaa':lang==='English'?'en':DATA.settings.language_code||'en';const button=e.target;button.disabled=true;save({greeting:$('.vp-gr',el).value,language_code:code}).then(()=>{DATA.settings.greeting=$('.vp-gr',el).value;DATA.settings.language_code=code;bar.classList.remove('on')}).catch(error=>{let note=el.querySelector('.vp-save-error');if(!note){note=document.createElement('small');note.className='vp-save-error';bar.append(note)}note.textContent=error.message||'Could not save settings'}).finally(()=>button.disabled=false)}}else if(e.target.dataset.x!==undefined){bar.classList.remove('on');P.settings(el)}}};
 const sec=c=>`<div class="card" id="vp-${c[0]}"><h3>${c[1]}${c[0]==='Receptionist'?' <em style="font-style:normal;color:var(--vai);font-size:12px;letter-spacing:.1em;text-transform:uppercase">AI</em>':''}</h3>${c[2].map(r=>`<div class="vp-sr"><div><b>${r[0]}</b><small>${r[1]}</small></div><button class="vp-tg ${r[3]?'ai':''} ${r[2]?'on':''}" aria-pressed="${!!r[2]}"></button></div>`).join('')}</div>`;
+P.checkin=el=>{el.innerHTML=hd('Operations','Check-in','The dedicated Check-in screen will be connected when its approved HTML design is supplied.')+'<div class="card" style="padding:24px;margin-top:18px"><h3>Check-in design pending</h3><p class="mut">The Check-in workflow is kept separate from Check-out. No substitute interface has been introduced.</p></div>'};
+P.checkout=el=>mountCheckoutPage(el);
+P.receipts=el=>mountReceiptPage(el);
 /* ===== public API: VP.mount(rootEl) · VP.go('calls'|'guests'|'bookings'|'properties'|'settings') ===== */
 const VP={mount(root){this.root=root;root.innerHTML=Object.keys(P).map(k=>`<section class="vp-pg" id="vp-pg-${k}"></section>`).join('');
 root.addEventListener('click',e=>{const r=e.target.closest('.vp-r[data-i]'),b=e.target.closest('.vp-seg:not([data-one]) button');const pg=e.target.closest('.vp-pg');if(!pg)return;const k=pg.id.slice(6);if(r&&st[k]){st[k].i=+r.dataset.i;P[k](pg)}if(b&&st[k]){st[k].f=b.dataset.f;P[k](pg)}});
