@@ -176,7 +176,7 @@ h1{font-size:28px}
           <div class="methods" id="methods" role="radiogroup" aria-label="Payment method">
             <label><input type="radio" name="m" value="momo" checked><span>Mobile money</span></label>
             <label><input type="radio" name="m" value="card"><span>Card</span></label>
-            <label><input type="radio" name="m" value="desk"><span>Paid at the desk</span></label>
+            
           </div>
           <div class="acts"><button class="btn pri" id="pay">Request payment</button></div>
         </div>
@@ -197,10 +197,9 @@ h1{font-size:28px}
         <h2>Check-out complete</h2>
         <ul class="tl" id="tl" style="margin-top:16px"></ul>
         <div class="rc"><dl id="rd"></dl><div style="display:grid;gap:10px;justify-items:center"><div id="rseal"></div><div class="qr" id="rqr"></div></div></div>
-        <h3>Send the receipt</h3>
-        <div class="seg" id="seg"><button class="btn" aria-pressed="true" data-ch="whatsapp">WhatsApp</button><button class="btn" aria-pressed="false" data-ch="email">Email</button><button class="btn" aria-pressed="false" data-ch="sms">SMS</button></div>
-        <div id="chInfo"></div>
-        <div class="acts"><button class="btn pri" id="send">Send receipt</button><button class="btn" data-act="reset">Start a new check-out</button></div>
+        <h3>Share the receipt</h3>
+        <p class="mut" id="chInfo">The server has issued a secure, read-only receipt QR link. Copy the link to share it with the guest.</p>
+        <div class="acts"><button class="btn pri" id="send">Copy secure receipt link</button><button class="btn" data-act="reset">Start a new check-out</button></div>
       </div>
     </section>
   </div>
@@ -247,7 +246,7 @@ const api = {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const money = n => 'GHS ' + n.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const S = { stay: null, balance: 0, busy: false, token: null };
+const S = { stay: null, balance: 0, busy: false, token: null, paymentRef: null, paymentUrl: null, receiptUrl: null };
 
 /* The Seal: drawn from a hash the SERVER issues. Same hash gives the same drawing, any change gives a new one. */
 function sealSVG(hex, size) {
@@ -268,7 +267,7 @@ function setStep(n) {
   if (window.innerWidth < 1000 && n > 0) $('.stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
-function reset() { S.stay = null; S.busy = false; $('#err').textContent = ''; ['idok', 'key', 'room', 'dmg'].forEach(i => $('#' + i).checked = false); $('#dmgBox').hidden = true; $('#toBill').disabled = $('#toHand').disabled = $('#done').disabled = true; $('#payBox').hidden = false; $('#payst').textContent = ''; $('#manual').reset(); setStep(0); }
+function reset() { S.stay = null; S.busy = false; S.paymentRef = null; S.paymentUrl = null; S.receiptUrl = null; $('#err').textContent = ''; ['idok', 'key', 'room', 'dmg'].forEach(i => $('#' + i).checked = false); $('#dmgBox').hidden = true; $('#toBill').disabled = $('#toHand').disabled = $('#done').disabled = true; $('#payBox').hidden = false; $('#payst').textContent = ''; $('#manual').reset(); setStep(0); }
 
 /* ===== 1. SCAN ===== */
 let stream, timer;
@@ -311,15 +310,39 @@ async function loadBill() {
   $('#balv').textContent = money(S.balance); $('#bal').classList.remove('paid');
   if (S.balance === 0) paid(); else { $('#payBox').hidden = false; $('#toHand').disabled = true; }
 }
-function paid() { S.balance = 0; $('#balv').textContent = money(0); $('#bal').classList.add('paid'); $('#payBox').hidden = true; $('#payst').textContent = 'Payment confirmed by the payment provider.'; $('#toHand').disabled = false; }
+function paid() { S.balance = 0; $('#balv').textContent = money(0); $('#bal').classList.add('paid'); $('#payBox').hidden = true; $('#payst').textContent = 'Balance settled. VELLARA has verified the payment.'; $('#toHand').disabled = false; }
 async function pay() {
-  const btn = $('#pay'); btn.disabled = true; const st = $('#payst'); st.innerHTML = 'Waiting for the payment provider to confirm<div class="bar"><i></i></div>';
+  const btn = $('#pay'); const st = $('#payst'); btn.disabled = true;
+  st.innerHTML = 'Opening secure Paystack checkout<div class="bar"><i></i></div>';
+  const paymentWindow = window.open('about:blank', '_blank');
+  if (!paymentWindow) { st.textContent = 'Allow pop-ups for VELLARA so the guest can complete payment securely.'; btn.disabled = false; return; }
   try {
-    const { ref } = await api.startPayment(S.stay.id, $('input[name=m]:checked').value);
-    for (let i = 0; i < 5; i++) { const r = await api.pollPayment(ref); if (r.status === 'paid') return paid(); if (r.status === 'failed') break; }
-    st.textContent = 'The payment did not go through. Try another method or ask the guest to approve it again.';
-  } catch (e) { st.textContent = 'We could not reach the payment provider. Nothing was charged. Try again.'; }
-  btn.disabled = false;
+    if (!S.paymentRef) {
+      const started = await api.startPayment(S.stay.id, $('input[name=m]:checked').value);
+      S.paymentRef = started.ref;
+      if (started.status === 'paid') { paymentWindow.close(); return paid(); }
+      S.paymentUrl = started.authorization_url;
+    }
+    if (!S.paymentUrl) { paymentWindow.close(); throw new Error('The existing payment session has no checkout link. Check its status before trying again.'); }
+    paymentWindow.location.href = S.paymentUrl;
+    st.textContent = 'Waiting for Paystack. Mobile Money prompts can take up to three minutes. Keep the payment window open.';
+    for (let i = 0; i < 36; i++) {
+      await wait(5000);
+      const result = await api.pollPayment(S.paymentRef);
+      if (result.status === 'paid') { paymentWindow.close(); return paid(); }
+      if (result.status === 'failed') {
+        paymentWindow.close(); S.paymentRef = null; S.paymentUrl = null;
+        st.textContent = 'Paystack reports that this payment failed or was abandoned. You can safely try again.';
+        btn.textContent = 'Request payment'; btn.disabled = false; return;
+      }
+    }
+    st.textContent = 'Payment is still pending. Do not start a second payment. You can reopen this same Paystack session and check again.';
+    btn.textContent = 'Check payment status'; btn.disabled = false;
+  } catch (e) {
+    if (!S.paymentUrl) paymentWindow.close();
+    st.textContent = e instanceof Error ? e.message : 'We could not confirm the Paystack session. Check payment status before retrying.';
+    btn.disabled = false;
+  }
 }
 
 /* ===== 4. HANDBACK AND COMPLETE ===== */
@@ -328,32 +351,16 @@ async function complete() {
   const b = $('#done'); b.disabled = true;
   if ($('#dmg').checked) { $('#doneSt').textContent = 'Sent to the manager. The room stays blocked and the stay stays open until they resolve it.'; return; }
   try {
-    const r = await api.complete(S.stay.id, crypto.randomUUID()); setStep(4);
+    const r = await api.complete(S.stay.id, crypto.randomUUID(), { keyReturned: $('#key').checked, roomChecked: $('#room').checked }); S.receiptUrl = r.receipt.url; setStep(4);
     $('#tl').innerHTML = r.events.map(e => `<li><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5"/><path d="M6.5 11.5l3.2 3.2 6-6.4"/></svg>${esc(e)}</li>`).join('');
     $('#rd').innerHTML = [['Receipt', r.receipt.no], ['Guest', S.stay.guest], ['Unit', S.stay.unit], ['Paid in full', 'Yes']].map(([a, c]) => `<dt>${a}</dt><dd>${esc(c)}</dd>`).join('');
     $('#rseal').innerHTML = sealSVG(r.receipt.seal, 104); $('#rqr').innerHTML = qrSVG(r.receipt.url);
     for (const li of $$('#tl li')) { await wait(420); li.classList.add('on'); }
-    channel(document.querySelector('#seg [aria-pressed=true]').dataset.ch);
+    $('#chInfo').textContent = 'The immutable receipt is ready. Share the secure QR link with the guest.';
   } catch (e) { $('#doneSt').textContent = 'Check-out did not finish. Nothing was changed. Try again.'; b.disabled = false; }
 }
 
-/* ===== RECEIPT DELIVERY (SMS is the weakest channel, so it carries the least) ===== */
-const CH = {
-  whatsapp: { t: "Sent to the guest's WhatsApp as a card with the Seal. The QR inside it is the guest's receipt, and it opens to a read-only page that shows Paid and Completed." },
-  email: { t: 'Sent as a PDF and a wallet pass with the Seal. Same read-only QR.' },
-  sms: { t: null }
-};
-function channel(c) {
-  $$('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ch === c));
-  $('#chInfo').innerHTML = c !== 'sms' ? `<p class="mut">${CH[c].t}</p>` :
-    `<div class="sec"><b>SMS carries a link only. Nothing in the text can be used on its own.</b><ul>
-      <li>No QR, no spoken code and no booking details in the message.</li>
-      <li>The link is random, works once per phone, expires in 24 hours, and is cancelled when check-out completes.</li>
-      <li>The first open binds the receipt to that phone with Face ID, fingerprint or PIN. Another phone must be approved on the guest's WhatsApp or email.</li>
-      <li>If the guest has no WhatsApp or email on file, SMS is not used for passes, only for this receipt link.</li>
-      <li>The guest is alerted when the link is opened somewhere new, and a recently changed SIM blocks the link until the guest confirms.</li></ul></div>
-     <div class="sms">Vellara for [BUSINESS NAME]: your receipt is ready. Open it once, on your own phone: velara.link/r/Qm7x9a. It expires in 24 hours. Never share this link.</div>`;
-}
+/* Receipt delivery providers will be connected separately. The secure QR link is ready to copy. */
 
 /* ===== EVENTS ===== */
 $('#camBtn').onclick = startCam;
@@ -363,8 +370,8 @@ $('#idok').onchange = syncVerify;
 $('#toBill').onclick = loadBill; $('#pay').onclick = pay; $('#toHand').onclick = () => setStep(3);
 ['key', 'room', 'dmg'].forEach(i => $('#' + i).onchange = syncDone);
 $('#done').onclick = complete;
-$('#seg').onclick = e => { const b = e.target.closest('button'); if (b) channel(b.dataset.ch); };
-$('#send').onclick = async () => { const c = document.querySelector('#seg [aria-pressed=true]').dataset.ch; await api.sendReceipt(S.stay.id, c); toast('Receipt sent by ' + (c === 'sms' ? 'SMS link' : c === 'email' ? 'email' : 'WhatsApp')); };
+
+$('#send').onclick = async () => { if (!S.receiptUrl) return; try { await navigator.clipboard.writeText(S.receiptUrl); toast('Secure receipt link copied'); } catch (e) { $('#chInfo').textContent = 'Copy was blocked by this browser. Use the QR code to open the secure receipt.'; } };
 document.addEventListener('click', e => { if (e.target.closest('[data-act=reset]')) { reset(); } });
 /* Sample shell only: the drawer and theme switch below run only if those elements exist.
    Inside Vellara Desk, delete the sample sidebar markup and these two blocks are skipped. */
