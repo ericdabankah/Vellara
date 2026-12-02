@@ -2178,6 +2178,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      checkin_issue_guest_pass: {
+        Args: {
+          p_expires_at: string
+          p_issued_by: string
+          p_manual_code_hash: string
+          p_nonce: string
+          p_reservation_id: string
+          p_token_hash: string
+        }
+        Returns: {
+          confirmation_code: string
+          expires_at: string
+          issued_at: string
+          pass_id: string
+        }[]
+      }
       create_organization: {
         Args: {
           p_business_type: string
