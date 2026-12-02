@@ -29,7 +29,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
     ]);
     if(p.error)throw p.error;if(r.error)throw r.error;if(t.error)throw t.error;
     properties=(p.data||[]) as Property[];rooms=(r.data||[]) as Room[];
-    rates=new Map((t.data||[]).map((x:any)=>[x.id,Number(x.default_nightly_rate_minor||0)]));
+    rates=new Map<string,number>((t.data||[]).map((x:any)=>[x.id,Number(x.default_nightly_rate_minor||0)] as [string,number]));
     if(!state.propertyId)state.propertyId=properties[0]?.id||"";
     await loadReservations();
   };
@@ -82,7 +82,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
        </div>
       </div>
     </div>`;
-    const bind=(id:string,key:keyof typeof state)=>{const input=$(host,"#"+id);if(input)input.addEventListener("input",()=>{(state as any)[key]=input.value;if(key==="discount"||key==="name"){const pos=input.selectionStart;render();const next=$(host,"#"+id);next?.focus();if(pos!==null)next?.setSelectionRange(pos,pos);}else if(key==="phone"){} });};
+    const bind=(id:string,key:keyof typeof state)=>{const input=$(host,"#"+id) as HTMLInputElement|null;if(input)input.addEventListener("input",()=>{(state as any)[key]=input.value;if(key==="discount"||key==="name"){const pos=input.selectionStart;render();const next=$(host,"#"+id) as HTMLInputElement|null;next?.focus();if(pos!==null)next?.setSelectionRange(pos,pos);}else if(key==="phone"){} });};
     $(host,"#wk-close")?.addEventListener("click",()=>{const dialog=host.closest("dialog");if(dialog instanceof HTMLDialogElement)dialog.close();});
     bind("wk-name","name");bind("wk-phone","phone");bind("wk-discount","discount");
     $(host,"#wk-property")?.addEventListener("change",async e=>{state.propertyId=(e.target as HTMLSelectElement).value;state.roomId="";await loadReservations();render();});
@@ -107,7 +107,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
     saving=true;render();
     try{
       const {data,error:rpcError}=await client.rpc("create_walkin_booking",{
-        p_property_id:state.propertyId,p_room_id:state.roomId,p_guest_name:state.name.trim(),p_guest_phone:state.phone.trim(),
+        p_property_id:state.propertyId,p_room_id:state.roomId,p_guest_name:state.name.trim(),p_guest_phone:(()=>{const digits=state.phone.replace(/\\D/g,"");return digits.length===10&&digits.startsWith("0")?"+233"+digits.slice(1):digits.startsWith("233")?"+"+digits:state.phone.trim();})(),
         p_arrival_date:state.arrival,p_departure_date:c.departure,p_adults:state.adults,p_children:state.children,
         p_discount_amount_minor:c.discount,p_discount_reason:state.reason.trim(),p_payment_method:state.payment,p_checkin_now:state.checkin
       });
