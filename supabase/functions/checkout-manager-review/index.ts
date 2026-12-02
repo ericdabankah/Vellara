@@ -5,10 +5,14 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
-const origins = new Set(["https://vellara-37a.pages.dev","https://vellara-preview.vellara-37a.pages.dev","http://localhost:5173"]);
+function isAllowedOrigin(origin:string|null):boolean {
+ if(!origin)return false;
+ if(origin==="http://localhost:5173")return true;
+ try{const u=new URL(origin);return u.protocol==="https:"&&(u.hostname==="vellara-37a.pages.dev"||u.hostname.endsWith(".vellara-37a.pages.dev"));}catch{return false;}
+}
 function reply(status:number,body:Record<string,unknown>,origin:string|null){
   const headers=new Headers({...cors,"Content-Type":"application/json"});
-  if(origin&&origins.has(origin))headers.set("Access-Control-Allow-Origin",origin);
+  if(isAllowedOrigin(origin))headers.set("Access-Control-Allow-Origin",origin);
   return new Response(JSON.stringify(body),{status,headers});
 }
 function publishableKey(){
@@ -25,7 +29,7 @@ function secretKey(){
 }
 Deno.serve(async(req:Request)=>{
   const origin=req.headers.get("origin");
-  if(req.method==="OPTIONS"){const headers=new Headers(cors);if(origin&&origins.has(origin))headers.set("Access-Control-Allow-Origin",origin);return new Response(null,{status:204,headers});}
+  if(req.method==="OPTIONS"){const headers=new Headers(cors);if(isAllowedOrigin(origin))headers.set("Access-Control-Allow-Origin",origin);return new Response(null,{status:204,headers});}
   if(req.method!=="POST")return reply(405,{error:"Method not allowed."},origin);
   try{
     const url=Deno.env.get("SUPABASE_URL");if(!url)throw new Error("Supabase URL is not configured.");
