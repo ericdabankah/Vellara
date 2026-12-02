@@ -1691,6 +1691,93 @@ document.head.append(propertyFormThemeStyles);
   };
 
 
+  const ensureGuestPassQr = async () => {
+    if ((window as any).qrcode) return true;
+    await new Promise<void>((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => resolve();
+      document.head.append(script);
+    });
+    return Boolean((window as any).qrcode);
+  };
+
+  const openGuestPass = async (reservation: Row) => {
+    const isReissue = String(reservation.status || "").toLowerCase() === "checked_in";
+    const message = isReissue
+      ? "This will invalidate the guest's previous QR and spoken code and issue replacements. Continue?"
+      : "This will mark the guest as checked in, open their folio and issue a new guest pass. Continue?";
+    if (!window.confirm(message)) return;
+
+    const result = await db.functions.invoke("issue-guest-pass", { body: { reservation_id: reservation.id } });
+    if (result.error) {
+      let detail = result.error.message || "The guest pass could not be issued.";
+      try {
+        const body = await result.error.context?.json?.();
+        if (body?.error) detail = body.error;
+      } catch { /* keep the safe fallback */ }
+      window.alert(detail);
+      return;
+    }
+    const pass = result.data?.pass;
+    if (!pass?.token || !pass?.manual_code) {
+      window.alert("The check-in service returned an incomplete guest pass. Do not mark this guest as checked in again; refresh and review the reservation.");
+      return;
+    }
+
+    const overlay = el("div", undefined, "position:fixed;inset:0;z-index:10000;background:rgba(5,10,8,.72);backdrop-filter:blur(12px);display:grid;place-items:center;padding:20px");
+    overlay.setAttribute("role", "presentation");
+    const dialog = el("section", undefined, "width:min(100%,520px);max-height:min(90vh,760px);overflow:auto;background:#F7F2E7;color:#18251E;border:1px solid #C8A45F;border-radius:22px;padding:26px;box-shadow:0 24px 80px rgba(0,0,0,.35)");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "vellara-pass-title");
+    const header = el("div", undefined, "display:flex;align-items:flex-start;justify-content:space-between;gap:16px");
+    const title = el("div");
+    title.append(el("div", "GUEST ARRIVAL · SECURE PASS", "font-size:10px;letter-spacing:1.6px;font-weight:800;color:#8A5A00"), el("h2", "Guest pass issued", "font:400 30px Georgia,serif;margin:7px 0;color:#18251E"));
+    (title.querySelector("h2") as HTMLElement).id = "vellara-pass-title";
+    title.append(el("p", String(reservation.confirmation_code || "Reservation") + " · " + String(reservation.guest_name || "Guest"), "font-size:12px;color:#657168"));
+    const close = el("button", "×", "width:38px;height:38px;border:1px solid #D9CFBC;border-radius:50%;background:transparent;color:#18251E;font-size:23px;cursor:pointer") as HTMLButtonElement;
+    close.type = "button"; close.setAttribute("aria-label", "Close guest pass");
+    header.append(title, close);
+    const qrStage = el("div", "Preparing secure QR pass…", "min-height:190px;margin:20px auto 14px;width:190px;border:1px solid #D9CFBC;border-radius:16px;background:#fff;display:grid;place-items:center;padding:12px;font-size:11px;color:#657168;text-align:center");
+    const qrReady = await ensureGuestPassQr();
+    if (qrReady) {
+      try {
+        const qr = (window as any).qrcode(0, "M");
+        qr.addData(String(pass.token)); qr.make();
+        qrStage.innerHTML = qr.createSvgTag(5, 0);
+        const svg = qrStage.querySelector("svg");
+        if (svg) { svg.style.width = "100%"; svg.style.height = "auto"; svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Guest QR pass"); }
+      } catch { qrStage.textContent = "QR could not be generated. Use the spoken code below."; }
+    } else qrStage.textContent = "QR service unavailable. Use the spoken code below.";
+    const codeCard = el("div", undefined, "border:1px solid #D9CFBC;border-radius:16px;padding:16px;background:#EFE8D8;display:grid;gap:8px");
+    codeCard.append(el("div", "SPOKEN FALLBACK CODE", "font-size:10px;letter-spacing:1.3px;font-weight:800;color:#8A5A00"));
+    const code = el("div", String(pass.manual_code), "font:700 22px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1px;color:#18251E;overflow-wrap:anywhere");
+    codeCard.append(code);
+    const copy = el("button", "Copy spoken code", "min-height:42px;border:1px solid #1F5C4A;border-radius:10px;background:#1F5C4A;color:#fff;font-weight:700;cursor:pointer") as HTMLButtonElement;
+    copy.type = "button";
+    copy.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(String(pass.manual_code)); copy.textContent = "Copied"; }
+      catch { copy.textContent = "Copy unavailable"; }
+    });
+    codeCard.append(copy);
+    const expiry = el("p", "Expires " + new Date(pass.expires_at).toLocaleString(), "font-size:11px;color:#657168;margin-top:12px");
+    const warning = el("p", "Give the guest either the QR pass or spoken code. At checkout, match the guest's name to their ID. Closing this window discards the only copy; if the pass is lost, issue a replacement.", "font-size:12px;line-height:1.6;color:#4D5B52;margin-top:12px");
+    const done = el("button", "Close pass", "width:100%;min-height:46px;margin-top:16px;border:0;border-radius:12px;background:linear-gradient(180deg,#E9D6A8,#C8A45F);color:#201707;font-weight:800;cursor:pointer") as HTMLButtonElement;
+    done.type = "button";
+    dialog.append(header, qrStage, codeCard, expiry, warning, done);
+    overlay.append(dialog); document.body.append(overlay);
+    const dismiss = () => overlay.remove();
+    close.addEventListener("click", dismiss); done.addEventListener("click", dismiss);
+    overlay.addEventListener("click", event => { if (event.target === overlay) dismiss(); });
+    dialog.addEventListener("keydown", event => { if ((event as KeyboardEvent).key === "Escape") dismiss(); });
+    close.focus();
+    await refreshDesk();
+    if (activeTab === "bookings") renderBookingsWorkspace();
+  };
+
   const renderBookingsWorkspace = () => {
     const header=el("div",undefined,"vellara-workspace-head"),title=el("div"),tools=el("div",undefined,"vellara-workspace-tools");
     title.append(el("div","RESERVATION MANAGEMENT","vellara-workspace-kicker"),el("h1","Bookings","vellara-workspace-title"),el("p","Track reservation requests, confirmed stays, guest details and room assignments.","vellara-workspace-subtitle"));
@@ -1714,7 +1801,14 @@ document.head.append(propertyFormThemeStyles);
     table.append(thead,tbody);wrap.append(table);if(!filtered.length){const empty=el("div",undefined,"vellara-data-empty");empty.append(el("strong",rows.length?"No matching bookings":"No bookings recorded yet"),el("span",rows.length?"Try another search or status filter.":"New reservations will appear here when a guest makes a request or the team records a booking. No sample bookings are being shown."));wrap.replaceChildren(empty);}list.append(listHead,wrap);
     const detail=el("aside",undefined,"vellara-data-panel"),dh=el("div",undefined,"vellara-panel-heading");dh.append(el("strong","Booking details"),el("span",selected?"Selected reservation":"No selection"));detail.append(dh);
     const body=el("div",undefined,"vellara-data-detail");
-    if(selected){const g=guestById.get(selected.guest_id),room=roomById.get(selected.room_id);body.append(el("div",g?.full_name||"Guest details unavailable","vellara-data-detail-title"),el("div",selected.confirmation_code||"No confirmation reference","vellara-data-detail-meta"),pill(String(selected.status||"unknown").replaceAll("_"," "),"green"));const fields=el("div",undefined,"vellara-data-fields");const field=(a:string,b:string)=>{const x=el("div",undefined,"vellara-data-field");x.append(el("label",a),el("span",b));fields.append(x);};field("Arrival",String(selected.arrival_date||"Not set"));field("Departure",String(selected.departure_date||"Not set"));field("Adults",String(selected.adults??"Not recorded"));field("Children",String(selected.children??"Not recorded"));field("Room",room?String(room.room_number)+" · "+String(room.room_type||""):"Not assigned");field("Booking source",String(selected.source||"Not recorded"));field("Total amount",selected.total_amount_minor==null?"Not recorded":String(selected.currency||"")+" "+(Number(selected.total_amount_minor)/100).toFixed(2));field("Created",formatDate(selected.created_at));body.append(fields);const guestNote=el("div","Guest contact: "+String(g?.phone_e164||"Not recorded")+(g?.email?" · "+g.email:""),"vellara-call-detail-note");body.append(guestNote);if(g){const guestLink=actionButton("Open guest profile",false,"secondary");guestLink.style.marginTop="10px";guestLink.addEventListener("click",()=>{selectedGuestId=g.id;setActiveTab("inbox");});body.append(guestLink);}if(room){const roomLink=actionButton("View assigned room",false,"secondary");roomLink.style.marginTop="10px";roomLink.addEventListener("click",()=>{selectedRoomId=room.id;setActiveTab("properties");});body.append(roomLink);}const request=el("div",selected.special_requests||"No special requests were recorded.","vellara-call-summary");request.prepend(el("label","Special requests"));body.append(request);}else body.append(el("div",undefined,"vellara-data-empty").appendChild(el("span",rows.length?"Choose a reservation to inspect its details.":"Booking details will appear here when reservations are recorded.")));
+    if(selected){const g=guestById.get(selected.guest_id),room=roomById.get(selected.room_id);body.append(el("div",g?.full_name||"Guest details unavailable","vellara-data-detail-title"),el("div",selected.confirmation_code||"No confirmation reference","vellara-data-detail-meta"),pill(String(selected.status||"unknown").replaceAll("_"," "),"green"));
+      if (["confirmed", "checked_in"].includes(String(selected.status || "").toLowerCase())) {
+        const passAction = actionButton(String(selected.status).toLowerCase() === "checked_in" ? "Reissue guest pass" : "Check in & issue pass", false, "primary");
+        passAction.style.width = "100%"; passAction.style.minWidth = "0"; passAction.style.marginTop = "14px";
+        passAction.title = "Check the reservation in and issue its secure guest pass.";
+        passAction.addEventListener("click", () => { passAction.disabled = true; passAction.textContent = "Issuing pass…"; void openGuestPass({ ...selected, guest_name: g?.full_name || "Guest" }).finally(() => { if (passAction.isConnected) { passAction.disabled = false; passAction.textContent = String(selected.status).toLowerCase() === "checked_in" ? "Reissue guest pass" : "Check in & issue pass"; } }); });
+        body.append(passAction);
+      }const fields=el("div",undefined,"vellara-data-fields");const field=(a:string,b:string)=>{const x=el("div",undefined,"vellara-data-field");x.append(el("label",a),el("span",b));fields.append(x);};field("Arrival",String(selected.arrival_date||"Not set"));field("Departure",String(selected.departure_date||"Not set"));field("Adults",String(selected.adults??"Not recorded"));field("Children",String(selected.children??"Not recorded"));field("Room",room?String(room.room_number)+" · "+String(room.room_type||""):"Not assigned");field("Booking source",String(selected.source||"Not recorded"));field("Total amount",selected.total_amount_minor==null?"Not recorded":String(selected.currency||"")+" "+(Number(selected.total_amount_minor)/100).toFixed(2));field("Created",formatDate(selected.created_at));body.append(fields);const guestNote=el("div","Guest contact: "+String(g?.phone_e164||"Not recorded")+(g?.email?" · "+g.email:""),"vellara-call-detail-note");body.append(guestNote);if(g){const guestLink=actionButton("Open guest profile",false,"secondary");guestLink.style.marginTop="10px";guestLink.addEventListener("click",()=>{selectedGuestId=g.id;setActiveTab("inbox");});body.append(guestLink);}if(room){const roomLink=actionButton("View assigned room",false,"secondary");roomLink.style.marginTop="10px";roomLink.addEventListener("click",()=>{selectedRoomId=room.id;setActiveTab("properties");});body.append(roomLink);}const request=el("div",selected.special_requests||"No special requests were recorded.","vellara-call-summary");request.prepend(el("label","Special requests"));body.append(request);}else body.append(el("div",undefined,"vellara-data-empty").appendChild(el("span",rows.length?"Choose a reservation to inspect its details.":"Booking details will appear here when reservations are recorded.")));
     detail.append(body);layout.append(list,detail);tabWorkspace.replaceChildren(header,metrics,layout);
     const si=tabWorkspace.querySelector("[data-booking-search]") as HTMLInputElement|null,fi=tabWorkspace.querySelector("[data-booking-filter]") as HTMLSelectElement|null;
     if(si)si.addEventListener("input",()=>{const pos=si.selectionStart;renderBookingsWorkspace();const next=tabWorkspace.querySelector("[data-booking-search]") as HTMLInputElement|null;if(next){next.focus();if(pos!==null)next.setSelectionRange(pos,pos);}});
