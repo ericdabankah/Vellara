@@ -2421,7 +2421,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const pendingReservations=allReservationRows.filter(row=>/payment/i.test(String(row.status||"")));
       const pageAttention=pendingReservations.slice(0,8).map(row=>{
         const guest=allGuestRows.find(item=>item.id===row.guest_id);
-        return ["p",String(guest?.full_name||row.confirmation_code||"Reservation"),String(row.status||"").replaceAll("_"," ")+" · "+dateLabel(row.arrival_date)];
+        return ["p",String(guest?.full_name||row.confirmation_code||"Reservation"),String(row.status||"").replaceAll("_"," ")+" · "+dateLabel(row.arrival_date),String(row.id||"")];
       });
       const pageProperties=allPropertyRows.map(property=>{
         const roomsForProperty=allRoomRows.filter(room=>room.property_id===property.id);
