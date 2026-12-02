@@ -61,8 +61,8 @@ const controls = () => {
 const renderCatalog = (catalog: Catalog) => {
   P=catalog.properties||[];owner=Boolean(catalog.owner&&location.hash==="#owner");
   CT=catalog.business.phone||"";currency=catalog.business.currency||"GHS";
-  types=[...new Set(P.map(p=>p.type).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-  amenities=[...new Set(P.flatMap(p=>p.am||[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  types=[...new Set(["Room","Studio","Suite","Apartment","Villa",...P.map(p=>p.type).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+  amenities=[...new Set(["Wi-Fi","Air conditioning","Pool","Parking","Kitchen","Breakfast","Airport pickup","Generator",...P.flatMap(p=>p.am||[]).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
   $("sv").querySelector("span")!.textContent=String(W.length);
   document.querySelector("header b")!.textContent=catalog.business.name||"Browse properties";
   const heading=document.querySelector(".hero h1");if(heading)heading.textContent="Find the stay that suits your trip.";
