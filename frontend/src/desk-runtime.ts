@@ -1161,19 +1161,8 @@ document.head.append(propertyFormThemeStyles);
       if (["checkin", "check-in", "checkout", "check-out", "receipts"].includes(String(tab.dataset.deskTab || "").toLowerCase())) tab.remove();
       tab.style.transition = "color 180ms ease, background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease";
     });
-    let frontDeskButton = commandNav.querySelector<HTMLButtonElement>('[data-desk-tab="frontdesk"]');
-    if (!frontDeskButton) {
-      frontDeskButton = document.createElement("button");
-      frontDeskButton.type = "button";
-      frontDeskButton.dataset.deskTab = "frontdesk";
-      frontDeskButton.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h14v11H3z\"/><path d=\"M6 3v5m8-5v5M6.5 12l2.2 2.2 4.8-4.8\"/></svg>";
-      frontDeskButton.setAttribute("aria-label", "Front Desk");
-      frontDeskButton.dataset.vTooltip = "Front Desk";
-      frontDeskButton.removeAttribute("title");
-      const reference = commandNav.querySelector<HTMLElement>('[data-desk-tab="bookings"]');
-      if (reference?.nextSibling) commandNav.insertBefore(frontDeskButton, reference.nextSibling);
-      else commandNav.append(frontDeskButton);
-    }
+    // Claude handoff shell: Front Desk navigation is intentionally hidden.
+    // Check-in, check-out and receipt runtime implementations remain untouched.
   }
 
   const staffBar = document.querySelector<HTMLElement>(".tr");
@@ -2273,13 +2262,8 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const label = button.getAttribute("aria-label") || button.getAttribute("title") || button.dataset.vTooltip || "";
       if (label) { button.dataset.vTooltip = label; button.removeAttribute("title"); }
     });
-    if (!sidebar.querySelector("[data-sidebar-tab=\"frontdesk\"]")) {
-      const front = document.createElement("button"); front.type="button"; front.dataset.sidebarTab="frontdesk"; front.dataset.vTooltip="Front Desk"; front.setAttribute("aria-label","Front Desk");
-      front.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h14v11H3z\"/><path d=\"M6 3v5m8-5v5M6.5 12l2.2 2.2 4.8-4.8\"/></svg>";
-      const booking = sidebar.querySelector<HTMLButtonElement>('button[aria-label="Bookings"]');
-      if (booking?.nextSibling) sidebar.insertBefore(front, booking.nextSibling); else sidebar.append(front);
-      front.addEventListener("click", () => commandNav?.querySelector<HTMLElement>('[data-desk-tab="frontdesk"]')?.click());
-    }
+    // Front Desk is intentionally absent from the Claude handoff navigation.
+    // Its existing page and workflow code is preserved below and elsewhere in the project.
   }
 
   if (commandNav) {
