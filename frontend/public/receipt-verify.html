@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>VELLARA · Secure receipt</title>
+<style>
+:root{color-scheme:dark;--bg:#07090A;--panel:#111512;--line:rgba(214,176,106,.24);--tx:#F1ECE0;--mut:#9A9D94;--gold:#D6B06A;--ok:#8AC6A5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;background:radial-gradient(900px 460px at 8% -6%,rgba(214,176,106,.12),transparent),var(--bg);color:var(--tx);font:14px/1.6 Manrope,system-ui,sans-serif;display:grid;place-items:center}
+main{width:min(100%,720px);border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:clamp(20px,5vw,42px);box-shadow:0 30px 80px -45px #000}
+.eyebrow{color:var(--gold);font-size:10px;letter-spacing:.2em;font-weight:800;text-transform:uppercase}
+h1{font:400 clamp(30px,6vw,44px)/1.1 Georgia,serif;margin:8px 0}.muted{color:var(--mut)}.status{margin:20px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--gold)}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}.field{min-width:0}.field small{display:block;color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.12em}.field b{display:block;overflow-wrap:anywhere}
+.lines{border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:14px 0;display:grid;gap:10px}.line{display:flex;justify-content:space-between;gap:16px}.line span:first-child{color:var(--mut)}.total{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0}.total strong{font:400 30px Georgia,serif;color:var(--gold)}
+.seal{border-top:1px solid var(--line);padding-top:18px;margin-top:22px;overflow-wrap:anywhere}.seal small{display:block;color:var(--mut);font-size:10px;letter-spacing:.12em;text-transform:uppercase}.seal code{font-size:11px;word-break:break-all;color:var(--gold)}
+@media(max-width:520px){.meta{grid-template-columns:1fr 1fr;gap:12px}.line{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">VELLARA · Official guest receipt</div>
+  <h1>Secure receipt</h1>
+  <p class="muted">A read-only copy of the completed stay settlement.</p>
+  <div class="status" id="status" role="status" aria-live="polite">Verifying receipt authenticity…</div>
+  <section id="receipt" hidden>
+    <div class="eyebrow">Receipt reference</div><h2 id="number"></h2><p class="muted" id="issued"></p>
+    <div class="meta">
+      <div class="field"><small>Guest</small><b id="guest"></b></div>
+      <div class="field"><small>Property</small><b id="property"></b></div>
+      <div class="field"><small>Room</small><b id="room"></b></div>
+      <div class="field"><small>Check-in</small><b id="checkin"></b></div>
+      <div class="field"><small>Check-out</small><b id="checkout"></b></div>
+      <div class="field"><small>Payment method</small><b id="method"></b></div>
+    </div>
+    <div class="lines" id="items"></div>
+    <div class="total"><span>Total paid</span><strong id="total"></strong></div>
+    <div class="seal"><small>VELLARA seal fingerprint</small><code id="seal"></code></div>
+  </section>
+</main>
+<script type="module" src="/receipt-verify.js"></script>
+</body>
+</html>
