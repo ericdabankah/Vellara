@@ -205,6 +205,43 @@ export function mountCheckoutPage(host: HTMLElement): void {
   script.textContent = wiredScript;
   wrapper.append(script);
 
+  const billButton = wrapper.querySelector<HTMLButtonElement>("#toBill");
+  let allowBillClick = false;
+  billButton?.addEventListener("click", async event => {
+    if (allowBillClick) { allowBillClick = false; return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!activeStayId || !billButton) return;
+    billButton.disabled = true;
+    try {
+      await checkoutApi.getFolio(activeStayId);
+      allowBillClick = true;
+      billButton.disabled = false;
+      billButton.click();
+    } catch (error) {
+      const message = wrapper.querySelector<HTMLElement>("#err");
+      if (message) message.textContent = error instanceof Error ? error.message : "The stay folio could not be loaded.";
+      billButton.disabled = false;
+    }
+  }, true);
+
+  wrapper.querySelector<HTMLButtonElement>("#send")?.addEventListener("click", async event => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const button = event.currentTarget as HTMLButtonElement;
+    const channel = wrapper.querySelector<HTMLElement>("#seg [aria-pressed=true]")?.dataset.ch || "whatsapp";
+    const info = wrapper.querySelector<HTMLElement>("#chInfo");
+    button.disabled = true;
+    try {
+      await checkoutApi.sendReceipt(activeStayId, channel);
+      if (info) info.textContent = "Receipt delivery confirmed by the delivery service.";
+    } catch (error) {
+      if (info) info.textContent = error instanceof Error ? error.message : "Receipt delivery could not be confirmed.";
+    } finally {
+      button.disabled = false;
+    }
+  }, true);
+
   wrapper.querySelector<HTMLButtonElement>("#done")?.addEventListener("click", async event => {
     const damage = wrapper.querySelector<HTMLInputElement>("#dmg");
     if (!damage?.checked) return;
