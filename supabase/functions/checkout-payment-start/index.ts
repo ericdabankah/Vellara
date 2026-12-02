@@ -1,11 +1,15 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
-const origins=new Set(["https://vellara-37a.pages.dev","https://vellara-preview.vellara-37a.pages.dev","http://localhost:5173"]);
+function isAllowedOrigin(origin:string|null):boolean {
+ if(!origin)return false;
+ if(origin==="http://localhost:5173")return true;
+ try{const u=new URL(origin);return u.protocol==="https:"&&(u.hostname==="vellara-37a.pages.dev"||u.hostname.endsWith(".vellara-37a.pages.dev"));}catch{return false;}
+}
 const cors={"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, idempotency-key","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
-function reply(status:number,body:Record<string,unknown>,origin:string|null){const h=new Headers({...cors,"Content-Type":"application/json"});if(origin&&origins.has(origin))h.set("Access-Control-Allow-Origin",origin);return new Response(JSON.stringify(body),{status,headers:h});}
+function reply(status:number,body:Record<string,unknown>,origin:string|null){const h=new Headers({...cors,"Content-Type":"application/json"});if(isAllowedOrigin(origin))h.set("Access-Control-Allow-Origin",origin);return new Response(JSON.stringify(body),{status,headers:h});}
 function key(name:string,legacy:string){const old=Deno.env.get(legacy);if(old)return old;const raw=Deno.env.get(name);if(raw){try{const o=JSON.parse(raw);if(typeof o.default==="string")return o.default;}catch{}}throw new Error("Supabase server keys are not configured.");}
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin");
- if(req.method==="OPTIONS"){const h=new Headers(cors);if(origin&&origins.has(origin))h.set("Access-Control-Allow-Origin",origin);return new Response(null,{status:204,headers:h});}
+ if(req.method==="OPTIONS"){const h=new Headers(cors);if(isAllowedOrigin(origin))h.set("Access-Control-Allow-Origin",origin);return new Response(null,{status:204,headers:h});}
  if(req.method!=="POST")return reply(405,{error:"Method not allowed."},origin);
  let paymentRef="";
  try{
