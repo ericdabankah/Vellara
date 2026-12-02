@@ -223,5 +223,14 @@ export function mountCheckoutPage(host: HTMLElement): void {
       button.disabled = false;
     }
   }, true);
+  const receiptActions = wrapper.querySelector<HTMLElement>("#p4 .acts");
+  if (receiptActions) {
+    const openReceipt = document.createElement("button");
+    openReceipt.type = "button";
+    openReceipt.className = "btn";
+    openReceipt.textContent = "Open full receipt";
+    openReceipt.addEventListener("click", () => document.querySelector<HTMLButtonElement>('[data-desk-tab="receipts"]')?.click());
+    receiptActions.prepend(openReceipt);
+  }
   void ensureQrCode();
 }
