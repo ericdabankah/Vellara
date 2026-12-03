@@ -59,8 +59,7 @@ export function normalizeRetellWebhook(input: unknown): NormalizedProviderEvent 
   const callId = nonEmpty(call.call_id);
   const agentId = nonEmpty(call.agent_id);
 
-  if (!eventType || !["call_started", "call_ended", "call_analyzed", "transcript_updated",
-    "transfer_started", "transfer_bridged", "transfer_cancelled", "transfer_ended"].includes(eventType)) {
+  if (!eventType || !["call_started", "call_ended", "call_analyzed"].includes(eventType)) {
     throw new Error("Unsupported Retell event type.");
   }
   if (!callId || !agentId) throw new Error("Retell event is missing its call or agent identifier.");
@@ -87,12 +86,19 @@ export function normalizeRetellWebhook(input: unknown): NormalizedProviderEvent 
     content: { kind: "call_control", action: eventType },
   });
 
+  const payload = candidatePayload(candidate);
+  payload.providerMetadata = {
+    callStatus: nonEmpty(call.call_status),
+    callType: nonEmpty(call.call_type),
+    disconnectionReason: nonEmpty(call.disconnection_reason),
+  };
+
   return {
     provider: "retell",
     providerConnectionId: agentId,
     providerEventId: candidate.providerEventId,
     eventType,
-    payload: candidatePayload(candidate),
+    payload,
   };
 }
 
