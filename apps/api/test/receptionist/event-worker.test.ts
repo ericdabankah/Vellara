@@ -116,6 +116,14 @@ describe("receptionist event worker", () => {
   it("renews the lease while a processor is still running", async () => {
     vi.useFakeTimers();
     const paths: string[] = [];
+    let resolveRenewal!: () => void;
+    const renewalObserved = new Promise<void>((resolve) => {
+      resolveRenewal = resolve;
+    });
+    let resolveStarted!: () => void;
+    const processorStarted = new Promise<void>((resolve) => {
+      resolveStarted = resolve;
+    });
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input));
       paths.push(url.pathname);
@@ -123,6 +131,7 @@ describe("receptionist event worker", () => {
         return new Response(JSON.stringify([event]), { status: 200 });
       }
       if (url.pathname.endsWith("/renew_receptionist_provider_event_lease")) {
+        resolveRenewal();
         return new Response("true", { status: 200 });
       }
       if (url.pathname.endsWith("/complete_receptionist_provider_event")) {
@@ -138,15 +147,15 @@ describe("receptionist event worker", () => {
     const run = runReceptionistEventBatch(
       env,
       async () => {
-        await vi.advanceTimersByTimeAsync(5000);
+        resolveStarted();
         await processorGate;
       },
       { leaseSeconds: 15 },
     );
 
-    await vi.waitFor(() => {
-      expect(paths.some((path) => path.endsWith("/renew_receptionist_provider_event_lease"))).toBe(true);
-    });
+    await processorStarted;
+    await vi.advanceTimersByTimeAsync(5000);
+    await renewalObserved;
     releaseProcessor();
     const summary = await run;
 
