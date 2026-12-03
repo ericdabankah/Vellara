@@ -82,6 +82,33 @@ describe("VELLARA API foundation", () => {
     expect(upstream).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["/v1/organizations/11111111-1111-4111-8111-111111111111/profile", "business_profiles", "organization_id", "11111111-1111-4111-8111-111111111111"],
+    ["/v1/organizations/11111111-1111-4111-8111-111111111111/properties", "properties", "organization_id", "11111111-1111-4111-8111-111111111111"],
+    ["/v1/organizations/11111111-1111-4111-8111-111111111111/guests", "guests", "organization_id", "11111111-1111-4111-8111-111111111111"],
+    ["/v1/properties/22222222-2222-4222-8222-222222222222/rooms", "rooms", "property_id", "22222222-2222-4222-8222-222222222222"],
+    ["/v1/properties/22222222-2222-4222-8222-222222222222/reservations", "reservations", "property_id", "22222222-2222-4222-8222-222222222222"],
+  ])("uses the fixed RLS-scoped query for %s", async (path, table, filterColumn, filterId) => {
+    const upstream = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith("/auth/v1/user")) {
+        return new Response(JSON.stringify({ id: "user-123" }), { status: 200 });
+      }
+      return new Response("[]", { status: 200, headers: { "content-range": "0-0/0" } });
+    });
+    vi.stubGlobal("fetch", upstream);
+
+    const response = await exports.default.fetch(new Request("https://api.example.test" + path, {
+      headers: { Authorization: "Bearer user-jwt" },
+    }));
+
+    expect(response.status).toBe(200);
+    expect(upstream).toHaveBeenCalledTimes(2);
+    const [dataUrl, dataInit] = upstream.mock.calls[1] as unknown as [URL, RequestInit];
+    expect(String(dataUrl)).toContain("/rest/v1/" + table + "?");
+    expect(dataUrl.searchParams.get(filterColumn as string)).toBe("eq." + filterId);
+    expect(new Headers(dataInit.headers).get("authorization")).toBe("Bearer user-jwt");
+  });
+
   it("bounds pagination parameters", async () => {
     const upstream = vi.fn(async () => new Response(JSON.stringify({ id: "user-123" }), { status: 200 }));
     vi.stubGlobal("fetch", upstream);
