@@ -22,6 +22,7 @@ declare
 begin
   if p_organization_id is null
      or p_phone_number_id is null
+     or p_provider is null
      or p_provider not in ('retell', 'meta')
      or p_provider_connection_id is null
      or char_length(btrim(p_provider_connection_id)) not between 1 and 255
