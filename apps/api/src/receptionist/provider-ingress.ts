@@ -14,6 +14,7 @@ export interface ProviderIngressEnv {
 }
 
 const MAX_BODY_BYTES = 1_000_000;
+const MAX_EVENTS_PER_WEBHOOK = 25;
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -96,7 +97,7 @@ async function persistEvent(
       p_raw_payload_sha256: rawHash,
     }),
     redirect: "manual",
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(6000),
   });
 
   if (!response.ok) throw new Error("Ingress persistence failed.");
@@ -200,14 +201,13 @@ export async function handleMetaWebhook(request: Request, env: ProviderIngressEn
     return json({ error: "Invalid Meta event payload." }, 400);
   }
   try {
+    if (events.length > MAX_EVENTS_PER_WEBHOOK) {
+      return json({ error: "Webhook contains too many events." }, 413);
+    }
     const rawHash = await sha256Hex(rawBody);
-    const results: string[] = [];
-    for (const event of events) {
-      const result = await persistEvent(env, rawHash, event);
-      if (result === "unroutable") {
-        return json({ error: "Provider connection is not registered or active." }, 503);
-      }
-      results.push(result);
+    const results = await Promise.all(events.map((event) => persistEvent(env, rawHash, event)));
+    if (results.includes("unroutable")) {
+      return json({ error: "Provider connection is not registered or active." }, 503);
     }
     return json({ status: "accepted", received: events.length, results }, 200);
   } catch {
