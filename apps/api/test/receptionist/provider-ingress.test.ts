@@ -131,7 +131,7 @@ describe("provider webhook ingress", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: "accepted", received: 1 });
+    expect(await response.json()).toEqual({ status: "accepted", received: 1, results: ["accepted"] });
     expect(upstream).toHaveBeenCalledOnce();
     const [, init] = upstream.mock.calls[0] as unknown as [URL, RequestInit];
     const rpcBody = JSON.parse(String(init.body));
