@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(16);
 
 select ok(
   exists (
@@ -116,6 +116,19 @@ select ok(
       and indexname = 'receptionist_provider_events_expired_lease_idx'
   ),
   'expired processing leases have a recovery lookup index'
+);
+
+
+select ok(
+  to_regprocedure('public.ingest_receptionist_provider_event(text,text,text,text,jsonb,text)') is not null,
+  'trusted provider event ingestion RPC exists'
+);
+
+select ok(
+  has_function_privilege('service_role', 'public.ingest_receptionist_provider_event(text,text,text,text,jsonb,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.ingest_receptionist_provider_event(text,text,text,text,jsonb,text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.ingest_receptionist_provider_event(text,text,text,text,jsonb,text)', 'EXECUTE'),
+  'only service_role can execute the provider event ingestion RPC'
 );
 
 select * from finish();
