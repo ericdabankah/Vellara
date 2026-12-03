@@ -11,6 +11,10 @@ export default defineConfig({
       SUPABASE_URL: bindings.secret(),
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
       WEB_ORIGINS: bindings.secret(),
+      SUPABASE_SERVICE_ROLE_KEY: bindings.secret(),
+      RETELL_WEBHOOK_API_KEY: bindings.secret(),
+      META_APP_SECRET: bindings.secret(),
+      META_VERIFY_TOKEN: bindings.secret(),
     },
   },
 });
