@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(12);
 
 select ok(
   to_regprocedure('public.claim_receptionist_provider_events(integer,integer)') is not null,
@@ -19,9 +19,15 @@ select ok(
 );
 
 select ok(
+  to_regprocedure('public.renew_receptionist_provider_event_lease(uuid,uuid,integer)') is not null,
+  'event lease heartbeat RPC exists'
+);
+
+select ok(
   has_function_privilege('service_role', 'public.claim_receptionist_provider_events(integer,integer)', 'EXECUTE')
   and has_function_privilege('service_role', 'public.complete_receptionist_provider_event(uuid,uuid)', 'EXECUTE')
-  and has_function_privilege('service_role', 'public.fail_receptionist_provider_event(uuid,uuid,text)', 'EXECUTE'),
+  and has_function_privilege('service_role', 'public.fail_receptionist_provider_event(uuid,uuid,text)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.renew_receptionist_provider_event_lease(uuid,uuid,integer)', 'EXECUTE'),
   'service_role can execute all event worker RPCs'
 );
 
@@ -31,7 +37,9 @@ select ok(
   and not has_function_privilege('anon', 'public.complete_receptionist_provider_event(uuid,uuid)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.complete_receptionist_provider_event(uuid,uuid)', 'EXECUTE')
   and not has_function_privilege('anon', 'public.fail_receptionist_provider_event(uuid,uuid,text)', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'public.fail_receptionist_provider_event(uuid,uuid,text)', 'EXECUTE'),
+  and not has_function_privilege('authenticated', 'public.fail_receptionist_provider_event(uuid,uuid,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.renew_receptionist_provider_event_lease(uuid,uuid,integer)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.renew_receptionist_provider_event_lease(uuid,uuid,integer)', 'EXECUTE'),
   'browser roles cannot execute event worker RPCs'
 );
 
@@ -42,7 +50,8 @@ select ok(
     where p.oid in (
       'public.claim_receptionist_provider_events(integer,integer)'::regprocedure,
       'public.complete_receptionist_provider_event(uuid,uuid)'::regprocedure,
-      'public.fail_receptionist_provider_event(uuid,uuid,text)'::regprocedure
+      'public.fail_receptionist_provider_event(uuid,uuid,text)'::regprocedure,
+      'public.renew_receptionist_provider_event_lease(uuid,uuid,integer)'::regprocedure
     )
       and p.prosecdef
       and p.proconfig @> array['search_path=pg_catalog']
