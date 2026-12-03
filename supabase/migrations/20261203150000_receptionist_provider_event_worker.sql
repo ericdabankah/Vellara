@@ -50,6 +50,7 @@ begin
   where e.processing_status = 'processing'
     and e.lease_expires_at <= v_now;
 
+  return query
   with candidates as (
     select e.id
     from private.receptionist_provider_events e
@@ -59,36 +60,49 @@ begin
     order by e.received_at asc, e.id asc
     for update skip locked
     limit p_batch_size
+  ),
+  claimed as (
+    update private.receptionist_provider_events e
+    set processing_status = 'processing',
+        attempt_count = e.attempt_count + 1,
+        claimed_at = v_now,
+        lease_expires_at = v_now + make_interval(secs => p_lease_seconds),
+        lease_token = gen_random_uuid(),
+        next_attempt_at = null
+    from candidates c
+    where e.id = c.id
+    returning
+      e.id as event_id,
+      e.organization_id,
+      e.phone_number_id,
+      e.channel,
+      e.provider,
+      e.provider_event_id,
+      e.receptionist_instance_id,
+      e.event_type,
+      e.normalized_payload,
+      e.correlation_id,
+      e.lease_token,
+      e.attempt_count,
+      e.lease_expires_at,
+      e.received_at
   )
-  update private.receptionist_provider_events e
-  set processing_status = 'processing',
-      attempt_count = e.attempt_count + 1,
-      claimed_at = v_now,
-      lease_expires_at = v_now + make_interval(secs => p_lease_seconds),
-      lease_token = gen_random_uuid(),
-      next_attempt_at = null
-  from candidates c
-  where e.id = c.id;
-
-  return query
   select
-    e.id,
-    e.organization_id,
-    e.phone_number_id,
-    e.channel,
-    e.provider,
-    e.provider_event_id,
-    e.receptionist_instance_id,
-    e.event_type,
-    e.normalized_payload,
-    e.correlation_id,
-    e.lease_token,
-    e.attempt_count,
-    e.lease_expires_at
-  from private.receptionist_provider_events e
-  where e.processing_status = 'processing'
-    and e.claimed_at = v_now
-  order by e.received_at asc, e.id asc;
+    claimed.event_id,
+    claimed.organization_id,
+    claimed.phone_number_id,
+    claimed.channel,
+    claimed.provider,
+    claimed.provider_event_id,
+    claimed.receptionist_instance_id,
+    claimed.event_type,
+    claimed.normalized_payload,
+    claimed.correlation_id,
+    claimed.lease_token,
+    claimed.attempt_count,
+    claimed.lease_expires_at
+  from claimed
+  order by claimed.received_at asc, claimed.event_id asc;
 end;
 $function$;
 
