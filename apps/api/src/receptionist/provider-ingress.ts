@@ -53,7 +53,7 @@ async function readBoundedBody(request: Request): Promise<string | null> {
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder("utf-8", { fatal: true }).decode(merged);
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(merged);
 }
 
 async function sha256Hex(value: string): Promise<string> {
@@ -158,7 +158,7 @@ export async function handleMetaWebhook(request: Request, env: ProviderIngressEn
       url.searchParams.get("hub.mode"),
       url.searchParams.get("hub.challenge"),
       url.searchParams.get("hub.verify_token"),
-      env.META_VERIFY_TOKEN,
+      env.META_VERIFY_TOKEN ?? "",
     );
     return challenge === null
       ? new Response("Forbidden", { status: 403, headers: { "cache-control": "no-store" } })
