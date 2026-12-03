@@ -125,6 +125,36 @@ begin
 end;
 $function$;
 
+create or replace function public.renew_receptionist_provider_event_lease(
+  p_event_id uuid,
+  p_lease_token uuid,
+  p_lease_seconds integer default 60
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_now timestamptz := clock_timestamp();
+begin
+  if p_event_id is null or p_lease_token is null
+     or p_lease_seconds is null or p_lease_seconds not between 15 and 300
+  then
+    raise exception using errcode = '22023', message = 'Invalid receptionist event lease renewal input';
+  end if;
+
+  update private.receptionist_provider_events e
+  set lease_expires_at = v_now + make_interval(secs => p_lease_seconds)
+  where e.id = p_event_id
+    and e.processing_status = 'processing'
+    and e.lease_token = p_lease_token
+    and e.lease_expires_at > v_now;
+
+  return found;
+end;
+$function$;
+
 create or replace function public.fail_receptionist_provider_event(
   p_event_id uuid,
   p_lease_token uuid,
@@ -186,12 +216,16 @@ revoke all on function public.complete_receptionist_provider_event(uuid, uuid)
   from public, anon, authenticated;
 revoke all on function public.fail_receptionist_provider_event(uuid, uuid, text)
   from public, anon, authenticated;
+revoke all on function public.renew_receptionist_provider_event_lease(uuid, uuid, integer)
+  from public, anon, authenticated;
 
 grant execute on function public.claim_receptionist_provider_events(integer, integer)
   to service_role;
 grant execute on function public.complete_receptionist_provider_event(uuid, uuid)
   to service_role;
 grant execute on function public.fail_receptionist_provider_event(uuid, uuid, text)
+  to service_role;
+grant execute on function public.renew_receptionist_provider_event_lease(uuid, uuid, integer)
   to service_role;
 
 comment on function public.claim_receptionist_provider_events(integer, integer) is
@@ -200,5 +234,7 @@ comment on function public.complete_receptionist_provider_event(uuid, uuid) is
   'Completes an event only when the caller presents its current, unexpired lease token. Service-role only.';
 comment on function public.fail_receptionist_provider_event(uuid, uuid, text) is
   'Releases a current event lease with bounded exponential retry or dead-letters after eight attempts. Error codes only, no raw exception text. Service-role only.';
+comment on function public.renew_receptionist_provider_event_lease(uuid, uuid, integer) is
+  'Extends only a current unexpired event lease held by the supplied token. Service-role only.';
 
 commit;
