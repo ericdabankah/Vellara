@@ -80,9 +80,12 @@ describe("VELLARA API foundation", () => {
   });
 
   it("bounds pagination parameters", async () => {
+    const upstream = vi.fn(async () => new Response(JSON.stringify({ id: "user-123" }), { status: 200 }));
+    vi.stubGlobal("fetch", upstream);
     const response = await exports.default.fetch(new Request("https://api.example.test/v1/organizations?limit=500", {
       headers: { Authorization: "Bearer user-jwt" },
     }));
     expect(response.status).toBe(400);
+    expect(upstream).toHaveBeenCalledOnce();
   });
 });
