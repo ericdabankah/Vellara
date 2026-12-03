@@ -114,7 +114,7 @@ Deno.serve(async (req: Request) => {
 
   const organizationId = selected.organization_id;
   const role = String(selected.role || "");
-  const isWorkspaceManager = ["owner", "manager", "admin"].includes(role);
+  const isWorkspaceManager = ["owner", "manager"].includes(role);
 
   const { data: organization, error: organizationError } = await admin
     .from("organizations").select("id, name, status").eq("id", organizationId).eq("status", "active").maybeSingle();
@@ -196,8 +196,8 @@ Deno.serve(async (req: Request) => {
       properties: accessibleProperties,
       receptionists: receptionists || [],
       locale: {
-        timezone: business?.timezone || "Africa/Accra",
-        currency: business?.currency || "GHS",
+        timezone: (input.property_id ? accessibleProperties[0]?.timezone_override : null) || business?.timezone || "Africa/Accra",
+        currency: (input.property_id ? accessibleProperties[0]?.currency_override : null) || business?.currency || "GHS",
         country_code: business?.country_code || "GH",
       },
     },
