@@ -55,12 +55,18 @@ select ok(
 );
 
 select ok(
-  has_table_privilege('service_role', 'private.receptionist_provider_connections', 'SELECT,INSERT,UPDATE,DELETE'),
+  has_table_privilege('service_role', 'private.receptionist_provider_connections', 'SELECT')
+  and has_table_privilege('service_role', 'private.receptionist_provider_connections', 'INSERT')
+  and has_table_privilege('service_role', 'private.receptionist_provider_connections', 'UPDATE')
+  and has_table_privilege('service_role', 'private.receptionist_provider_connections', 'DELETE'),
   'service_role has the required provider connection privileges'
 );
 
 select ok(
-  has_table_privilege('service_role', 'private.receptionist_provider_events', 'SELECT,INSERT,UPDATE,DELETE'),
+  has_table_privilege('service_role', 'private.receptionist_provider_events', 'SELECT')
+  and has_table_privilege('service_role', 'private.receptionist_provider_events', 'INSERT')
+  and has_table_privilege('service_role', 'private.receptionist_provider_events', 'UPDATE')
+  and has_table_privilege('service_role', 'private.receptionist_provider_events', 'DELETE'),
   'service_role has the required event inbox privileges'
 );
 
