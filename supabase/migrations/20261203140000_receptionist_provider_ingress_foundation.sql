@@ -140,7 +140,8 @@ alter table private.receptionist_provider_connections force row level security;
 alter table private.receptionist_provider_events enable row level security;
 alter table private.receptionist_provider_events force row level security;
 
-revoke all on schema private from public, anon, authenticated;
+-- Preserve existing private-schema usage grants: existing RLS policies call private helpers.
+-- Restrict only the two new tables below, not the schema or existing helper functions.
 grant usage on schema private to service_role;
 
 revoke all on private.receptionist_provider_connections from public, anon, authenticated;
