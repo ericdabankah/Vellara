@@ -7,10 +7,10 @@ import {
 
 export interface ProviderIngressEnv {
   SUPABASE_URL: string;
-  SUPABASE_SERVICE_ROLE_KEY: string;
-  RETELL_WEBHOOK_API_KEY: string;
-  META_APP_SECRET: string;
-  META_VERIFY_TOKEN: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  RETELL_WEBHOOK_API_KEY?: string;
+  META_APP_SECRET?: string;
+  META_VERIFY_TOKEN?: string;
 }
 
 const MAX_BODY_BYTES = 1_000_000;
@@ -137,12 +137,17 @@ export async function handleRetellWebhook(request: Request, env: ProviderIngress
     return json({ error: "Invalid JSON payload." }, 400);
   }
 
+  let event: ReturnType<typeof normalizeRetellWebhook>;
   try {
-    const event = normalizeRetellWebhook(payload);
+    event = normalizeRetellWebhook(payload);
+  } catch {
+    return json({ error: "Invalid Retell event payload." }, 400);
+  }
+  try {
     const result = await persistEvent(env, await sha256Hex(rawBody), event);
     return json({ status: result }, result === "unroutable" ? 202 : 200);
   } catch {
-    return json({ error: "Webhook could not be accepted." }, 400);
+    return json({ error: "Event persistence is temporarily unavailable." }, 503);
   }
 }
 
@@ -187,15 +192,19 @@ export async function handleMetaWebhook(request: Request, env: ProviderIngressEn
     return json({ error: "Invalid JSON payload." }, 400);
   }
 
+  let events: ReturnType<typeof normalizeMetaWebhook>;
   try {
-    const events = normalizeMetaWebhook(payload);
+    events = normalizeMetaWebhook(payload);
+  } catch {
+    return json({ error: "Invalid Meta event payload." }, 400);
+  }
+  try {
     const rawHash = await sha256Hex(rawBody);
     for (const event of events) {
-      const result = await persistEvent(env, rawHash, event);
-      if (result === "unroutable") continue;
+      await persistEvent(env, rawHash, event);
     }
-    return json({ status: "accepted", persisted: events.length }, 200);
+    return json({ status: "accepted", received: events.length }, 200);
   } catch {
-    return json({ error: "Webhook could not be accepted." }, 400);
+    return json({ error: "Event persistence is temporarily unavailable." }, 503);
   }
 }
