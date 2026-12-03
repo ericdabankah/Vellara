@@ -1,6 +1,6 @@
 # VELLARA receptionist provider ingress: backend design
 
-**Status:** implemented in draft PR #45; not deployed  
+**Status:** ingress and leased inbox primitives implemented in draft PR #45; not deployed  
 **Baseline:** `vellara-preview` + `feat/vellara-engine-integration-foundation`  
 **Inspection date:** 2026-12-03
 
@@ -98,6 +98,17 @@ Constraints and controls:
 - If the provider connection is valid but no active route exists, the event is durably recorded as `ignored`. If the provider connection cannot be resolved, the RPC returns `unroutable` and the Worker responds with a retryable 503 instead of acknowledging an unpersisted event.
 - The Worker requires Cloudflare secrets `SUPABASE_SERVICE_ROLE_KEY`, `RETELL_WEBHOOK_API_KEY`, `META_APP_SECRET`, and `META_VERIFY_TOKEN`. The endpoint remains unavailable until these are configured. No secret values are committed.
 - The inbox stores normalized event data and a SHA-256 fingerprint, not the raw webhook body. Retell transcripts/recording URLs are not copied into this first ingress payload. WhatsApp text is retained because it is the customer message needed for downstream processing; retention and deletion policy remain a launch gate.
+
+## Durable event worker implementation in PR #45
+
+The worker migration adds four service-role-only RPCs:
+
+- `claim_receptionist_provider_events(batch_size, lease_seconds)` atomically claims at most 50 ready events using row locks with `SKIP LOCKED`. It returns only rows claimed by that invocation.
+- `renew_receptionist_provider_event_lease(event_id, lease_token, lease_seconds)` extends a current, unexpired lease. Worker heartbeats use this while a processor is still running.
+- `complete_receptionist_provider_event(event_id, lease_token)` marks an event processed only when the current lease token matches and has not expired.
+- `fail_receptionist_provider_event(event_id, lease_token, error_code)` releases a failed event with bounded exponential backoff and dead-letters after eight attempts. Only a short machine error code is stored, never an exception message or customer data.
+
+Lease windows are bounded to 15-300 seconds, batch sizes to 1-50, and retry delays to at most one hour. Expired leases are reclaimed by the next claim call. The Worker batch runner is implemented and tested, but it requires an explicit event processor. No cron trigger is enabled yet: events must not be claimed and repeatedly failed while the AI orchestration handler is still under construction.
 
 ## Ingress lifecycle
 
