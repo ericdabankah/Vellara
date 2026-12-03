@@ -1,6 +1,6 @@
 # VELLARA receptionist provider ingress: backend design
 
-**Status:** design gate, not deployed  
+**Status:** implemented in draft PR #45; not deployed  
 **Baseline:** `vellara-preview` + `feat/vellara-engine-integration-foundation`  
 **Inspection date:** 2026-12-03
 
@@ -20,7 +20,7 @@ The current Supabase project already contains:
 - `call_capacity_reservations`: leased call-capacity reservations.
 - `subscription_provider_events`: a subscription-billing event ledger only.
 
-The live schema does **not** currently expose a dedicated provider-connection registry for Retell agent IDs / Meta phone-number IDs, nor a receptionist event inbox with durable deduplication and processing state. The subscription event table must not be reused for customer voice or WhatsApp traffic.
+The live schema does **not** currently contain the dedicated provider-connection registry or receptionist event inbox. The migration in PR #45 adds both under the private schema. The subscription event table must not be reused for customer voice or WhatsApp traffic.
 
 ## Trust boundaries
 
@@ -72,7 +72,7 @@ Migration target: `private.receptionist_provider_events`.
 | `event_type` | text | Normalized allowlisted event type |
 | `normalized_payload` | jsonb | Bounded normalized event only |
 | `raw_payload_sha256` | text | Integrity / troubleshooting fingerprint, not raw body |
-| `processing_status` | text | `received`, `processing`, `processed`, `retryable_failed`, `dead_letter`, `ignored` |
+| `processing_status` | text | `received`, `processing`, `processed`, `retryable_failed`, `dead_letter`, `ignored` (connections with no active route are durably recorded as `ignored`) |
 | `attempt_count` | integer | Retry accounting, bounded to 100 |
 | `received_at` | timestamptz | Server receipt time |
 | `next_attempt_at` | timestamptz nullable | Retry scheduling |
@@ -88,6 +88,16 @@ Constraints and controls:
 - Both tables live in the non-Data-API `private` schema, have forced RLS, and grant table access only to `service_role`. Existing `private` schema usage grants are deliberately preserved because existing RLS policies call private helper functions.
 - Never store provider access tokens, authorization headers, raw audio, full media URLs, or unbounded raw webhook bodies.
 - Keep only fields required for orchestration and operational debugging. Define explicit retention and deletion rules for message content and call metadata before launch.
+
+## Implemented ingress boundary in PR #45
+
+- `POST /v1/webhooks/retell` verifies Retell's raw-body signature, accepts the three stable lifecycle events (`call_started`, `call_ended`, `call_analyzed`), normalizes bounded metadata and calls the trusted database RPC.
+- `GET /v1/webhooks/meta` performs the subscription challenge using a separate VELLARA verify token.
+- `POST /v1/webhooks/meta` verifies the raw-body HMAC and normalizes WhatsApp message and delivery-status events. Media IDs remain opaque references; no media URL is fetched.
+- `public.ingest_receptionist_provider_event` is executable only by `service_role`. It resolves organization and phone channel from the private registry, verifies the phone number and channel are active/verified, selects the highest-priority enabled active receptionist route, and writes the event atomically.
+- If the provider connection is valid but no active route exists, the event is durably recorded as `ignored`. If the provider connection cannot be resolved, the RPC returns `unroutable` and the Worker responds with a retryable 503 instead of acknowledging an unpersisted event.
+- The Worker requires Cloudflare secrets `SUPABASE_SERVICE_ROLE_KEY`, `RETELL_WEBHOOK_API_KEY`, `META_APP_SECRET`, and `META_VERIFY_TOKEN`. The endpoint remains unavailable until these are configured. No secret values are committed.
+- The inbox stores normalized event data and a SHA-256 fingerprint, not the raw webhook body. Retell transcripts/recording URLs are not copied into this first ingress payload. WhatsApp text is retained because it is the customer message needed for downstream processing; retention and deletion policy remain a launch gate.
 
 ## Ingress lifecycle
 
