@@ -193,7 +193,7 @@ begin
      or char_length(btrim(p_event_type)) not between 1 and 120
      or jsonb_typeof(p_normalized_payload) <> 'object'
      or pg_column_size(p_normalized_payload) > 65536
-     or (p_raw_payload_sha256 is not null and p_raw_payload_sha256 !~ '^[a-f0-9]{64}
+     or (p_raw_payload_sha256 is not null and p_raw_payload_sha256 !~ '^[a-f0-9]{64}$')
   then
     raise exception using errcode = '22023', message = 'Invalid receptionist provider event input';
   end if;
