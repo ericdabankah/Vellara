@@ -36,4 +36,53 @@ describe("VELLARA API foundation", () => {
     expect(new Headers(init.headers).get("apikey")).toBe("test-publishable-key");
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer test-token");
   });
+
+  it("reads organizations using the caller JWT and RLS", async () => {
+    const upstream = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "user-123" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: "org-123", name: "Test Hotel", status: "active" }]), {
+        status: 200,
+        headers: { "content-range": "0-0/1" },
+      }));
+    vi.stubGlobal("fetch", upstream);
+
+    const response = await exports.default.fetch(new Request("https://api.example.test/v1/organizations?limit=10", {
+      headers: { Authorization: "Bearer user-jwt" },
+    }));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      data: [{ id: "org-123", name: "Test Hotel", status: "active" }],
+      pagination: { limit: 10, offset: 0, total: 1, has_more: false },
+    });
+    expect(upstream).toHaveBeenCalledTimes(2);
+
+    const [authUrl, authInit] = upstream.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(String(authUrl)).toBe("https://vellara-test.supabase.co/auth/v1/user");
+    expect(new Headers(authInit.headers).get("authorization")).toBe("Bearer user-jwt");
+
+    const [dataUrl, dataInit] = upstream.mock.calls[1] as unknown as [URL, RequestInit];
+    expect(String(dataUrl)).toContain("/rest/v1/organizations?");
+    expect(dataUrl.searchParams.get("select")).toBe("id,name,status,created_at");
+    expect(new Headers(dataInit.headers).get("authorization")).toBe("Bearer user-jwt");
+    expect(new Headers(dataInit.headers).get("range")).toBe("0-9");
+    expect(new Headers(dataInit.headers).get("apikey")).toBe("test-publishable-key");
+  });
+
+  it("rejects malformed resource IDs before querying Supabase", async () => {
+    const upstream = vi.fn();
+    vi.stubGlobal("fetch", upstream);
+    const response = await exports.default.fetch(new Request("https://api.example.test/v1/organizations/not-a-uuid/properties", {
+      headers: { Authorization: "Bearer user-jwt" },
+    }));
+    expect(response.status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("bounds pagination parameters", async () => {
+    const response = await exports.default.fetch(new Request("https://api.example.test/v1/organizations?limit=500", {
+      headers: { Authorization: "Bearer user-jwt" },
+    }));
+    expect(response.status).toBe(400);
+  });
 });
