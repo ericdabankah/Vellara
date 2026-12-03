@@ -113,6 +113,47 @@ describe("receptionist event worker", () => {
     expect(summary.completed).toBe(0);
   });
 
+  it("renews the lease while a processor is still running", async () => {
+    vi.useFakeTimers();
+    const paths: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      paths.push(url.pathname);
+      if (url.pathname.endsWith("/claim_receptionist_provider_events")) {
+        return new Response(JSON.stringify([event]), { status: 200 });
+      }
+      if (url.pathname.endsWith("/renew_receptionist_provider_event_lease")) {
+        return new Response("true", { status: 200 });
+      }
+      if (url.pathname.endsWith("/complete_receptionist_provider_event")) {
+        return new Response("true", { status: 200 });
+      }
+      throw new Error("Unexpected RPC");
+    }));
+
+    let releaseProcessor!: () => void;
+    const processorGate = new Promise<void>((resolve) => {
+      releaseProcessor = resolve;
+    });
+    const run = runReceptionistEventBatch(
+      env,
+      async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+        await processorGate;
+      },
+      { leaseSeconds: 15 },
+    );
+
+    await vi.waitFor(() => {
+      expect(paths.some((path) => path.endsWith("/renew_receptionist_provider_event_lease"))).toBe(true);
+    });
+    releaseProcessor();
+    const summary = await run;
+
+    expect(summary.completed).toBe(1);
+    expect(paths.some((path) => path.endsWith("/renew_receptionist_provider_event_lease"))).toBe(true);
+  });
+
   it("rejects invalid claim limits before contacting the database", async () => {
     const upstream = vi.fn();
     vi.stubGlobal("fetch", upstream);
