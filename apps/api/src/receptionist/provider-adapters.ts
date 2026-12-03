@@ -136,7 +136,9 @@ function normalizeMetaMessage(
     occurredAt: timestampFromSeconds(message.timestamp),
     direction: "inbound",
     participant: {
-      addressE164: "+" + from.replace(/^\+/, ""),
+      ...(/^[1-9][0-9]{7,14}$/.test(from.replace(/^\+/, ""))
+        ? { addressE164: "+" + from.replace(/^\+/, "") }
+        : { providerParticipantId: from }),
       ...(contactName ? { displayName: contactName } : {}),
     },
     content,
@@ -169,7 +171,11 @@ function normalizeMetaStatus(
     providerMessageId: messageId,
     occurredAt: timestampFromSeconds(status.timestamp),
     direction: "system",
-    participant: recipient ? { addressE164: "+" + recipient.replace(/^\+/, "") } : {},
+    participant: recipient
+      ? (/^[1-9][0-9]{7,14}$/.test(recipient.replace(/^\+/, ""))
+        ? { addressE164: "+" + recipient.replace(/^\+/, "") }
+        : { providerParticipantId: recipient })
+      : {},
     content: { kind: "call_control", action: "message_status_" + state },
   });
 
