@@ -181,7 +181,9 @@ declare
   v_receptionist_instance_id uuid;
   v_event_id uuid;
 begin
-  if p_provider not in ('retell', 'meta')
+  if p_provider is null
+     or p_normalized_payload is null
+     or p_provider not in ('retell', 'meta')
      or p_provider_connection_id is null
      or char_length(btrim(p_provider_connection_id)) not between 1 and 255
      or p_provider_event_id is null
