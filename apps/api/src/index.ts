@@ -1,7 +1,13 @@
+import { handleMetaWebhook, handleRetellWebhook } from "./receptionist/provider-ingress";
+
 interface Env {
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
   WEB_ORIGINS: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  RETELL_WEBHOOK_API_KEY?: string;
+  META_APP_SECRET?: string;
+  META_VERIFY_TOKEN?: string;
 }
 
 const JSON_HEADERS = {
@@ -247,6 +253,10 @@ export default {
     let response: Response;
     if (url.pathname === "/health" && request.method === "GET") {
       response = json({ status: "ok", service: "vellara-api", version: "v1" });
+    } else if (url.pathname === "/v1/webhooks/retell") {
+      response = await handleRetellWebhook(request, env);
+    } else if (url.pathname === "/v1/webhooks/meta") {
+      response = await handleMetaWebhook(request, env);
     } else if (url.pathname === "/v1/me" && request.method === "GET") {
       response = await getAuthenticatedUser(request, env);
     } else if (request.method === "GET") {
