@@ -38,12 +38,15 @@ describe("VELLARA API foundation", () => {
   });
 
   it("reads organizations using the caller JWT and RLS", async () => {
-    const upstream = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "user-123" }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: "org-123", name: "Test Hotel", status: "active" }]), {
+    const upstream = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith("/auth/v1/user")) {
+        return new Response(JSON.stringify({ id: "user-123" }), { status: 200 });
+      }
+      return new Response(JSON.stringify([{ id: "org-123", name: "Test Hotel", status: "active" }]), {
         status: 200,
         headers: { "content-range": "0-0/1" },
-      }));
+      });
+    });
     vi.stubGlobal("fetch", upstream);
 
     const response = await exports.default.fetch(new Request("https://api.example.test/v1/organizations?limit=10", {
