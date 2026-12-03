@@ -45,7 +45,7 @@ select ok(
 
 select ok(
   (
-    select count(*) = 3
+    select count(*) = 4
     from pg_proc p
     where p.oid in (
       'public.claim_receptionist_provider_events(integer,integer)'::regprocedure,
