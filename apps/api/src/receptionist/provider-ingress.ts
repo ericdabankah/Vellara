@@ -75,7 +75,7 @@ async function persistEvent(
   env: ProviderIngressEnv,
   rawHash: string,
   event: ReturnType<typeof normalizeRetellWebhook>,
-): Promise<"accepted" | "duplicate" | "unroutable"> {
+): Promise<"accepted" | "duplicate" | "ignored" | "unroutable"> {
   const base = validSupabaseUrl(env.SUPABASE_URL);
   if (!base || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Ingress persistence is not configured.");
 
@@ -105,7 +105,7 @@ async function persistEvent(
     throw new Error("Ingress persistence returned an invalid response.");
   }
   const state = (result as { result: unknown }).result;
-  if (state === "accepted" || state === "duplicate" || state === "unroutable") return state;
+  if (state === "accepted" || state === "duplicate" || state === "ignored" || state === "unroutable") return state;
   throw new Error("Ingress persistence returned an unknown state.");
 }
 
@@ -145,7 +145,8 @@ export async function handleRetellWebhook(request: Request, env: ProviderIngress
   }
   try {
     const result = await persistEvent(env, await sha256Hex(rawBody), event);
-    return json({ status: result }, result === "unroutable" ? 202 : 200);
+    if (result === "unroutable") return json({ error: "Provider connection is not registered or active." }, 503);
+    return json({ status: result }, 200);
   } catch {
     return json({ error: "Event persistence is temporarily unavailable." }, 503);
   }
@@ -200,10 +201,15 @@ export async function handleMetaWebhook(request: Request, env: ProviderIngressEn
   }
   try {
     const rawHash = await sha256Hex(rawBody);
+    const results: string[] = [];
     for (const event of events) {
-      await persistEvent(env, rawHash, event);
+      const result = await persistEvent(env, rawHash, event);
+      if (result === "unroutable") {
+        return json({ error: "Provider connection is not registered or active." }, 503);
+      }
+      results.push(result);
     }
-    return json({ status: "accepted", received: events.length }, 200);
+    return json({ status: "accepted", received: events.length, results }, 200);
   } catch {
     return json({ error: "Event persistence is temporarily unavailable." }, 503);
   }
