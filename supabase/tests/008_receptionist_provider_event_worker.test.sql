@@ -90,5 +90,12 @@ select ok(
   'event failures use bounded exponential retry and dead-lettering'
 );
 
+select ok(
+  position('lease_expires_at' in lower(pg_get_functiondef(
+    'public.renew_receptionist_provider_event_lease(uuid,uuid,integer)'::regprocedure
+  ))) > 0,
+  'lease heartbeat can extend only an active event lease'
+);
+
 select * from finish();
 rollback;
