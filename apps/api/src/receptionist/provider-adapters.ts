@@ -197,11 +197,12 @@ export function normalizeMetaWebhook(input: unknown): NormalizedProviderEvent[] 
       const phoneNumberId = nonEmpty(value.metadata.phone_number_id);
       if (!phoneNumberId) continue;
 
-      const contactName = Array.isArray(value.contacts)
-        ? value.contacts.find((item) => record(item) && record(item.profile) && nonEmpty(item.profile.name))?.profile
-          ? nonEmpty((value.contacts.find((item) => record(item) && record(item.profile) && nonEmpty(item.profile.name)) as Record<string, unknown>).profile && ((value.contacts.find((item) => record(item) && record(item.profile) && nonEmpty(item.profile.name)) as Record<string, unknown>).profile as Record<string, unknown>).name)
-          : undefined
+      const contact = Array.isArray(value.contacts)
+        ? value.contacts.find((item): item is Record<string, unknown> =>
+            record(item) && record(item.profile) && nonEmpty(item.profile.name) !== null)
         : undefined;
+      const contactProfile = contact && record(contact.profile) ? contact.profile : undefined;
+      const contactName = contactProfile ? nonEmpty(contactProfile.name) : null;
 
       if (Array.isArray(value.messages)) {
         for (const message of value.messages) {
