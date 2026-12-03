@@ -33,13 +33,13 @@ The live schema does **not** currently expose a dedicated provider-connection re
 
 ## Required connection registry
 
-Proposed table: `provider_channel_connections`.
+Migration target: `private.receptionist_provider_connections`.
 
 | Column | Type | Requirement |
 |---|---|---|
 | `id` | uuid | Primary key |
 | `organization_id` | uuid | Tenant owner |
-| `phone_number_channel_id` | uuid | FK to `phone_number_channels` |
+| `phone_number_id`, `channel` | uuid, text | Composite FK to the matching `phone_number_channels` row |
 | `provider` | text | Allowlisted: `retell`, `meta` |
 | `provider_connection_id` | text | Retell agent / Meta phone-number identifier used for inbound mapping |
 | `provider_account_id` | text nullable | Provider account / WABA identifier where relevant |
@@ -57,23 +57,23 @@ Constraints and controls:
 
 ## Required durable event inbox
 
-Proposed table: `receptionist_provider_events`.
+Migration target: `private.receptionist_provider_events`.
 
 | Column | Type | Requirement |
 |---|---|---|
 | `id` | uuid | Primary key / VELLARA event ID |
-| `provider` | text | `retell` or `meta` |
+| `provider` | text | `retell` or `meta`, constrained to the linked connection |
 | `provider_event_id` | text | Provider idempotency key |
-| `provider_connection_id` | text | Verified connection identifier |
+| `connection_id` | uuid | FK to the server-owned provider connection row |
 | `organization_id` | uuid | Resolved server-side tenant |
-| `phone_number_channel_id` | uuid | Resolved channel |
+| `phone_number_id`, `channel` | uuid, text | Resolved VELLARA channel identity |
 | `receptionist_instance_id` | uuid nullable | Resolved enabled route target |
 | `channel` | text | `voice` or `whatsapp` |
 | `event_type` | text | Normalized allowlisted event type |
 | `normalized_payload` | jsonb | Bounded normalized event only |
 | `raw_payload_sha256` | text | Integrity / troubleshooting fingerprint, not raw body |
 | `processing_status` | text | `received`, `processing`, `processed`, `retryable_failed`, `dead_letter`, `ignored` |
-| `attempt_count` | integer | Retry accounting |
+| `attempt_count` | integer | Retry accounting, bounded to 100 |
 | `received_at` | timestamptz | Server receipt time |
 | `next_attempt_at` | timestamptz nullable | Retry scheduling |
 | `processed_at` | timestamptz nullable | Completion time |
@@ -85,7 +85,7 @@ Constraints and controls:
 - Unique `(provider, provider_event_id)` for webhook replay protection.
 - Index pending/retryable events by `(processing_status, next_attempt_at, received_at)`.
 - Index tenant history by `(organization_id, received_at desc)`.
-- RLS enabled. No browser-facing SELECT/INSERT/UPDATE/DELETE grants; only a narrowly scoped server role / private-schema worker function may access it.
+- Both tables live in the non-Data-API `private` schema, have forced RLS, and grant table access only to `service_role`. Existing `private` schema usage grants are deliberately preserved because existing RLS policies call private helper functions.
 - Never store provider access tokens, authorization headers, raw audio, full media URLs, or unbounded raw webhook bodies.
 - Keep only fields required for orchestration and operational debugging. Define explicit retention and deletion rules for message content and call metadata before launch.
 
@@ -123,7 +123,8 @@ Constraints and controls:
 
 ## Runtime and delivery gates
 
-- [ ] Migration reviewed against the live schema and existing constraints.
+- [x] Migration reviewed against the live schema and existing composite constraints.
+- [x] Migration and pgTAP isolation tests added to PR #45; execution is pending GitHub Actions.
 - [ ] RLS and explicit grants tested with anon, authenticated and service_role.
 - [ ] Provider connection provisioning derives tenant and actor from verified server context.
 - [ ] Retell and Meta signature fixtures include valid, invalid, stale and replay cases.
