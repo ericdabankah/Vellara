@@ -194,6 +194,119 @@ begin
      or jsonb_typeof(p_normalized_payload) <> 'object'
      or pg_column_size(p_normalized_payload) > 65536
      or (p_raw_payload_sha256 is not null and p_raw_payload_sha256 !~ '^[a-f0-9]{64}
+  then
+    raise exception using errcode = '22023', message = 'Invalid receptionist provider event input';
+  end if;
+
+  select
+    c.id,
+    c.organization_id,
+    c.phone_number_id,
+    c.channel,
+    active_route.receptionist_instance_id
+  into
+    v_connection_id,
+    v_organization_id,
+    v_phone_number_id,
+    v_channel,
+    v_receptionist_instance_id
+  from private.receptionist_provider_connections c
+  join public.phone_number_channels pnc
+    on pnc.organization_id = c.organization_id
+   and pnc.phone_number_id = c.phone_number_id
+   and pnc.channel = c.channel
+   and pnc.status = 'active'
+  join public.organization_phone_numbers opn
+    on opn.organization_id = c.organization_id
+   and opn.id = c.phone_number_id
+   and opn.status = 'active'
+   and opn.verification_status = 'verified'
+  left join lateral (
+    select r.receptionist_instance_id
+    from public.receptionist_number_routes r
+    join public.receptionist_instances ri
+      on ri.organization_id = r.organization_id
+     and ri.id = r.receptionist_instance_id
+     and ri.status = 'active'
+    where r.organization_id = c.organization_id
+      and r.phone_number_id = c.phone_number_id
+      and r.channel = c.channel
+      and r.is_enabled = true
+    order by r.priority asc, r.created_at asc
+    limit 1
+  ) active_route on true
+  where c.provider = p_provider
+    and c.provider_connection_id = p_provider_connection_id
+    and c.status = 'active'
+    and c.verified_at is not null
+    and (
+      (p_provider = 'retell' and c.channel = 'voice')
+      or (p_provider = 'meta' and c.channel = 'whatsapp')
+    )
+  limit 1;
+
+  if v_connection_id is null then
+    return jsonb_build_object('result', 'unroutable');
+  end if;
+
+  -- A valid active connection without an enabled active receptionist route is
+  -- durably recorded as ignored. It is never acknowledged without persistence.
+  v_processing_status := case
+    when v_receptionist_instance_id is null then 'ignored'
+    else 'received'
+  end;
+
+  insert into private.receptionist_provider_events (
+    connection_id,
+    organization_id,
+    phone_number_id,
+    channel,
+    provider,
+    provider_event_id,
+    receptionist_instance_id,
+    event_type,
+    normalized_payload,
+    raw_payload_sha256,
+    processing_status
+  )
+  values (
+    v_connection_id,
+    v_organization_id,
+    v_phone_number_id,
+    v_channel,
+    p_provider,
+    p_provider_event_id,
+    v_receptionist_instance_id,
+    p_event_type,
+    p_normalized_payload,
+    p_raw_payload_sha256,
+    v_processing_status
+  )
+  on conflict (provider, provider_event_id) do nothing
+  returning id into v_event_id;
+
+  if v_event_id is null then
+    return jsonb_build_object('result', 'duplicate');
+  end if;
+
+  return jsonb_build_object(
+    'result', v_processing_status,
+    'event_id', v_event_id,
+    'correlation_id', (
+      select correlation_id
+      from private.receptionist_provider_events
+      where id = v_event_id
+    )
+  );
+end;
+$function$;
+
+revoke all on function public.ingest_receptionist_provider_event(text, text, text, text, jsonb, text)
+  from public, anon, authenticated;
+grant execute on function public.ingest_receptionist_provider_event(text, text, text, text, jsonb, text)
+  to service_role;
+
+commit;
 )
   then
     raise exception using errcode = '22023', message = 'Invalid receptionist provider event input';
