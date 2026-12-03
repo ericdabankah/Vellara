@@ -7,6 +7,8 @@ This folder contains the first provider-independent TypeScript boundary for the 
 - `contracts.ts`: shared channel, normalized event, conversation, tool and orchestration contracts.
 - `validate-event.ts`: strict shape/bounds validation for an already normalized provider event candidate.
 - `verify-signature.ts`: Web Crypto verification of Retell and Meta signatures against the untouched request body, plus Meta's GET subscription challenge check.
+- `provider-adapters.ts`: bounded normalization of Retell call lifecycle and Meta WhatsApp message/status events.
+- `provider-ingress.ts`: signed webhook endpoints, bounded raw-body reads, SHA-256 body fingerprints, and durable RPC persistence.
 - `provider-event-inbox-design.md`: tenant-safe provider connection registry and durable inbox design, based on a read-only inspection of the current Supabase schema.
 
 ## Trust boundary
@@ -28,6 +30,18 @@ The production ingestion path must perform those checks before constructing a `R
 - Meta's GET subscription handshake must require `hub.mode=subscribe`, compare `hub.verify_token` with VELLARA's separately configured verification token, and return `hub.challenge` only after a match.
 - Meta's signature has no timestamp. Signature verification does not replace event deduplication, durable inbox persistence, or idempotent processing.
 - The helpers return a boolean and do not parse payloads, resolve tenants, or authorize actions. Secrets must be supplied by server-side secret bindings and never by browser input.
+
+## Webhook endpoints
+
+- `POST /v1/webhooks/retell`: verifies `X-Retell-Signature`, normalizes the Retell event, then calls the trusted database ingestion RPC.
+- `GET /v1/webhooks/meta`: verifies Meta's subscription challenge using the VELLARA verification token.
+- `POST /v1/webhooks/meta`: verifies `X-Hub-Signature-256`, normalizes WhatsApp messages/statuses, then calls the trusted database ingestion RPC.
+
+The Worker requires server-side secrets named `SUPABASE_SERVICE_ROLE_KEY`, `RETELL_WEBHOOK_API_KEY`, `META_APP_SECRET`, and `META_VERIFY_TOKEN`. They are optional bindings at build time so local CI does not need real credentials, but each provider endpoint returns 503 until its required secrets are configured. Never put these values in browser code, repository files, or ordinary Worker variables.
+
+The database RPC `public.ingest_receptionist_provider_event` is executable only by `service_role`. It resolves the tenant, verified phone number, active channel, and enabled active receptionist route from VELLARA-owned records. The provider payload cannot supply an organization or receptionist ID. It inserts into the private event inbox with provider/event idempotency and returns a duplicate result on retries.
+
+The webhook handlers persist only normalized event fields and a SHA-256 fingerprint of the raw body. They do not store raw webhook bodies, media URLs, audio, or provider credentials. Media IDs remain opaque references and are not fetched during acknowledgement.
 
 ## Next integration steps
 
