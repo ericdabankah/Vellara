@@ -6,15 +6,26 @@ This is an isolated Cloudflare Worker application scaffolded on the active `vell
 
 - Public liveness endpoint: `GET /health`.
 - Supabase Auth-backed identity endpoint: `GET /v1/me`.
-- Exact-origin CORS allowlist.
-- Stable JSON errors, request IDs, no-store response headers.
-- Provider-independent receptionist contracts and normalized event validation.
-- Retell and Meta webhook signature verification helpers.
-- Focused tests for the identity boundary and receptionist primitives.
+- Tenant-scoped, read-only Owner Desk routes:
+  - `GET /v1/organizations`
+  - `GET /v1/organizations/:organizationId/profile`
+  - `GET /v1/organizations/:organizationId/properties`
+  - `GET /v1/organizations/:organizationId/guests`
+  - `GET /v1/properties/:propertyId/rooms`
+  - `GET /v1/properties/:propertyId/reservations`
+- Bounded pagination via `limit` (1-100, default 50) and `offset` (0-100000, default 0).
+- Exact-origin CORS allowlist, stable JSON errors, request IDs and no-store response headers.
+- Provider-independent receptionist contracts, normalized event validation, and Retell/Meta signature-verification helpers.
+
+## Read-route security model
+
+Every Owner Desk read route first validates the caller's bearer token with Supabase Auth. The same user's JWT is then forwarded to Supabase PostgREST together with the publishable key. The API does not use the service-role key, does not accept caller-supplied tenant filters beyond a validated organization/property UUID, and does not bypass RLS. Each route has a fixed table, selected-column list, filter and sort order. The database RLS policies remain the authorization boundary.
+
+These routes are read-only. They do not create, update or delete records. A successful empty array can mean the authenticated user has no rows visible under RLS; the API does not infer or reveal whether a hidden organization/property exists.
 
 ## Deliberate exclusions
 
-No Owner Desk mutations, reservation/payment endpoints, Paystack secrets, database service-role key, webhook routes, provider provisioning, or database migrations are wired in this slice. Existing guest payment Edge Functions and the current frontend remain untouched.
+No Owner Desk mutation endpoints, reservation/payment endpoints, Paystack secrets, database service-role key, webhook routes, provider provisioning, or database migrations are wired in this slice. Existing guest payment Edge Functions and the current frontend remain untouched.
 
 ## Local development
 
@@ -29,7 +40,7 @@ Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `WEB_ORIGINS` as local
 
 ## Test configuration
 
-The Cloudflare Vitest integration supplies deterministic, non-secret test bindings through `miniflare.bindings` in `vitest.config.ts`. The identity test stubs outbound `fetch()` and asserts the exact Supabase Auth URL, publishable key and bearer token. It does not contact a real Supabase project and does not need repository secrets.
+The Cloudflare Vitest integration supplies deterministic, non-secret test bindings through `miniflare.bindings` in `vitest.config.ts`. Tests stub outbound `fetch()` and verify the Auth identity request, caller-JWT forwarding to PostgREST, fixed select/filter behavior and pagination bounds. They do not contact a real Supabase project and do not need repository secrets.
 
 ## Integration gates
 
