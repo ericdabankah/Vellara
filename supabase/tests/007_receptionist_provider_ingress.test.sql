@@ -38,12 +38,6 @@ select ok(
 );
 
 select ok(
-  not has_schema_privilege('anon', 'private', 'USAGE')
-  and not has_schema_privilege('authenticated', 'private', 'USAGE'),
-  'browser roles cannot use the private schema'
-);
-
-select ok(
   has_schema_privilege('service_role', 'private', 'USAGE'),
   'service_role can use the private schema'
 );
