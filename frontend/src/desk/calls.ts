@@ -71,7 +71,7 @@ function log(body: HTMLElement, calls: CallRow[], guests: GuestRow[], stats: Ret
 
 function missed(body: HTMLElement, calls: CallRow[], guests: GuestRow[], notes: string): void {
   const rows = calls.filter(isMissedCall);
-  body.innerHTML = notes + (rows.length ? `<div class="card">${rows.map((c) => `<div class="dk-row"><div style="min-width:0"><b>${esc(who(c))}</b><small>${esc(fmtDateTime(c.started_at))} · ${esc(c.summary || c.outcome || "No summary recorded")}</small></div><div class="e">${pill(c)}${callActions(c, desk).replace('class="vp-ac"', 'class="vp-ac" style="margin:8px 0 0;padding:0;border:0;justify-content:flex-end"')}</div></div>`).join("")}</div>`
+  body.innerHTML = notes + (rows.length ? `<div class="card">${rows.map((c) => `<div class="dk-row"><div style="min-width:0"><b>${esc(who(c))}</b><small>${esc(fmtDateTime(c.started_at))} · ${esc(c.summary || c.outcome || "No summary recorded")}</small></div><div class="e">${pill(c)}${callActions(c, guests).replace('class="vp-ac"', 'class="vp-ac" style="margin:8px 0 0;padding:0;border:0;justify-content:flex-end"')}</div></div>`).join("")}</div>`
     : empty("No missed calls", "Calls that were missed or failed are listed here so nobody is forgotten."));
   openGuest(body);
 }
