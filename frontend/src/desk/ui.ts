@@ -55,11 +55,13 @@ export function mountDeskPage(el: HTMLElement, spec: PageSpec, focusTab = false)
   const refresh = () => { invalidate(); mountDeskPage(el, spec); };
   if (spec.needsData && !spec.needsData(tab)) { spec.render(tab, body, null, refresh); return; }
   body.innerHTML = skeleton();
-  getData().then((data) => {
+  const requestedWorkspace = activeWorkspaceId();
+  ((spec.load ?? getData) as () => Promise<T>)().then((data) => {
     if (!body.isConnected) return;
+    const loadedWorkspace = (data as { organizationId?: string } | null)?.organizationId;
+    if (requestedWorkspace !== activeWorkspaceId() || (loadedWorkspace && loadedWorkspace !== activeWorkspaceId())) { mountDeskPage(el, spec); return; }
     body.onclick = null; body.oninput = null; body.onchange = null;
-    spec.render(tab, body, data, refresh);
-  }).catch((error: unknown) => {
+    spec.render(tab, body, data, refresh);  }).catch((error: unknown) => {
     if (!body.isConnected) return;
     body.innerHTML = errorCard(mapDeskError(error, "This page could not be loaded."));
     body.querySelector("[data-dk-retry]")?.addEventListener("click", refresh);

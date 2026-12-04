@@ -72,17 +72,3 @@ export async function loadSetupData(): Promise<SetupData> {
   ]);
   return { ...out, calls, phoneNumbers, routes, receptionists, business: business[0] ?? null, properties };
 }
-
-/** Same statement the existing desk uses to save the receptionist greeting and language. */
-export async function saveReceptionist(id: string, values: { greeting: string; language_code: string }): Promise<ReceptionistRow> {
-  if (!supabase) throw new Error("The workspace connection is not configured.");
-  const greeting = values.greeting.trim();
-  if (!greeting) throw new Error("Write a greeting before saving.");
-  if (greeting.length > 500) throw new Error("Keep the greeting under 500 characters.");
-  const { data, error } = await supabase.from("receptionist_instances")
-    .update({ greeting, language_code: values.language_code, updated_at: new Date().toISOString() })
-    .eq("organization_id", activeWorkspaceId()).eq("id", id)
-    .select("id,display_name,description,status,greeting,language_code,timezone").single();
-  if (error) throw new Error(mapDeskError(error, "The settings could not be saved."));
-  return data as unknown as ReceptionistRow;
-}

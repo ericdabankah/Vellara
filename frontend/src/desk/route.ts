@@ -51,7 +51,7 @@ export function bindTabs(root: HTMLElement, select: (tab: string) => void): void
 export function navigate(page: DeskPage, tab?: string): void {
   writeHash(page, tab ?? PAGES[page].tabs[0].id);
   const rail = document.querySelector<HTMLElement>(`[data-desk-tab="${PAGES[page].railTab}"]`);
-  if (rail && !rail.classList.contains("on")) rail.click();
+  if (rail) rail.click();
   else (window as unknown as { VP?: { go(k: string): void } }).VP?.go(page);
 }
 /** Re-render the current page after the URL hash was edited or followed. */
