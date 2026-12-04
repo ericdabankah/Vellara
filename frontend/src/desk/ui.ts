@@ -28,17 +28,18 @@ export function toast(message: string): void {
   (node as unknown as { _t?: number })._t = window.setTimeout(() => node?.classList.remove("on"), 3200);
 }
 
-export interface PageSpec {
+export interface PageSpec<T = DeskData> {
   page: DeskPage;
   sub: (tab: string) => string;
   actions?: (tab: string) => string;
   /** Tabs that embed an existing live runtime return false and receive data === null. */
   needsData?: (tab: string) => boolean;
-  render: (tab: string, body: HTMLElement, data: DeskData | null, refresh: () => void) => void;
+  load?: () => Promise<T>;
+  render: (tab: string, body: HTMLElement, data: T | null, refresh: () => void) => void;
 }
 
 /** One shell for Guests, Bookings and Front Desk: header, rounded tab bar, URL-synced tab, loading and error states. */
-export function mountDeskPage(el: HTMLElement, spec: PageSpec, focusTab = false): void {
+export function mountDeskPage<T = DeskData>(el: HTMLElement, spec: PageSpec<T>, focusTab = false): void {
   ensureDeskStyles();
   const { page } = spec, def = PAGES[page], tab = currentTab(page);
   writeHash(page, tab);
