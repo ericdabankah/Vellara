@@ -1,3 +1,4 @@
+import * as deskRouting from "./desk/route";
 import { supabase } from "./lib/supabase";
 import { mountCallExperience } from "./voice/call-experience";
 
@@ -2241,12 +2242,18 @@ const openRoomForm = (preferredPropertyId?:string) => {
       if (consoleHero) consoleHero.hidden = !isCommand;
       if (consoleGrid) consoleGrid.hidden = !isCommand;
       main.style.display = "grid";
-      ownerPagesRoot.hidden = isCommand;
-      tabWorkspace.hidden = true;
+      const isProperties = tab === "properties";
+      ownerPagesRoot.hidden = isCommand || isProperties;
+      tabWorkspace.hidden = isCommand || !isProperties;
       if (!isCommand) {
-        const pagesApi = (window as any).VP;
-        const page = tab === "inbox" ? "guests" : tab;
-        if (pagesApi) pagesApi.go(page);
+        if (isProperties) {
+          if (deskRouting.parseHash().page !== "properties") deskRouting.writeHash("properties", "rooms");
+          renderPropertiesWorkspace();
+        } else {
+          const pagesApi = (window as any).VP;
+          const page = tab === "inbox" ? "guests" : tab;
+          if (pagesApi) pagesApi.go(page);
+        }
       }
     } else {
       main.style.display = isCommand ? "grid" : "none";
@@ -2269,17 +2276,33 @@ const openRoomForm = (preferredPropertyId?:string) => {
 
   const sidebar = document.querySelector<HTMLElement>(".rail");
   if (sidebar) {
-    sidebar.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
-      const label = button.getAttribute("aria-label") || button.getAttribute("title") || button.dataset.vTooltip || "";
-      if (label) { button.dataset.vTooltip = label; button.removeAttribute("title"); }
+    const entries: Array<{ tab: string; label: string; selectors: string[]; icon: string }> = [
+      { tab: "calls", label: "AI Calls & Records", selectors: ['button[aria-label="AI Calls & Records"]','button[aria-label="Calls"]','button[data-sidebar-tab="calls"]'], icon: '<path d="M4 3h12v14H4z"/><path d="M7 7h6M7 10h6M7 13h3"/>' },
+      { tab: "inbox", label: "Guests", selectors: ['button[aria-label="Guests"]','button[aria-label="Guest inbox"]','button[data-sidebar-tab="inbox"]'], icon: '<circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c.8-3 3.2-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/>' },
+      { tab: "bookings", label: "Bookings", selectors: ['button[aria-label="Bookings"]','button[data-sidebar-tab="bookings"]'], icon: '<rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8.5h14M7 2v4M13 2v4"/>' },
+      { tab: "properties", label: "Properties", selectors: ['button[aria-label="Properties"]','button[data-sidebar-tab="properties"]'], icon: '<path d="M3 17h14M5 17V7l5-4 5 4v10M8 17v-5h4v5"/>' },
+      { tab: "frontdesk", label: "Front Desk", selectors: ['button[aria-label="Front Desk"]','button[data-sidebar-tab="frontdesk"]'], icon: '<path d="M3 16h14M5 16v-5a5 5 0 0110 0v5M10 4V2.5M8.5 2.5h3"/>' },
+    ];
+    const anchor = sidebar.querySelector<HTMLElement>('button[aria-label="Properties"],button[data-sidebar-tab="properties"]');
+    entries.forEach(({ tab, label, selectors, icon }) => {
+      let button: HTMLButtonElement | null = null;
+      for (const selector of selectors) { button = sidebar.querySelector<HTMLButtonElement>(selector); if (button) break; }
+      if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-label", label);
+        button.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icon + '</svg>';
+        if (anchor) sidebar.insertBefore(button, anchor); else sidebar.append(button);
+      }
+      button.dataset.deskTab = tab;
+      button.dataset.vTooltip = label;
+      button.removeAttribute("title");
+      if (button.dataset.vellaraDeskWired !== "1") {
+        button.dataset.vellaraDeskWired = "1";
+        button.addEventListener("click", () => setActiveTab(tab));
+        button.addEventListener("keydown", (event) => { const key = event as KeyboardEvent; if (key.key === "Enter" || key.key === " ") { key.preventDefault(); setActiveTab(tab); } });
+      }
     });
-    if (!sidebar.querySelector("[data-sidebar-tab=\"frontdesk\"]")) {
-      const front = document.createElement("button"); front.type="button"; front.dataset.sidebarTab="frontdesk"; front.dataset.vTooltip="Front Desk"; front.setAttribute("aria-label","Front Desk");
-      front.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h14v11H3z\"/><path d=\"M6 3v5m8-5v5M6.5 12l2.2 2.2 4.8-4.8\"/></svg>";
-      const booking = sidebar.querySelector<HTMLButtonElement>('button[aria-label="Bookings"]');
-      if (booking?.nextSibling) sidebar.insertBefore(front, booking.nextSibling); else sidebar.append(front);
-      front.addEventListener("click", () => commandNav?.querySelector<HTMLElement>('[data-desk-tab="frontdesk"]')?.click());
-    }
   }
 
   if (commandNav) {
@@ -2296,6 +2319,9 @@ const openRoomForm = (preferredPropertyId?:string) => {
     }));
     root.querySelector("#ddb")?.addEventListener("click",()=>{const menu=root.querySelector("#ddm") as HTMLElement|null;const trigger=root.querySelector("#ddb") as HTMLElement|null;if(menu){menu.hidden=!menu.hidden;trigger?.setAttribute("aria-expanded",String(!menu.hidden));}});
   }
+
+  window.addEventListener("hashchange", () => deskRouting.applyHash());
+  if (deskRouting.isDeskPage(deskRouting.parseHash().page)) deskRouting.applyHash();
 
   const safeText = (tag: string, value: unknown, className = "") => { const node = document.createElement(tag); node.textContent = String(value ?? ""); if (className) node.className = className; return node; };
   const initials = (value: string) => value.trim().split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()||"").join("") || "VC";
