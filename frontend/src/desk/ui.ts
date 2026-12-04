@@ -13,7 +13,7 @@ export const errorCard = (message: string) =>
   `<div class="dk-note bad" role="alert">${esc(message)} <button type="button" class="btn o" data-dk-retry style="margin-left:10px;min-height:32px">Try again</button></div>`;
 
 /** Notes shown above a data page when a table failed to load or hit its row limit. */
-export function dataNotes(data: DeskData, tables: string[]): string {
+export function dataNotes(data: { errors: Record<string, string>; truncated: string[] }, tables: string[]): string {
   const bad = tables.filter((t) => data.errors[t]).map((t) => `${t.replaceAll("_", " ")} (${data.errors[t]})`);
   const cut = tables.filter((t) => data.truncated.includes(t)).map((t) => t.replaceAll("_", " "));
   return (bad.length ? `<div class="dk-note bad" role="alert">Some data could not be loaded: ${esc(bad.join("; "))}. Figures that depend on it may be incomplete.</div>` : "")
