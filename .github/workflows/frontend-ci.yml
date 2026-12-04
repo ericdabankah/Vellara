@@ -30,6 +30,10 @@ jobs:
         run: npm install
       - name: Audit production dependencies
         run: npm audit --omit=dev
+      - name: Summarize development dependency advisories
+        continue-on-error: true
+        run: |
+          npm audit --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s);for(const [name,v] of Object.entries(a.vulnerabilities||{}))console.log(`${v.severity}: ${name}; range=${v.range}; fix=${JSON.stringify(v.fixAvailable)}`)})'
       - name: Type-check and build
         run: npm run build
       - name: Run business logic tests
