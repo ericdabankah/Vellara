@@ -55,3 +55,5 @@ export interface PropertyRow {
 /** Workspace-level records used by Calls, Properties and Settings. */
 export interface SetupData {
   organizationId: string; calls: CallRow[]; phoneNumbers: PhoneNumberRow[]; routes: RouteRow[]; receptionists: ReceptionistRow[];
+  business: BusinessRow | null; properties: PropertyRow[]; errors: Record<string, string>; truncated: string[];
+}
