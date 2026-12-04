@@ -2277,8 +2277,10 @@ const openRoomForm = (preferredPropertyId?:string) => {
   const sidebar = document.querySelector<HTMLElement>(".rail");
   if (sidebar) {
     const entries: Array<{ tab: string; label: string; selectors: string[]; icon: string }> = [
+      { tab: "calls", label: "AI Calls & Records", selectors: ['button[aria-label="AI Calls & Records"]','button[aria-label="Calls"]','button[data-sidebar-tab="calls"]'], icon: '<path d="M4 3h12v14H4z"/><path d="M7 7h6M7 10h6M7 13h3"/>' },
       { tab: "inbox", label: "Guests", selectors: ['button[aria-label="Guests"]','button[aria-label="Guest inbox"]','button[data-sidebar-tab="inbox"]'], icon: '<circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c.8-3 3.2-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/>' },
       { tab: "bookings", label: "Bookings", selectors: ['button[aria-label="Bookings"]','button[data-sidebar-tab="bookings"]'], icon: '<rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8.5h14M7 2v4M13 2v4"/>' },
+      { tab: "properties", label: "Properties", selectors: ['button[aria-label="Properties"]','button[data-sidebar-tab="properties"]'], icon: '<path d="M3 17h14M5 17V7l5-4 5 4v10M8 17v-5h4v5"/>' },
       { tab: "frontdesk", label: "Front Desk", selectors: ['button[aria-label="Front Desk"]','button[data-sidebar-tab="frontdesk"]'], icon: '<path d="M3 16h14M5 16v-5a5 5 0 0110 0v5M10 4V2.5M8.5 2.5h3"/>' },
     ];
     const anchor = sidebar.querySelector<HTMLElement>('button[aria-label="Properties"],button[data-sidebar-tab="properties"]');
