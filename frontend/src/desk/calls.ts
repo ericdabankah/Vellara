@@ -19,7 +19,6 @@ export function mountCalls(el: HTMLElement): void {
   mountDeskPage<Loaded>(el, {
     page: "calls",
     sub: (tab) => ({ log: "Every conversation the receptionist and your team handled", missed: "Callers who still need a follow-up", insights: "How many calls came in, how long they ran and how they ended" })[tab] ?? "",
-    actions: () => `<button type="button" class="btn o">Export</button>`,
     load: getCallPageData,
     render: (tab, body, data) => {
       if (!data) return;
