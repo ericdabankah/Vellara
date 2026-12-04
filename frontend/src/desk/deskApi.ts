@@ -55,6 +55,18 @@ export async function setGuestVip(guest: GuestRow, vip: boolean): Promise<string
 }
 
 /** Workspace records for Calls, Properties and Settings. Same rules as loadDeskData: RLS filters rows, real errors are reported per table. */
+/** Minimal Calls page payload. Avoid fetching reservations, folios and receipts just to render the call log. */
+export async function loadCallPageData(): Promise<{ organizationId: string; calls: CallRow[]; guests: GuestRow[]; errors: Record<string, string>; truncated: string[] }> {
+  const organizationId = activeWorkspaceId();
+  if (!organizationId) throw new Error("Select an active workspace to see this page.");
+  if (!isSupabaseConfigured || !supabase) throw new Error("The workspace connection is not configured.");
+  const holder = { errors: {} as Record<string, string>, truncated: [] as string[] } as unknown as DeskData;
+  const [calls, guests] = await Promise.all([
+    load<CallRow>("calls", supabase.from("calls").select("id,direction,status,caller_e164,called_e164,guest_name,started_at,answered_at,ended_at,duration_seconds,outcome,summary").eq("organization_id", organizationId).order("started_at", { ascending: false }).limit(500), 500, holder),
+    load<GuestRow>("guests", supabase.from("guests").select("id,guest_code,full_name,phone_e164,email,notes,tags,source,created_at,last_seen_at").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(500), 500, holder),
+  ]);
+  return { organizationId, calls, guests, errors: holder.errors, truncated: holder.truncated };
+}
 export async function loadSetupData(): Promise<SetupData> {
   const organizationId = activeWorkspaceId();
   const out: SetupData = { organizationId, calls: [], phoneNumbers: [], routes: [], receptionists: [], business: null, properties: [], errors: {}, truncated: [] };

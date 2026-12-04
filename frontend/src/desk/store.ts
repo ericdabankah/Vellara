@@ -1,4 +1,4 @@
-import { activeWorkspaceId, loadDeskData, loadSetupData } from "./deskApi";
+import { activeWorkspaceId, loadCallPageData, loadDeskData, loadSetupData } from "./deskApi";
 import type { DeskData, SetupData } from "./types";
 
 let cached: { workspaceId: string; at: number; promise: Promise<DeskData> } | null = null;
@@ -24,7 +24,16 @@ export function getSetup(force = false): Promise<SetupData> {
   return promise;
 }
 export const getBoth = () => Promise.all([getSetup(), getData()]).then(([setup, desk]) => ({ setup, desk }));
-export const invalidate = () => { cached = null; setupCached = null; };
+let callPageCache: { workspaceId: string; at: number; promise: ReturnType<typeof loadCallPageData> } | null = null;
+export function getCallPageData(force = false) {
+  const workspaceId = activeWorkspaceId();
+  if (!force && callPageCache && callPageCache.workspaceId === workspaceId && Date.now() - callPageCache.at < 30_000) return callPageCache.promise;
+  const promise = loadCallPageData();
+  callPageCache = { workspaceId, at: Date.now(), promise };
+  promise.catch(() => { if (callPageCache?.promise === promise) callPageCache = null; });
+  return promise;
+}
+export const invalidate = () => { cached = null; setupCached = null; callPageCache = null; };
 export const selectOnArrival = (page: string, id: string) => { pendingSelection = { page, id }; };
 export function takeSelection(page: string): string {
   if (pendingSelection?.page !== page) return "";
