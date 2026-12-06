@@ -182,11 +182,12 @@ P.properties=el=>{
     status.textContent="Property published. Refreshing portfolio…";
     const fresh=await api.vp.load();
     if(!fresh?.ok)throw new Error(fresh?.why||"Property saved, but portfolio refresh failed. Reopen Properties to reload.");
-    const priorPhotos=new Map((DATA.props||[]).map(property=>[property[0],property.slice(9,11)]));
+    const priorPhotos=new Map((DATA.props||[]).map(property=>[String(property[9]||""),String(property[10]||"")]));
     const workspaceId=localStorage.getItem("vellara.activeWorkspaceId")||"";
-    const media=await supabase.from("property_media").select("storage_path,is_cover,display_order").eq("organization_id",workspaceId).eq("property_id",result.propertyId).is("room_id",null).is("real_estate_unit_id",null).order("display_order",{ascending:true}).limit(30);
-    const cover=(media.data||[]).slice().sort((a,b)=>Number(Boolean(b.is_cover))-Number(Boolean(a.is_cover))||Number(a.display_order||0)-Number(b.display_order||0))[0];
-    fresh.props=(fresh.props||[]).map(property=>[...property,...(property[0]===input.name?[result.propertyId,String(cover?.storage_path||"")]:priorPhotos.get(property[0])||["",""])]);
+    const media=await supabase.from("property_media").select("property_id,storage_path,is_cover,display_order").eq("organization_id",workspaceId).is("room_id",null).is("real_estate_unit_id",null).order("display_order",{ascending:true}).limit(500);
+    const covers=new Map();
+    (media.data||[]).slice().sort((a,b)=>Number(Boolean(b.is_cover))-Number(Boolean(a.is_cover))||Number(a.display_order||0)-Number(b.display_order||0)).forEach(item=>{if(!covers.has(String(item.property_id||"")))covers.set(String(item.property_id||""),String(item.storage_path||""));});
+    fresh.props=(fresh.props||[]).map(property=>{const id=String(property[9]||"");return [...property.slice(0,10),covers.get(id)||priorPhotos.get(id)||""];});
     Object.assign(DATA,fresh);dialog.close();P.properties(el);
    }catch(error){status.textContent=error instanceof Error?error.message:"Property could not be published.";publish.disabled=false;publish.textContent=previous;}
   });
