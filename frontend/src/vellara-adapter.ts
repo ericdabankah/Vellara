@@ -342,7 +342,7 @@ function duration(seconds: number | null): string {
   const n = Math.max(0, Number(seconds || 0)); return Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
 }
 function money(amount: number): string {
-  return "GHS " + Number(amount || 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return "GH₵ " + Number(amount || 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 function receiptSnapshot(snapshot: Row): Row {
   const value = (path: string) => path.split(".").reduce((o: any, k) => o?.[k], snapshot || {});
