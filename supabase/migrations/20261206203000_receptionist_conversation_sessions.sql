@@ -148,7 +148,7 @@ create policy receptionist_conversation_messages_owner_insert
       select 1
       from public.receptionist_conversations conversation
       where conversation.id = conversation_id
-        and conversation.organization_id = organization_id
+        and conversation.organization_id = receptionist_conversation_messages.organization_id
         and conversation.channel = 'owner_desk'
         and conversation.created_by = (select auth.uid())
     )
