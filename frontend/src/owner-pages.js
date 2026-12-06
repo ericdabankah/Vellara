@@ -182,6 +182,11 @@ P.properties=el=>{
     status.textContent="Property published. Refreshing portfolio…";
     const fresh=await api.vp.load();
     if(!fresh?.ok)throw new Error(fresh?.why||"Property saved, but portfolio refresh failed. Reopen Properties to reload.");
+    const priorPhotos=new Map((DATA.props||[]).map(property=>[property[0],property.slice(9,11)]));
+    const workspaceId=localStorage.getItem("vellara.activeWorkspaceId")||"";
+    const media=await supabase.from("property_media").select("storage_path,is_cover,display_order").eq("organization_id",workspaceId).eq("property_id",result.propertyId).is("room_id",null).is("real_estate_unit_id",null).order("display_order",{ascending:true}).limit(30);
+    const cover=(media.data||[]).slice().sort((a,b)=>Number(Boolean(b.is_cover))-Number(Boolean(a.is_cover))||Number(a.display_order||0)-Number(b.display_order||0))[0];
+    fresh.props=(fresh.props||[]).map(property=>[...property,...(property[0]===input.name?[result.propertyId,String(cover?.storage_path||"")]:priorPhotos.get(property[0])||["",""])]);
     Object.assign(DATA,fresh);dialog.close();P.properties(el);
    }catch(error){status.textContent=error instanceof Error?error.message:"Property could not be published.";publish.disabled=false;publish.textContent=previous;}
   });
