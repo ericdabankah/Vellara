@@ -84,6 +84,8 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   let pausedForCall = false;
   let processing = false;
   let waitingForQuestion = false;
+  let conversationActiveUntil = 0;
+  const conversationHistory: Array<{ role: "user" | "assistant"; content: string }> = [];
   let recognition: RecognitionInstance | null = null;
   let recorder: MediaRecorder | null = null;
   let recordingStream: MediaStream | null = null;
@@ -151,6 +153,8 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       return;
     }
     processing = true;
+    conversationHistory.push({ role: "user", content: question });
+    while (conversationHistory.length > 12) conversationHistory.shift();
     setState("thinking", "Checking verified business knowledge…");
     transcript.textContent = "You asked: " + question;
     answer.textContent = "";
@@ -158,13 +162,16 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       const operational = await adapter.assistant?.answerOperational(question);
       if (operational && !operational.ok) throw new Error(String(operational.why || "Live workspace figures could not be retrieved."));
       if (operational?.matched) {
-        answer.textContent = String(operational.answer || "No verified operational answer is available.") + "\\n\\nSource: " + String(operational.source || "workspace records");
-        if (!callActive()) await speak(String(operational.answer || ""));
+        const spokenAnswer = String(operational.answer || "No verified operational answer is available.");
+        answer.textContent = spokenAnswer + "\\n\\nSource: " + String(operational.source || "workspace records");
+        conversationHistory.push({ role: "assistant", content: spokenAnswer });
+        if (!callActive()) await speak(spokenAnswer);
         return;
       }
-      const result = await adapter.kb.ask(question);
+      const result = await adapter.kb.ask(question, { conversation_history: conversationHistory.slice(0, -1) });
       if (!result?.ok) throw new Error(String(result?.why || "VELLARA could not answer."));
       answer.textContent = String(result.answer || "I could not find a verified answer.");
+      conversationHistory.push({ role: "assistant", content: String(result.answer || "") });
       if (result.matched_count) {
         answer.textContent += "\n\nBased on " + result.matched_count + " verified knowledge entr" + (result.matched_count === 1 ? "y." : "ies.");
       }
@@ -195,11 +202,18 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
         return;
       }
       waitingForQuestion = false;
+      conversationActiveUntil = Date.now() + 45000;
       void ask(question);
       return;
     }
     if (waitingForQuestion) {
       waitingForQuestion = false;
+      conversationActiveUntil = Date.now() + 45000;
+      void ask(phrase);
+      return;
+    }
+    if (Date.now() < conversationActiveUntil) {
+      conversationActiveUntil = Date.now() + 45000;
       void ask(phrase);
     }
   };
