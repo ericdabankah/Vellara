@@ -2,13 +2,19 @@
   "use strict";
   var modulePromise = import("/vellara-adapter.js");
   var ready = modulePromise.then(function (mod) {
-    // Each adapter operation enforces authenticated workspace access and RLS.
-    // Support builds where initialize is not exposed as a callable export.
-    if (!mod || !mod.adapter) throw new Error("The VELLARA database adapter could not be loaded.");
-    if (typeof mod.initialize === "function") {
-      return Promise.resolve(mod.initialize()).then(function () { return mod; });
+    // Vite normally exposes named exports. Also accept a default-wrapped
+    // namespace so a bundler/hosting format change cannot silently break the desk.
+    var resolved = mod && mod.adapter ? mod :
+      (mod && mod.default && mod.default.adapter ? mod.default : null);
+    if (!resolved) {
+      var exportsFound = mod ? Object.keys(mod).join(", ") : "no module namespace";
+      throw new Error("The VELLARA adapter module loaded, but its adapter export is missing. Exports found: " + exportsFound);
     }
-    return mod;
+    // Each adapter operation enforces authenticated workspace access and RLS.
+    if (typeof resolved.initialize === "function") {
+      return Promise.resolve(resolved.initialize()).then(function () { return resolved; });
+    }
+    return resolved;
   });
   function invoke(name, args) {
     return ready.then(function (mod) {
