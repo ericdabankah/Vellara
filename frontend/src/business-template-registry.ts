@@ -11,7 +11,7 @@ export type TemplateLaunchState = "live" | "foundation" | "planned";
 
 export type BusinessTemplate = {
   key: BusinessTypeKey;
-  moduleKey: string;
+  moduleKey: string | null;
   label: string;
   shortLabel: string;
   description: string;
@@ -97,7 +97,7 @@ export const BUSINESS_TEMPLATES: Record<BusinessTypeKey, BusinessTemplate> = {
   },
   company: {
     key: "company",
-    moduleKey: "",
+    moduleKey: null,
     label: "Company / Software Business",
     shortLabel: "Company",
     description: "Handle company enquiries, product information, sales leads and service requests.",
