@@ -40,6 +40,40 @@ const adapter = {
         return { ok: false, why: message(error, "Speech could not be generated.") };
       }
     },
+    async createLiveSession(sdp: string): Promise<Result<{ sdp: string; session_id: string; conversation_id: string | null }>> {
+      try {
+        const ctx = await workspace();
+        const offer = String(sdp || "").trim();
+        if (!offer || offer.length > 80000) throw new Error("The browser did not provide a valid live audio connection offer.");
+        const conversationKey = "vellara.ownerConversationId:" + ctx.orgId;
+        let conversationId: string | null = null;
+        try { conversationId = localStorage.getItem(conversationKey); } catch { /* optional browser persistence */ }
+        const { data, error } = await db.functions.invoke("receptionist-live-session", {
+          body: {
+            organization_id: ctx.orgId,
+            sdp: offer,
+            conversation_id: conversationId
+          }
+        });
+        if (error) throw new Error(String(data?.error || error.message || "The live voice session could not be created."));
+        if (!data?.ok || typeof data.sdp !== "string" || typeof data.session_id !== "string") {
+          throw new Error(String(data?.error || "The live voice provider returned an incomplete session."));
+        }
+        if (typeof data.conversation_id === "string" && data.conversation_id) {
+          try { localStorage.setItem(conversationKey, data.conversation_id); } catch { /* optional browser persistence */ }
+        } else if (conversationId) {
+          try { localStorage.removeItem(conversationKey); } catch { /* optional browser persistence */ }
+        }
+        return {
+          ok: true,
+          sdp: data.sdp,
+          session_id: data.session_id,
+          conversation_id: typeof data.conversation_id === "string" ? data.conversation_id : null
+        };
+      } catch (error) {
+        return { ok: false, why: message(error, "The live voice session could not be created.") };
+      }
+    },
     async recordTurn(userMessage: string, assistantMessage: string, conversationId: string | null = null): Promise<Result<{ conversation_id: string }>> {
       try {
         const ctx = await workspace();
