@@ -2453,12 +2453,14 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const days = Array.from({length:7},(_,i)=>{const d=new Date(weekStart.getTime()+i*dayMs);return {date:d.toISOString().slice(0,10),label:d.toLocaleDateString("en-GH",{weekday:"short",day:"numeric"})};});
       const reservationsForGuest = (guestId:string) => allReservationRows.filter(row=>row.guest_id===guestId);
       const pageCalls = allCallRows.map(row=>{
-        const status=String(row.status||"").toLowerCase();
+        const status=String(row.status||"unknown").toLowerCase();
         const missed=["missed","no_answer","failed"].includes(status);
-        const summary=String(row.summary||row.outcome||"Call record saved");
+        const summary=String(row.summary||row.outcome||"No call summary was saved.");
         const duration=Number(row.duration_seconds||0);
         const durationLabel=duration?String(Math.floor(duration/60))+":"+String(duration%60).padStart(2,"0"):"—";
-        return {t:timeLabel(row.started_at),n:String(row.guest_name||row.caller_e164||"Unknown caller"),i:summary,d:durationLabel,by:missed?"x":"g",o:String(row.outcome||status||"Recorded"),x:[["g","Summary",summary]],next:summary};
+        const startedAt=String(row.started_at||"");
+        const dateLabel=startedAt?new Date(startedAt).toLocaleDateString("en-GH",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Accra"}):"—";
+        return {id:String(row.id||""),status,direction:String(row.direction||"unknown"),startedAt, date:dateLabel,t:timeLabel(row.started_at),n:String(row.guest_name||row.caller_e164||"Unknown caller"),phone:String(row.caller_e164||row.called_e164||"Number unavailable"),i:summary,d:durationLabel,durationSeconds:duration,by:missed?"x":"g",o:String(row.outcome||"Not recorded")};
       });
       const pageGuests = allGuestRows.map(guest=>{
         const reservations=reservationsForGuest(String(guest.id));
