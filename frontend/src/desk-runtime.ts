@@ -1785,20 +1785,20 @@ document.head.append(propertyFormThemeStyles);
         role: String(membershipRow?.role || "member")
       };
     });
-    const rememberedOrganization = activeOrganizations.find((item: Row) => item.id === preferredOrganizationId);
     const defaultWorkspace = workspaceOptions.find((item: Row) =>
       String(item.name).trim().toLowerCase() === "vellara developer workspace"
     ) || workspaceOptions.find((item: Row) => item.businessType === "hotel");
     const defaultOrganization = defaultWorkspace
       ? activeOrganizations.find((item: Row) => item.id === defaultWorkspace.id)
       : null;
-    // Keep an explicitly selected workspace on desk reload. If the saved ID is
-    // missing or stale, recover to VELLARA Developer Workspace before any
-    // arbitrary membership row can route the owner into another business type.
-    const organization = rememberedOrganization || defaultOrganization || activeOrganizations[0];
+    // VELLARA Developer Workspace is the only active test desk in this phase.
+    // Dark Dev remains stored and isolated, but is not selectable from this UI.
+    const organization = defaultOrganization || activeOrganizations[0];
+    window.localStorage.setItem("vellara.activeWorkspaceId", organization.id);
     const businessProfile: any = profileByOrganization.get(organization.id);
     if (!businessProfile) throw new Error("The selected workspace has no business profile. Contact VELLARA support.");
-    mountWorkspaceSwitcher(workspaceOptions, organization.id, workspaceOptions.some((workspace: Row) => workspace.id === organization.id && ["owner","manager"].includes(workspace.role)));
+    // Workspace switching is intentionally hidden while VELLARA's Hospitality Desk is the sole test environment.
+    document.querySelectorAll(".vellara-workspace-switcher").forEach((node) => node.remove());
     activeOrgId = organization.id;
     (window as any).__vellaraWorkspaceName = String(businessProfile.display_name || organization.name || "Your workspace").trim();
     (window as any).__vellaraBusinessType = String(businessProfile.business_type || "other");
