@@ -40,6 +40,32 @@ const adapter = {
         return { ok: false, why: message(error, "Speech could not be generated.") };
       }
     },
+    async recordTurn(userMessage: string, assistantMessage: string, conversationId: string | null = null): Promise<Result<{ conversation_id: string }>> {
+      try {
+        const ctx = await workspace();
+        const userTurn = String(userMessage || "").trim();
+        const assistantTurn = String(assistantMessage || "").trim();
+        if (userTurn.length < 2 || userTurn.length > 500 || !assistantTurn || assistantTurn.length > 5000) {
+          throw new Error("A valid conversation turn is required.");
+        }
+        const { data, error } = await db.functions.invoke("receptionist-ai-reply", {
+          body: {
+            action: "record_turn",
+            organization_id: ctx.orgId,
+            conversation_id: conversationId,
+            user_message: userTurn,
+            assistant_message: assistantTurn
+          }
+        });
+        if (error) throw error;
+        if (!data?.ok || typeof data.conversation_id !== "string") {
+          throw new Error(String(data?.error || "The conversation could not be saved."));
+        }
+        return { ok: true, conversation_id: data.conversation_id };
+      } catch (error) {
+        return { ok: false, why: message(error, "The conversation could not be saved.") };
+      }
+    },
     async answerOperational(query: string): Promise<Result<{ matched: boolean; answer: string; source: string }>> {
       try {
         const question = String(query || "").trim();
@@ -239,7 +265,7 @@ const adapter = {
         return { ok: false, why: message(error, "Business knowledge could not be retrieved.") };
       }
     },
-    async ask(query: string, options: Row = {}): Promise<Result<{ answer: string; sources: Row[]; matched_count: number; needs_human: boolean; model: string | null }>> {
+    async ask(query: string, options: Row = {}): Promise<Result<{ answer: string; sources: Row[]; matched_count: number; needs_human: boolean; model: string | null; conversation_id: string }>> {
       try {
         const ctx = await workspace();
         const question = String(query || "").trim();
@@ -250,7 +276,7 @@ const adapter = {
             organization_id: ctx.orgId,
             property_id: propertyId,
             query: question,
-            conversation_history: Array.isArray(options.conversation_history) ? options.conversation_history.slice(-12) : []
+            conversation_id: String(options.conversation_id || "") || null
           }
         });
         if (error) throw error;
@@ -261,7 +287,8 @@ const adapter = {
           sources: Array.isArray(data.sources) ? data.sources : [],
           matched_count: Number(data.matched_count || 0),
           needs_human: Boolean(data.needs_human),
-          model: data.model ? String(data.model) : null
+          model: data.model ? String(data.model) : null,
+          conversation_id: String(data.conversation_id || "")
         };
       } catch (error) {
         return { ok: false, why: message(error, "The AI receptionist could not answer right now.") };
