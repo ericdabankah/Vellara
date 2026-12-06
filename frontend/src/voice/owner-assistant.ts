@@ -86,6 +86,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   let waitingForQuestion = false;
   let conversationActiveUntil = 0;
   const conversationHistory: Array<{ role: "user" | "assistant"; content: string }> = [];
+  let conversationId: string | null = null;
   let recognition: RecognitionInstance | null = null;
   let recorder: MediaRecorder | null = null;
   let recordingStream: MediaStream | null = null;
@@ -165,11 +166,15 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
         const spokenAnswer = String(operational.answer || "No verified operational answer is available.");
         answer.textContent = spokenAnswer + "\\n\\nSource: " + String(operational.source || "workspace records");
         conversationHistory.push({ role: "assistant", content: spokenAnswer });
+        const savedTurn = await adapter.assistant?.recordTurn(question, spokenAnswer, conversationId);
+        if (savedTurn?.ok) conversationId = savedTurn.conversation_id;
+        else if (savedTurn && !savedTurn.ok) transcript.textContent += "\nConversation memory could not be saved. Follow-up context may not persist.";
         if (!callActive()) await speak(spokenAnswer);
         return;
       }
-      const result = await adapter.kb.ask(question, { conversation_history: conversationHistory.slice(0, -1) });
+      const result = await adapter.kb.ask(question, { conversation_id: conversationId });
       if (!result?.ok) throw new Error(String(result?.why || "VELLARA could not answer."));
+      conversationId = result.conversation_id || conversationId;
       answer.textContent = String(result.answer || "I could not find a verified answer.");
       conversationHistory.push({ role: "assistant", content: String(result.answer || "") });
       if (result.matched_count) {
