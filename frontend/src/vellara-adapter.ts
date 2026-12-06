@@ -9,14 +9,13 @@ const adapter = {
     try {
       const ctx = await workspace();
       const propertyIds = ctx.propertyIds;
-      const [roomRows, guestRows, reservationRows, folioRows, receiptRows, activityRows, passRows] = await Promise.all([
-        propertyIds.length ? rows(db.from("rooms").select("id,property_id,room_number,room_type,capacity,nightly_rate_minor,currency,status").eq("organization_id", ctx.orgId).in("property_id", propertyIds)) : Promise.resolve([]),
+      const [roomRows, guestRows, reservationRows, folioRows, receiptRows, activityRows] = await Promise.all([
+        propertyIds.length && ctx.role !== "verification" ? rows(db.from("rooms").select("id,property_id,room_number,room_type,capacity,nightly_rate_minor,currency,status").eq("organization_id", ctx.orgId).in("property_id", propertyIds)) : Promise.resolve([]),
         rows(db.from("guests").select("id,full_name,phone_e164,tags,source,notes,created_at").eq("organization_id", ctx.orgId).order("created_at", { ascending: false }).limit(500)),
         propertyIds.length ? rows(db.from("reservations").select("id,property_id,confirmation_code,guest_id,room_id,status,source,arrival_date,departure_date,total_amount_minor,discount_amount_minor,discount_reason,created_at").eq("organization_id", ctx.orgId).in("property_id", propertyIds).order("arrival_date", { ascending: false }).limit(500)) : Promise.resolve([]),
         rows(db.from("folios").select("id,stay_id,property_id,status,currency,deposit_held").eq("organization_id", ctx.orgId)),
         rows(db.from("receipts").select("id,stay_id,receipt_no,snapshot,seal_hash,issued_at,property_id").eq("organization_id", ctx.orgId).order("issued_at", { ascending: false }).limit(200)),
-        rows(db.from("activity_events").select("id,event_type,entity_type,entity_id,summary,actor_user_id,created_at").eq("organization_id", ctx.orgId).order("created_at", { ascending: false }).limit(100)),
-        propertyIds.length ? rows(db.from("pass_tokens").select("stay_id,created_at,expires_at,revoked_at,used_at").eq("organization_id", ctx.orgId).in("property_id", propertyIds).is("revoked_at", null).is("used_at", null).gt("expires_at", new Date().toISOString())) : Promise.resolve([])
+        rows(db.from("activity_events").select("id,event_type,entity_type,entity_id,summary,actor_user_id,created_at").eq("organization_id", ctx.orgId).order("created_at", { ascending: false }).limit(100))
       ]);
       const folioIds = folioRows.map((x: Row) => x.id);
       const paymentRows = folioIds.length ? await rows(db.from("payments").select("id,folio_id,method,amount,status,created_at").eq("organization_id", ctx.orgId).in("folio_id", folioIds).order("created_at", { ascending: false }).limit(1000)) : [];
@@ -35,8 +34,9 @@ const adapter = {
         rid: r.stay_id, no: r.receipt_no, issued: r.issued_at, seal: r.seal_hash,
         snap: receiptSnapshot(r.snapshot)
       }));
+      // pass_tokens intentionally has no authenticated SELECT policy. Do not bypass RLS.
+      // The UI can still issue a pass for a confirmed reservation through the Edge Function.
       const passes: Record<string, { issued: string }> = {};
-      for (const p of passRows) if (p.stay_id && !passes[p.stay_id]) passes[p.stay_id] = { issued: p.created_at };
       const activity = activityRows.map((e: Row) => ({
         t: localTime(e.created_at, ctx.timezone), a: e.event_type, n: e.summary,
         who: e.actor_user_id ? "Workspace team" : "System"
@@ -99,15 +99,14 @@ const adapter = {
       const ctx = await workspace();
       const id = String(reservationId || "");
       if (!id) throw new Error("Choose a reservation first.");
+      const reservation = await one(db.from("reservations").select("confirmation_code,status").eq("id", id).eq("organization_id", ctx.orgId).maybeSingle());
+      if (!reservation) throw new Error("Reservation not found in this workspace.");
+      if (reservation.status !== "confirmed") throw new Error("Only a confirmed reservation can receive a new guest pass. The active pass status is not exposed by the current read policies, so no replacement pass was issued.");
       const { data, error } = await db.functions.invoke("issue-guest-pass", { body: { reservation_id: id } });
       if (error) throw error;
       if (data?.error) throw new Error(String(data.error));
       // The UI receives only the reservation confirmation code. Never expose a token or manual pass code.
-      let code = String(data?.confirmation_code || data?.pass?.confirmation_code || data?.reservation?.confirmation_code || "");
-      if (!code) {
-        const reservation = await one(db.from("reservations").select("confirmation_code").eq("id", id).eq("organization_id", ctx.orgId).maybeSingle());
-        code = String(reservation?.confirmation_code || "");
-      }
+      const code = String(data?.confirmation_code || data?.pass?.confirmation_code || data?.reservation?.confirmation_code || reservation.confirmation_code || "");
       if (!code) throw new Error("The pass service did not return a reservation confirmation code.");
       return { ok: true, code };
     } catch (error) {
@@ -286,12 +285,9 @@ async function workspace(): Promise<{ orgId: string; orgName: string; role: stri
   const membership = memberships.find((m: Row) => m.organization_id === org.id);
   const role = String(membership?.role || "");
   const allProperties = await rows(db.from("properties").select("id,timezone_override").eq("organization_id", org.id).eq("status", "active"));
-  let propertyIds = allProperties.map((p: Row) => p.id);
-  if (role !== "owner") {
-    const assignments = await rows(db.from("property_staff_assignments").select("property_id").eq("organization_id", org.id).eq("user_id", userData.user.id).is("revoked_at", null));
-    const allowed = new Set(assignments.map((a: Row) => a.property_id));
-    propertyIds = propertyIds.filter((id: string) => allowed.has(id));
-  }
+  // properties RLS already filters this result by role and active property assignment.
+  // Do not query property_staff_assignments here: its SELECT policy is limited to owners/managers.
+  const propertyIds = allProperties.map((p: Row) => p.id);
   const timezone = allProperties.find((p: Row) => p.id === propertyIds[0])?.timezone_override || "Africa/Accra";
   adapter.org.name = String(org.name || "Your workspace");
   return { orgId: org.id, orgName: adapter.org.name, role, propertyIds, timezone };
