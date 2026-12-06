@@ -1569,105 +1569,6 @@ document.head.append(propertyFormThemeStyles);
     document.documentElement.classList.remove("vellara-auth-pending");
   };
 
-  function mountWorkspaceSwitcher(workspaces: Row[], activeId: string, canCreate: boolean) {
-    // The production shell's visible top bar sits outside #owner-desk.
-    // Prefer that real toolbar; appending to #owner-desk pins the control to
-    // the lower-left edge of the content area and clips its menu.
-    const host = document.querySelector<HTMLElement>(".top .tr")
-      || document.querySelector<HTMLElement>(".top")
-      || root!.querySelector<HTMLElement>(".top .tr")
-      || root!.querySelector<HTMLElement>(".top")
-      || root!;
-    let wrap = host.querySelector<HTMLElement>(".vellara-workspace-switcher");
-    if (!wrap) {
-      wrap = document.createElement("div");
-      wrap.className = "vellara-workspace-switcher";
-      const receptionist = host.querySelector<HTMLElement>("#workspace-status,.pill:not(button)");
-      if (receptionist) host.insertBefore(wrap, receptionist);
-      else host.append(wrap);
-    }
-    wrap.replaceChildren();
-
-    const trigger = document.createElement("button");
-    trigger.type = "button";
-    trigger.className = "vellara-workspace-trigger";
-    trigger.setAttribute("aria-label", "Switch workspace");
-    trigger.setAttribute("aria-haspopup", "menu");
-    trigger.setAttribute("aria-expanded", "false");
-    trigger.title = "Switch workspace";
-    trigger.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="3"/><path d="M7 3v14M7 7h10"/></svg>';
-
-    const menu = document.createElement("div");
-    menu.className = "vellara-workspace-menu";
-    menu.setAttribute("role", "menu");
-    menu.hidden = true;
-    const label = document.createElement("div");
-    label.className = "vellara-workspace-menu-label";
-    label.textContent = "Switch workspace";
-    menu.append(label);
-
-    workspaces.forEach((workspace) => {
-      const option = document.createElement("button");
-      option.type = "button";
-      option.className = "vellara-workspace-option";
-      option.setAttribute("role", "menuitemradio");
-      option.setAttribute("aria-current", String(workspace.id === activeId));
-      const copy = document.createElement("span");
-      copy.textContent = workspace.name;
-      const type = document.createElement("small");
-      type.textContent = workspace.businessType.replaceAll("_", " ");
-      copy.append(type);
-      option.append(copy);
-      if (workspace.id === activeId) {
-        const check = document.createElement("span");
-        check.className = "workspace-check";
-        check.textContent = "✓";
-        option.append(check);
-      }
-      option.addEventListener("click", () => {
-        if (workspace.id === activeId) { menu.hidden = true; trigger.setAttribute("aria-expanded", "false"); return; }
-        window.localStorage.setItem("vellara.activeWorkspaceId", workspace.id);
-        window.location.reload();
-      });
-      menu.append(option);
-    });
-
-    if (canCreate) {
-      const divider = document.createElement("div");
-      divider.className = "vellara-workspace-menu-divider";
-      menu.append(divider);
-      const add = document.createElement("button");
-      add.type = "button";
-      add.className = "vellara-workspace-create";
-      add.setAttribute("role", "menuitem");
-      add.textContent = "+ Create workspace";
-      add.addEventListener("click", () => {
-        menu.hidden = true;
-        trigger.setAttribute("aria-expanded", "false");
-        openCreateWorkspaceDialog();
-      });
-      menu.append(add);
-    }
-
-    trigger.addEventListener("click", () => {
-      menu.hidden = !menu.hidden;
-      trigger.setAttribute("aria-expanded", String(!menu.hidden));
-    });
-    document.addEventListener("click", (event) => {
-      if (!wrap!.contains(event.target as Node)) {
-        menu.hidden = true;
-        trigger.setAttribute("aria-expanded", "false");
-      }
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        menu.hidden = true;
-        trigger.setAttribute("aria-expanded", "false");
-      }
-    });
-    wrap.append(trigger, menu);
-  }
-
   function openCreateWorkspaceDialog() {
     if (document.querySelector(".vellara-workspace-overlay")) return;
     const overlay = document.createElement("div");
@@ -1765,7 +1666,6 @@ document.head.append(propertyFormThemeStyles);
       .in("id", orgIds)
       .eq("status", "active");
     if (organizations.error) throw organizations.error;
-    const preferredOrganizationId = window.localStorage.getItem("vellara.activeWorkspaceId");
     const activeOrganizations = organizations.data || [];
     if (!activeOrganizations.length) {
       throw new Error("Your account has workspace membership, but none of its organizations is active. Activate the organization or contact VELLARA support.");
