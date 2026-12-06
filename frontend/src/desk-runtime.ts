@@ -1,5 +1,6 @@
 import { supabase } from "./lib/supabase";
 import { mountCallExperience } from "./voice/call-experience";
+import { getBusinessTemplate } from "./business-template-registry";
 
 type Row = Record<string, any>;
 const db: any = supabase;
@@ -1568,6 +1569,12 @@ document.head.append(propertyFormThemeStyles);
     (window as any).__vellaraWorkspaceName = String(businessProfile.data?.display_name || organization.name || "Your workspace").trim();
     (window as any).__vellaraBusinessType = String(businessProfile.data?.business_type || "other");
     window.localStorage.setItem("vellara.activeWorkspaceId", organization.id);
+    if ((window as any).__vellaraBusinessType !== "hotel") {
+      renderTemplatePreparation((window as any).__vellaraBusinessType);
+      return;
+    }
+    main.hidden = false;
+    tabWorkspace.hidden = true;
     await refreshDesk();
   }
 
@@ -1624,6 +1631,54 @@ document.head.append(propertyFormThemeStyles);
       const pagesApi=(window as any).VP;
       if(typeof pagesApi?.openWalkinBooking==="function")pagesApi.openWalkinBooking();
     });
+  }
+
+  function renderTemplatePreparation(businessType: string) {
+    const template = getBusinessTemplate(businessType);
+    const workspaceName = String((window as any).__vellaraWorkspaceName || "Your business");
+    const styleId = "vellara-template-preparation-style";
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement("style");
+      style.id = styleId;
+      style.textContent = `
+        .vellara-template-preparation{max-width:980px;margin:clamp(28px,7vh,76px) auto;padding:clamp(22px,5vw,48px);border:1px solid #D8C59B;border-radius:22px;background:#FFFEFB;box-shadow:0 18px 50px rgba(27,48,36,.08);color:#17382D}
+        .vellara-template-preparation .kicker{font:750 10px/1.3 Inter,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#936719}
+        .vellara-template-preparation h1{font:600 clamp(28px,4vw,42px)/1.1 Fraunces,Georgia,serif;margin:14px 0 12px}
+        .vellara-template-preparation p{max-width:680px;color:#68736B;font:400 14px/1.75 Inter,sans-serif}
+        .vellara-template-preparation .state{display:inline-flex;margin-top:18px;padding:8px 12px;border:1px solid #E4D5B6;border-radius:999px;background:#F7F2E8;color:#795719;font:700 11px/1 Inter,sans-serif}
+      `;
+      document.head.append(style);
+    }
+    const panel = document.createElement("section");
+    panel.className = "vellara-template-preparation";
+    panel.setAttribute("aria-live", "polite");
+    const kicker = document.createElement("div");
+    kicker.className = "kicker";
+    kicker.textContent = "VELLARA BUSINESS WORKSPACE";
+    const heading = document.createElement("h1");
+    heading.textContent = workspaceName;
+    const detail = document.createElement("p");
+    detail.textContent = template
+      ? "Your " + template.label + " workspace has been created. VELLARA is preparing the dedicated " + template.shortLabel.toLowerCase() + " desk and its business workflows. Your business identity and workspace data are kept separate from other businesses."
+      : "Your business workspace has been created. Its dedicated desk and workflows are being prepared.";
+    const note = document.createElement("p");
+    note.textContent = template?.launchState === "foundation"
+      ? "The foundation for this business category is in place, but its operational desk is not yet released. We will not show hotel-specific tools or sample records in this workspace."
+      : "This business category is registered, but its operational desk is not yet released. We will not show another industry's tools or sample records in this workspace.";
+    const state = document.createElement("span");
+    state.className = "state";
+    state.textContent = template?.launchState === "foundation" ? "WORKSPACE FOUNDATION" : "DESK PREPARATION";
+    panel.append(kicker, heading, detail, note, state);
+    tabWorkspace.replaceChildren(panel);
+    tabWorkspace.hidden = false;
+    main.hidden = true;
+    ownerPagesRoot.hidden = true;
+    nav.querySelectorAll<HTMLButtonElement>("button[data-desk-tab]").forEach((button) => {
+      button.disabled = true;
+      button.setAttribute("aria-disabled", "true");
+      button.title = "This business desk is not released yet";
+    });
+    document.documentElement.classList.remove("vellara-auth-pending");
   }
 
   const renderCallWorkspace = (rows: Row[]) => {
@@ -2378,7 +2433,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     if(chart){chart.replaceChildren();const counts=Array.from({length:13},(_,index)=>todayCalls.filter(call=>call.started_at&&new Date(call.started_at).getHours()===index+6).length);const max=Math.max(1,...counts);const bars=safeText("div","","concierge-bars");counts.forEach((count,index)=>{const bar=safeText("div","","concierge-bar-wrap");const fill=safeText("span","","concierge-bar");fill.style.height=Math.max(3,count/max*100)+"%";fill.title=(index+6)+":00 · "+count+" calls";bar.append(fill,safeText("small",String(index+6)+":00"));bars.append(bar);});chart.append(bars);const countLabel=root!.querySelector("#cvn");if(countLabel)countLabel.textContent=String(todayCalls.length)+" calls";}
   };
   async function refreshDesk() {
-    if (!activeOrgId) return;
+    if (!activeOrgId || (window as any).__vellaraBusinessType !== "hotel") return;
     const orgId = activeOrgId;
     const pagesApi=(window as any).VP;
     if (isNativeConcierge && activeTab !== "command" && pagesApi) pagesApi.setState(activeTab === "inbox" ? "guests" : activeTab,"loading","Loading live workspace records…");
