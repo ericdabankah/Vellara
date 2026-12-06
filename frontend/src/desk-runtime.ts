@@ -2495,14 +2495,11 @@ const openRoomForm = (preferredPropertyId?:string) => {
         const propertyReservations=allReservationRows.filter(row=>row.property_id===property.id||roomsForProperty.some(room=>room.id===row.room_id));
         const occupancyForDay=(date:string)=>roomsForProperty.filter(room=>propertyReservations.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=date&&String(row.departure_date||"")>date)).length;
         const occupancy=roomsForProperty.length?Math.round(occupancyForDay(todayDate)/roomsForProperty.length*100):0;
-        const weekRevenue=propertyReservations.filter(row=>String(row.created_at||"").slice(0,10)>=days[0].date).reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
-        const currency=propertyReservations.find(row=>row.currency)?.currency||"GHS";
         const address=[property.city,property.region].filter(Boolean).join(" · ")||property.address_line_1||"Address not recorded";
         const trend=days.map(day=>roomsForProperty.length?Math.round(occupancyForDay(day.date)/roomsForProperty.length*10):0);
-        const recordedRevenue=propertyReservations.reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
-        const recordedNights=propertyReservations.reduce((sum,row)=>{const start=Date.parse(String(row.arrival_date||""));const end=Date.parse(String(row.departure_date||""));return Number.isFinite(start)&&Number.isFinite(end)&&end>start?sum+Math.round((end-start)/dayMs):sum;},0);
-        const adr=recordedNights?money(recordedRevenue/recordedNights,currency):"—";
-        return [String(property.name||"Property"),address+" · "+roomsForProperty.length+" rooms",occupancy,adr,String(numberRows[0]?.phone_e164||"Not connected"),trend,money(weekRevenue,currency),null,null];
+        const coverPhoto=allPropertyMedia.filter(item=>item.property_id===property.id&&item.room_id==null&&item.real_estate_unit_id==null).sort((a,b)=>Number(Boolean(b.is_cover))-Number(Boolean(a.is_cover))||Number(a.display_order||0)-Number(b.display_order||0))[0];
+        // Reservation totals are not proof of payment. Until paid payment records are joined by folio/property, revenue and ADR stay explicitly untracked.
+        return [String(property.name||"Property"),address+" · "+roomsForProperty.length+" rooms",occupancy,"Not tracked","Not tracked",trend,"Not tracked",null,null,String(property.id||""),String(coverPhoto?.storage_path||"")];
       });
       const todayCount=todayCallRows.length;
       const missedCount=todayCallRows.filter(row=>["missed","no_answer","failed"].includes(String(row.status||"").toLowerCase())).length;
