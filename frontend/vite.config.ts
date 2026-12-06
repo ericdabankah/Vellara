@@ -49,6 +49,19 @@ ${animationLayer}
         output = output.replace("</body>", runtimeTag + "</body>");
       }
       await writeFile(target, output, "utf8");
+
+      // The supplied production desk remains byte-for-byte intact in public/.
+      // Inject its classic bridge before its inline scripts so VellaraAdapter exists
+      // before the desk captures the adapter reference.
+      const productionTarget = resolve(process.cwd(), "dist", "desk-production.html");
+      let productionHtml = await readFile(productionTarget, "utf8");
+      const bridgeTag = '<script src="/vellara-adapter-bridge.js"></script>';
+      if (!productionHtml.includes(bridgeTag)) {
+        const firstScript = productionHtml.indexOf("<script");
+        if (firstScript < 0) throw new Error("The production desk has no script insertion point.");
+        productionHtml = productionHtml.slice(0, firstScript) + bridgeTag + productionHtml.slice(firstScript);
+      }
+      await writeFile(productionTarget, productionHtml, "utf8");
     },
   };
 }
@@ -67,6 +80,7 @@ export default defineConfig({
         "auth-test": "src/auth-test.ts",
         "stays-runtime": "src/stays-runtime.ts",
         "receipt-verify": "src/receipt-verify.ts",
+        "vellara-adapter": "src/vellara-adapter.ts",
       },
       output: {
         entryFileNames: "[name].js",
