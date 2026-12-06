@@ -21,6 +21,13 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     .vellara-owner-voice[data-state="listening"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hdot);box-shadow:0 0 0 4px var(--hchipbg);vertical-align:1px}
     .vellara-owner-voice[data-state="thinking"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hac);vertical-align:1px}
     .vellara-owner-voice[data-state="paused"] .vellara-owner-voice-status{color:var(--hdtx)}
+    #hero[data-owner-assistant-state="listening"] #orb{animation:vellara-orbit-listening 2.8s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(214,176,106,.24))}
+    #hero[data-owner-assistant-state="thinking"] #orb{animation:vellara-orbit-thinking 1.5s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(214,176,106,.34))}
+    #hero[data-owner-assistant-state="speaking"] #orb{animation:vellara-orbit-speaking 1.05s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(214,176,106,.42))}
+    #hero[data-owner-assistant-state="paused"] #orb{filter:saturate(.65);opacity:.72}
+    @keyframes vellara-orbit-listening{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+    @keyframes vellara-orbit-thinking{0%,100%{transform:scale(.985) rotate(-1deg)}50%{transform:scale(1.035) rotate(1deg)}}
+    @keyframes vellara-orbit-speaking{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
     @media(max-width:760px){.vellara-owner-voice{right:14px;top:12px;width:min(300px,calc(100% - 28px))}.vellara-owner-voice-panel{padding:10px 12px}}
     @media(prefers-reduced-motion:reduce){.vellara-owner-voice *{transition:none!important}}
 `;
@@ -89,6 +96,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   let pendingConversationSave: Promise<void> | null = null;
   let wakeAcknowledged = false;
   let recognition: RecognitionInstance | null = null;
+  let recognitionRestartTimer: number | null = null;
   let recorder: MediaRecorder | null = null;
   let recordingStream: MediaStream | null = null;
   let recordingChunks: BlobPart[] = [];
@@ -100,6 +108,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   };
   const setState = (state: string, label: string) => {
     host.dataset.state = state;
+    hero.dataset.ownerAssistantState = state;
     status.textContent = label;
     toggleLabel.textContent = enabled ? "Turn microphone off" : "Turn microphone on";
     toggle.setAttribute("aria-label", enabled ? "Turn VELLARA microphone off" : "Turn VELLARA microphone on");
@@ -119,6 +128,9 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     const voices = window.speechSynthesis.getVoices();
     const female = voices.find((voice) => /female|samantha|zira|aria|jenny/i.test(voice.name) && /^en[-_]/i.test(voice.lang));
     if (female) utterance.voice = female;
+    setState("speaking", "VELLARA responding…");
+    utterance.onend = () => { if (enabled && !callActive() && !processing) setState("listening", "Listening for “Hey VELLARA”…"); };
+    utterance.onerror = utterance.onend;
     window.speechSynthesis.speak(utterance);
   };
   const turnMicrophoneOff = () => {
@@ -137,6 +149,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     if (callActive() || !enabled) return;
     const adapter = window.VellaraAdapter;
     const spoken = String(text || "").trim().slice(0, 200);
+    setState("speaking", "VELLARA speaking…");
     if (!spoken) return;
     let audioPlayed = false;
     if (adapter?.assistant?.speak) {
@@ -262,7 +275,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       return;
     }
     if (processing) return;
-    const wake = normalized.match(/^(?:hey\s+)?vellara\b[,:\s]*(.*)$/);
+    const wake = normalized.match(/(?:^|\b)(?:hey\s+)?vellara\b[,:\s]*(.*)$/);
     if (wake) {
       const question = String(wake[1] || "").trim();
       if (!question) {
@@ -296,7 +309,8 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     stopRecognition();
     const instance = new Recognition() as RecognitionInstance;
     recognition = instance;
-    instance.lang = "en-GH";
+    // Chrome's Web Speech service does not reliably support the en-GH locale. Use a broadly supported English locale for wake detection.
+    instance.lang = "en-GB";
     instance.continuous = true;
     instance.interimResults = true;
     instance.onresult = (event) => {
@@ -305,7 +319,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
         const heard = result[0].transcript;
         if (!result.isFinal) {
           const interim = heard.toLowerCase().replace(/[.,!?]/g, "").trim();
-          if (/^(?:hey\s+)?vellara\b/.test(interim) && !wakeAcknowledged) {
+          if (/\b(?:hey\s+)?vellara\b/.test(interim) && !wakeAcknowledged) {
             wakeAcknowledged = true;
             waitingForQuestion = true;
             setState("listening", "VELLARA awake. Go ahead.");
@@ -318,15 +332,30 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       }
     };
     instance.onerror = (event) => {
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+      const error = String(event.error || "unknown");
+      if (error === "not-allowed" || error === "service-not-allowed") {
         enabled = false;
-        setState("idle", "Microphone permission denied");
-        transcript.textContent = "Allow microphone access for this site in your browser, then reload the desk. VELLARA will start listening automatically.";
+        setState("paused", "Microphone permission denied");
+        transcript.textContent = "Allow microphone access for this site in Chrome, then turn the microphone back on here.";
+      } else if (error === "language-not-supported") {
+        enabled = false;
+        setState("paused", "Voice language unavailable");
+        transcript.textContent = "This browser does not support the selected speech language. VELLARA has stopped retrying to avoid a restart loop.";
+      } else if (error === "audio-capture") {
+        setState("paused", "Microphone unavailable");
+        transcript.textContent = "Chrome cannot access a microphone. Check that the microphone is connected and not being used exclusively by another app.";
+      } else if (error !== "no-speech" && error !== "aborted") {
+        setState("idle", "Voice connection interrupted");
+        transcript.textContent = "Speech recognition reported: " + error + ". VELLARA will retry shortly.";
       }
     };
     instance.onend = () => {
-      if (recognition === instance) recognition = null;
-      if (enabled && !pausedForCall && !callActive() && !processing) startRecognition();
+      const wasCurrent = recognition === instance;
+      if (wasCurrent) recognition = null;
+      if (wasCurrent && enabled && !pausedForCall && !callActive() && !processing) {
+        if (recognitionRestartTimer !== null) window.clearTimeout(recognitionRestartTimer);
+        recognitionRestartTimer = window.setTimeout(() => { recognitionRestartTimer = null; startRecognition(); }, 650);
+      }
     };
     try {
       instance.start();
