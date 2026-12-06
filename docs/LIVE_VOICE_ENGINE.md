@@ -28,7 +28,7 @@ The live model is instructed not to invent business facts or claim that bookings
 - Conversation history is loaded through the caller's JWT and RLS.
 - The OpenAI API key remains server-side.
 - No service-role key is exposed to the browser.
-- The live session is not stored by the provider by default.
+- VELLARA does not write raw microphone audio to its Supabase tables. Delegated owner turns are stored in the existing conversation tables. Confirm the OpenAI API project's data controls and retention settings before production use.
 - The function accepts only the WebRTC SDP offer and a scoped conversation reference. It does not accept business actions or payment instructions.
 
 ## Required configuration
