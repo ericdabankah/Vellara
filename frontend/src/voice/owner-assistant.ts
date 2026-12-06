@@ -95,7 +95,8 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   let pausedForCall = false;
   let processing = false;
   let waitingForQuestion = false;
-  let recognition: RecognitionInstance | null = null;\n  let recorder: MediaRecorder | null = null;\n  let recordingStream: MediaStream | null = null;\n  let recordingChunks: BlobPart[] = [];\n  let activeAudio: HTMLAudioElement | null = null;
+  let recognition: RecognitionInstance | null = null;
+  let recorder: MediaRecorder | null = null;\n  let recordingStream: MediaStream | null = null;\n  let recordingChunks: BlobPart[] = [];\n  let activeAudio: HTMLAudioElement | null = null;
 
   const callActive = () => {
     const state = String(hero.dataset.callState || "");
