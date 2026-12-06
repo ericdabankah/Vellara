@@ -240,8 +240,10 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     }
     const adapter = window.VellaraAdapter;
     if (!adapter?.kb?.ask) {
+      processing = false;
       answer.textContent = "The secure business knowledge service is unavailable. Refresh the desk and try again.";
       setState("idle", "Assistant unavailable");
+      if (enabled && !callActive()) startRecognition();
       return;
     }
     setState("thinking", "Checking verified business knowledge…");
