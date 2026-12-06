@@ -21,9 +21,10 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     .vellara-owner-voice[data-state="listening"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hdot);box-shadow:0 0 0 4px var(--hchipbg);vertical-align:1px}
     .vellara-owner-voice[data-state="thinking"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hac);vertical-align:1px}
     .vellara-owner-voice[data-state="paused"] .vellara-owner-voice-status{color:var(--hdtx)}
-    #hero[data-owner-assistant-state="listening"] #orb{animation:vellara-orbit-listening 2.8s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(214,176,106,.24))}
-    #hero[data-owner-assistant-state="thinking"] #orb{animation:vellara-orbit-thinking 1.5s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(214,176,106,.34))}
-    #hero[data-owner-assistant-state="speaking"] #orb{animation:vellara-orbit-speaking 1.05s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(214,176,106,.42))}
+    #hero[data-owner-assistant-state="listening"] #orb{animation:vellara-orbit-listening 2.8s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(214,176,106,.34));will-change:transform,filter}
+    #hero[data-owner-assistant-state="thinking"] #orb{animation:vellara-orbit-thinking .9s ease-in-out infinite;filter:brightness(1.18) drop-shadow(0 0 24px rgba(214,176,106,.7));will-change:transform,filter}
+    #hero[data-owner-assistant-state="speaking"] #orb{animation:vellara-orbit-speaking .72s ease-in-out infinite;filter:brightness(1.28) drop-shadow(0 0 30px rgba(214,176,106,.82));will-change:transform,filter}
+    #hero[data-owner-assistant-state="thinking"] .spot,#hero[data-owner-assistant-state="speaking"] .spot{opacity:1;filter:brightness(1.3)}
     #hero[data-owner-assistant-state="paused"] #orb{filter:saturate(.65);opacity:.72}
     @keyframes vellara-orbit-listening{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
     @keyframes vellara-orbit-thinking{0%,100%{transform:scale(.985) rotate(-1deg)}50%{transform:scale(1.035) rotate(1deg)}}
@@ -102,6 +103,10 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   let recordingChunks: BlobPart[] = [];
   let activeAudio: HTMLAudioElement | null = null;
 
+  const withTimeout = <T>(task: Promise<T>, ms: number, label: string): Promise<T> => new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(label)), ms);
+    task.then((value) => { window.clearTimeout(timer); resolve(value); }, (error) => { window.clearTimeout(timer); reject(error); });
+  });
   const callActive = () => {
     const state = String(hero.dataset.callState || "");
     return Boolean(state && !["idle", "ended", "missed", "failed", "transferred"].includes(state));
@@ -129,7 +134,11 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     const female = voices.find((voice) => /female|samantha|zira|aria|jenny/i.test(voice.name) && /^en[-_]/i.test(voice.lang));
     if (female) utterance.voice = female;
     setState("speaking", "VELLARA responding…");
-    utterance.onend = () => { if (enabled && !callActive() && !processing) setState("listening", "Listening for “Hey VELLARA”…"); };
+    utterance.onend = () => {
+      if (!enabled || callActive()) return;
+      if (processing) setState("thinking", "VELLARA is working…");
+      else setState("listening", "Listening for “Hey VELLARA”…");
+    };
     utterance.onerror = utterance.onend;
     window.speechSynthesis.speak(utterance);
   };
@@ -153,7 +162,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     if (!spoken) return;
     let audioPlayed = false;
     if (adapter?.assistant?.speak) {
-      const result = await adapter.assistant.speak(spoken, "autumn");
+      const result = await withTimeout(adapter.assistant.speak(spoken, "autumn"), 9000, "Voice generation took too long. Switching to the browser voice.");
       if (!enabled || callActive()) return;
       if (result?.ok && result.audio_base64) {
         try {
@@ -199,9 +208,15 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   };
 
   const ask = async (question: string) => {
+    if (processing || !enabled || callActive()) return;
+    processing = true;
+    stopRecognition();
+    setState("thinking", "VELLARA is checking…");
+    transcript.textContent = "You asked: " + question;
+    answer.textContent = "I'm checking that now.";
+    speakQuick("I'm checking that now.");
     const deskCommand = resolveDeskCommand(question);
     if (deskCommand) {
-      processing = true;
       setState("thinking", "Opening " + deskCommand.label + "…");
       transcript.textContent = "You asked: " + question;
       answer.textContent = "Opening " + deskCommand.label + ".";
@@ -213,7 +228,15 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     const api = (window as any).VellaraAdapter;
     if (!api?.kb?.ask) {
       setState("thinking", "Connecting to your secure VELLARA workspace…");
-      try { await (window as any).__vellaraAdapterReady; } catch { /* surfaced below */ }
+      try {
+        await withTimeout(Promise.resolve((window as any).__vellaraAdapterReady), 8000, "VELLARA's secure workspace connection did not become ready. Refresh the desk and try again.");
+      } catch (error) {
+        processing = false;
+        answer.textContent = error instanceof Error ? error.message : "VELLARA's workspace connection failed.";
+        setState("idle", "Assistant unavailable");
+        if (enabled && !callActive()) startRecognition();
+        return;
+      }
     }
     const adapter = window.VellaraAdapter;
     if (!adapter?.kb?.ask) {
@@ -221,13 +244,12 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       setState("idle", "Assistant unavailable");
       return;
     }
-    processing = true;
     setState("thinking", "Checking verified business knowledge…");
-    transcript.textContent = "You asked: " + question;
-    answer.textContent = "";
     try {
-      if (pendingConversationSave) await pendingConversationSave;
-      const operational = await adapter.assistant?.answerOperational(question);
+      if (pendingConversationSave) await withTimeout(pendingConversationSave, 8000, "Saving the previous conversation took too long.");
+      const operational = adapter.assistant?.answerOperational
+        ? await withTimeout(adapter.assistant.answerOperational(question), 15000, "The live workspace lookup timed out. Please try again.")
+        : null;
       if (operational && !operational.ok) throw new Error(String(operational.why || "Live workspace figures could not be retrieved."));
       if (operational?.matched) {
         const spokenAnswer = String(operational.answer || "No verified operational answer is available.");
@@ -244,7 +266,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
         if (!callActive() && enabled) await speak(spokenAnswer);
         return;
       }
-      const result = await adapter.kb.ask(question, { conversation_id: conversationId });
+      const result = await withTimeout(adapter.kb.ask(question, { conversation_id: conversationId }), 20000, "VELLARA's answer service took too long. Please try again.");
       if (!result?.ok) throw new Error(String(result?.why || "VELLARA could not answer."));
       conversationId = result.conversation_id || conversationId;
       answer.textContent = String(result.answer || "I could not find a verified answer.");
