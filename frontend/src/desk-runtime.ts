@@ -1,5 +1,6 @@
 import { supabase } from "./lib/supabase";
 import { mountCallExperience } from "./voice/call-experience";
+import { mountOwnerVoiceAssistant } from "./voice/owner-assistant";
 import { getBusinessTemplate } from "./business-template-registry";
 
 type Row = Record<string, any>;
@@ -38,6 +39,7 @@ if (!root) {
     selectedCallId = callId;
     setActiveTab("calls");
   });
+  mountOwnerVoiceAssistant(hero, summary);
 
   const setMetric = (index: number, value: string, label: string) => {
     const item = stats.children[index] as HTMLElement | undefined;
