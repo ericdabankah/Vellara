@@ -255,6 +255,25 @@ body.sub #pg-console{display:none}
 #vp-frontdesk-panel>.card,#vp-frontdesk-panel>.ck-g,#vp-frontdesk-panel>.ck-rc{width:100%;min-width:0}
 @media(max-width:640px){.vp-frontdesk-tabs{width:100%;border-radius:16px}.vp-frontdesk-tabs button{flex:1;padding:9px 10px!important}}
 
+
+/* Guest profile summary: one horizontal metrics strip, matching the desk cards. */
+.vp-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0!important;margin:0 0 18px;border:1px solid rgba(190,151,77,.48)!important;overflow:hidden}
+.vp-kpi-grid .vp-kpi{position:relative;min-width:0;padding:20px 22px 19px;border-right:1px solid var(--line)}
+.vp-kpi-grid .vp-kpi:last-child{border-right:0}
+.vp-kpi-grid .vp-kpi:before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 4px 4px 0;background:var(--vai)}
+.vp-kpi-grid .vp-kpi small{display:block;color:var(--mut);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.vp-kpi-grid .vp-kpi b{display:block;font:400 30px/1.1 var(--serif,Georgia,serif);margin:8px 0 5px;color:var(--tx)}
+.vp-kpi-grid .vp-kpi span{display:block;color:var(--mut);font-size:12px;line-height:1.4}
+.vp-guest-list{border-color:rgba(190,151,77,.42)!important}
+.vp-guest-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;border-bottom:1px solid var(--line)}
+.vp-guest-row:last-child{border-bottom:0}
+.vp-guest-row>div:first-child{min-width:0}
+.vp-guest-row b{display:block;font-size:14px}
+.vp-guest-row small{display:block;color:var(--mut);font-size:12px;margin-top:4px;overflow-wrap:anywhere}
+.vp-guest-count{text-align:right;flex:none}
+@media(max-width:760px){.vp-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vp-kpi-grid .vp-kpi:nth-child(2){border-right:0}.vp-kpi-grid .vp-kpi:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+@media(max-width:420px){.vp-kpi-grid{grid-template-columns:1fr}.vp-kpi-grid .vp-kpi{border-right:0;border-bottom:1px solid var(--line)}.vp-kpi-grid .vp-kpi:last-child{border-bottom:0}}
+
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script></head><body data-live="off">
 <div class="app">
 <aside class="rail" aria-label="Sections"><div class="logo"><svg width="22" height="22" viewBox="0 0 20 20" fill="#F0D9A4"><rect x="1" y="7" width="2.4" height="6" rx="1.2"/><rect x="5.5" y="3" width="2.4" height="14" rx="1.2"/><rect x="10" y="5" width="2.4" height="10" rx="1.2"/><rect x="14.5" y="8" width="2.4" height="4" rx="1.2"/></svg></div>
