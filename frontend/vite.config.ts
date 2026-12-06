@@ -113,8 +113,19 @@ ${animationLayer}
         body.includes("DEMO: saved in this page only.") ||
         body.includes("const bar=document.getElementById('pk-bar')");
       productionHtml = productionHtml.replace(/<script>([\s\S]*?)<\/script>/g, (tag, body: string) =>
-        legacyPrototypeScript(body) ? "" : tag
+        legacyPrototypeScript(body) || body.includes("classList.toggle('sub'") || body.includes("function go(k)") ? "" : tag
       );
+      // A stale prototype page-mode class hides the live Console and its hero/cards.
+      // The production shell has one live Console surface, so force it visible at boot.
+      productionHtml = productionHtml
+        .replace(/body\.sub\s+#pg-console\s*\{[^}]*\}/g, "#pg-console{display:block!important}")
+        .replace(/body\.sub\s+\.hero\s*,\s*body\.sub\s+\.grid\s*\{[^}]*\}/g, "");
+      const bootVisibilityScript = '<script>document.body.classList.remove("sub");document.addEventListener("DOMContentLoaded",function(){var slot=document.getElementById("pg-console");if(slot)slot.style.display="block";});</script>';
+      if (!productionHtml.includes('document.body.classList.remove("sub")')) {
+        const bodyOpen = productionHtml.indexOf(">", productionHtml.indexOf("<body"));
+        if (bodyOpen < 0) throw new Error("Could not locate the production desk body opening tag.");
+        productionHtml = productionHtml.slice(0, bodyOpen + 1) + bootVisibilityScript + productionHtml.slice(bodyOpen + 1);
+      }
       // The new live owner-pages renderer creates and owns its own #vp-root.
       // Remove the prototype's hidden duplicate page containers altogether.
       productionHtml = productionHtml
