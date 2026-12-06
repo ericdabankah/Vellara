@@ -34,6 +34,15 @@ const adapter = {
         rid: r.stay_id, no: r.receipt_no, issued: r.issued_at, seal: r.seal_hash,
         snap: receiptSnapshot(r.snapshot)
       }));
+      const roomView = roomRows.map((r: Row) => ({
+        id: r.id, property_id: r.property_id, no: [r.room_number, r.room_type].filter(Boolean).join(" · "),
+        cap: Number(r.capacity || 1), rate: Number(r.nightly_rate_minor || 0), status: r.status
+      }));
+      for (const reservation of reservations) {
+        if (reservation.room && !roomView.some((room: Row) => room.id === reservation.room)) {
+          roomView.push({ id: reservation.room, property_id: reservation.property_id, no: "Room details restricted", cap: 0, rate: 0, status: "restricted" });
+        }
+      }
       // pass_tokens intentionally has no authenticated SELECT policy. Do not bypass RLS.
       // The UI can still issue a pass for a confirmed reservation through the Edge Function.
       const passes: Record<string, { issued: string }> = {};
@@ -45,10 +54,7 @@ const adapter = {
       return {
         ok: true,
         org: { name: ctx.orgName },
-        rooms: roomRows.map((r: Row) => ({
-          id: r.id, property_id: r.property_id, no: [r.room_number, r.room_type].filter(Boolean).join(" · "),
-          cap: Number(r.capacity || 1), rate: Number(r.nightly_rate_minor || 0), status: r.status
-        })),
+        rooms: roomView,
         guests: guestRows.map((g: Row) => ({
           id: g.id, name: g.full_name, phone: g.phone_e164 || "", tags: g.tags || [],
           source: g.source || "owner_desk", notes: g.notes || ""
