@@ -170,8 +170,7 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
 
   const isStopListeningCommand = (value: string) => {
     const normalized = value.toLowerCase().replace(/[.,!?]/g, " ").replace(/\s+/g, " ").trim();
-    return /^(?:hey\s+)?vellara\s+(?:stop listening|pause listening|microphone off|turn (?:the )?microphone off|go to sleep|sleep|that'?s all|we'?re done|goodbye)$/.test(normalized) ||
-      /^(?:stop listening|pause listening|microphone off|turn (?:the )?microphone off|go to sleep|that'?s all|we'?re done|goodbye)$/.test(normalized);
+    return /(?:^|\s)(?:hey\s+vellara\s+)?(?:stop listening|pause listening|microphone off|turn (?:the )?microphone off|turn off (?:the )?mic|mute (?:the )?microphone|mute yourself|go to sleep|sleep|that'?s all|thats all|we(?:'re| are) done|goodbye)\s*$/.test(normalized);
   };
 
   const delay = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
