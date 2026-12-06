@@ -60,7 +60,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   answer.className = "vellara-owner-voice-answer";
   const hint = document.createElement("div");
   hint.className = "vellara-owner-voice-hint";
-  hint.textContent = "Answers use Groq and saved, verified business knowledge. Live revenue and booking metrics are not connected to this assistant yet.";
+  hint.textContent = "Groq answers saved business knowledge. Arrivals, collected payments, pending bookings, call activity and occupancy use live workspace records.";
   const manual = document.createElement("form");
   manual.className = "vellara-owner-voice-input";
   const input = document.createElement("input");
@@ -122,6 +122,13 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     transcript.textContent = "You asked: " + question;
     answer.textContent = "";
     try {
+      const operational = await adapter.assistant?.answerOperational(question);
+      if (operational && !operational.ok) throw new Error(String(operational.why || "Live workspace figures could not be retrieved."));
+      if (operational?.matched) {
+        answer.textContent = String(operational.answer || "No verified operational answer is available.") + "\\n\\nSource: " + String(operational.source || "workspace records");
+        if (!callActive()) speak(String(operational.answer || ""));
+        return;
+      }
       const result = await adapter.kb.ask(question);
       if (!result?.ok) throw new Error(String(result?.why || "VELLARA could not answer."));
       answer.textContent = String(result.answer || "I could not find a verified answer.");
