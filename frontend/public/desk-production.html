@@ -458,7 +458,7 @@ const show=p=>{vr.hidden=p==='ai';ai.hidden=p!=='ai';[...document.getElementById
 document.getElementById('pk-t').onclick=e=>{const p=e.target.dataset.p;if(p)show(p)};
 document.querySelectorAll('.rail button').forEach((x,i)=>x.addEventListener('click',()=>{const prop=i===5;bar.hidden=!prop;if(prop)show('pf');else{vr.hidden=false;ai.hidden=true}}));
 document.getElementById('qw').onclick=()=>{document.querySelectorAll('.rail button')[3].click();DeskTabs.show('bookings','wi')};
-document.addEventListener('click',e=>{const b=e.target.closest('#vp-root .vp-h button');if(b&&/Add property/.test(b.textContent))qa.showModal()});
+/* Legacy prototype property editor is intentionally not opened. Production uses the live owner-page editor. */
 APanel.onPublish=async o=>{const t=document.getElementById('toast'),say=m=>{if(t){t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3200)}},A=window.VellaraAdapter&&VellaraAdapter.properties;if(!A||!A.create){say('Not connected yet. The property was not saved.');return{ok:false}}try{const r=await A.create(o);if(!r||!r.ok){say((r&&r.why)||'Could not save the property.');return{ok:false}}qa.close();if(VellaraAdapter.vp&&VellaraAdapter.vp.load)Object.assign(VPData,await VellaraAdapter.vp.load());VP.go('properties');say('Property added: '+o.name);return{ok:true}}catch(e){say('Could not save the property.');return{ok:false}}};})();</script><script>(()=>{const rail=document.querySelector('.rail'),rb=[...rail.querySelectorAll('button')],T=rb.map(x=>x.title),ic=i=>rb[i].querySelector('svg').outerHTML,tr=document.querySelector('.tr'),$=(t,c,h)=>{const e=document.createElement(t);if(c)e.id=c;e.innerHTML=h||'';return e};
 const idx=n=>T.indexOf(n),OPS=['Guests','Bookings','Front Desk'];
 /* dock */
