@@ -164,10 +164,13 @@ async function openWorkspace(user: { id: string; user_metadata?: Record<string, 
   // The owner login should always open the VELLARA hospitality test desk first.
   // Workspace switching remains available inside the Desk; alphabetical ordering
   // must never make Dark Dev the accidental default on sign-in.
-  const preferredWorkspace = workspaces.find((item) => item.businessType === "hotel");
+  const defaultWorkspace = workspaces.find((item) => item.name.trim().toLowerCase() === "vellara developer workspace")
+    ?? workspaces.find((item) => item.businessType === "hotel");
   const rememberedWorkspaceId = window.localStorage.getItem("vellara.activeWorkspaceId");
   const rememberedWorkspace = workspaces.find((item) => item.id === rememberedWorkspaceId);
-  const workspace = preferredWorkspace ?? rememberedWorkspace ?? workspaces[0];
+  // Sign-in always opens the VELLARA test workspace when it exists. The active
+  // workspace preference is used only for accounts without that default.
+  const workspace = defaultWorkspace ?? rememberedWorkspace ?? workspaces[0];
   window.localStorage.setItem("vellara.activeWorkspaceId", workspace.id);
   grantAndOpen(workspace.name);
 }
