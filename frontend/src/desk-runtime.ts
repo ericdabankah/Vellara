@@ -1722,7 +1722,7 @@ document.head.append(propertyFormThemeStyles);
     if (!businessProfile) throw new Error("The selected workspace has no business profile. Contact VELLARA support.");
     mountWorkspaceSwitcher(workspaceOptions, organization.id, workspaceOptions.some((workspace: Row) => workspace.id === organization.id && ["owner","manager"].includes(workspace.role)));
     activeOrgId = organization.id;
-    (window as any).__vellaraWorkspaceName = String(businessProfile.data?.display_name || organization.name || "Your workspace").trim();
+    (window as any).__vellaraWorkspaceName = String(businessProfile.display_name || organization.name || "Your workspace").trim();
     (window as any).__vellaraBusinessType = String(businessProfile.data?.business_type || "other");
     window.localStorage.setItem("vellara.activeWorkspaceId", organization.id);
     if ((window as any).__vellaraBusinessType !== "hotel") {
