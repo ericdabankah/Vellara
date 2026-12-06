@@ -256,6 +256,10 @@ const dirty=()=>{
  ST.dirty=ST.greeting!==ST.savedGreeting||ST.languageCode!==ST.savedLanguage;ST.notice=false;
  const bar=$('#vp-bar',el);if(bar)bar.classList.toggle('on',ST.dirty);
  const message=$('#st-save-message',el);if(message)message.textContent='Unsaved changes';
+ const saveButton=el.querySelector('#vp-bar [data-s]'),discardButton=el.querySelector('#vp-bar [data-x]');
+ if(saveButton)saveButton.disabled=!ST.dirty||ST.saving;
+ if(discardButton)discardButton.disabled=!ST.dirty||ST.saving;
+ el.querySelector('.st-note[role="status"]')?.remove();
 };
 const paint=()=>{
  el.innerHTML=hd('Control','Settings','How the receptionist behaves and when it hands over to you')+
