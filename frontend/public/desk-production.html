@@ -245,6 +245,16 @@ body[data-nav=slim] > .app > .rail button[title=Guests],body[data-nav=slim] > .a
 .lm>div{display:flex;gap:2px;min-width:0;padding:5px;border-radius:99px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;background:var(--s1)}.lm>div::-webkit-scrollbar{display:none}
 .lm button{width:auto;padding:9px 18px;border-radius:99px;text-align:center;transition:background .25s,color .25s}.lm button small{display:none}.lm button b{font-weight:600}.lm button.a{box-shadow:inset 0 0 0 1px var(--line)}
 body.sub #pg-console{display:none}
+
+/* Front Desk navigation: keep the active workflow warm gold, never black. */
+.vp-frontdesk-tabs{display:flex;flex-wrap:wrap;gap:4px;width:max-content;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:999px;background:rgba(255,251,240,.78)}
+.vp-frontdesk-tabs button{border:0!important;border-radius:999px!important;background:transparent!important;color:var(--mut)!important;padding:9px 17px!important;min-height:38px;font:600 13px inherit;white-space:nowrap;cursor:pointer}
+.vp-frontdesk-tabs button.a{background:rgba(168,129,47,.16)!important;color:#8A651D!important;box-shadow:inset 0 0 0 1px rgba(154,116,40,.32)!important}
+.vp-frontdesk-tabs button:hover:not(.a){background:rgba(168,129,47,.08)!important;color:var(--tx)!important}
+#vp-frontdesk-panel{display:block;width:100%;min-width:0;max-width:100%}
+#vp-frontdesk-panel>.card,#vp-frontdesk-panel>.ck-g,#vp-frontdesk-panel>.ck-rc{width:100%;min-width:0}
+@media(max-width:640px){.vp-frontdesk-tabs{width:100%;border-radius:16px}.vp-frontdesk-tabs button{flex:1;padding:9px 10px!important}}
+
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script></head><body data-live="off">
 <div class="app">
 <aside class="rail" aria-label="Sections"><div class="logo"><svg width="22" height="22" viewBox="0 0 20 20" fill="#F0D9A4"><rect x="1" y="7" width="2.4" height="6" rx="1.2"/><rect x="5.5" y="3" width="2.4" height="14" rx="1.2"/><rect x="10" y="5" width="2.4" height="10" rx="1.2"/><rect x="14.5" y="8" width="2.4" height="4" rx="1.2"/></svg></div>
