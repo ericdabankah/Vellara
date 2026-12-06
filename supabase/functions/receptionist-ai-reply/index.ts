@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
     if (typeof organizationId !== "string" || !uuidPattern.test(organizationId)) {
       return respond(400, { error: "A valid organization_id is required." }, origin);
     }
-    if (query.length < 2 || query.length > 500) {
+    if (action === "reply" && (query.length < 2 || query.length > 500)) {
       return respond(400, { error: "Questions must be between 2 and 500 characters." }, origin);
     }
     if (propertyId !== null && (typeof propertyId !== "string" || !uuidPattern.test(propertyId))) {
