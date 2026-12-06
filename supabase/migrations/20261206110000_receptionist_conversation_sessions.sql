@@ -127,7 +127,7 @@ create policy receptionist_conversation_messages_member_read
       select 1
       from public.receptionist_conversations conversation
       where conversation.id = conversation_id
-        and conversation.organization_id = organization_id
+        and conversation.organization_id = receptionist_conversation_messages.organization_id
     )
   );
 
