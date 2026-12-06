@@ -215,7 +215,7 @@ const adapter = {
             ["Awaiting payment", String(attention.length), "Reservations needing attention", dayKeys.map(() => 0)]]
         },
         calls: callsView, guests: guestView, rooms: roomTimeline, attn: pending.map((r: Row) => ["p", r.code || "Reservation needs attention", r.from]),
-        props, cfg, settings: { greeting: receptionist?.greeting || "", language_code: String(receptionist?.language_code || "en-GH").startsWith("en") ? "en" : receptionist.language_code, timezone: receptionist?.timezone || ctx.timezone }
+        props, cfg, settings: { greeting: receptionist?.greeting || "", language_code: String(receptionist?.language_code || "en-GH").startsWith("en") ? "en" : String(receptionist?.language_code || "en-GH"), timezone: receptionist?.timezone || ctx.timezone }
       };
     } catch (error) {
       return { ok: false, why: message(error, "Calls and property data could not be loaded.") };
