@@ -226,7 +226,7 @@ P.frontdesk=el=>{
   })();
  }
  el.querySelectorAll("[data-f]").forEach(button=>button.addEventListener("click",()=>{st.frontdesk.f=button.dataset.f;P.frontdesk(el);}));
- el.querySelector("[data-frontdesk-walkin]")?.addEventListener("click",()=>{const dialog=document.createElement("dialog");dialog.style.cssText="width:min(1120px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow:auto;border:1px solid var(--line);border-radius:20px;padding:18px;background:var(--bg);color:var(--tx);box-shadow:0 28px 80px rgba(0,0,0,.32)";const body=document.createElement("div");dialog.append(body);dialog.addEventListener("close",()=>dialog.remove());document.body.append(dialog);dialog.showModal();void mountWalkinBooking(body);});
+ el.querySelector("[data-frontdesk-walkin]")?.addEventListener("click",()=>VP.openWalkinBooking());
 };
 P.checkout=el=>mountCheckoutPage(el);
 P.receipts=el=>mountReceiptPage(el);
