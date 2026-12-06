@@ -17,7 +17,7 @@ const adapter = {
         const since = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
         const [reservationRows, paymentRows, callRows, roomRows] = await Promise.all([
           rows(db.from("reservations").select("status,arrival_date,departure_date,total_amount_minor,currency,created_at").eq("organization_id", ctx.orgId).in("property_id", ctx.propertyIds).limit(2000)),
-          rows(db.from("payments").select("amount,status,created_at,currency,property_id").eq("organization_id", ctx.orgId).in("property_id", ctx.propertyIds).gte("created_at", since).limit(2000)),
+          rows(db.from("payments").select("amount,status,created_at,property_id").eq("organization_id", ctx.orgId).in("property_id", ctx.propertyIds).gte("created_at", since).limit(2000)),
           rows(db.from("calls").select("status,started_at").eq("organization_id", ctx.orgId).gte("started_at", since).limit(2000)),
           rows(db.from("rooms").select("status").eq("organization_id", ctx.orgId).in("property_id", ctx.propertyIds).limit(2000))
         ]);
