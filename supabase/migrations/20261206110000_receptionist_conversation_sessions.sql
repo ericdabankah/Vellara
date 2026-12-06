@@ -13,7 +13,7 @@ create table if not exists public.receptionist_conversations (
   status text not null default 'open' check (status in ('open', 'closed', 'escalated')),
   created_by uuid references auth.users(id) on delete set null,
   provider_thread_ref text,
-  title text not null default '',
+  title text not null default '' check (char_length(title) <= 120),
   metadata jsonb not null default '{}'::jsonb,
   last_message_at timestamptz not null default now(),
   expires_at timestamptz,
@@ -147,7 +147,8 @@ create policy receptionist_conversation_messages_owner_insert
     )
   );
 
-grant select, insert, update on public.receptionist_conversations to authenticated;
+grant select, insert on public.receptionist_conversations to authenticated;
+grant update (title, status, last_message_at, updated_at) on public.receptionist_conversations to authenticated;
 grant select, insert on public.receptionist_conversation_messages to authenticated;
 grant all on public.receptionist_conversations to service_role;
 grant all on public.receptionist_conversation_messages to service_role;
