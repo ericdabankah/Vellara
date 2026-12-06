@@ -1673,7 +1673,7 @@ document.head.append(propertyFormThemeStyles);
     tabWorkspace.hidden = false;
     main.hidden = true;
     ownerPagesRoot.hidden = true;
-    nav.querySelectorAll<HTMLButtonElement>("button[data-desk-tab]").forEach((button) => {
+    root!.querySelectorAll<HTMLButtonElement>("#tabs button[data-desk-tab]").forEach((button: HTMLButtonElement) => {
       button.disabled = true;
       button.setAttribute("aria-disabled", "true");
       button.title = "This business desk is not released yet";
