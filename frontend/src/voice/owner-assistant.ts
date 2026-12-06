@@ -11,31 +11,19 @@ type RecognitionInstance = {
 export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement): void {
   const style = document.createElement("style");
   style.textContent = `
-    .vellara-owner-voice{position:absolute;z-index:4;right:28px;top:22px;width:min(360px,calc(100% - 40px));color:#F4F1EA;font-family:Inter,Arial,sans-serif}
-    .vellara-owner-voice-toggle{display:flex;align-items:center;gap:9px;margin-left:auto;padding:9px 13px;border:1px solid rgba(224,169,59,.5);border-radius:999px;background:rgba(12,35,27,.76);color:#F4F1EA;font:650 11px Inter,Arial,sans-serif;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.16);backdrop-filter:blur(12px)}
-    .vellara-owner-voice-toggle:hover{border-color:#E0A93B;background:rgba(18,52,40,.94)}
-    .vellara-owner-voice-toggle:focus-visible{outline:2px solid #E0A93B;outline-offset:3px}
-    .vellara-owner-voice-dot{width:8px;height:8px;border-radius:50%;background:#8A9289;box-shadow:0 0 0 4px rgba(138,146,137,.12)}
-    .vellara-owner-voice[data-state="listening"] .vellara-owner-voice-dot{background:#79C49C;box-shadow:0 0 0 4px rgba(121,196,156,.16)}
-    .vellara-owner-voice[data-state="thinking"] .vellara-owner-voice-dot{background:#E0A93B;box-shadow:0 0 0 4px rgba(224,169,59,.17)}
-    .vellara-owner-voice[data-state="paused"] .vellara-owner-voice-dot{background:#D98C63;box-shadow:0 0 0 4px rgba(217,140,99,.14)}
-    .vellara-owner-voice-panel{display:none;margin-top:10px;padding:14px;border:1px solid rgba(224,169,59,.35);border-radius:15px;background:rgba(12,31,25,.94);box-shadow:0 16px 34px rgba(0,0,0,.22);backdrop-filter:blur(16px)}
-    .vellara-owner-voice.is-open .vellara-owner-voice-panel{display:block}
-    .vellara-owner-voice-status{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#E0B65F;font-weight:750}
-    .vellara-owner-voice-transcript{margin-top:9px;color:rgba(244,241,234,.7);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
-    .vellara-owner-voice-answer{margin-top:9px;color:#F4F1EA;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;max-height:132px;overflow:auto}
-    .vellara-owner-voice-hint{margin-top:10px;color:rgba(244,241,234,.48);font-size:9px;line-height:1.5}
-    .vellara-owner-voice-record{display:flex;gap:7px;margin-top:11px}
-    .vellara-owner-voice-record button{height:34px;padding:0 11px;border:1px solid rgba(224,169,59,.45);border-radius:8px;background:rgba(224,169,59,.12);color:#F4F1EA;font:650 10px Inter,Arial,sans-serif;cursor:pointer}
-    .vellara-owner-voice-record button:disabled{opacity:.42;cursor:not-allowed}
-    .vellara-owner-voice[data-state="recording"] .vellara-owner-voice-dot{background:#D66C61;box-shadow:0 0 0 4px rgba(214,108,97,.18)}
-    .vellara-owner-voice-input{display:flex;gap:7px;margin-top:11px}
-    .vellara-owner-voice-input input{width:100%;min-width:0;height:36px;border:1px solid rgba(244,241,234,.2);border-radius:8px;background:rgba(255,255,255,.07);color:#fff;padding:0 10px;font:11px Inter,Arial,sans-serif}
-    .vellara-owner-voice-input input:focus{outline:2px solid rgba(224,169,59,.55);outline-offset:1px}
-    .vellara-owner-voice-input button{flex:none;border:1px solid #D9A43B;border-radius:8px;background:#D9A43B;color:#17291F;padding:0 12px;font:700 10px Inter,Arial,sans-serif;cursor:pointer}
-    @media(max-width:760px){.vellara-owner-voice{right:14px;top:12px;width:min(320px,calc(100% - 28px))}.vellara-owner-voice-toggle{padding:8px 11px}}
+    .vellara-owner-voice{position:absolute;z-index:4;right:26px;top:22px;width:min(340px,calc(100% - 40px));color:var(--htx);font-family:inherit;pointer-events:none}
+    .vellara-owner-voice-toggle{display:none}
+    .vellara-owner-voice-panel{display:block;margin-top:0;padding:13px 15px;border:1px solid var(--hbd);border-radius:16px;background:var(--hbg);color:var(--htx);box-shadow:var(--hsh);backdrop-filter:blur(14px)}
+    .vellara-owner-voice-status{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--hac);font-weight:750}
+    .vellara-owner-voice-transcript{margin-top:7px;color:var(--h70);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+    .vellara-owner-voice-answer{margin-top:8px;color:var(--htx);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:112px;overflow:auto}
+    .vellara-owner-voice-hint,.vellara-owner-voice-record,.vellara-owner-voice-input{display:none}
+    .vellara-owner-voice[data-state="listening"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hdot);box-shadow:0 0 0 4px var(--hchipbg);vertical-align:1px}
+    .vellara-owner-voice[data-state="thinking"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hac);vertical-align:1px}
+    .vellara-owner-voice[data-state="paused"] .vellara-owner-voice-status{color:var(--hdtx)}
+    @media(max-width:760px){.vellara-owner-voice{right:14px;top:12px;width:min(300px,calc(100% - 28px))}.vellara-owner-voice-panel{padding:10px 12px}}
     @media(prefers-reduced-motion:reduce){.vellara-owner-voice *{transition:none!important}}
-  `;
+`;
   document.head.append(style);
 
   const host = document.createElement("section");
@@ -91,7 +79,8 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   hero.append(host);
 
   const Recognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-  let enabled = false;
+  let enabled = true;
+  let greeted = false;
   let pausedForCall = false;
   let processing = false;
   let waitingForQuestion = false;
@@ -120,6 +109,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     const adapter = window.VellaraAdapter;
     const spoken = String(text || "").trim().slice(0, 200);
     if (!spoken) return;
+    let audioPlayed = false;
     if (adapter?.assistant?.speak) {
       const result = await adapter.assistant.speak(spoken, "hannah");
       if (result?.ok && result.audio_base64) {
@@ -135,9 +125,9 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
             audio.onended = finish;
             audio.onpause = finish;
             audio.onerror = finish;
-            audio.play().catch(finish);
+            audio.play().then(() => { audioPlayed = true; }).catch(finish);
           });
-          return;
+          if (audioPlayed) return;
         } catch { /* use browser speech as a fallback */ }
       }
     }
@@ -231,7 +221,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         enabled = false;
         setState("idle", "Microphone permission denied");
-        transcript.textContent = "Allow microphone access in your browser settings, then enable the assistant again.";
+        transcript.textContent = "Allow microphone access for this site in your browser, then reload the desk. VELLARA will start listening automatically.";
       }
     };
     instance.onend = () => {
@@ -240,7 +230,11 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     };
     try {
       instance.start();
-      setState("listening", waitingForQuestion ? "VELLARA awake. Ask your question." : "Listening for “Hey VELLARA”…");
+      setState("listening", waitingForQuestion ? "VELLARA awake. Go ahead." : "Listening for “Hey VELLARA”…");
+      if (!greeted) {
+        greeted = true;
+        window.setTimeout(() => { if (enabled && !callActive()) void speak("Hello, I’m VELLARA. How are you today? What can I help you with?"); }, 650);
+      }
     } catch {
       setState("idle", "Microphone could not start");
     }
@@ -334,32 +328,9 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     }
   });
 
-  toggle.addEventListener("click", () => {
-    host.classList.toggle("is-open");
-    toggle.setAttribute("aria-expanded", String(host.classList.contains("is-open")));
-    if (enabled) {
-      enabled = false;
-      waitingForQuestion = false;
-      stopRecognition();
-      if (recorder && recorder.state !== "inactive") recorder.stop();
-      recordingStream?.getTracks().forEach((track) => track.stop());
-      recordingStream = null;
-      activeAudio?.pause();
-      activeAudio = null;
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      setState("idle", "Assistant off");
-      toggleLabel.textContent = "Ask VELLARA";
-    } else {
-      enabled = true;
-      pausedForCall = callActive();
-      if (pausedForCall) setState("paused", "Paused while a guest call is active");
-      else if (Recognition) startRecognition();
-      else {
-        setState("idle", "Voice recognition unavailable");
-        transcript.textContent = "This browser does not support continuous voice recognition. Type your question below.";
-      }
-    }
-  });
+  // Voice-first startup: no Ask button or manual activation is required.
+  toggle.addEventListener("click", (event) => event.preventDefault());
+
   manual.addEventListener("submit", (event) => {
     event.preventDefault();
     const question = input.value.trim();
@@ -369,6 +340,11 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   });
 
   if (callActive()) pauseForCall();
+  else if (Recognition) startRecognition();
+  else {
+    setState("idle", "Voice recognition unavailable");
+    transcript.textContent = "This browser does not support hands-free voice recognition. Try the latest Chrome or Edge desktop browser.";
+  }
   summary.addEventListener("vellara:owner-assistant-open", () => {
     host.classList.add("is-open");
     toggle.setAttribute("aria-expanded", "true");
