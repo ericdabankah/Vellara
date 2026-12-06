@@ -25,6 +25,8 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     .vellara-owner-voice-transcript{margin-top:7px;color:var(--h70);font-size:11px;line-height:1.5;overflow-wrap:anywhere;max-height:58px;overflow:auto}
     .vellara-owner-voice-answer{margin-top:8px;color:var(--htx);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:132px;overflow:auto}
     .vellara-owner-voice-footnote{margin-top:8px;color:var(--h70);font-size:9px;line-height:1.45}
+    .vellara-owner-voice-audio{margin-top:8px;padding:7px 10px;border:1px solid var(--hbd);border-radius:9px;background:transparent;color:var(--htx);font:600 10px/1.2 inherit;cursor:pointer}
+    .vellara-owner-voice-audio[hidden]{display:none}
     .vellara-owner-voice[data-state="listening"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hdot);box-shadow:0 0 0 4px var(--hchipbg);vertical-align:1px}
     .vellara-owner-voice[data-state="thinking"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hac);vertical-align:1px}
     .vellara-owner-voice[data-state="speaking"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hdot);box-shadow:0 0 0 4px var(--hchipbg);vertical-align:1px}
@@ -68,10 +70,15 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   transcript.textContent = "Start a live session once. Then speak naturally without repeating a wake phrase.";
   const answer = document.createElement("div");
   answer.className = "vellara-owner-voice-answer";
+  const audioButton = document.createElement("button");
+  audioButton.type = "button";
+  audioButton.className = "vellara-owner-voice-audio";
+  audioButton.textContent = "Enable VELLARA audio";
+  audioButton.hidden = true;
   const footnote = document.createElement("div");
   footnote.className = "vellara-owner-voice-footnote";
-  footnote.textContent = "The microphone is active only during a live session. End the session when finished.";
-  panel.append(status, transcript, answer, footnote);
+  footnote.textContent = "Metered live voice: USD $0.05/minute, billed per second. End the session when finished.";
+  panel.append(status, transcript, answer, audioButton, footnote);
   host.append(toggle, panel);
   hero.append(host);
 
@@ -404,9 +411,10 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       peer.addEventListener("track", (event) => {
         if (!peer) return;
         audio.srcObject = event.streams?.[0] || new MediaStream([event.track]);
-        void audio.play().catch(() => {
-          setState("listening", "Connected. Browser audio playback needs permission.");
-          answer.textContent = "VELLARA is connected, but the browser blocked audio playback. Check the site's sound permission and try again.";
+        void audio.play().then(() => { audioButton.hidden = true; }).catch(() => {
+          audioButton.hidden = false;
+          setState("listening", "Connected. Enable audio playback.");
+          answer.textContent = "VELLARA is connected, but the browser blocked audio playback. Select Enable VELLARA audio to hear her.";
         });
       });
       for (const track of microphone.getAudioTracks()) peer.addTrack(track, microphone);
@@ -479,6 +487,12 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     else resumeAfterCall();
   });
   callObserver.observe(hero, { attributes: true, attributeFilter: ["data-call-state"] });
+
+  audioButton.addEventListener("click", () => {
+    void audio.play().then(() => { audioButton.hidden = true; }).catch(() => {
+      answer.textContent = "Browser audio is still blocked. Check the site sound permission and try again.";
+    });
+  });
 
   toggle.addEventListener("click", () => {
     if (wantLive) {
