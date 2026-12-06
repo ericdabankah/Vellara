@@ -164,15 +164,21 @@ export function mountCheckoutPage(host: HTMLElement): void {
   document.head.append(style);
 
   const wrapper = document.createElement("div");
-  wrapper.className = "vlr-checkout";\n  wrapper.style.width = "100%";\n  wrapper.style.minWidth = "0";
+  wrapper.className = "vlr-checkout";
+  wrapper.style.width = "100%";
+  wrapper.style.minWidth = "0";
   wrapper.dataset.theme = document.documentElement.dataset.theme || "dark";
-  const main = document.createElement("main");\n  main.style.width = "100%";\n  main.style.minWidth = "0";
+  const main = document.createElement("main");
+  main.style.width = "100%";
+  main.style.minWidth = "0";
   main.innerHTML = sourceMain.innerHTML;
   main.querySelector("#menu")?.remove();
   wrapper.append(main);
   const toast = parsed.querySelector("#toast");
   if (toast) wrapper.append(toast.cloneNode(true));
-  host.style.width = "100%";\n  host.style.minWidth = "0";\n  host.replaceChildren(wrapper);
+  host.style.width = "100%";
+  host.style.minWidth = "0";
+  host.replaceChildren(wrapper);
   host.dataset.checkoutMounted = "true";
   (window as any).__vellaraCheckoutApi = checkoutApi;
 
