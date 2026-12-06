@@ -299,12 +299,18 @@ async function workspace(): Promise<{ orgId: string; orgName: string; role: stri
   localStorage.setItem("vellara.activeWorkspaceId", org.id);
   const membership = memberships.find((m: Row) => m.organization_id === org.id);
   const role = String(membership?.role || "");
+  const businessProfile = await one(
+    db.from("business_profiles")
+      .select("display_name,business_type,timezone,currency")
+      .eq("organization_id", org.id)
+      .maybeSingle()
+  );
   const allProperties = await rows(db.from("properties").select("id,timezone_override").eq("organization_id", org.id).eq("status", "active"));
   // properties RLS already filters this result by role and active property assignment.
   // Do not query property_staff_assignments here: its SELECT policy is limited to owners/managers.
   const propertyIds = allProperties.map((p: Row) => p.id);
   const timezone = allProperties.find((p: Row) => p.id === propertyIds[0])?.timezone_override || "Africa/Accra";
-  adapter.org.name = String(org.name || "Your workspace");
+  adapter.org.name = String(businessProfile?.display_name || org.name || "Your workspace").trim();
   return { orgId: org.id, orgName: adapter.org.name, role, propertyIds, timezone };
 }
 
