@@ -34,16 +34,13 @@ a{display:inline-flex;margin-top:28px;padding:13px 20px;border-radius:999px;back
 <a href="/">Return to sign in</a>
 </main>
 <script>
-const templates={
-real_estate:["Real Estate","Manage property listings, enquiries, clients and viewings."],
-restaurant:["Restaurant / Food Service","Manage tables, menus, orders, reservations and customers."],
-retail:["Retail / Shops","Manage products, stock, customer orders and sales."],
-beauty:["Beauty / Salon","Manage salon services, stylists, appointments and clients."],
-appointments:["Appointment-based Services","Manage providers, service slots, appointments and clients."]
-};
-const key=new URLSearchParams(location.search).get("template")||"";
-const item=templates[key];
-if(item){document.getElementById("template-name").textContent=item[0];document.getElementById("template-description").textContent=item[1];}
+/*
+ * Workspace setup is not a destination for returning users.
+ * The authenticated owner already has a workspace selected by the sign-in
+ * flow or the in-Desk workspace switcher. Continue directly to the live Desk,
+ * where the selected workspace's business type determines the interface.
+ */
+window.location.replace("/desk-production.html");
 </script>
 </body>
 </html>
