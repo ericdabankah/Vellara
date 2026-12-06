@@ -1559,8 +1559,14 @@ document.head.append(propertyFormThemeStyles);
     if (!organization) {
       throw new Error("Your account has workspace membership, but none of its organizations is active. Activate the organization or contact VELLARA support.");
     }
+    const businessProfile = await db.from("business_profiles")
+      .select("display_name,business_type")
+      .eq("organization_id", organization.id)
+      .maybeSingle();
+    if (businessProfile.error) throw businessProfile.error;
     activeOrgId = organization.id;
-    (window as any).__vellaraWorkspaceName = organization.name || "Your workspace";
+    (window as any).__vellaraWorkspaceName = String(businessProfile.data?.display_name || organization.name || "Your workspace").trim();
+    (window as any).__vellaraBusinessType = String(businessProfile.data?.business_type || "other");
     window.localStorage.setItem("vellara.activeWorkspaceId", organization.id);
     await refreshDesk();
   }
