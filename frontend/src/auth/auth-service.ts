@@ -65,14 +65,14 @@ export async function signInWithPassword(email: string, password: string) {
 export async function createAccount(
   email: string,
   password: string,
-  fullName: string,
+  businessName: string,
   selectedPlanCode?: string | null,
   emailRedirectTo?: string,
   businessType?: string,
 ) {
   const options = {
     data: {
-      business_name: fullName.trim(),
+      business_name: businessName.trim(),
       selected_plan_code: selectedPlanCode ?? null,
       business_type: businessType ?? null,
     },
