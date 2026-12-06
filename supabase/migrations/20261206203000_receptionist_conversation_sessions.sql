@@ -6,8 +6,8 @@
 create table if not exists public.receptionist_conversations (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
-  property_id uuid references public.properties(id) on delete set null,
-  guest_id uuid references public.guests(id) on delete set null,
+  property_id uuid,
+  guest_id uuid,
   channel text not null check (channel in ('owner_desk', 'whatsapp', 'voice')),
   actor_type text not null check (actor_type in ('owner', 'guest')),
   status text not null default 'open' check (status in ('open', 'closed', 'escalated')),
@@ -24,6 +24,11 @@ create table if not exists public.receptionist_conversations (
     or
     (channel in ('whatsapp', 'voice') and actor_type = 'guest')
   ),
+  constraint receptionist_conversations_org_id_id_key unique (id, organization_id),
+  constraint receptionist_conversations_property_scope_fk foreign key (organization_id, property_id)
+    references public.properties(organization_id, id) on delete set null (property_id),
+  constraint receptionist_conversations_guest_scope_fk foreign key (organization_id, guest_id)
+    references public.guests(organization_id, id) on delete set null (guest_id),
   constraint receptionist_conversations_metadata_object check (jsonb_typeof(metadata) = 'object')
 );
 
@@ -41,7 +46,7 @@ create index if not exists receptionist_conversations_property_recent_idx
 
 create table if not exists public.receptionist_conversation_messages (
   id uuid primary key default gen_random_uuid(),
-  conversation_id uuid not null references public.receptionist_conversations(id) on delete cascade,
+  conversation_id uuid not null,
   organization_id uuid not null references public.organizations(id) on delete cascade,
   role text not null check (role in ('user', 'assistant', 'tool')),
   content text not null check (char_length(content) between 1 and 12000),
@@ -51,6 +56,8 @@ create table if not exists public.receptionist_conversation_messages (
     check (delivery_status in ('stored', 'queued', 'sent', 'delivered', 'failed')),
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
+  constraint receptionist_conversation_messages_session_scope_fk foreign key (conversation_id, organization_id)
+    references public.receptionist_conversations(id, organization_id) on delete cascade,
   constraint receptionist_conversation_messages_metadata_object check (jsonb_typeof(metadata) = 'object')
 );
 
