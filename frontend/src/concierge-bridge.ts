@@ -122,6 +122,7 @@ if (fragmentMode) {
     event.preventDefault();
     event.stopImmediatePropagation();
     nav.querySelector<HTMLButtonElement>('[data-desk-tab="' + tab + '"]')?.click();
+    if (shellOperations?.contains(button)) shellOperations.classList.remove("on");
   };
   const shellRail = document.querySelector<HTMLElement>("body > .app > .rail, .app > .rail");
   const shellDock = document.getElementById("dock");
