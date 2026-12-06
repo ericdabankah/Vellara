@@ -246,7 +246,12 @@ const adapter = {
         if (question.length < 2 || question.length > 500) throw new Error("Questions must be between 2 and 500 characters.");
         const propertyId = String(options.property_id || "").trim() || null;
         const { data, error } = await db.functions.invoke("receptionist-ai-reply", {
-          body: { organization_id: ctx.orgId, property_id: propertyId, query: question }
+          body: {
+            organization_id: ctx.orgId,
+            property_id: propertyId,
+            query: question,
+            conversation_history: Array.isArray(options.conversation_history) ? options.conversation_history.slice(-12) : []
+          }
         });
         if (error) throw error;
         if (!data?.ok) throw new Error(String(data?.error || "The AI receptionist could not answer."));
