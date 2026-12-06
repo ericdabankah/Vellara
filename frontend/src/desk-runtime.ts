@@ -1612,7 +1612,7 @@ document.head.append(propertyFormThemeStyles);
     document.addEventListener("click", (event) => {
       const button=(event.target as HTMLElement).closest("button");
       if(!button||button.closest("#vp-root"))return;
-      if(!/^walk-in booking$/i.test((button.textContent||"").trim()))return;
+      if(button.id!=="qw"&&!/^\\+?\\s*walk-in booking$/i.test((button.textContent||"").trim()))return;
       event.preventDefault();
       event.stopPropagation();
       const pagesApi=(window as any).VP;
