@@ -86,7 +86,6 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   let destroyed = false;
   let speechQueue: string[] = [];
   let speaking = false;
-  let lastSpeechAt = 0;
 
   const activeCall = () => {
     const state = String(hero.dataset.callState || "");
