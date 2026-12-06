@@ -153,6 +153,29 @@ const adapter = {
         return { ok: false, why: message(error, "Business knowledge could not be retrieved.") };
       }
     },
+    async ask(query: string, options: Row = {}): Promise<Result<{ answer: string; sources: Row[]; matched_count: number; needs_human: boolean; model: string | null }>> {
+      try {
+        const ctx = await workspace();
+        const question = String(query || "").trim();
+        if (question.length < 2 || question.length > 500) throw new Error("Questions must be between 2 and 500 characters.");
+        const propertyId = String(options.property_id || "").trim() || null;
+        const { data, error } = await db.functions.invoke("receptionist-ai-reply", {
+          body: { organization_id: ctx.orgId, property_id: propertyId, query: question }
+        });
+        if (error) throw error;
+        if (!data?.ok) throw new Error(String(data?.error || "The AI receptionist could not answer."));
+        return {
+          ok: true,
+          answer: String(data.answer || ""),
+          sources: Array.isArray(data.sources) ? data.sources : [],
+          matched_count: Number(data.matched_count || 0),
+          needs_human: Boolean(data.needs_human),
+          model: data.model ? String(data.model) : null
+        };
+      } catch (error) {
+        return { ok: false, why: message(error, "The AI receptionist could not answer right now.") };
+      }
+    },
     async remove(entryId: string): Promise<Result> {
       try {
         const ctx = await workspace();
