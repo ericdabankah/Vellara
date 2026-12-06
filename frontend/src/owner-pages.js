@@ -70,38 +70,28 @@ P.calls=el=>{
  });
 };
 P.guests=el=>{
- const workspaceId=localStorage.getItem("vellara.activeWorkspaceId")||"";
  const S=st.guests,esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const heading=()=>hd("People","Guest inbox","Guest profiles, contact details and saved reservation history.",'<button type="button" class="btn" data-add-guest>+ Add guest</button>');
- el.innerHTML=heading()+'<div class="card" style="padding:18px;color:var(--mut)">Loading guest records…</div>';
- const load=async()=>{
-  if(!workspaceId){el.innerHTML=heading()+'<div class="vp-state">Select an active workspace to view guests.</div>';return;}
-  const [g,r]=await Promise.all([
-   supabase.from("guests").select("id,guest_code,full_name,phone_e164,email,notes,tags,source,last_seen_at,created_at").eq("organization_id",workspaceId).order("created_at",{ascending:false}).limit(200),
-   supabase.from("reservations").select("id,guest_id,status,arrival_date,departure_date,confirmation_code,created_at").eq("organization_id",workspaceId).order("created_at",{ascending:false}).limit(1000)
-  ]);
-  if(g.error||r.error){const issue=g.error||r.error;el.innerHTML=heading()+'<div class="vp-state error" role="alert">Guest records could not be loaded: '+esc(issue.message||"Database request failed")+(issue.code?' ('+esc(issue.code)+')':'')+'</div>';return;}
-  const reservations=r.data||[],rows=(g.data||[]).map(guest=>{
-   const stays=reservations.filter(item=>item.guest_id===guest.id),tags=Array.isArray(guest.tags)?guest.tags.map(String):[];
-   const vip=tags.some(tag=>/vip/i.test(tag)),kind=vip?"vip":stays.length>1?"ret":"new";
-   return {...guest,stays,stayCount:stays.length,kind,tags};
-  });
-  const whatsapp=rows.filter(item=>String(item.source||"").toLowerCase().includes("whatsapp")).length;
-  const voice=rows.filter(item=>String(item.source||"").toLowerCase().includes("voice")).length;
-  const withReservations=rows.filter(item=>item.stayCount>0).length;
-  let filtered=rows.map((guest,index)=>({...guest,index})).filter(guest=>{
-   const filterMatch=S.f==="all"||(S.f==="returning"&&guest.kind==="ret")||(S.f==="vip"&&guest.kind==="vip")||(S.f==="new"&&guest.kind==="new");
-   const haystack=[guest.full_name,guest.guest_code,guest.phone_e164,guest.email,guest.source].join(" ").toLowerCase();
-   return filterMatch&&haystack.includes(S.q);
-  });
-  if(!filtered.some(item=>item.index===S.i))S.i=filtered[0]?.index??-1;
-  const selected=rows[S.i];
-  const list=filtered.map(guest=>'<button type="button" class="vp-r '+(guest.index===S.i?'s':'')+'" data-i="'+guest.index+'" aria-pressed="'+(guest.index===S.i)+'"><span class="vp-av">'+esc(String(guest.full_name||"G").split(/\s+/).map(part=>part[0]||"").slice(0,2).join("").toUpperCase())+'</span><span class="vp-guest-main"><b>'+esc(guest.full_name||"Guest")+'</b><small>'+esc(guest.guest_code||"Guest reference pending")+' · '+esc(guest.phone_e164||guest.email||"No contact saved")+'</small></span><span class="e"><b>'+guest.stayCount+'</b><small>stays</small></span></button>').join("");
-  const history=selected?.stays||[];
-  const detail=selected?'<section class="card vp-guest-detail"><div class="vp-call-detail-head"><div><small class="vp-kicker">GUEST PROFILE</small><h2 class="serif">'+esc(selected.full_name||"Guest")+'</h2><p>'+esc(selected.guest_code||"Guest reference pending")+'</p></div><span class="vp-t '+(selected.kind==="vip"?"ai":"q")+'">'+(selected.kind==="vip"?"VIP":selected.kind==="ret"?"Returning":"New guest")+'</span></div><div class="vp-call-facts"><div><small>Phone / WhatsApp</small><b>'+esc(selected.phone_e164||"Not provided")+'</b></div><div><small>Email</small><b>'+esc(selected.email||"Not provided")+'</b></div><div><small>Source</small><b>'+esc(selected.source||"Owner desk")+'</b></div><div><small>Last seen</small><b>'+esc(selected.last_seen_at?new Date(selected.last_seen_at).toLocaleString("en-GH",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Accra"}):"No recent activity")+'</b></div></div><div class="vp-guest-tags">'+(selected.tags.length?selected.tags.map(tag=>'<span class="vp-t">'+esc(tag)+'</span>').join(""):'<span class="vp-muted-note">No guest tags recorded.</span>')+'</div><div class="vp-guest-history"><div class="vp-guest-history-head"><b>Reservation history</b><span>'+history.length+' record(s)</span></div>'+(history.length?history.map(stay=>'<div class="vp-guest-stay"><span><b>'+esc(stay.confirmation_code||"Reservation")+'</b><small>'+esc(stay.arrival_date||stay.created_at||"Date not recorded")+' → '+esc(stay.departure_date||"—")+'</small></span><span class="vp-t">'+esc(String(stay.status||"unknown").replaceAll("_"," "))+'</span></div>').join(""):'<div class="vp-state">No reservations are linked to this guest yet.</div>')+'</div>'+(selected.notes?'<div class="vp-guest-notes"><small>GUEST NOTES</small><p>'+esc(selected.notes)+'</p></div>':'')+'</section>':'<section class="card vp-guest-detail"><h2 class="serif">Select a guest</h2><p class="sub">Choose a profile to inspect contact information and stay history.</p></section>';
-  el.innerHTML=heading()+'<div class="vp-kpi-grid card"><div class="vp-kpi"><small>Guest profiles</small><b>'+rows.length+'</b><span>Saved guest contacts</span></div><div class="vp-kpi"><small>WhatsApp</small><b>'+whatsapp+'</b><span>WhatsApp-sourced profiles</span></div><div class="vp-kpi"><small>Voice</small><b>'+voice+'</b><span>Voice-sourced profiles</span></div><div class="vp-kpi"><small>With reservations</small><b>'+withReservations+'</b><span>Guests with saved stays</span></div></div><div class="vp-tb"><input class="vp-q" aria-label="Search guests" placeholder="Search name, guest ID, phone or email" value="'+esc(S.q)+'">'+sg([["all","All guests"],["returning","Returning"],["vip","VIP"],["new","New"]],S.f)+'<span class="vp-record-count">'+filtered.length+' of '+rows.length+' guests</span></div><div class="vp-ms vp-guest-layout"><div class="card vp-guest-list">'+(list||'<div class="vp-state">'+(rows.length?'No guest profiles match this search.':'No guest profiles have been recorded yet.')+'</div>')+'</div>'+detail+'</div>';
- };
- void load();
+ const reservations=Array.isArray(DATA.reservations)?DATA.reservations:[];
+ const rows=(Array.isArray(DATA.guests)?DATA.guests:[]).map((guest,index)=>{
+  const stays=reservations.filter(item=>item.guest_id===guest.id),tags=Array.isArray(guest.like)?guest.like.map(String):[];
+  const vip=tags.some(tag=>/vip/i.test(tag)),kind=vip?"vip":stays.length>1?"ret":"new";
+  return {...guest,index,stays,stayCount:stays.length,kind,tags};
+ });
+ const whatsapp=rows.filter(item=>String(item.source||"").toLowerCase().includes("whatsapp")).length;
+ const voice=rows.filter(item=>String(item.source||"").toLowerCase().includes("voice")).length;
+ const withReservations=rows.filter(item=>item.stayCount>0).length;
+ const filtered=rows.filter(guest=>{
+  const filterMatch=S.f==="all"||(S.f==="returning"&&guest.kind==="ret")||(S.f==="vip"&&guest.kind==="vip")||(S.f==="new"&&guest.kind==="new");
+  const haystack=[guest.n,guest.guestCode,guest.phone,guest.email,guest.source].join(" ").toLowerCase();
+  return filterMatch&&haystack.includes(S.q);
+ });
+ if(!filtered.some(item=>item.index===S.i))S.i=filtered[0]?.index??-1;
+ const selected=rows[S.i];
+ const list=filtered.map(guest=>'<button type="button" class="vp-r '+(guest.index===S.i?'s':'')+'" data-i="'+guest.index+'" aria-pressed="'+(guest.index===S.i)+'"><span class="vp-av">'+esc(String(guest.n||"G").split(/\s+/).map(part=>part[0]||"").slice(0,2).join("").toUpperCase())+'</span><span class="vp-guest-main"><b>'+esc(guest.n||"Guest")+'</b><small>'+esc(guest.guestCode||"Guest reference pending")+' · '+esc(guest.phone||guest.email||"No contact saved")+'</small></span><span class="e"><b>'+guest.stayCount+'</b><small>stays</small></span></button>').join("");
+ const history=selected?.stays||[];
+ const detail=selected?'<section class="card vp-guest-detail"><div class="vp-call-detail-head"><div><small class="vp-kicker">GUEST PROFILE</small><h2 class="serif">'+esc(selected.n||"Guest")+'</h2><p>'+esc(selected.guestCode||"Guest reference pending")+'</p></div><span class="vp-t '+(selected.kind==="vip"?"ai":"q")+'">'+(selected.kind==="vip"?"VIP":selected.kind==="ret"?"Returning":"New guest")+'</span></div><div class="vp-call-facts"><div><small>Phone / WhatsApp</small><b>'+esc(selected.phone||"Not provided")+'</b></div><div><small>Email</small><b>'+esc(selected.email||"Not provided")+'</b></div><div><small>Source</small><b>'+esc(selected.source||"Owner desk")+'</b></div><div><small>Last seen</small><b>'+esc(selected.lastSeen||"No recent activity")+'</b></div></div><div class="vp-guest-tags">'+(selected.tags.length?selected.tags.map(tag=>'<span class="vp-t">'+esc(tag)+'</span>').join(""):'<span class="vp-muted-note">No guest tags recorded.</span>')+'</div><div class="vp-guest-history"><div class="vp-guest-history-head"><b>Reservation history</b><span>'+history.length+' record(s)</span></div>'+(history.length?history.map(stay=>'<div class="vp-guest-stay"><span><b>'+esc(stay.confirmation_code||"Reservation")+'</b><small>'+esc(stay.arrival_date||"Date not recorded")+' → '+esc(stay.departure_date||"—")+'</small></span><span class="vp-t">'+esc(String(stay.status||"unknown").replaceAll("_"," "))+'</span></div>').join(""):'<div class="vp-state">No reservations are linked to this guest yet.</div>')+'</div>'+(selected.notes?'<div class="vp-guest-notes"><small>GUEST NOTES</small><p>'+esc(selected.notes)+'</p></div>':'')+'</section>':'<section class="card vp-guest-detail"><h2 class="serif">Select a guest</h2><p class="sub">Choose a profile to inspect contact information and stay history.</p></section>';
+ el.innerHTML=heading()+'<div class="vp-kpi-grid card"><div class="vp-kpi"><small>Guest profiles</small><b>'+rows.length+'</b><span>Saved guest contacts</span></div><div class="vp-kpi"><small>WhatsApp</small><b>'+whatsapp+'</b><span>WhatsApp-sourced profiles</span></div><div class="vp-kpi"><small>Voice</small><b>'+voice+'</b><span>Voice-sourced profiles</span></div><div class="vp-kpi"><small>With reservations</small><b>'+withReservations+'</b><span>Guests with saved stays</span></div></div><div class="vp-tb"><input class="vp-q" aria-label="Search guests" placeholder="Search name, guest ID, phone or email" value="'+esc(S.q)+'">'+sg([["all","All guests"],["returning","Returning"],["vip","VIP"],["new","New"]],S.f)+'<span class="vp-record-count">'+filtered.length+' of '+rows.length+' guests</span></div><div class="vp-ms vp-guest-layout"><div class="card vp-guest-list">'+(list||'<div class="vp-state">'+(rows.length?'No guest profiles match this search.':'No guest profiles have been recorded yet.')+'</div>')+'</div>'+detail+'</div>';
 };
 P.bookings=el=>{
  const workspaceId=localStorage.getItem("vellara.activeWorkspaceId")||"";
