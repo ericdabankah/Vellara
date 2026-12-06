@@ -307,7 +307,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     const instance = new Recognition() as SpeechRecognitionLike;
     instance.continuous = true;
     instance.interimResults = false;
-    instance.lang = "en-GH";
+    instance.lang = "en-GB";
     instance.maxAlternatives = 1;
     instance.onstart = () => {
       recognitionRunning = true;
@@ -355,7 +355,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   });
   callObserver.observe(hero, { attributes: true, attributeFilter: ["data-call-state"] });
 
-  toggle.addEventListener("click", () => {
+  toggle.addEventListener("click", async () => {
     if (!Recognition) return;
     if (enabled) {
       enabled = false;
@@ -378,12 +378,15 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     }
     setState("thinking", "Requesting microphone access…");
     try {
-      recognition.start();
-      setState("listening", "Say “Hey VELLARA”");
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser cannot request microphone access. Use the latest Chrome or Edge on a secure connection.");
+      const permissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      permissionStream.getTracks().forEach((track) => track.stop());
+      if (!enabled || destroyed) return;
+      setState("speaking", "VELLARA is ready");
       speak("Hello, I'm VELLARA. How can I help you today?");
     } catch (error) {
       enabled = false;
-      const message = error instanceof Error ? error.message : "Microphone could not be started.";
+      const message = error instanceof Error ? error.message : "Microphone permission could not be granted.";
       setState("paused", "Microphone unavailable");
       transcript.textContent = message;
     }
