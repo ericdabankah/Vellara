@@ -129,6 +129,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
           await new Promise<void>((resolve) => {
             const finish = () => { URL.revokeObjectURL(url); if (activeAudio === audio) activeAudio = null; resolve(); };
             audio.onended = finish;
+            audio.onpause = finish;
             audio.onerror = finish;
             audio.play().catch(finish);
           });
@@ -282,6 +283,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
         recordingStream = null;
         recordButton.disabled = false;
         stopButton.disabled = true;
+        if (callActive()) { setState("paused", "Recording discarded while a guest call is active"); return; }
         if (recorded.size < 1024) {
           setState("idle", "Recording too short");
           transcript.textContent = "I didn't capture enough audio. Record your question again.";
