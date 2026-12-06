@@ -12,7 +12,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   const style = document.createElement("style");
   style.textContent = `
     .vellara-owner-voice{position:absolute;z-index:4;right:26px;top:22px;width:min(340px,calc(100% - 40px));color:var(--htx);font-family:inherit;pointer-events:none}
-    .vellara-owner-voice-toggle{display:inline-flex;align-items:center;gap:7px;margin-bottom:8px;padding:7px 10px;border:1px solid var(--hbd);border-radius:999px;background:var(--hbg);color:var(--htx);font:650 10px/1.2 inherit;cursor:pointer;pointer-events:auto;box-shadow:var(--hsh)}
+    .vellara-owner-voice-toggle{display:inline-flex;align-items:center;gap:7px;margin-bottom:8px;padding:7px 10px;border:1px solid var(--hbd);border-radius:999px;background:var(--hbg);color:var(--htx);font-family:inherit;font-size:10px;font-weight:650;line-height:1.2;cursor:pointer;pointer-events:auto;box-shadow:var(--hsh)}
     .vellara-owner-voice-panel{display:block;margin-top:0;padding:13px 15px;border:1px solid var(--hbd);border-radius:16px;background:var(--hbg);color:var(--htx);box-shadow:var(--hsh);backdrop-filter:blur(14px)}
     .vellara-owner-voice-status{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--hac);font-weight:750}
     .vellara-owner-voice-transcript{margin-top:7px;color:var(--h70);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
@@ -247,6 +247,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       processing = false;
       if (enabled && !callActive()) startRecognition();
       else if (callActive()) setState("paused", "Paused while a guest call is active");
+      else if (!enabled) setState("paused", "Microphone off");
       else setState("idle", "Assistant ready");
     }
   };
@@ -256,7 +257,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     if (!phrase || callActive()) return;
     const normalized = phrase.toLowerCase().replace(/[.,!?]/g, "").trim();
     const stopPhrase = normalized.replace(/^(?:hey\s+)?vellara\s*/, "").trim();
-    if (/^(?:stop listening|microphone off|turn (?:the )?microphone off|go to sleep|sleep|thats all|goodbye|be quiet|quiet)$/.test(stopPhrase)) {
+    if (/^(?:stop listening|pause listening|microphone off|turn (?:the )?microphone off|go to sleep|sleep|that'?s all|thats all|that'?s enough|we'?re done|goodbye|be quiet|quiet|stop)$/.test(stopPhrase)) {
       turnMicrophoneOff();
       return;
     }
