@@ -153,7 +153,7 @@ async function openWorkspace(user: { id: string; user_metadata?: Record<string, 
     const metadata = user.user_metadata ?? {};
     const name = String(metadata.business_name ?? metadata.full_name ?? metadata.name ?? "").trim();
     const businessType = String(metadata.business_type ?? "");
-    const supportedBusinessTypes = ["hotel", "real_estate", "restaurant", "retail", "beauty", "appointments"];
+    const supportedBusinessTypes = ["hotel", "real_estate", "restaurant", "retail", "beauty", "appointments", "company"];
     if (!name || !supportedBusinessTypes.includes(businessType)) {
       throw new Error("Your account is signed in, but it has no active VELLARA workspace. Ask your workspace owner for an invitation or complete account setup.");
     }
