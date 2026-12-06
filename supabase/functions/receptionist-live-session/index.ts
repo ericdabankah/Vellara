@@ -109,13 +109,16 @@ Deno.serve(async (req: Request) => {
 
     const { data: membership, error: membershipError } = await client
       .from("organization_memberships")
-      .select("organization_id")
+      .select("organization_id,role")
       .eq("organization_id", organizationId)
       .eq("user_id", auth.user.id)
       .eq("status", "active")
       .maybeSingle();
     if (membershipError) throw membershipError;
     if (!membership) return respond(403, { error: "You do not have active access to this VELLARA workspace." }, origin);
+    if (!["owner", "manager", "operations"].includes(String(membership.role || ""))) {
+      return respond(403, { error: "Your workspace role does not have access to the owner voice assistant." }, origin);
+    }
 
     const { data: organization, error: organizationError } = await client
       .from("organizations")
