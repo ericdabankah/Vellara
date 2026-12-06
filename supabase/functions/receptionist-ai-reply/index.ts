@@ -147,6 +147,7 @@ Deno.serve(async (req: Request) => {
       .select("role,content")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(12);
     if (historyError) throw historyError;
     const conversationHistory = (priorMessages || []).reverse()
