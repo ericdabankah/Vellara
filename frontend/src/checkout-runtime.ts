@@ -160,19 +160,19 @@ export function mountCheckoutPage(host: HTMLElement): void {
   }
   const style = document.createElement("style");
   style.id = "vlr-checkout-scoped-style";
-  style.textContent = scopeCss(sourceStyle.textContent || "");
+  style.textContent = scopeCss(sourceStyle.textContent || "") + `\n.vlr-checkout{display:block;width:100%;max-width:none;min-width:0;margin:0 auto;background:var(--bg);border-radius:20px;overflow:hidden}\n.vlr-checkout main{display:block;width:100%;max-width:none;min-width:0;padding:22px clamp(14px,2vw,28px) 34px}\n.vlr-checkout .grid{display:grid;width:100%;min-width:0;grid-template-columns:minmax(280px, min(38%, 420px)) minmax(0,1fr);gap:18px;align-items:start}\n.vlr-checkout .grid>.card{min-width:0;width:100%}\n.vlr-checkout .stage{min-width:0;overflow-wrap:anywhere}\n.vlr-checkout #folio{width:100%;table-layout:fixed}\n.vlr-checkout #folio td:first-child{overflow-wrap:anywhere}\n.vlr-checkout #folio td:last-child{white-space:nowrap}\n@media(max-width:1000px){.vlr-checkout .grid{grid-template-columns:minmax(0,1fr)}}\n@media(max-width:560px){.vlr-checkout main{padding:14px 10px 28px}.vlr-checkout .grid{gap:12px}.vlr-checkout .card{padding:15px}}`;
   document.head.append(style);
 
   const wrapper = document.createElement("div");
-  wrapper.className = "vlr-checkout";
+  wrapper.className = "vlr-checkout";\n  wrapper.style.width = "100%";\n  wrapper.style.minWidth = "0";
   wrapper.dataset.theme = document.documentElement.dataset.theme || "dark";
-  const main = document.createElement("main");
+  const main = document.createElement("main");\n  main.style.width = "100%";\n  main.style.minWidth = "0";
   main.innerHTML = sourceMain.innerHTML;
   main.querySelector("#menu")?.remove();
   wrapper.append(main);
   const toast = parsed.querySelector("#toast");
   if (toast) wrapper.append(toast.cloneNode(true));
-  host.replaceChildren(wrapper);
+  host.style.width = "100%";\n  host.style.minWidth = "0";\n  host.replaceChildren(wrapper);
   host.dataset.checkoutMounted = "true";
   (window as any).__vellaraCheckoutApi = checkoutApi;
 
