@@ -1574,6 +1574,7 @@ document.head.append(propertyFormThemeStyles);
       return;
     }
     main.hidden = false;
+    main.style.removeProperty("display");
     tabWorkspace.hidden = true;
     await refreshDesk();
   }
@@ -1672,6 +1673,7 @@ document.head.append(propertyFormThemeStyles);
     tabWorkspace.replaceChildren(panel);
     tabWorkspace.hidden = false;
     main.hidden = true;
+    main.style.setProperty("display", "none", "important");
     ownerPagesRoot.hidden = true;
     root!.querySelectorAll<HTMLButtonElement>("#tabs button[data-desk-tab]").forEach((button: HTMLButtonElement) => {
       button.disabled = true;
