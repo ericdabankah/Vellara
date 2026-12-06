@@ -56,7 +56,7 @@ if (!root) {
     .vellara-command-nav > button:active { transform:translateY(-1px) scale(.985); }
     .vellara-command-nav > button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
     #owner-desk .rail button[data-v-tooltip] { position:relative; overflow:visible; }
-    #owner-desk #owner-desk .rail button[data-v-tooltip]::after { content:attr(data-v-tooltip); position:absolute; left:calc(100% + 12px); top:50%; transform:translate(4px,-50%); opacity:0; visibility:hidden; pointer-events:none; white-space:nowrap; z-index:10000; padding:8px 11px; border:1px solid rgba(214,176,106,.28); border-radius:9px; background:#171812; color:#F3EEE3; font:600 12px/1.2 Inter,Arial,sans-serif; box-shadow:0 10px 24px rgba(0,0,0,.28); transition:opacity 70ms ease,transform 90ms ease,visibility 70ms ease; }
+    #owner-desk .rail button[data-v-tooltip]::after { content:attr(data-v-tooltip); position:absolute; left:calc(100% + 12px); top:50%; transform:translate(4px,-50%); opacity:0; visibility:hidden; pointer-events:none; white-space:nowrap; z-index:10000; padding:8px 11px; border:1px solid rgba(214,176,106,.28); border-radius:9px; background:#171812; color:#F3EEE3; font:600 12px/1.2 Inter,Arial,sans-serif; box-shadow:0 10px 24px rgba(0,0,0,.28); transition:opacity 70ms ease,transform 90ms ease,visibility 70ms ease; }
     #owner-desk .rail button[data-v-tooltip]:hover::after,#owner-desk .rail button[data-v-tooltip]:focus-visible::after { opacity:1;visibility:visible;transform:translate(0,-50%); }
     #owner-desk .hero[hidden], #owner-desk .vellara-workspace[hidden] { display:none !important; }
     .concierge-bars { height:190px; display:flex; align-items:flex-end; gap:10px; padding:12px 8px 0; }
@@ -121,7 +121,7 @@ if (!root) {
   motionStyles.textContent += "\n    .vellara-workspace { margin:0 48px 40px; color:#14201C; }\n    .vellara-workspace-head { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:22px; }\n    .vellara-workspace-kicker { color:#8A5A00; font-size:10px; font-weight:750; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:7px; }\n    .vellara-workspace-title { font:600 32px/1.12 Fraunces,serif; color:#17382D; }\n    .vellara-workspace-subtitle { color:#68736B; font-size:13px; margin-top:7px; }\n    .vellara-workspace-tools { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }\n    .vellara-workspace-input,.vellara-workspace-select { height:42px; border:1px solid #DCD6C9; border-radius:10px; background:#FFFEFB; color:#243B2B; padding:0 12px; font:500 12px Inter,sans-serif; outline:none; }\n    .vellara-workspace-input { width:260px; }\n    .vellara-workspace-input:focus,.vellara-workspace-select:focus { border-color:#1F5C4A; box-shadow:0 0 0 3px rgba(31,92,74,.1); }\n    .vellara-call-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:18px; }\n    .vellara-call-metric { background:#FFFEFB; border:1px solid #E5DFD2; border-radius:14px; padding:16px 18px; min-width:0; }\n    .vellara-call-metric-label { font-size:10px; font-weight:750; letter-spacing:.85px; color:#8A5A00; text-transform:uppercase; }\n    .vellara-call-metric-value { font:500 30px/1 Fraunces,serif; color:#17382D; margin-top:10px; }\n    .vellara-call-metric-note { font-size:11px; color:#68736B; margin-top:6px; }\n    .vellara-call-layout { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,.85fr); gap:16px; align-items:start; }\n    .vellara-call-list-panel,.vellara-call-detail { background:#FFFEFB; border:1px solid #E5DFD2; border-radius:16px; overflow:hidden; min-width:0; }\n    .vellara-panel-heading { padding:17px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #EEE9DF; }\n    .vellara-panel-heading strong { font:600 19px Fraunces,serif; color:#17382D; }\n    .vellara-panel-heading span { font-size:11px; color:#68736B; }\n    .vellara-call-table-wrap { overflow-x:auto; }\n    .vellara-call-table { width:100%; border-collapse:collapse; text-align:left; }\n    .vellara-call-table th { padding:12px 14px; font-size:9px; letter-spacing:.8px; text-transform:uppercase; color:#8A5A00; background:#F8F5EE; font-weight:750; white-space:nowrap; }\n    .vellara-call-table td { padding:14px; border-top:1px solid #F0ECE4; font-size:12px; color:#4F5B53; vertical-align:middle; }\n    .vellara-call-table tbody tr { cursor:pointer; transition:background .16s ease; }\n    .vellara-call-table tbody tr:hover { background:#F5F7F2; }\n    .vellara-call-table tbody tr.is-selected { background:#EEF4EF; box-shadow:inset 3px 0 #1F5C4A; }\n    .vellara-call-primary { display:block; color:#17382D; font-weight:650; font-size:12px; }\n    .vellara-call-secondary { display:block; color:#81877F; font-size:10px; margin-top:4px; }\n    .vellara-call-status { display:inline-flex; border-radius:999px; padding:5px 8px; background:#E8F1EB; color:#1F5C4A; font-size:10px; font-weight:700; text-transform:capitalize; white-space:nowrap; }\n    .vellara-call-status.is-alert { background:#FBEEDC; color:#94610B; }\n    .vellara-call-status.is-muted { background:#EFEEE9; color:#68736B; }\n    .vellara-call-row-action { border:0; background:transparent; color:#1F5C4A; font:650 11px Inter,sans-serif; cursor:pointer; white-space:nowrap; }\n    .vellara-call-empty { padding:46px 24px; text-align:center; }\n    .vellara-call-empty-mark { width:42px; height:42px; border-radius:13px; background:#F2EFE6; color:#8A5A00; display:grid; place-items:center; margin:0 auto 12px; font-size:19px; }\n    .vellara-call-empty strong { display:block; color:#17382D; font:600 18px Fraunces,serif; }\n    .vellara-call-empty p { max-width:360px; margin:7px auto 0; color:#68736B; font-size:12px; line-height:1.6; }\n    .vellara-call-detail-body { padding:18px; }\n    .vellara-call-detail-name { font:600 22px/1.2 Fraunces,serif; color:#17382D; overflow-wrap:anywhere; }\n    .vellara-call-detail-sub { color:#68736B; font-size:11px; margin-top:5px; overflow-wrap:anywhere; }\n    .vellara-call-detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0; }\n    .vellara-call-detail-field { border-top:1px solid #EEE9DF; padding-top:10px; min-width:0; }\n    .vellara-call-detail-field label { display:block; color:#8A5A00; font-size:9px; font-weight:750; letter-spacing:.7px; text-transform:uppercase; margin-bottom:5px; }\n    .vellara-call-detail-field span { display:block; color:#263D32; font-size:12px; line-height:1.4; overflow-wrap:anywhere; text-transform:capitalize; }\n    .vellara-call-summary { margin-top:15px; padding:14px; background:#F6F4EE; border-radius:11px; }\n    .vellara-call-summary label { display:block; color:#8A5A00; font-size:9px; font-weight:750; letter-spacing:.8px; text-transform:uppercase; margin-bottom:7px; }\n    .vellara-call-summary p { color:#4F5B53; font-size:12px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }\n    .vellara-call-detail-note { margin-top:14px; padding:12px; border-left:3px solid #D9A43B; background:#FBF7ED; color:#75684F; font-size:11px; line-height:1.55; }\n    @media(max-width:1000px) { .vellara-call-layout { grid-template-columns:1fr; } .vellara-call-detail { order:-1; } }\n    @media(max-width:760px) { .vellara-workspace { margin:0 16px 28px; } .vellara-workspace-head { display:block; } .vellara-workspace-tools { margin-top:16px; } .vellara-workspace-input { width:100%; flex:1 1 100%; } .vellara-call-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .vellara-call-metric { padding:13px; } .vellara-call-metric-value { font-size:25px; } .vellara-call-detail { order:0; } }\n";
 
   motionStyles.textContent += `
-    :root {
+    #owner-desk {
       --vellara-forest:#17382D;
       --vellara-green:#1F5C4A;
       --vellara-gold:#B99A62;
@@ -460,8 +460,8 @@ if (!root) {
   `;
   motionStyles.textContent += `
     /* VELLARA desk performance pass: avoid promoting every card to its own GPU layer. */
-    html { scroll-behavior:smooth; scroll-padding-top:20px; }
-    body { overscroll-behavior-y:contain; }
+    #owner-desk { scroll-behavior:smooth; scroll-padding-top:20px; }
+    #owner-desk { overscroll-behavior-y:contain; }
     .vellara-workspace,.vp { scroll-margin-top:18px; }
     .vellara-desk-card {
       will-change:auto !important;
@@ -478,7 +478,7 @@ if (!root) {
       scrollbar-gutter:stable;
     }
     @media(prefers-reduced-motion:reduce) {
-      html { scroll-behavior:auto !important; }
+      #owner-desk { scroll-behavior:auto !important; }
       .vellara-desk-card { transition:none !important; }
     }
   `;
@@ -927,7 +927,7 @@ document.head.append(propertyFormThemeStyles);
   const vellaraMotionSystemStyles = document.createElement("style");
   vellaraMotionSystemStyles.textContent = `
     /* One motion language across the VELLARA owner desk */
-    :root {
+    #owner-desk {
       --vellara-motion-fast: 150ms;
       --vellara-motion-standard: 190ms;
       --vellara-motion-ease: cubic-bezier(.2,.75,.25,1);
