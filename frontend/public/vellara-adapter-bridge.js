@@ -2,7 +2,13 @@
   "use strict";
   var modulePromise = import("/vellara-adapter.js");
   var ready = modulePromise.then(function (mod) {
-    return mod.initialize().then(function () { return mod; });
+    // Each adapter operation enforces authenticated workspace access and RLS.
+    // Support builds where initialize is not exposed as a callable export.
+    if (!mod || !mod.adapter) throw new Error("The VELLARA database adapter could not be loaded.");
+    if (typeof mod.initialize === "function") {
+      return Promise.resolve(mod.initialize()).then(function () { return mod; });
+    }
+    return mod;
   });
   function invoke(name, args) {
     return ready.then(function (mod) {
@@ -136,6 +142,9 @@
         throw new Error("Not connected yet. Receptionist settings are read-only until an approved server-side save operation is available.");
       };
       return api.vp.load().then(function (data) {
+        api.org.name = mod.adapter.org.name || api.org.name;
+        var hydratedOrg = document.getElementById("org");
+        if (hydratedOrg) hydratedOrg.textContent = api.org.name;
         if (!window.VPData) return;
         if (!data || !data.ok) {
           Object.assign(window.VPData, {
