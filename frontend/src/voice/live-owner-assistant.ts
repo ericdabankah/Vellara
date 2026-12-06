@@ -271,8 +271,14 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     if (event.type === "session.delegation.created") {
       const delegationId = String(event.delegation?.id || "");
       if (!delegationId) return;
+      sendEvent({
+        type: "session.thinking.append",
+        event_id: crypto.randomUUID(),
+        delegation_id: delegationId,
+        content: "",
+      });
       void (async () => {
-        await delay(220);
+        await delay(420);
         let question = currentUserTurn.trim();
         if (!question) {
           await delay(380);
