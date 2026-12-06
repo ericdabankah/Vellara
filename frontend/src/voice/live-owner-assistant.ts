@@ -337,6 +337,7 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     microphone = null;
     audio.pause();
     audio.srcObject = null;
+    audio.muted = false;
     sessionReady = false;
     starting = false;
     pendingCloseReason = "";
@@ -347,12 +348,18 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     setState("paused", reason);
     if (starting && !sessionReady) {
       pendingCloseReason = reason;
+      microphone?.getTracks().forEach((track) => track.stop());
+      microphone = null;
+      audio.muted = true;
       return;
     }
     if (sessionReady && events?.readyState === "open") {
+      microphone?.getTracks().forEach((track) => track.stop());
+      microphone = null;
+      audio.muted = true;
       sendEvent({ type: "session.close" });
       if (closeTimer !== null) window.clearTimeout(closeTimer);
-      closeTimer = window.setTimeout(() => cleanupConnection(), 1800);
+      closeTimer = window.setTimeout(() => cleanupConnection(), 15000);
     } else {
       cleanupConnection();
     }
@@ -400,6 +407,7 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
         throw new Error("VELLARA live voice is not connected to the secure workspace service yet.");
       }
 
+      audio.muted = false;
       microphone = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
