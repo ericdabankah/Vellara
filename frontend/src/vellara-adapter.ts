@@ -310,7 +310,8 @@ const adapter = {
             organization_id: ctx.orgId,
             property_id: propertyId,
             query: question,
-            conversation_id: String(options.conversation_id || "") || null
+            conversation_id: String(options.conversation_id || "") || null,
+            response_mode: options.response_mode === "voice" ? "voice" : "text"
           }
         });
         if (error) throw error;
