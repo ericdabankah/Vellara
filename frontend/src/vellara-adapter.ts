@@ -5,6 +5,58 @@ type Result<T extends Row = Row> = ({ ok: true } & T) | { ok: false; why: string
 const db: any = supabase;
 const adapter = {
   org: { name: "Vellara" },
+  assistant: {
+    async answerOperational(query: string): Promise<Result<{ matched: boolean; answer: string; source: string }>> {
+      try {
+        const question = String(query || "").trim();
+        const intent = /\b(arrivals?|arriving|check.?ins?|revenue|sales|takings|income|payments?|bookings?\s+(?:need|needing|requiring|for)\s+attention|pending bookings|missed calls?|calls? today|call activity|occupancy|occupied rooms?)\b/i;
+        if (!intent.test(question)) return { ok: true, matched: false, answer: "", source: "" };
+        const ctx = await workspace();
+        if (!ctx.propertyIds.length) return { ok: true, matched: true, answer: "I cannot see any active properties assigned to this workspace, so I cannot calculate its live operating figures.", source: "workspace-scoped live records" };
+        const today = localDate(new Date().toISOString(), ctx.timezone);
+        const since = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
+        const [reservationRows, paymentRows, callRows, roomRows] = await Promise.all([
+          rows(db.from("reservations").select("status,arrival_date,departure_date,total_amount_minor,currency,created_at").eq("organization_id", ctx.orgId).in("property_id", ctx.propertyIds).limit(2000)),
+          rows(db.from("payments").select("amount,status,created_at,currency,property_id").eq("organization_id", ctx.orgId).in("property_id", ctx.propertyIds).gte("created_at", since).limit(2000)),
+          rows(db.from("calls").select("status,started_at").eq("organization_id", ctx.orgId).gte("started_at", since).limit(2000)),
+          rows(db.from("rooms").select("status").eq("organization_id", ctx.orgId).in("property_id", ctx.propertyIds).limit(2000))
+        ]);
+        const isToday = (value: string) => localDate(value, ctx.timezone) === today;
+        const arrivals = reservationRows.filter((r: Row) => r.arrival_date === today && !["canceled", "no_show"].includes(String(r.status)));
+        const attention = reservationRows.filter((r: Row) => ["inquiry", "pending"].includes(String(r.status)));
+        const paidToday = paymentRows.filter((p: Row) => p.status === "paid" && isToday(p.created_at));
+        const revenue = paidToday.reduce((sum: number, p: Row) => sum + Number(p.amount || 0), 0);
+        const callsToday = callRows.filter((call: Row) => isToday(call.started_at));
+        const missedToday = callsToday.filter((call: Row) => call.status === "missed").length;
+        const inHouse = reservationRows.filter((r: Row) => r.status === "checked_in" && r.arrival_date <= today && r.departure_date > today).length;
+        const currency = String(ctx.currency || "GHS");
+        const money = new Intl.NumberFormat("en-GH", { style: "currency", currency, maximumFractionDigits: 2 });
+        let answer = "";
+        if (/\b(revenue|sales|takings|income|payments?)\b/i.test(question)) {
+          answer = "Recorded payments marked paid today total " + money.format(revenue) + " across " + paidToday.length + " payment" + (paidToday.length === 1 ? "." : "s.") + " This is collected-payment revenue, not booking value.";
+        } else if (/\b(arrivals?|arriving|check.?ins?)\b/i.test(question)) {
+          const confirmed = arrivals.filter((r: Row) => ["confirmed", "checked_in"].includes(String(r.status))).length;
+          const unconfirmed = arrivals.length - confirmed;
+          answer = "There are " + arrivals.length + " reservations arriving today (" + confirmed + " confirmed or already checked in";
+          if (unconfirmed) answer += ", " + unconfirmed + " still needing confirmation";
+          answer += ").";
+        } else if (/\b(bookings?\s+(?:need|needing|requiring|for)\s+attention|pending bookings)\b/i.test(question)) {
+          answer = attention.length + " bookings are currently in inquiry or pending status and may need follow-up.";
+        } else if (/\b(missed calls?|calls? today|call activity)\b/i.test(question)) {
+          answer = "The call records show " + callsToday.length + " calls started today, including " + missedToday + " marked missed.";
+        } else if (/\b(occupancy|occupied rooms?)\b/i.test(question)) {
+          const totalRooms = roomRows.length;
+          answer = "There are " + inHouse + " checked-in stays in progress across " + totalRooms + " rooms recorded for the assigned properties.";
+          if (!totalRooms) answer += " No room inventory is recorded yet.";
+        } else {
+          return { ok: true, matched: false, answer: "", source: "" };
+        }
+        return { ok: true, matched: true, answer, source: "authenticated workspace records · " + today };
+      } catch (error) {
+        return { ok: false, why: message(error, "Live operating figures could not be retrieved.") };
+      }
+    }
+  },
   async load(): Promise<Result> {
     try {
       const ctx = await workspace();
@@ -402,7 +454,7 @@ async function initialize() {
   return adapter;
 }
 
-async function workspace(): Promise<{ orgId: string; orgName: string; role: string; propertyIds: string[]; timezone: string }> {
+async function workspace(): Promise<{ orgId: string; orgName: string; role: string; propertyIds: string[]; timezone: string; currency: string }> {
   if (!isSupabaseConfigured || !supabase) throw new Error("VELLARA database connection is unavailable.");
   const { data: userData, error: userError } = await db.auth.getUser();
   if (userError || !userData?.user) {
@@ -437,7 +489,7 @@ async function workspace(): Promise<{ orgId: string; orgName: string; role: stri
   const propertyIds = allProperties.map((p: Row) => p.id);
   const timezone = allProperties.find((p: Row) => p.id === propertyIds[0])?.timezone_override || "Africa/Accra";
   adapter.org.name = String(businessProfile?.display_name || org.name || "Your workspace").trim();
-  return { orgId: org.id, orgName: adapter.org.name, role, propertyIds, timezone };
+  return { orgId: org.id, orgName: adapter.org.name, role, propertyIds, timezone, currency: String(businessProfile?.currency || "GHS") };
 }
 
 async function rows(query: any): Promise<Row[]> {
