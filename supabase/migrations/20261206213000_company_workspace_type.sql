@@ -1,5 +1,5 @@
 -- Add a first-class company workspace type for Dark Dev.
--- This is additive and leaves existing hotel and real-estate workspaces untouched.
+-- Existing hospitality and real-estate workspace types remain unchanged.
 
 alter table public.business_profiles
   drop constraint if exists business_profiles_type_check;
@@ -26,26 +26,22 @@ declare
   v_organization_id uuid;
   v_name text := btrim(coalesce(p_name, ''));
   v_business_type text := lower(btrim(coalesce(p_business_type, '')));
-  v_timezone text := coalesce(nullif(btrim(p_timezone), ''), 'Africa/Accra');
-  v_currency text := upper(coalesce(nullif(btrim(p_currency), ''), 'GHS'));
+  v_timezone text := coalesce(nullif(btrim(p_timezone, ''), ''), 'Africa/Accra');
+  v_currency text := upper(coalesce(nullif(btrim(p_currency, ''), ''), 'GHS'));
   v_module_key text;
 begin
   if v_user_id is null then
     raise exception using errcode = '28000', message = 'Authentication required';
   end if;
-
   if char_length(v_name) not between 2 and 120 then
     raise exception using errcode = '22023', message = 'Business name must be between 2 and 120 characters';
   end if;
-
-  if v_business_type not in ('hotel', 'real_estate', 'restaurant', 'retail', 'beauty', 'appointments', 'other', 'company') then
+  if v_business_type not in ('hotel','real_estate','restaurant','retail','beauty','appointments','other','company') then
     raise exception using errcode = '22023', message = 'Unsupported business type';
   end if;
-
   if v_currency !~ '^[A-Z]{3}$' then
     raise exception using errcode = '22023', message = 'Currency must be a 3-letter ISO code';
   end if;
-
   if not exists (select 1 from pg_catalog.pg_timezone_names where name = v_timezone) then
     raise exception using errcode = '22023', message = 'Unknown timezone';
   end if;
@@ -107,3 +103,20 @@ $$;
 
 revoke all on function private.create_organization(text, text, text, text) from public, anon;
 grant execute on function private.create_organization(text, text, text, text) to authenticated;
+
+-- Preserve the existing public authenticated RPC wrapper.
+create or replace function public.create_organization(
+  p_name text,
+  p_business_type text,
+  p_timezone text default 'Africa/Accra',
+  p_currency text default 'GHS'
+)
+returns uuid
+language sql
+set search_path = ''
+as $$
+  select private.create_organization(p_name, p_business_type, p_timezone, p_currency);
+$$;
+
+revoke all on function public.create_organization(text, text, text, text) from public, anon;
+grant execute on function public.create_organization(text, text, text, text) to authenticated;
