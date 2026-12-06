@@ -15,7 +15,7 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   if (hero.querySelector(".vellara-owner-voice")) return;
 
   const style = document.createElement("style");
-  style.textContent = \`
+  style.textContent = `
     .vellara-owner-voice{position:absolute;z-index:4;right:26px;top:22px;width:min(360px,calc(100% - 40px));color:var(--htx);font-family:inherit;pointer-events:none}
     .vellara-owner-voice-toggle{display:inline-flex;align-items:center;gap:8px;margin-bottom:8px;padding:8px 12px;border:1px solid var(--hbd);border-radius:999px;background:var(--hbg);color:var(--htx);font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;cursor:pointer;pointer-events:auto;box-shadow:var(--hsh);transition:transform .18s ease,border-color .18s ease,background .18s ease}
     .vellara-owner-voice-toggle:hover{transform:translateY(-2px);border-color:var(--hac)}
@@ -41,7 +41,7 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     @keyframes vellara-live-speaking{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
     @media(max-width:760px){.vellara-owner-voice{right:14px;top:12px;width:min(310px,calc(100% - 28px))}.vellara-owner-voice-panel{padding:10px 12px}}
     @media(prefers-reduced-motion:reduce){.vellara-owner-voice *{transition:none!important}}
-  \`;
+  `;
   document.head.append(style);
 
   const host = document.createElement("section");
