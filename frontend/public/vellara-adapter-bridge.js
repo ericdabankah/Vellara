@@ -29,6 +29,13 @@
   window.__vellaraAdapterReady = ready;
 
   function showHostError(error) {
+    if (window.VPData) {
+      Object.assign(window.VPData, {
+        kpi: { calls: [], guests: [], bookings: [] },
+        calls: [], guests: [], rooms: [], attn: [], props: [], cfg: [],
+        settings: { greeting: "", language_code: "en", timezone: "Africa/Accra" }
+      });
+    }
     var slot = document.getElementById("pg-console");
     if (!slot) return;
     var note = document.createElement("div");
@@ -108,9 +115,9 @@
     ].join("");
     document.head.appendChild(style);
   }
+  neutralizeBlueTokens();
 
   window.addEventListener("load", function () {
-    neutralizeBlueTokens();
     mountLiveConsole();
     ready.then(function (mod) {
       api.org.name = mod.adapter.org.name;
