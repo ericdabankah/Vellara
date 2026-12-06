@@ -491,7 +491,7 @@ if (!root) {
     .vellara-workspace-trigger{width:38px;height:38px;display:grid;place-items:center;padding:0;border:1px solid #D9CFBA;border-radius:50%;background:#FFFCF5;color:#17382D;cursor:pointer;box-shadow:0 1px 3px rgba(30,40,30,.04);transition:background .16s ease,border-color .16s ease,transform .16s ease}
     .vellara-workspace-trigger:hover,.vellara-workspace-trigger[aria-expanded="true"]{background:#F2EBDD;border-color:#B99A62;transform:translateY(-1px)}
     .vellara-workspace-trigger svg{width:17px;height:17px;display:block}
-    .vellara-workspace-menu{position:absolute;top:calc(100% + 9px);right:0;z-index:12000;width:min(290px,calc(100vw - 32px));padding:8px;border:1px solid #D9CFBA;border-radius:13px;background:#FFFEFB;box-shadow:0 16px 42px rgba(25,35,27,.18);display:grid;gap:4px}
+    .vellara-workspace-menu{position:absolute;top:calc(100% + 9px);right:0;z-index:12000;width:min(290px,calc(100vw - 32px));max-height:min(360px,calc(100dvh - 112px));overflow-y:auto;overscroll-behavior:contain;padding:8px;border:1px solid #D9CFBA;border-radius:13px;background:#FFFEFB;box-shadow:0 16px 42px rgba(25,35,27,.18);display:grid;gap:4px}
     .vellara-workspace-menu[hidden]{display:none}
     .vellara-workspace-menu-label{padding:7px 9px 5px;color:#8A7651;font:750 9px Inter,sans-serif;letter-spacing:.9px;text-transform:uppercase}
     .vellara-workspace-option,.vellara-workspace-create{width:100%;min-height:39px;display:flex;align-items:center;gap:9px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#34483C;text-align:left;font:600 11px Inter,sans-serif;cursor:pointer}
@@ -511,7 +511,7 @@ if (!root) {
     .vellara-workspace-dialog .actions button{height:42px;padding:0 15px;border:1px solid #D8D1C3;border-radius:9px;background:#fff;color:#53675B;font:700 11px Inter,sans-serif;cursor:pointer}
     .vellara-workspace-dialog .actions button.primary{border-color:#B99A62;background:#17382D;color:#fff}
     .vellara-workspace-dialog .message{min-height:16px;margin-top:10px;color:#9A4B35;font:11px/1.5 Inter,sans-serif}
-    @media(max-width:650px){.vellara-workspace-menu{right:-42px}}
+    @media(max-width:650px){.vellara-workspace-menu{right:0;max-width:calc(100vw - 24px)}}
   `;
   document.head.append(workspaceSwitchStyles);
   const guestStyles = document.createElement("style");
@@ -1570,7 +1570,14 @@ document.head.append(propertyFormThemeStyles);
   };
 
   function mountWorkspaceSwitcher(workspaces: Row[], activeId: string, canCreate: boolean) {
-    const host = root!.querySelector<HTMLElement>(".top .tr") || root!.querySelector<HTMLElement>(".top") || root!;
+    // The production shell's visible top bar sits outside #owner-desk.
+    // Prefer that real toolbar; appending to #owner-desk pins the control to
+    // the lower-left edge of the content area and clips its menu.
+    const host = document.querySelector<HTMLElement>(".top .tr")
+      || document.querySelector<HTMLElement>(".top")
+      || root!.querySelector<HTMLElement>(".top .tr")
+      || root!.querySelector<HTMLElement>(".top")
+      || root!;
     let wrap = host.querySelector<HTMLElement>(".vellara-workspace-switcher");
     if (!wrap) {
       wrap = document.createElement("div");
