@@ -112,14 +112,14 @@ ${animationLayer}
         body.includes("const R=document.getElementById('apdlg')") ||
         body.includes("DEMO: saved in this page only.") ||
         body.includes("const bar=document.getElementById('pk-bar')");
-      productionHtml = productionHtml.replace(/<script>([\\s\\S]*?)<\\/script>/g, (tag, body: string) =>
+      productionHtml = productionHtml.replace(/<script>([\s\S]*?)<\/script>/g, (tag, body: string) =>
         legacyPrototypeScript(body) ? "" : tag
       );
       // The new live owner-pages renderer creates and owns its own #vp-root.
       // Remove the prototype's hidden duplicate page containers altogether.
       productionHtml = productionHtml
-        .replace(/<section id="pg-dk"[\\s\\S]*?<\\/section>/, "")
-        .replace(/<section id="pg-vp"[\\s\\S]*?<\\/section>/, "");
+        .replace(/<section id="pg-dk"[\s\S]*?<\/section>/, "")
+        .replace(/<section id="pg-vp"[\s\S]*?<\/section>/, "");
       const slot = /<section id="pg-console">[\s\S]*?<\/section>/;
       if (!slot.test(productionHtml)) throw new Error("The production desk Console slot could not be found.");
       productionHtml = productionHtml.replace(slot, `<section id="pg-console">${fragment}</section>`);
