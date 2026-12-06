@@ -2505,18 +2505,15 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const missedCount=todayCallRows.filter(row=>["missed","no_answer","failed"].includes(String(row.status||"").toLowerCase())).length;
       const pickupSamples=allCallRows.filter(row=>row.started_at&&row.answered_at).map(row=>(new Date(row.answered_at).getTime()-new Date(row.started_at).getTime())/1000).filter(value=>value>=0);
       const avgPickup=pickupSamples.length?(pickupSamples.reduce((sum,value)=>sum+value,0)/pickupSamples.length).toFixed(1)+"s":"—";
-      const totalSpend=allReservationRows.reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
       const guestIds=new Set(allReservationRows.map(row=>row.guest_id).filter(Boolean));
       const returningGuests=pageGuests.filter(guest=>guest.g==="ret").length;
-      const weeklyReservations=allReservationRows.filter(row=>String(row.created_at||"").slice(0,10)>=days[0].date);
-      const weeklyRevenue=weeklyReservations.reduce((sum,row)=>sum+Number(row.total_amount_minor||0),0);
       const occupiedNow=allRoomRows.filter(room=>allReservationRows.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=todayDate&&String(row.departure_date||"")>todayDate)).length;
       const awaitingPayment=pendingReservations.length;
       vp.setData({
         kpi:{
           calls:[["Calls today",String(todayCount),"Saved call records",[]],["Answered by AI","—","Not tracked in call records",[]],["Avg pickup",avgPickup,pickupSamples.length?"From recorded answer timestamps":"Not tracked",[]],["Missed",String(missedCount),"Missed / failed records",[]]],
-          guests:[["Guests",String(allGuestRows.length),"Saved profiles",[]],["VIP",String(pageGuests.filter(guest=>guest.g==="vip").length),"Based on saved guest tags",[]],["Return rate",guestIds.size?String(Math.round(returningGuests/guestIds.size*100))+"%":"—","Derived from linked reservations",[]],["Guest spend",money(totalSpend,allReservationRows.find(row=>row.currency)?.currency||"GHS"),"Recorded reservation totals",[]]],
-          bookings:[["Revenue · 7 days",money(weeklyRevenue,weeklyReservations.find(row=>row.currency)?.currency||"GHS"),"Recorded reservation totals",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",[]],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
+          guests:[["Guests",String(allGuestRows.length),"Saved profiles",[]],["VIP",String(pageGuests.filter(guest=>guest.g==="vip").length),"Based on saved guest tags",[]],["Return rate",guestIds.size?String(Math.round(returningGuests/guestIds.size*100))+"%":"—","Derived from linked reservations",[]],["Guest spend","Not tracked","Paid payment totals are not available in this view",[]]],
+          bookings:[["Revenue · 7 days","Not tracked","Paid payment totals are not available in this view",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",[]],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
         },
         calls:pageCalls,guests:pageGuests,rooms:pageRooms,reservations:allReservationRows.map(row=>({id:String(row.id||""),guest_id:String(row.guest_id||""),confirmation_code:String(row.confirmation_code||""),status:String(row.status||""),arrival_date:String(row.arrival_date||""),departure_date:String(row.departure_date||""),total_amount_minor:Number(row.total_amount_minor||0),currency:String(row.currency||"GHS"),guest_name:String(allGuestRows.find(guest=>guest.id===row.guest_id)?.full_name||"Guest details unavailable"),room_number:String(allRoomRows.find(room=>room.id===row.room_id)?.room_number||"Room not allocated")})),attn:pageAttention,props:pageProperties,days,settings:{greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en"),timezone:String(activeReceptionist?.timezone||"")}
       });
