@@ -30,6 +30,7 @@
         name === "kb.save" ? mod.adapter.kb && mod.adapter.kb.save :
         name === "kb.remove" ? mod.adapter.kb && mod.adapter.kb.remove :
         name === "kb.search" ? mod.adapter.kb && mod.adapter.kb.search :
+        name === "kb.ask" ? mod.adapter.kb && mod.adapter.kb.ask :
         mod.adapter[name];
       if (typeof fn !== "function") return { ok: false, why: "Not connected yet." };
       return fn.apply(mod.adapter, args || []);
@@ -50,7 +51,8 @@
       load: function () { return invoke("kb.load"); },
       save: function (input) { return invoke("kb.save", [input]); },
       remove: function (id) { return invoke("kb.remove", [id]); },
-      search: function (query, options) { return invoke("kb.search", [query, options || {}]); }
+      search: function (query, options) { return invoke("kb.search", [query, options || {}]); },
+      ask: function (query, options) { return invoke("kb.ask", [query, options || {}]); }
     }
   };
   window.VellaraAdapter = api;
