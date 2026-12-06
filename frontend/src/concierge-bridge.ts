@@ -27,6 +27,7 @@ const tabForLabel: Record<string, string> = {
   guests: "inbox",
   "guest inbox": "inbox",
   bookings: "bookings",
+  "front desk": "frontdesk",
   properties: "properties",
   settings: "settings",
 };
@@ -113,6 +114,7 @@ if (fragmentMode) {
     guests: "inbox",
     "guest inbox": "inbox",
     bookings: "bookings",
+    "front desk": "frontdesk",
     properties: "properties",
     settings: "settings",
   };
