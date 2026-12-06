@@ -1559,10 +1559,7 @@ document.head.append(propertyFormThemeStyles);
     document.documentElement.classList.remove("vellara-auth-pending");
   };
 
-  let activeWorkspaceOptions: Row[] = [];
-
   function mountWorkspaceSwitcher(workspaces: Row[], activeId: string, canCreate: boolean) {
-    activeWorkspaceOptions = workspaces;
     const host = root!.querySelector<HTMLElement>(".top") || root!;
     let wrap = host.querySelector<HTMLElement>(".vellara-workspace-switcher");
     if (!wrap) {
