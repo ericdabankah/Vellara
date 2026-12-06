@@ -2274,13 +2274,6 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const label = button.getAttribute("aria-label") || button.getAttribute("title") || button.dataset.vTooltip || "";
       if (label) { button.dataset.vTooltip = label; button.removeAttribute("title"); }
     });
-    if (!sidebar.querySelector("[data-sidebar-tab=\"frontdesk\"]")) {
-      const front = document.createElement("button"); front.type="button"; front.dataset.sidebarTab="frontdesk"; front.dataset.vTooltip="Front Desk"; front.setAttribute("aria-label","Front Desk");
-      front.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h14v11H3z\"/><path d=\"M6 3v5m8-5v5M6.5 12l2.2 2.2 4.8-4.8\"/></svg>";
-      const booking = sidebar.querySelector<HTMLButtonElement>('button[aria-label="Bookings"]');
-      if (booking?.nextSibling) sidebar.insertBefore(front, booking.nextSibling); else sidebar.append(front);
-      front.addEventListener("click", () => commandNav?.querySelector<HTMLElement>('[data-desk-tab="frontdesk"]')?.click());
-    }
   }
 
   if (commandNav) {
