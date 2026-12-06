@@ -1579,11 +1579,24 @@ document.head.append(propertyFormThemeStyles);
   ownerPagesRoot.id = 'vp-root';
   ownerPagesRoot.className = 'vp';
   ownerPagesRoot.hidden = true;
-  const topBar = main.querySelector('.top');
-  if (isNativeConcierge && topBar) {
-    topBar.after(ownerPagesRoot);
+  if (isNativeConcierge) {
+    // The production shell extracts only the Console hero and dashboard grid.
+    // It deliberately does not include the legacy .top header, so anchoring
+    // this page root to .top leaves it detached and every non-Console route blank.
+    // Keep the live page renderer beside the Console grid in the same main.
+    const consoleGrid = main.querySelector<HTMLElement>(".grid");
+    if (consoleGrid) consoleGrid.after(ownerPagesRoot);
+    else main.append(ownerPagesRoot);
+
+    // Mount only after the root is attached. VP.go() expects every .vp-pg
+    // destination to exist inside this exact root before navigation begins.
     const pagesApi = (window as any).VP;
-    if (pagesApi && !pagesApi.root) pagesApi.mount(ownerPagesRoot);
+    if (pagesApi && typeof pagesApi.mount === "function") {
+      pagesApi.mount(ownerPagesRoot);
+    } else {
+      console.error("VELLARA owner pages renderer is unavailable; workspace pages cannot be mounted.");
+    }
+
     ownerPagesRoot.addEventListener("click", (event) => {
       const button = (event.target as HTMLElement).closest("button");
       if (!button) return;
