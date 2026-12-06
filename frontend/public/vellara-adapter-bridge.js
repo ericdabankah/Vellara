@@ -138,7 +138,11 @@
   neutralizeBlueTokens();
 
   window.addEventListener("load", function () {
-    mountLiveConsole();
+    // The embedded Console document must never mount another copy of itself.
+    // This guard prevents recursive desk-shell embedding when Pages resolves
+    // /desk.html to the production shell through a fallback route.
+    var isConsoleEmbed = new URLSearchParams(window.location.search).get("embed") === "console";
+    if (!isConsoleEmbed) mountLiveConsole();
     ready.then(function (mod) {
       api.org.name = mod.adapter.org.name;
       var org = document.getElementById("org");
