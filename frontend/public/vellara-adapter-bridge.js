@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var modulePromise = import("/assets/vellara-adapter-entry.js");
+  var modulePromise = import("/vellara-adapter-entry.js");
   var ready = modulePromise.then(function (mod) {
     // Vite normally exposes named exports. Also accept a default-wrapped
     // namespace so a bundler/hosting format change cannot silently break the desk.
