@@ -12,7 +12,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   const style = document.createElement("style");
   style.textContent = `
     .vellara-owner-voice{position:absolute;z-index:4;right:26px;top:22px;width:min(340px,calc(100% - 40px));color:var(--htx);font-family:inherit;pointer-events:none}
-    .vellara-owner-voice-toggle{display:none}
+    .vellara-owner-voice-toggle{display:inline-flex;align-items:center;gap:7px;margin-bottom:8px;padding:7px 10px;border:1px solid var(--hbd);border-radius:999px;background:var(--hbg);color:var(--htx);font:650 10px/1.2 inherit;cursor:pointer;pointer-events:auto;box-shadow:var(--hsh)}
     .vellara-owner-voice-panel{display:block;margin-top:0;padding:13px 15px;border:1px solid var(--hbd);border-radius:16px;background:var(--hbg);color:var(--htx);box-shadow:var(--hsh);backdrop-filter:blur(14px)}
     .vellara-owner-voice-status{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--hac);font-weight:750}
     .vellara-owner-voice-transcript{margin-top:7px;color:var(--h70);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
@@ -86,6 +86,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   let waitingForQuestion = false;
   let conversationActiveUntil = 0;
   let conversationId: string | null = null;
+  let wakeAcknowledged = false;
   let recognition: RecognitionInstance | null = null;
   let recorder: MediaRecorder | null = null;
   let recordingStream: MediaStream | null = null;
@@ -99,21 +100,47 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   const setState = (state: string, label: string) => {
     host.dataset.state = state;
     status.textContent = label;
-    toggleLabel.textContent = state === "listening" ? "Listening for VELLARA" : state === "paused" ? "Paused for guest call" : state === "thinking" ? "VELLARA is thinking" : enabled ? "VELLARA is on" : "Ask VELLARA";
+    toggleLabel.textContent = enabled ? "Turn microphone off" : "Turn microphone on";
+    toggle.setAttribute("aria-label", enabled ? "Turn VELLARA microphone off" : "Turn VELLARA microphone on");
   };
   const stopRecognition = () => {
     if (!recognition) return;
     try { recognition.stop(); } catch { /* already stopped */ }
     recognition = null;
   };
+  const speakQuick = (text: string) => {
+    if (!enabled || callActive() || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-GB";
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    const voices = window.speechSynthesis.getVoices();
+    const female = voices.find((voice) => /female|samantha|zira|aria|jenny/i.test(voice.name) && /^en[-_]/i.test(voice.lang));
+    if (female) utterance.voice = female;
+    window.speechSynthesis.speak(utterance);
+  };
+  const turnMicrophoneOff = () => {
+    enabled = false;
+    waitingForQuestion = false;
+    wakeAcknowledged = false;
+    conversationActiveUntil = 0;
+    stopRecognition();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    activeAudio?.pause();
+    activeAudio = null;
+    setState("paused", "Microphone off");
+    transcript.textContent = "VELLARA is no longer listening. Use the microphone control to turn listening back on.";
+  };
   const speak = async (text: string) => {
-    if (callActive()) return;
+    if (callActive() || !enabled) return;
     const adapter = window.VellaraAdapter;
     const spoken = String(text || "").trim().slice(0, 200);
     if (!spoken) return;
     let audioPlayed = false;
     if (adapter?.assistant?.speak) {
-      const result = await adapter.assistant.speak(spoken, "hannah");
+      const result = await adapter.assistant.speak(spoken, "autumn");
+      if (!enabled || callActive()) return;
       if (result?.ok && result.audio_base64) {
         try {
           const binary = atob(result.audio_base64);
@@ -121,6 +148,8 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
           for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
           const url = URL.createObjectURL(new Blob([bytes], { type: result.mime_type || "audio/wav" }));
           const audio = new Audio(url);
+          audio.playbackRate = 1.05;
+          audio.preservesPitch = true;
           activeAudio = audio;
           await new Promise<void>((resolve) => {
             const finish = () => { URL.revokeObjectURL(url); if (activeAudio === audio) activeAudio = null; resolve(); };
@@ -136,7 +165,12 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     if ("speechSynthesis" in window && !callActive()) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(spoken);
-      utterance.lang = "en-GH";
+      utterance.lang = "en-GB";
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      const voices = window.speechSynthesis.getVoices();
+      const female = voices.find((voice) => /female|samantha|zira|aria|jenny/i.test(voice.name) && /^en[-_]/i.test(voice.lang));
+      if (female) utterance.voice = female;
       window.speechSynthesis.speak(utterance);
     }
   };
@@ -190,8 +224,14 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
 
   const processSpeech = (raw: string) => {
     const phrase = raw.trim();
-    if (!phrase || processing || callActive()) return;
+    if (!phrase || callActive()) return;
     const normalized = phrase.toLowerCase().replace(/[.,!?]/g, "").trim();
+    const stopPhrase = normalized.replace(/^(?:hey\\s+)?vellara\\s*/, "").trim();
+    if (/^(?:stop listening|microphone off|turn (?:the )?microphone off|go to sleep|sleep|thats all|goodbye|be quiet|quiet)$/.test(stopPhrase)) {
+      turnMicrophoneOff();
+      return;
+    }
+    if (processing) return;
     const wake = normalized.match(/^(?:hey\s+)?vellara\b[,:\s]*(.*)$/);
     if (wake) {
       const question = String(wake[1] || "").trim();
@@ -225,10 +265,23 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     recognition = instance;
     instance.lang = "en-GH";
     instance.continuous = true;
-    instance.interimResults = false;
+    instance.interimResults = true;
     instance.onresult = (event) => {
       for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) processSpeech(event.results[i][0].transcript);
+        const result = event.results[i];
+        const heard = result[0].transcript;
+        if (!result.isFinal) {
+          const interim = heard.toLowerCase().replace(/[.,!?]/g, "").trim();
+          if (/^(?:hey\\s+)?vellara\\b/.test(interim) && !wakeAcknowledged) {
+            wakeAcknowledged = true;
+            waitingForQuestion = true;
+            setState("listening", "VELLARA awake. Go ahead.");
+            transcript.textContent = "Wake phrase detected. Listening for your request.";
+            speakQuick("Yes, I am here.");
+          }
+        } else {
+          processSpeech(heard);
+        }
       }
     };
     instance.onerror = (event) => {
@@ -343,8 +396,16 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     }
   });
 
-  // Voice-first startup: no Ask button or manual activation is required.
-  toggle.addEventListener("click", (event) => event.preventDefault());
+  // The visible microphone control is the manual way to resume after a voice-off command.
+  toggle.addEventListener("click", () => {
+    if (enabled) turnMicrophoneOff();
+    else {
+      enabled = true;
+      waitingForQuestion = false;
+      setState("listening", "Listening for “Hey VELLARA”…");
+      startRecognition();
+    }
+  });
 
   manual.addEventListener("submit", (event) => {
     event.preventDefault();
