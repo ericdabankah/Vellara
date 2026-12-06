@@ -72,7 +72,7 @@ export async function createAccount(
 ) {
   const options = {
     data: {
-      full_name: fullName.trim(),
+      business_name: fullName.trim(),
       selected_plan_code: selectedPlanCode ?? null,
       business_type: businessType ?? null,
     },
