@@ -248,7 +248,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
           if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id);
           else if (!saved?.ok) throw new Error(saved?.why || "I could not save this conversation turn.");
         } else {
-          const result = await adapter.kb.ask(question, { conversation_id: conversationId });
+          const result = await adapter.kb.ask(question, { conversation_id: conversationId, response_mode: "voice" });
           if (!result?.ok) throw new Error(String(result?.why || "I could not verify an answer from the business knowledge."));
           reply = String(result.answer || "I could not find a verified answer.");
           if (result.needs_human) reply += " A team member should verify this.";
