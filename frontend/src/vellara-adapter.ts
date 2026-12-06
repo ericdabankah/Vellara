@@ -137,6 +137,22 @@ const adapter = {
         return { ok: false, why: message(error, "Business knowledge could not be saved.") };
       }
     },
+    async search(query: string, options: Row = {}): Promise<Result<{ context: string; entries: Row[]; matched_count: number }>> {
+      try {
+        const ctx = await workspace();
+        const question = String(query || "").trim();
+        if (question.length < 2 || question.length > 500) throw new Error("Search questions must be between 2 and 500 characters.");
+        const propertyId = String(options.property_id || "").trim() || null;
+        const { data, error } = await db.functions.invoke("receptionist-knowledge-context", {
+          body: { organization_id: ctx.orgId, property_id: propertyId, receptionist_id: options.receptionist_id || null, query: question, limit: options.limit || 6 }
+        });
+        if (error) throw error;
+        if (!data?.ok) throw new Error(String(data?.error || "Business knowledge could not be retrieved."));
+        return { ok: true, context: String(data.context || ""), entries: Array.isArray(data.entries) ? data.entries : [], matched_count: Number(data.matched_count || 0) };
+      } catch (error) {
+        return { ok: false, why: message(error, "Business knowledge could not be retrieved.") };
+      }
+    },
     async remove(entryId: string): Promise<Result> {
       try {
         const ctx = await workspace();
