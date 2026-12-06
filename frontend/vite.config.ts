@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import postcss from "postcss";
 
 function injectConciergeRuntime(): Plugin {
   return {
@@ -50,19 +51,64 @@ ${animationLayer}
       }
       await writeFile(target, output, "utf8");
 
-      // The supplied production desk remains byte-for-byte intact in public/.
-      // Inject its classic bridge before its inline scripts so VellaraAdapter exists
-      // before the desk captures the adapter reference.
+      // Mount the actual Concierge Console markup inside the supplied production
+      // shell. Only the hero and live dashboard cards are transplanted: the legacy
+      // page's own header, rail and floating dock are deliberately excluded.
+      const legacyStyle = html.match(/<style>([\\s\\S]*?)<\\/style>/);
+      const railStart = html.indexOf('<aside class="rail"');
+      const railEnd = railStart >= 0 ? html.indexOf("</aside>", railStart) + "</aside>".length : -1;
+      const heroStart = html.indexOf('<section class="hero" id="hero"');
+      const mainEnd = heroStart >= 0 ? html.indexOf("</main>", heroStart) : -1;
+      if (!legacyStyle || railStart < 0 || railEnd < "</aside>".length || heroStart < 0 || mainEnd < 0) {
+        throw new Error("The live Concierge Console fragment could not be extracted safely.");
+      }
+      const consoleCss = postcss.parse(legacyStyle[1]);
+      consoleCss.walkRules((rule) => {
+        let parent = rule.parent;
+        while (parent) {
+          if (parent.type === "atrule" && /keyframes/i.test(parent.name)) return;
+          parent = parent.parent;
+        }
+        rule.selectors = rule.selectors.map((selector) => {
+          const value = selector.trim();
+          if (value.startsWith(":root")) return value.replace(/^:root/, "#owner-desk");
+          if (/^(html|body)(?=$|[\\s.:#\\[])/.test(value)) return value.replace(/^(html|body)\\b/, "#owner-desk");
+          return "#owner-desk " + value;
+        });
+      });
+      const consoleScopedCss = consoleCss.toString() + `
+#owner-desk{display:block;width:100%;min-height:0;box-sizing:border-box;overflow:visible}
+#owner-desk .app{display:block!important;grid-template-columns:minmax(0,1fr)!important;min-height:0!important;width:100%!important}
+#owner-desk .rail{display:none!important}
+#owner-desk main{display:block!important;grid-column:1!important;grid-row:1!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+#owner-desk .hero,#owner-desk .grid{max-width:none!important}
+#owner-desk .hero{margin-top:0}
+`;
+      const railMarkup = html.slice(railStart, railEnd);
+      const consoleMarkup = html.slice(heroStart, mainEnd);
+      const fragment = `<div id="owner-desk" class="vellara-console-fragment" data-vellara-console-fragment data-live="off"><div class="app">${railMarkup}<main id="command-main">${consoleMarkup}</main></div></div>`;
+
       const productionTarget = resolve(process.cwd(), "dist", "desk-production.html");
       let productionHtml = await readFile(productionTarget, "utf8");
+      const slot = /<section id="pg-console">[\\s\\S]*?<\\/section>/;
+      if (!slot.test(productionHtml)) throw new Error("The production desk Console slot could not be found.");
+      productionHtml = productionHtml.replace(slot, `<section id="pg-console">${fragment}</section>`);
+      if (!productionHtml.includes('id="vellara-console-styles"')) {
+        productionHtml = productionHtml.replace("</head>", `<style id="vellara-console-styles">${consoleScopedCss}</style></head>`);
+      }
       const bridgeTag = '<script src="/vellara-adapter-bridge.js"></script>';
       const adapterTag = '<script type="module" src="/vellara-adapter-browser.js"></script>';
+      const conciergeTag = '<script type="module" src="/concierge-bridge.js"></script>';
       const firstScript = productionHtml.indexOf("<script");
       if (firstScript < 0) throw new Error("The production desk has no script insertion point.");
       if (!productionHtml.includes(bridgeTag)) productionHtml = productionHtml.slice(0, firstScript) + bridgeTag + productionHtml.slice(firstScript);
       if (!productionHtml.includes(adapterTag)) {
         const bridgeEnd = productionHtml.indexOf(bridgeTag) + bridgeTag.length;
         productionHtml = productionHtml.slice(0, bridgeEnd) + adapterTag + productionHtml.slice(bridgeEnd);
+      }
+      if (!productionHtml.includes(conciergeTag)) {
+        if (!productionHtml.includes("</body>")) throw new Error("Could not locate the production desk body for Console runtime injection.");
+        productionHtml = productionHtml.replace("</body>", conciergeTag + "</body>");
       }
       await writeFile(productionTarget, productionHtml, "utf8");
     },
