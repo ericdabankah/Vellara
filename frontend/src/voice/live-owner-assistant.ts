@@ -108,7 +108,6 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   let lastAssistantEndMs = 0;
   let conversationId: string | null = null;
   let activeDelegations = new Set<string>();
-  let sessionId = "";
   let pendingCloseReason = "";
 
   const callActive = () => {
@@ -227,7 +226,6 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   const handleEvent = (event: LiveEvent) => {
     if (event.type === "session.started") {
       sessionReady = true;
-      sessionId = String(event.session?.id || "");
       setState("listening", "VELLARA is live and listening");
       if (pendingCloseReason) {
         const reason = pendingCloseReason;
@@ -337,7 +335,6 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     audio.srcObject = null;
     sessionReady = false;
     starting = false;
-    sessionId = "";
     pendingCloseReason = "";
     toggle.disabled = false;
   };
