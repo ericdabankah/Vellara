@@ -80,7 +80,13 @@ Requirements:
 
 Until this exists, the desk must show call metadata and summary only, with transcript detail marked unavailable.
 
-### 4. Receipt delivery execution
+### 4. Active guest-pass status lookup
+
+The `pass_tokens` table has no authenticated SELECT policy, and no read-only pass-status RPC was found. The adapter therefore does not bypass RLS to populate the UI's active-pass map.
+
+Proposed operation: `guest-pass-status` Edge Function or a narrow read-only RPC that returns only reservation ID, issued-at, expires-at and active/revoked/used state. It must never return token hashes, nonces, raw tokens or manual-code hashes. Enforce active membership and property assignments server-side.
+
+### 5. Receipt delivery execution
 
 `public.receipt_deliveries` already records channel, status, provider reference and delivery timestamps. The inspected Edge Function inventory contains no WhatsApp/SMS receipt-send operation.
 
@@ -95,7 +101,7 @@ Requirements:
 - Use idempotency and record failures without claiming delivery.
 - The UI may say sent/delivered only when the corresponding delivery row confirms it.
 
-### 5. Reservation cancellation and edits
+### 6. Reservation cancellation and edits
 
 The inspected schema has reservation rows and overlap protections, but the existing desk backend inventory did not expose approved cancellation or date/room-edit operations.
 
@@ -109,7 +115,7 @@ Requirements:
 - Write an immutable audit event with before/after values and actor.
 - Do not expose direct browser updates to reservation status, room or dates.
 
-### 6. Walk-in mobile-money/card checkout and existing-stay cash recording
+### 7. Walk-in mobile-money/card checkout and existing-stay cash recording
 
 The existing walk-in RPC explicitly accepts only `cash` and `later`. It creates a paid `desk` payment for cash, or no payment for later. It does not accept `momo` or `card`.
 
@@ -123,3 +129,9 @@ The inspected desk backend also has no dedicated operation for recording cash re
 
 - No changes to existing guest, reservation, folio, payment, receipt, pass, property-media or audit tables are proposed where the live backend already provides the required operation.
 - No migrations, RPCs, Edge Functions, secrets or production data were changed during this audit.
+
+## Additional integration constraints found during implementation
+
+- The `rooms` SELECT policy includes owner, manager and operations, but not verification. The adapter relies on RLS and supplies an explicit "Room details restricted" placeholder for reservation room references that the verification role cannot read. It does not query assignment rows directly because the assignment-table SELECT policy is limited to owners/managers.
+- The supplied HTML computes its initial `TODAY` value from the browser's local clock before asynchronous adapter initialization. The adapter formats loaded timestamps using the property's timezone, but the unchanged HTML does not expose a hook to replace that initial date calculation. A strict per-property date override would require a small source change or a pre-script timezone bootstrap; this remains unverified for properties outside the browser's timezone.
+- The supplied AI knowledge UI has a local `KB` array and save/remove hooks but no call to `kb.load()`. The host cannot hydrate existing knowledge entries without changing the supplied page script. The knowledge methods therefore remain disconnected rather than implying persistence.
