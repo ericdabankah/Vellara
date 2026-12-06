@@ -25,7 +25,7 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     .vellara-owner-voice-transcript{margin-top:7px;color:var(--h70);font-size:11px;line-height:1.5;overflow-wrap:anywhere;max-height:58px;overflow:auto}
     .vellara-owner-voice-answer{margin-top:8px;color:var(--htx);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:132px;overflow:auto}
     .vellara-owner-voice-footnote{margin-top:8px;color:var(--h70);font-size:9px;line-height:1.45}
-    .vellara-owner-voice-audio{margin-top:8px;padding:7px 10px;border:1px solid var(--hbd);border-radius:9px;background:transparent;color:var(--htx);font:600 10px/1.2 inherit;cursor:pointer}
+    .vellara-owner-voice-audio{margin-top:8px;padding:7px 10px;border:1px solid var(--hbd);border-radius:9px;background:transparent;color:var(--htx);font-family:inherit;font-size:10px;font-weight:600;line-height:1.2;cursor:pointer}
     .vellara-owner-voice-audio[hidden]{display:none}
     .vellara-owner-voice[data-state="listening"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hdot);box-shadow:0 0 0 4px var(--hchipbg);vertical-align:1px}
     .vellara-owner-voice[data-state="thinking"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hac);vertical-align:1px}
