@@ -1,3 +1,4 @@
+import * as deskRouting from "./desk/route";
 import { supabase } from "./lib/supabase";
 import { mountCallExperience } from "./voice/call-experience";
 
@@ -2234,6 +2235,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
   const setActiveTab = (tab: string) => {
     activeTab = tab;
     const isCommand = tab === "command";
+    if (isCommand) deskRouting.clearDeskHash();
     operationalOverview.hidden = true;
     if (isNativeConcierge) {
       const consoleHero = main.querySelector("#hero") as HTMLElement | null;
@@ -2273,14 +2275,30 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const label = button.getAttribute("aria-label") || button.getAttribute("title") || button.dataset.vTooltip || "";
       if (label) { button.dataset.vTooltip = label; button.removeAttribute("title"); }
     });
-    if (!sidebar.querySelector("[data-sidebar-tab=\"frontdesk\"]")) {
-      const front = document.createElement("button"); front.type="button"; front.dataset.sidebarTab="frontdesk"; front.dataset.vTooltip="Front Desk"; front.setAttribute("aria-label","Front Desk");
-      front.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 5.5h14v11H3z\"/><path d=\"M6 3v5m8-5v5M6.5 12l2.2 2.2 4.8-4.8\"/></svg>";
-      const booking = sidebar.querySelector<HTMLButtonElement>('button[aria-label="Bookings"]');
-      if (booking?.nextSibling) sidebar.insertBefore(front, booking.nextSibling); else sidebar.append(front);
-      front.addEventListener("click", () => commandNav?.querySelector<HTMLElement>('[data-desk-tab="frontdesk"]')?.click());
-    }
+    const railIcon = (paths: string) => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+    const ensureDeskRailEntry = (tab: string, name: string, icon: string) => {
+      let button = sidebar.querySelector<HTMLButtonElement>(`button[data-desk-tab="${tab}"],button[data-sidebar-tab="${tab}"],button[aria-label="${name}"]`);
+      if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-label", name);
+        button.innerHTML = icon;
+        const anchor = sidebar.querySelector<HTMLElement>('[data-desk-tab="properties"],[data-sidebar-tab="properties"],button[aria-label="Properties"]');
+        if (anchor) sidebar.insertBefore(button, anchor); else sidebar.append(button);
+      }
+      button.dataset.deskTab = tab;
+      button.dataset.sidebarTab = tab;
+      button.dataset.vTooltip = name;
+      button.addEventListener("click", () => commandNav?.querySelector<HTMLElement>(`[data-desk-tab="${tab}"]`)?.click());
+      return button;
+    };
+    ensureDeskRailEntry("guests", "Guests", railIcon('<circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c.8-3 3.2-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/>'));
+    ensureDeskRailEntry("bookings", "Bookings", railIcon('<rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8.5h14M7 2v4M13 2v4"/>'));
+    ensureDeskRailEntry("frontdesk", "Front Desk", railIcon('<path d="M3 16h14M5 16v-5a5 5 0 0110 0v5M10 4V2.5M8.5 2.5h3"/>'));
   }
+
+  window.addEventListener("hashchange", () => deskRouting.applyHash());
+  window.setTimeout(() => deskRouting.applyHash(), 0);
 
   if (commandNav) {
     Array.from(commandNav.querySelectorAll("[data-desk-tab]")).forEach((node)=>{

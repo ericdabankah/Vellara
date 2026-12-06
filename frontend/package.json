@@ -7,14 +7,16 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit --pretty"
+    "typecheck": "tsc --noEmit --pretty",
+    "test": "vitest run"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0"
   },
   "devDependencies": {
+    "rollup": "4.69.0",
     "typescript": "~5.8.3",
     "vite": "^7.1.0",
-    "rollup": "4.69.0"
+    "vitest": "^3.2.7"
   }
 }
