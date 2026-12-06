@@ -250,6 +250,10 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       } else if (!wantLive) {
         setState("paused", "Microphone off");
         transcript.textContent = "VELLARA has stopped listening. Select Start live voice when you want to talk again.";
+      } else if (!callActive()) {
+        wantLive = false;
+        setState("paused", "Live voice session ended");
+        transcript.textContent = "The live voice connection ended. Select Start live voice to reconnect.";
       }
       return;
     }
@@ -424,7 +428,11 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       events.addEventListener("close", () => {
         if (sessionReady) {
           cleanupConnection();
-          if (wantLive && !callActive()) setState("paused", "Voice connection ended. Select Start live voice to reconnect.");
+          if (wantLive && !pausedForCall && !callActive()) {
+            wantLive = false;
+            setState("paused", "Voice connection ended");
+            transcript.textContent = "The live voice connection ended. Select Start live voice to reconnect.";
+          }
         }
       });
 
