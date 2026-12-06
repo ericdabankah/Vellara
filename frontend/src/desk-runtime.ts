@@ -485,6 +485,25 @@ if (!root) {
     }
   `;
   document.head.append(motionStyles);
+  const workspaceSwitchStyles = document.createElement("style");
+  workspaceSwitchStyles.textContent = `
+    .vellara-workspace-switcher{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0}
+    .vellara-workspace-switcher select{height:38px;max-width:min(260px,38vw);min-width:150px;padding:0 30px 0 11px;border:1px solid #B99A62;border-radius:9px;background:#FFFEFB;color:#17382D;font:650 11px Inter,sans-serif}
+    .vellara-workspace-switcher button{height:38px;padding:0 13px;border:1px solid #B99A62;border-radius:9px;background:#17382D;color:#F8F4E9;font:750 10px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+    .vellara-workspace-switcher button:hover{background:#245640}
+    .vellara-workspace-overlay{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;padding:18px;background:rgba(12,25,19,.58);backdrop-filter:blur(5px)}
+    .vellara-workspace-dialog{width:min(480px,100%);padding:24px;border:1px solid #B99A62;border-radius:16px;background:#FFFEFB;color:#17382D;box-shadow:0 24px 70px rgba(0,0,0,.25)}
+    .vellara-workspace-dialog h2{margin:0;font:600 25px/1.15 Fraunces,Georgia,serif}
+    .vellara-workspace-dialog p{margin:8px 0 18px;color:#68736B;font:12px/1.6 Inter,sans-serif}
+    .vellara-workspace-dialog label{display:grid;gap:6px;margin:12px 0;color:#53675B;font:750 10px Inter,sans-serif;letter-spacing:.5px;text-transform:uppercase}
+    .vellara-workspace-dialog input,.vellara-workspace-dialog select{width:100%;height:44px;padding:0 12px;border:1px solid #D8D1C3;border-radius:9px;background:#fff;color:#243B2B;font:500 13px Inter,sans-serif;text-transform:none;letter-spacing:0}
+    .vellara-workspace-dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+    .vellara-workspace-dialog .actions button{height:42px;padding:0 15px;border:1px solid #D8D1C3;border-radius:9px;background:#fff;color:#53675B;font:700 11px Inter,sans-serif;cursor:pointer}
+    .vellara-workspace-dialog .actions button.primary{border-color:#B99A62;background:#17382D;color:#fff}
+    .vellara-workspace-dialog .message{min-height:16px;margin-top:10px;color:#9A4B35;font:11px/1.5 Inter,sans-serif}
+    @media(max-width:650px){.vellara-workspace-switcher{width:100%;margin:8px 0 0}.vellara-workspace-switcher select{max-width:none;flex:1}.vellara-workspace-switcher button{flex:0 0 auto}}
+  `;
+  document.head.append(workspaceSwitchStyles);
   const guestStyles = document.createElement("style");
   guestStyles.textContent = `.vellara-guest-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#FFFEFB;border:1px solid #B99A62;border-radius:14px;overflow:hidden;margin:0 0 18px;box-shadow:0 2px 8px rgba(45,55,42,.035)}.vellara-guest-metric{min-width:0;padding:16px 20px;position:relative}.vellara-guest-metric+.vellara-guest-metric:before{content:"";position:absolute;left:0;top:18%;height:64%;width:1px;background:#7B9A83}.vellara-guest-metric-label{font-size:10px;font-weight:750;letter-spacing:.35px;color:#53675B}.vellara-guest-metric-value{font:600 27px/1.2 Fraunces,serif;color:#1F5C4A;margin:5px 0 3px}.vellara-guest-metric-note{font-size:10px;color:#81877F;line-height:1.4}@media(max-width:760px){.vellara-guest-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.vellara-guest-metric:nth-child(3):before{display:none}.vellara-guest-metric:nth-child(n+3){border-top:1px solid #E5DFD2}.vellara-guest-metric{padding:13px 14px}}.vellara-guest-layout{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,1.5fr);gap:16px;align-items:start}.vellara-guest-list,.vellara-guest-detail{background:#FFFEFB;border:1px solid #E5DFD2;border-radius:16px;overflow:hidden;min-width:0}.vellara-guest-list-body{max-height:620px;overflow:auto}.vellara-guest-item{width:100%;border:0;border-bottom:1px solid #F0ECE4;background:transparent;padding:14px 16px;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer}.vellara-guest-item:hover{background:#F7F6F0}.vellara-guest-item.is-selected{background:#EEF4EF;box-shadow:inset 3px 0 #1F5C4A}.vellara-guest-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:0 0 38px;background:#E9EEE8;color:#1F5C4A;font:600 14px Fraunces,serif}.vellara-guest-item-copy{min-width:0;flex:1}.vellara-guest-item-name{display:block;color:#17382D;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vellara-guest-item-meta{display:block;color:#81877F;font-size:10px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vellara-guest-source{color:#8A5A00;font-size:9px;font-weight:750;text-transform:uppercase;white-space:nowrap}.vellara-guest-profile{padding:20px;border-bottom:1px solid #EEE9DF}.vellara-guest-name{font:600 25px/1.15 Fraunces,serif;color:#17382D;overflow-wrap:anywhere}.vellara-guest-contact{color:#68736B;font-size:11px;line-height:1.8;margin-top:8px;white-space:pre-line}.vellara-guest-section{padding:17px 20px;border-bottom:1px solid #EEE9DF}.vellara-guest-section-title{color:#8A5A00;font-size:9px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;margin-bottom:12px}.vellara-guest-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #F0ECE4;font-size:11px;color:#4F5B53}.vellara-guest-row strong{display:block;color:#17382D;font-size:11px;margin-bottom:4px}.vellara-guest-empty{padding:38px 20px;text-align:center;color:#68736B;font-size:12px;line-height:1.6}@media(max-width:900px){.vellara-guest-layout{grid-template-columns:1fr}.vellara-guest-list-body{max-height:340px}}`;
   document.head.append(guestStyles);
@@ -1540,6 +1559,131 @@ document.head.append(propertyFormThemeStyles);
     document.documentElement.classList.remove("vellara-auth-pending");
   };
 
+  let activeWorkspaceOptions: Row[] = [];
+
+  function mountWorkspaceSwitcher(workspaces: Row[], activeId: string, canCreate: boolean) {
+    activeWorkspaceOptions = workspaces;
+    const host = root!.querySelector<HTMLElement>(".top") || root!;
+    let wrap = host.querySelector<HTMLElement>(".vellara-workspace-switcher");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "vellara-workspace-switcher";
+      host.append(wrap);
+    }
+    wrap.replaceChildren();
+    if (workspaces.length > 1) {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "Switch workspace");
+      select.title = "Switch workspace";
+      workspaces.forEach((workspace) => {
+        const option = document.createElement("option");
+        option.value = workspace.id;
+        option.textContent = workspace.name + " · " + workspace.businessType.replaceAll("_", " ");
+        option.selected = workspace.id === activeId;
+        select.append(option);
+      });
+      select.addEventListener("change", () => {
+        if (!workspaces.some((workspace) => workspace.id === select.value)) return;
+        window.localStorage.setItem("vellara.activeWorkspaceId", select.value);
+        window.location.reload();
+      });
+      wrap.append(select);
+    } else {
+      const current = document.createElement("span");
+      current.textContent = workspaces[0]?.name || "Workspace";
+      current.style.cssText = "max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#53675B;font:700 11px Inter,sans-serif";
+      wrap.append(current);
+    }
+    if (canCreate) {
+      const add = document.createElement("button");
+      add.type = "button";
+      add.textContent = "+ New workspace";
+      add.addEventListener("click", openCreateWorkspaceDialog);
+      wrap.append(add);
+    }
+  }
+
+  function openCreateWorkspaceDialog() {
+    if (document.querySelector(".vellara-workspace-overlay")) return;
+    const overlay = document.createElement("div");
+    overlay.className = "vellara-workspace-overlay";
+    const dialog = document.createElement("form");
+    dialog.className = "vellara-workspace-dialog";
+    dialog.setAttribute("aria-labelledby", "vellara-create-workspace-title");
+    const heading = document.createElement("h2");
+    heading.id = "vellara-create-workspace-title";
+    heading.textContent = "Create a workspace";
+    const intro = document.createElement("p");
+    intro.textContent = "Create a separate business workspace under your current login. Its records and AI knowledge remain isolated from your other workspaces.";
+    const nameLabel = document.createElement("label");
+    nameLabel.textContent = "Business / workspace name";
+    const nameInput = document.createElement("input");
+    nameInput.name = "name";
+    nameInput.required = true;
+    nameInput.minLength = 2;
+    nameInput.maxLength = 120;
+    nameInput.placeholder = "e.g. Dark Dev";
+    nameLabel.append(nameInput);
+    const typeLabel = document.createElement("label");
+    typeLabel.textContent = "Business type";
+    const typeSelect = document.createElement("select");
+    typeSelect.name = "business_type";
+    [["company","Company / Software business"],["hotel","Hotel / Hospitality"],["real_estate","Real estate"]].forEach(([value,label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      typeSelect.append(option);
+    });
+    typeLabel.append(typeSelect);
+    const message = document.createElement("div");
+    message.className = "message";
+    message.setAttribute("role", "status");
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Cancel";
+    cancel.addEventListener("click", () => overlay.remove());
+    const create = document.createElement("button");
+    create.type = "submit";
+    create.className = "primary";
+    create.textContent = "Create workspace";
+    actions.append(cancel, create);
+    dialog.append(heading, intro, nameLabel, typeLabel, message, actions);
+    overlay.append(dialog);
+    overlay.addEventListener("click", (event) => { if (event.target === overlay) overlay.remove(); });
+    dialog.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      const businessType = typeSelect.value;
+      if (name.length < 2) { message.textContent = "Enter a workspace name with at least 2 characters."; return; }
+      create.disabled = true;
+      cancel.disabled = true;
+      create.textContent = "Creating…";
+      message.textContent = "";
+      try {
+        const { data, error } = await db.rpc("create_organization", {
+          p_name: name,
+          p_business_type: businessType,
+          p_timezone: "Africa/Accra",
+          p_currency: "GHS"
+        });
+        if (error) throw error;
+        const newOrganizationId = String(data || "");
+        if (!newOrganizationId) throw new Error("The database did not return the new workspace ID.");
+        window.localStorage.setItem("vellara.activeWorkspaceId", newOrganizationId);
+        window.location.reload();
+      } catch (error) {
+        message.textContent = error instanceof Error ? error.message : "Workspace creation failed. Please try again.";
+        create.disabled = false;
+        cancel.disabled = false;
+        create.textContent = "Create workspace";
+      }
+    });
+    document.body.append(overlay);
+    nameInput.focus();
+  }
+
   async function loadWorkspace(user: Row) {
     const membership = await db.from("organization_memberships")
       .select("organization_id,role,status")
@@ -1557,15 +1701,29 @@ document.head.append(propertyFormThemeStyles);
       .eq("status", "active");
     if (organizations.error) throw organizations.error;
     const preferredOrganizationId = window.localStorage.getItem("vellara.activeWorkspaceId");
-    const organization = (organizations.data || []).find((item: Row) => item.id === preferredOrganizationId) || (organizations.data || [])[0];
-    if (!organization) {
+    const activeOrganizations = organizations.data || [];
+    if (!activeOrganizations.length) {
       throw new Error("Your account has workspace membership, but none of its organizations is active. Activate the organization or contact VELLARA support.");
     }
-    const businessProfile = await db.from("business_profiles")
-      .select("display_name,business_type")
-      .eq("organization_id", organization.id)
-      .maybeSingle();
-    if (businessProfile.error) throw businessProfile.error;
+    const profilesResult = await db.from("business_profiles")
+      .select("organization_id,display_name,business_type")
+      .in("organization_id", orgIds);
+    if (profilesResult.error) throw profilesResult.error;
+    const profileByOrganization = new Map((profilesResult.data || []).map((profile: Row) => [profile.organization_id, profile]));
+    const workspaceOptions = activeOrganizations.map((item: Row) => {
+      const profile: any = profileByOrganization.get(item.id);
+      const membershipRow = (membership.data || []).find((entry: Row) => entry.organization_id === item.id);
+      return {
+        id: item.id,
+        name: String(profile?.display_name || item.name || "Workspace"),
+        businessType: String(profile?.business_type || "other"),
+        role: String(membershipRow?.role || "member")
+      };
+    });
+    const organization = activeOrganizations.find((item: Row) => item.id === preferredOrganizationId) || activeOrganizations[0];
+    const businessProfile: any = profileByOrganization.get(organization.id);
+    if (!businessProfile) throw new Error("The selected workspace has no business profile. Contact VELLARA support.");
+    mountWorkspaceSwitcher(workspaceOptions, organization.id, workspaceOptions.some((workspace: Row) => workspace.id === organization.id && ["owner","manager"].includes(workspace.role)));
     activeOrgId = organization.id;
     (window as any).__vellaraWorkspaceName = String(businessProfile.data?.display_name || organization.name || "Your workspace").trim();
     (window as any).__vellaraBusinessType = String(businessProfile.data?.business_type || "other");
