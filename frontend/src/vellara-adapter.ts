@@ -1,0 +1,354 @@
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
+
+type Row = Record<string, any>;
+type Result<T extends Row = Row> = ({ ok: true } & T) | { ok: false; why: string };
+const db: any = supabase;
+const adapter = {
+  org: { name: "Vellara" },
+  async load(): Promise<Result> {
+    try {
+      const ctx = await workspace();
+      const propertyIds = ctx.propertyIds;
+      const [propertyRows, roomRows, guestRows, reservationRows, folioRows, receiptRows, activityRows, passRows] = await Promise.all([
+        propertyIds.length ? rows(db.from("properties").select("id,name,vertical,property_type,city,region,timezone_override,currency_override,status,nightly_price_minor,guest_capacity,bedrooms,bathrooms,size_sqm,amenities,description,is_available").eq("organization_id", ctx.orgId).in("id", propertyIds)) : Promise.resolve([]),
+        propertyIds.length ? rows(db.from("rooms").select("id,property_id,room_number,room_type,capacity,nightly_rate_minor,currency,status").eq("organization_id", ctx.orgId).in("property_id", propertyIds)) : Promise.resolve([]),
+        rows(db.from("guests").select("id,full_name,phone_e164,tags,source,notes,created_at").eq("organization_id", ctx.orgId).order("created_at", { ascending: false }).limit(500)),
+        propertyIds.length ? rows(db.from("reservations").select("id,property_id,confirmation_code,guest_id,room_id,status,source,arrival_date,departure_date,total_amount_minor,discount_amount_minor,discount_reason,created_at").eq("organization_id", ctx.orgId).in("property_id", propertyIds).order("arrival_date", { ascending: false }).limit(500)) : Promise.resolve([]),
+        rows(db.from("folios").select("id,stay_id,property_id,status,currency,deposit_held").eq("organization_id", ctx.orgId)),
+        rows(db.from("receipts").select("id,stay_id,receipt_no,snapshot,seal_hash,issued_at,property_id").eq("organization_id", ctx.orgId).order("issued_at", { ascending: false }).limit(200)),
+        rows(db.from("activity_events").select("id,event_type,entity_type,entity_id,summary,actor_user_id,created_at").eq("organization_id", ctx.orgId).order("created_at", { ascending: false }).limit(100)),
+        propertyIds.length ? rows(db.from("pass_tokens").select("stay_id,created_at,expires_at,revoked_at,used_at").eq("organization_id", ctx.orgId).in("property_id", propertyIds).is("revoked_at", null).is("used_at", null).gt("expires_at", new Date().toISOString())) : Promise.resolve([])
+      ]);
+      const folioIds = folioRows.map((x: Row) => x.id);
+      const paymentRows = folioIds.length ? await rows(db.from("payments").select("id,folio_id,method,amount,status,created_at").eq("organization_id", ctx.orgId).in("folio_id", folioIds).order("created_at", { ascending: false }).limit(1000)) : [];
+      const folioById = new Map(folioRows.map((x: Row) => [x.id, x]));
+      const guestById = new Map(guestRows.map((x: Row) => [x.id, x]));
+      const roomById = new Map(roomRows.map((x: Row) => [x.id, x]));
+      const reservations = reservationRows.map((r: Row) => ({
+        id: r.id, code: r.confirmation_code || "", gid: r.guest_id || "", room: r.room_id || "",
+        status: r.status, source: r.source, from: r.arrival_date, to: r.departure_date,
+        total: Number(r.total_amount_minor || 0), disc: Number(r.discount_amount_minor || 0),
+        reason: r.discount_reason || "", property_id: r.property_id
+      }));
+      const payments = paymentRows.map((p: Row) => {
+        const folio = folioById.get(p.folio_id) as Row | undefined;
+        return { id: p.id, rid: folio?.stay_id || "", amt: Number(p.amount || 0), method: p.method, date: localDate(p.created_at, ctx.timezone), status: p.status };
+      }).filter((p: Row) => p.rid);
+      const receipts = receiptRows.map((r: Row) => ({
+        rid: r.stay_id, no: r.receipt_no, issued: r.issued_at, seal: r.seal_hash,
+        snap: receiptSnapshot(r.snapshot)
+      }));
+      const passes: Record<string, { issued: string }> = {};
+      for (const p of passRows) if (p.stay_id && !passes[p.stay_id]) passes[p.stay_id] = { issued: p.created_at };
+      const activity = activityRows.map((e: Row) => ({
+        t: localTime(e.created_at, ctx.timezone), a: e.event_type, n: e.summary,
+        who: e.actor_user_id ? "Workspace team" : "System"
+      }));
+      adapter.org.name = ctx.orgName;
+      return {
+        ok: true,
+        org: { name: ctx.orgName },
+        rooms: roomRows.map((r: Row) => ({
+          id: r.id, no: [r.room_number, r.room_type].filter(Boolean).join(" · "),
+          cap: Number(r.capacity || 1), rate: Number(r.nightly_rate_minor || 0), status: r.status
+        })),
+        guests: guestRows.map((g: Row) => ({
+          id: g.id, name: g.full_name, phone: g.phone_e164 || "", tags: g.tags || [],
+          source: g.source || "owner_desk", notes: g.notes || ""
+        })),
+        res: reservations,
+        pay: payments,
+        rec: receipts,
+        log: activity,
+        passes
+      };
+    } catch (error) {
+      return { ok: false, why: message(error, "Workspace records could not be loaded.") };
+    }
+  },
+  async walkin(input: Row): Promise<Result<{ r: { id: string; code: string } }>> {
+    try {
+      const ctx = await workspace();
+      const roomId = String(input.room || "");
+      const room = await one(db.from("rooms").select("id,property_id").eq("id", roomId).eq("organization_id", ctx.orgId).maybeSingle());
+      if (!room?.property_id) throw new Error("Choose a room in a property you can access.");
+      const method = input.method === "desk" ? "cash" : input.method;
+      if (method !== "cash" && method !== "later") {
+        throw new Error("Mobile money and card walk-in checkout are not connected to the current booking workflow. No booking was created. Choose cash or pay later.");
+      }
+      const from = String(input.from || "");
+      const to = String(input.to || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new Error("Choose valid arrival and departure dates.");
+      const { data, error } = await db.rpc("create_walkin_booking", {
+        p_property_id: room.property_id, p_room_id: roomId,
+        p_guest_name: String(input.name || "").trim(), p_guest_phone: normalizePhone(String(input.phone || "")),
+        p_arrival_date: from, p_departure_date: to,
+        p_adults: Math.max(1, Math.min(30, Number(input.guests || 1))), p_children: 0,
+        p_discount_amount_minor: Math.max(0, Math.round(Number(input.discMinor || 0))),
+        p_discount_reason: String(input.reason || "").trim(), p_payment_method: method,
+        p_checkin_now: false
+      });
+      if (error) throw error;
+      const id = String(data?.reservation_id || "");
+      const code = String(data?.confirmation_code || "");
+      if (!id || !code) throw new Error("The booking service did not return a reservation ID and confirmation code.");
+      return { ok: true, r: { id, code } };
+    } catch (error) {
+      return { ok: false, why: message(error, "Walk-in booking could not be created.") };
+    }
+  },
+  async issuePass(reservationId: string): Promise<Result<{ code: string }>> {
+    try {
+      const ctx = await workspace();
+      const id = String(reservationId || "");
+      if (!id) throw new Error("Choose a reservation first.");
+      const { data, error } = await db.functions.invoke("issue-guest-pass", { body: { reservation_id: id } });
+      if (error) throw error;
+      if (data?.error) throw new Error(String(data.error));
+      // The UI receives only the reservation confirmation code. Never expose a token or manual pass code.
+      let code = String(data?.confirmation_code || data?.pass?.confirmation_code || data?.reservation?.confirmation_code || "");
+      if (!code) {
+        const reservation = await one(db.from("reservations").select("confirmation_code").eq("id", id).eq("organization_id", ctx.orgId).maybeSingle());
+        code = String(reservation?.confirmation_code || "");
+      }
+      if (!code) throw new Error("The pass service did not return a reservation confirmation code.");
+      return { ok: true, code };
+    } catch (error) {
+      return { ok: false, why: message(error, "Guest pass could not be issued.") };
+    }
+  },
+  async finalize(stayId: string, idempotencyKey: string, keyReturned: boolean, roomChecked: boolean): Promise<Result<{ rec: { no: string; rid: string } }>> {
+    try {
+      await workspace();
+      const id = String(stayId || "");
+      if (!id) throw new Error("Choose an in-house stay first.");
+      const key = String(idempotencyKey || "");
+      if (key.length < 8) throw new Error("A valid checkout idempotency key is required.");
+      const { data, error } = await db.functions.invoke("checkout-complete", {
+        body: { stayId: id, keyReturned: Boolean(keyReturned), roomChecked: Boolean(roomChecked) },
+        headers: { "Idempotency-Key": key }
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(String(data.error));
+      const receiptNo = String(data?.receipt?.no || data?.receipt?.receipt_no || "");
+      if (!receiptNo) throw new Error("Checkout did not return an immutable receipt number.");
+      return { ok: true, rec: { no: receiptNo, rid: id } };
+    } catch (error) {
+      return { ok: false, why: message(error, "Checkout could not be finalized.") };
+    }
+  },
+  async vpLoad(): Promise<Result> {
+    try {
+      const base = await adapter.load();
+      if (!base.ok) throw new Error(base.why);
+      const ctx = await workspace();
+      const [calls, receptionist] = await Promise.all([
+        rows(db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,outcome,summary,started_at,answered_at,ended_at,duration_seconds").eq("organization_id", ctx.orgId).order("started_at", { ascending: false }).limit(250)),
+        one(db.from("receptionist_instances").select("id,greeting,language_code,timezone,configuration,status").eq("organization_id", ctx.orgId).maybeSingle())
+      ]);
+      const reservations = base.res || [], guests = base.guests || [], rooms = base.rooms || [], payments = base.pay || [];
+      const today = localDate(new Date().toISOString(), ctx.timezone);
+      const dayKeys = Array.from({ length: 7 }, (_, i) => shiftDate(today, i - 6));
+      const paidByDay = dayKeys.map(day => payments.filter((p: Row) => p.status === "paid" && p.date === day).reduce((sum: number, p: Row) => sum + p.amt, 0));
+      const paidTotal = payments.filter((p: Row) => p.status === "paid").reduce((sum: number, p: Row) => sum + p.amt, 0);
+      const guestStats = guests.map((g: Row) => {
+        const stays = reservations.filter((r: Row) => r.gid === g.id);
+        const spend = payments.filter((p: Row) => p.status === "paid" && stays.some((r: Row) => r.id === p.rid)).reduce((sum: number, p: Row) => sum + p.amt, 0);
+        return { g, stays, spend };
+      });
+      const callToday = calls.filter((c: Row) => localDate(c.started_at, ctx.timezone) === today);
+      const answered = callToday.filter((c: Row) => ["completed", "answered"].includes(String(c.status).toLowerCase()) || Boolean(c.answered_at));
+      const missed = callToday.filter((c: Row) => ["missed", "no_answer", "failed"].includes(String(c.status).toLowerCase()));
+      const pickups = answered.map((c: Row) => Math.max(0, (new Date(c.answered_at || c.started_at).getTime() - new Date(c.started_at).getTime()) / 1000));
+      const avgPickup = pickups.length ? Math.round(pickups.reduce((a: number, b: number) => a + b, 0) / pickups.length) : 0;
+      const properties = await rows(db.from("properties").select("id,name,city,region,timezone_override,currency_override").eq("organization_id", ctx.orgId).eq("status", "active"));
+      const props = properties.filter((p: Row) => ctx.propertyIds.includes(p.id)).map((p: Row) => {
+        const pRooms = rooms.filter((r: Row) => r.property_id === p.id);
+        const pReservations = reservations.filter((r: Row) => r.property_id === p.id);
+        const occupied = pReservations.filter((r: Row) => r.status === "checked_in").length;
+        const occupancy = pRooms.length ? Math.round(occupied / pRooms.length * 100) : 0;
+        const pPaid = payments.filter((pay: Row) => pay.status === "paid" && pReservations.some((r: Row) => r.id === pay.rid)).reduce((sum: number, pay: Row) => sum + pay.amt, 0);
+        const trend = dayKeys.map(day => payments.filter((pay: Row) => pay.status === "paid" && pay.date === day && pReservations.some((r: Row) => r.id === pay.rid)).reduce((sum: number, pay: Row) => sum + pay.amt, 0));
+        const line = "Not tracked";
+        return [p.name, [p.city, p.region].filter(Boolean).join(", ") || "Location not set", occupancy, money(pPaid), line, trend, money(pPaid), "Not tracked", "Not tracked"];
+      });
+      const callsView = calls.map((c: Row) => ({
+        t: localTime(c.started_at, ctx.timezone), n: c.guest_name || "Unknown caller",
+        i: c.caller_e164 || "Phone unavailable", d: duration(c.duration_seconds),
+        by: ["missed", "no_answer", "failed"].includes(String(c.status).toLowerCase()) ? "x" : /human|transfer/i.test(String(c.outcome || "")) ? "hu" : "ai",
+        o: c.outcome || c.summary || "Call record saved", x: [],
+        next: "Transcript messages are not stored in the current database schema."
+      }));
+      const guestView = guestStats.map(({ g, stays, spend }: Row) => ({
+        id: g.id, n: g.name, i: g.phone, g: (g.tags || []).includes("vip") ? "vip" : stays.length > 1 ? "ret" : "new",
+        s: stays.length, sp: String(Math.round(spend * 100) / 100), avg: stays.length ? String(spend / stays.length) : "0",
+        l: stays.sort((a: Row, b: Row) => String(a.from).localeCompare(String(b.from)))[0]?.from || "No upcoming stay",
+        like: g.tags || [], h: []
+      }));
+      const pending = reservations.filter((r: Row) => ["pending", "inquiry"].includes(r.status));
+      const attention = reservations.filter((r: Row) => ["pending", "inquiry"].includes(r.status) || (r.status !== "checked_out" && r.status !== "canceled" && Number(r.total || 0) > 0 && payments.filter((p: Row) => p.rid === r.id && p.status === "paid").reduce((s: number, p: Row) => s + p.amt, 0) * 100 < Number(r.total)));
+      const roomTimeline = rooms.map((room: Row) => [room.no, reservations.filter((r: Row) => r.room === room.id).map((r: Row) => {
+        const start = Math.max(0, Math.min(7, Math.round((new Date(r.from + "T00:00:00").getTime() - new Date(today + "T00:00:00").getTime()) / 86400000)));
+        const end = Math.max(start + 1, Math.min(7, Math.round((new Date(r.to + "T00:00:00").getTime() - new Date(today + "T00:00:00").getTime()) / 86400000)));
+        return [guestView.find((g: Row) => g.id === r.gid)?.n || "Guest", start, end, r.source === "walk_in" ? "ai" : r.status === "pending" ? "p" : ""];
+      })]);
+      const config = receptionist?.configuration || {};
+      const cfg = Object.entries(config).filter(([, value]) => typeof value === "boolean").map(([key, value]) => ["Receptionist", key.replaceAll("_", " "), Number(value), 1, false]);
+      return {
+        ok: true, kpi: {
+          calls: [["Calls today", String(callToday.length), "Live call records", dayKeys.map(day => calls.filter((c: Row) => localDate(c.started_at, ctx.timezone) === day).length)],
+            ["Answered by AI", String(answered.length), "Answered calls", dayKeys.map(day => calls.filter((c: Row) => localDate(c.started_at, ctx.timezone) === day && Boolean(c.answered_at)).length)],
+            ["Avg pickup", answered.length ? avgPickup + "s" : "Not tracked", "Answered calls only", dayKeys.map(() => 0)],
+            ["Missed", String(missed.length), "Missed call records", dayKeys.map(day => calls.filter((c: Row) => localDate(c.started_at, ctx.timezone) === day && ["missed", "no_answer", "failed"].includes(String(c.status).toLowerCase())).length)]],
+          guests: [["Guests", String(guests.length), "Saved guest profiles", dayKeys.map(() => 0)],
+            ["VIP", String(guests.filter((g: Row) => (g.tags || []).includes("vip")).length), "Tagged VIP guests", dayKeys.map(() => 0)],
+            ["Return rate", guests.length ? Math.round(guestStats.filter((x: Row) => x.stays.length > 1).length / guests.length * 100) + "%" : "0%", "More than one reservation", dayKeys.map(() => 0)],
+            ["Paid spend", money(paidTotal), "Paid payments only", paidByDay]],
+          bookings: [["Revenue this week", money(paidByDay.reduce((a, b) => a + b, 0)), "Paid payments only", paidByDay],
+            ["Occupancy", rooms.length ? Math.round(rooms.filter((r: Row) => r.status === "occupied").length / rooms.length * 100) + "%" : "0%", "Room inventory", dayKeys.map(() => 0)],
+            ["Booked by AI", String(reservations.filter((r: Row) => ["voice", "whatsapp"].includes(r.source)).length), "Saved reservations", dayKeys.map(() => 0)],
+            ["Awaiting payment", String(attention.length), "Reservations needing attention", dayKeys.map(() => 0)]]
+        },
+        calls: callsView, guests: guestView, rooms: roomTimeline, attn: pending.map((r: Row) => ["p", r.code || "Reservation needs attention", r.from]),
+        props, cfg, settings: { greeting: receptionist?.greeting || "", language_code: String(receptionist?.language_code || "en-GH").startsWith("en") ? "en" : receptionist.language_code, timezone: receptionist?.timezone || ctx.timezone }
+      };
+    } catch (error) {
+      return { ok: false, why: message(error, "Calls and property data could not be loaded.") };
+    }
+  },
+  async createProperty(input: Row): Promise<Result<{ propertyId: string }>> {
+    try {
+      const ctx = await workspace();
+      const { data: userData, error: userError } = await db.auth.getUser();
+      if (userError || !userData?.user) throw new Error("Your session has expired. Sign in again.");
+      const { data: profile, error: profileError } = await db.from("business_profiles").select("business_type").eq("organization_id", ctx.orgId).maybeSingle();
+      if (profileError) throw profileError;
+      const vertical = profile?.business_type === "real_estate" ? "real_estate" : "hospitality";
+      const propertyType = vertical === "real_estate" ? (input.type === "Villa" ? "villa" : "apartment") : "hotel";
+      const slug = String(input.name || "property").trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90) || "property";
+      const { data: created, error: createError } = await db.rpc("create_property", {
+        p_organization_id: ctx.orgId, p_vertical: vertical, p_name: String(input.name || "").trim(),
+        p_slug: slug + "-" + crypto.randomUUID().slice(0, 8), p_description: String(input.desc || "").trim(),
+        p_city: String(input.loc || "").trim() || null, p_region: null, p_timezone_override: null,
+        p_currency_override: "GHS", p_property_type: propertyType
+      });
+      if (createError) throw createError;
+      const property = Array.isArray(created) ? created[0] : created;
+      if (!property?.id) throw new Error("The property service did not return a property ID.");
+      const { error: updateError } = await db.from("properties").update({
+        listing_type: String(input.type || "Room"), nightly_price_minor: Math.round(Number(input.price || 0) * 100),
+        guest_capacity: Number(input.cap || 1), bedrooms: Number(input.beds || 0), bathrooms: Number(input.baths || 0),
+        size_sqm: Number(input.size || 0) || null, amenities: Array.isArray(input.am) ? input.am : [],
+        is_available: input.avail !== false, status: input.avail === false ? "inactive" : "active"
+      }).eq("id", property.id).eq("organization_id", ctx.orgId);
+      if (updateError) throw updateError;
+      const files: File[] = Array.isArray(input.imgs) ? input.imgs : [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > 20 * 1024 * 1024) {
+          throw new Error("Use JPEG, PNG, WebP or AVIF images up to 20 MB each.");
+        }
+        const path = ctx.orgId + "/" + property.id + "/" + crypto.randomUUID() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const { error: uploadError } = await db.storage.from("property-assets").upload(path, file, { upsert: false, contentType: file.type });
+        if (uploadError) throw uploadError;
+        const { error: mediaError } = await db.from("property_media").insert({
+          organization_id: ctx.orgId, property_id: property.id, room_id: null, real_estate_unit_id: null,
+          bucket_id: "property-assets", storage_path: path, mime_type: file.type, file_size_bytes: file.size,
+          alt_text: String(input.name || "Property") + " · Property photo", display_order: i, is_cover: i === 0, uploaded_by: userData.user.id
+        });
+        if (mediaError) throw mediaError;
+      }
+      return { ok: true, propertyId: property.id };
+    } catch (error) {
+      return { ok: false, why: message(error, "Property could not be created.") };
+    }
+  }
+};
+
+async function initialize() {
+  if (!isSupabaseConfigured || !supabase) throw new Error("VELLARA authentication is not configured.");
+  await workspace();
+  return adapter;
+}
+
+async function workspace(): Promise<{ orgId: string; orgName: string; role: string; propertyIds: string[]; timezone: string }> {
+  if (!isSupabaseConfigured || !supabase) throw new Error("VELLARA database connection is unavailable.");
+  const { data: userData, error: userError } = await db.auth.getUser();
+  if (userError || !userData?.user) {
+    window.location.replace("/");
+    throw new Error("Sign in to open the VELLARA desk.");
+  }
+  const memberships = await rows(db.from("organization_memberships").select("organization_id,role,status").eq("user_id", userData.user.id).eq("status", "active"));
+  if (!memberships.length) throw new Error("This account has no active VELLARA workspace membership.");
+  const orgIds = memberships.map((m: Row) => m.organization_id);
+  const organizations = await rows(db.from("organizations").select("id,name,status").in("id", orgIds).eq("status", "active"));
+  const preferred = localStorage.getItem("vellara.activeWorkspaceId");
+  const org = organizations.find((o: Row) => o.id === preferred) || organizations[0];
+  if (!org) throw new Error("No active VELLARA workspace is available for this account.");
+  localStorage.setItem("vellara.activeWorkspaceId", org.id);
+  const membership = memberships.find((m: Row) => m.organization_id === org.id);
+  const role = String(membership?.role || "");
+  const allProperties = await rows(db.from("properties").select("id,timezone_override").eq("organization_id", org.id).eq("status", "active"));
+  let propertyIds = allProperties.map((p: Row) => p.id);
+  if (role !== "owner") {
+    const assignments = await rows(db.from("property_staff_assignments").select("property_id").eq("organization_id", org.id).eq("user_id", userData.user.id).is("revoked_at", null));
+    const allowed = new Set(assignments.map((a: Row) => a.property_id));
+    propertyIds = propertyIds.filter((id: string) => allowed.has(id));
+  }
+  const timezone = allProperties.find((p: Row) => p.id === propertyIds[0])?.timezone_override || "Africa/Accra";
+  adapter.org.name = String(org.name || "Your workspace");
+  return { orgId: org.id, orgName: adapter.org.name, role, propertyIds, timezone };
+}
+
+async function rows(query: any): Promise<Row[]> {
+  const { data, error } = await query;
+  if (error) throw error;
+  return Array.isArray(data) ? data as Row[] : [];
+}
+async function one(query: any): Promise<Row | null> {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data as Row | null;
+}
+function message(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : (error as any)?.message || fallback;
+}
+function normalizePhone(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length === 10 && digits.startsWith("0")) return "+233" + digits.slice(1);
+  if (digits.startsWith("233")) return "+" + digits;
+  return value.trim();
+}
+function localDate(value: string, timezone: string): string {
+  try { return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value)); }
+  catch { return String(value || "").slice(0, 10); }
+}
+function localTime(value: string, timezone: string): string {
+  try { return new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit" }).format(new Date(value)); }
+  catch { return new Date(value).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); }
+}
+function shiftDate(date: string, days: number): string {
+  const d = new Date(date + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10);
+}
+function duration(seconds: number | null): string {
+  const n = Math.max(0, Number(seconds || 0)); return Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
+}
+function money(amount: number): string {
+  return "GHS " + Number(amount || 0).toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function receiptSnapshot(snapshot: Row): Row {
+  const value = (path: string) => path.split(".").reduce((o: any, k) => o?.[k], snapshot || {});
+  const pick = (...paths: string[]) => paths.map(value).find(v => v !== undefined && v !== null && v !== "") ?? "—";
+  const items = (snapshot?.items || snapshot?.line_items || snapshot?.folio?.items || []) as any[];
+  return {
+    guest: pick("guest.name", "guest_name", "guest"), room: pick("room.name", "unit", "room_name"),
+    from: pick("check_in", "checkIn", "arrival_date"), to: pick("check_out", "checkOut", "departure_date"),
+    items: items.map(item => Array.isArray(item) ? item : [item.label || item.description || "Charge", Number(item.amount || 0)]),
+    paid: Number(pick("total_paid", "total", "amount_paid", "payment.total") || 0),
+    method: pick("payment_method", "paid_via", "payment.method")
+  };
+}
+export { adapter, initialize };
+declare global {
+  interface Window { VellaraAdapter?: typeof adapter; }
+}
