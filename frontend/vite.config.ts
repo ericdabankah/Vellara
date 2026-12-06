@@ -54,7 +54,7 @@ ${animationLayer}
       // Mount the actual Concierge Console markup inside the supplied production
       // shell. Only the hero and live dashboard cards are transplanted: the legacy
       // page's own header, rail and floating dock are deliberately excluded.
-      const legacyStyle = html.match(/<style>([\\s\\S]*?)<\\/style>/);
+      const legacyStyle = html.match(/<style>([\s\S]*?)<\/style>/);
       const railStart = html.indexOf('<aside class="rail"');
       const railEnd = railStart >= 0 ? html.indexOf("</aside>", railStart) + "</aside>".length : -1;
       const heroStart = html.indexOf('<section class="hero" id="hero"');
@@ -72,7 +72,7 @@ ${animationLayer}
         rule.selectors = rule.selectors.map((selector) => {
           const value = selector.trim();
           if (value.startsWith(":root")) return value.replace(/^:root/, "#owner-desk");
-          if (/^(html|body)(?=$|[\\s.:#\\[])/.test(value)) return value.replace(/^(html|body)\\b/, "#owner-desk");
+          if (/^(html|body)(?=$|[\s.:#\\[])/.test(value)) return value.replace(/^(html|body)\\b/, "#owner-desk");
           return "#owner-desk " + value;
         });
       });
@@ -90,7 +90,7 @@ ${animationLayer}
 
       const productionTarget = resolve(process.cwd(), "dist", "desk-production.html");
       let productionHtml = await readFile(productionTarget, "utf8");
-      const slot = /<section id="pg-console">[\\s\\S]*?<\\/section>/;
+      const slot = /<section id="pg-console">[\s\S]*?<\/section>/;
       if (!slot.test(productionHtml)) throw new Error("The production desk Console slot could not be found.");
       productionHtml = productionHtml.replace(slot, `<section id="pg-console">${fragment}</section>`);
       if (!productionHtml.includes('id="vellara-console-styles"')) {
