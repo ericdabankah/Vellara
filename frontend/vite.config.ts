@@ -56,10 +56,13 @@ ${animationLayer}
       const productionTarget = resolve(process.cwd(), "dist", "desk-production.html");
       let productionHtml = await readFile(productionTarget, "utf8");
       const bridgeTag = '<script src="/vellara-adapter-bridge.js"></script>';
-      if (!productionHtml.includes(bridgeTag)) {
-        const firstScript = productionHtml.indexOf("<script");
-        if (firstScript < 0) throw new Error("The production desk has no script insertion point.");
-        productionHtml = productionHtml.slice(0, firstScript) + bridgeTag + productionHtml.slice(firstScript);
+      const adapterTag = '<script type="module" src="/vellara-adapter-browser.js"></script>';
+      const firstScript = productionHtml.indexOf("<script");
+      if (firstScript < 0) throw new Error("The production desk has no script insertion point.");
+      if (!productionHtml.includes(bridgeTag)) productionHtml = productionHtml.slice(0, firstScript) + bridgeTag + productionHtml.slice(firstScript);
+      if (!productionHtml.includes(adapterTag)) {
+        const bridgeEnd = productionHtml.indexOf(bridgeTag) + bridgeTag.length;
+        productionHtml = productionHtml.slice(0, bridgeEnd) + adapterTag + productionHtml.slice(bridgeEnd);
       }
       await writeFile(productionTarget, productionHtml, "utf8");
     },
@@ -81,6 +84,7 @@ export default defineConfig({
         "stays-runtime": "src/stays-runtime.ts",
         "receipt-verify": "src/receipt-verify.ts",
         "vellara-adapter-entry": "src/vellara-adapter-entry.ts",
+        "vellara-adapter-browser": "src/vellara-adapter-browser.ts",
       },
       output: {
         // Keep public entry exports stable: the classic desk bridge imports
