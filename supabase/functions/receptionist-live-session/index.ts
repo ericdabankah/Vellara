@@ -178,6 +178,7 @@ Deno.serve(async (req: Request) => {
 
     const session = {
       model: "gpt-live-1",
+      store: false,
       instructions,
       audio: { output: { voice: "gleam" } },
       delegation: { type: "client", acknowledgement_delay_ms: 650 },
