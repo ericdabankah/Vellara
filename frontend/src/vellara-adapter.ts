@@ -159,7 +159,10 @@ const adapter = {
         return { g, stays, spend };
       });
       const callToday = calls.filter((c: Row) => localDate(c.started_at, ctx.timezone) === today);
-      const answered = callToday.filter((c: Row) => ["completed", "answered"].includes(String(c.status).toLowerCase()) || Boolean(c.answered_at));
+      const answered = callToday.filter((c: Row) =>
+        (["completed", "answered"].includes(String(c.status).toLowerCase()) || Boolean(c.answered_at)) &&
+        !/human|transfer|escalat/i.test(String(c.outcome || ""))
+      );
       const missed = callToday.filter((c: Row) => ["missed", "no_answer", "failed"].includes(String(c.status).toLowerCase()));
       const pickups = answered.map((c: Row) => Math.max(0, (new Date(c.answered_at || c.started_at).getTime() - new Date(c.started_at).getTime()) / 1000));
       const avgPickup = pickups.length ? Math.round(pickups.reduce((a: number, b: number) => a + b, 0) / pickups.length) : 0;
@@ -169,10 +172,10 @@ const adapter = {
         const pReservations = reservations.filter((r: Row) => r.property_id === p.id);
         const occupied = pReservations.filter((r: Row) => r.status === "checked_in").length;
         const occupancy = pRooms.length ? Math.round(occupied / pRooms.length * 100) : 0;
-        const pPaid = payments.filter((pay: Row) => pay.status === "paid" && pReservations.some((r: Row) => r.id === pay.rid)).reduce((sum: number, pay: Row) => sum + pay.amt, 0);
         const trend = dayKeys.map(day => payments.filter((pay: Row) => pay.status === "paid" && pay.date === day && pReservations.some((r: Row) => r.id === pay.rid)).reduce((sum: number, pay: Row) => sum + pay.amt, 0));
+        const weekRevenue = trend.reduce((sum, value) => sum + value, 0);
         const line = "Not tracked";
-        return [p.name, [p.city, p.region].filter(Boolean).join(", ") || "Location not set", occupancy, money(pPaid), line, trend, money(pPaid), "Not tracked", "Not tracked"];
+        return [p.name, [p.city, p.region].filter(Boolean).join(", ") || "Location not set", occupancy, "Not tracked", line, trend, money(weekRevenue), "Not tracked", "Not tracked"];
       });
       const callsView = calls.map((c: Row) => ({
         t: localTime(c.started_at, ctx.timezone), n: c.guest_name || "Unknown caller",
@@ -184,7 +187,7 @@ const adapter = {
       const guestView = guestStats.map(({ g, stays, spend }: Row) => ({
         id: g.id, n: g.name, i: g.phone, g: (g.tags || []).includes("vip") ? "vip" : stays.length > 1 ? "ret" : "new",
         s: stays.length, sp: String(Math.round(spend * 100) / 100), avg: stays.length ? String(spend / stays.length) : "0",
-        l: stays.sort((a: Row, b: Row) => String(a.from).localeCompare(String(b.from)))[0]?.from || "No upcoming stay",
+        l: stays.filter((r: Row) => r.from >= today).sort((a: Row, b: Row) => String(a.from).localeCompare(String(b.from)))[0]?.from || "No upcoming stay",
         like: g.tags || [], h: []
       }));
       const pending = reservations.filter((r: Row) => ["pending", "inquiry"].includes(r.status));
