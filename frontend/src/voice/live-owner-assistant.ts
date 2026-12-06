@@ -331,6 +331,7 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     sessionReady = false;
     starting = false;
     sessionId = "";
+    pendingCloseReason = "";
     toggle.disabled = false;
   };
 
