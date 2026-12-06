@@ -151,9 +151,10 @@ async function openWorkspace(user: { id: string; user_metadata?: Record<string, 
   let workspaces = await loadWorkspaces(user.id);
   if (!workspaces.length) {
     const metadata = user.user_metadata ?? {};
-    const name = String(metadata.full_name ?? metadata.name ?? "").trim();
+    const name = String(metadata.business_name ?? metadata.full_name ?? metadata.name ?? "").trim();
     const businessType = String(metadata.business_type ?? "");
-    if (!name || !["hotel", "real_estate", "other"].includes(businessType)) {
+    const supportedBusinessTypes = ["hotel", "real_estate", "restaurant", "retail", "beauty", "appointments"];
+    if (!name || !supportedBusinessTypes.includes(businessType)) {
       throw new Error("Your account is signed in, but it has no active VELLARA workspace. Ask your workspace owner for an invitation or complete account setup.");
     }
     await createWorkspace(name, businessType);
@@ -236,8 +237,8 @@ $("f2").addEventListener("submit", async (event) => {
   const email = ($("se") as HTMLInputElement).value.trim();
   const password = ($("sp") as HTMLInputElement).value;
   const plan = selectedPlan();
-  if (name.length < 2) return status("serr", "Enter your business or property name.");
-  if (!["hotel", "real_estate", "other"].includes(businessType)) return status("serr", "Choose your business type.");
+  if (name.length < 2) return status("serr", "Enter your business name.");
+  if (!["hotel", "real_estate", "restaurant", "retail", "beauty", "appointments"].includes(businessType)) return status("serr", "Choose a supported business type.");
   if (!validEmail(email)) return status("serr", "Enter a valid email address.");
   if (password.length < 8) return status("serr", "Use a password with at least 8 characters.");
   if (!plan) return status("serr", "Choose an available plan before creating your account.");
