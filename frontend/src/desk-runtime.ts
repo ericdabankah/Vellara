@@ -55,10 +55,10 @@ if (!root) {
     .vellara-command-nav > button:hover { color:#F0B43D !important; background:rgba(224,169,59,.12); transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.12); border-bottom-color:#E0A93B !important; }
     .vellara-command-nav > button:active { transform:translateY(-1px) scale(.985); }
     .vellara-command-nav > button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
-    .rail button[data-v-tooltip] { position:relative; overflow:visible; }
-    .rail button[data-v-tooltip]::after { content:attr(data-v-tooltip); position:absolute; left:calc(100% + 12px); top:50%; transform:translate(4px,-50%); opacity:0; visibility:hidden; pointer-events:none; white-space:nowrap; z-index:10000; padding:8px 11px; border:1px solid rgba(214,176,106,.28); border-radius:9px; background:#171812; color:#F3EEE3; font:600 12px/1.2 Inter,Arial,sans-serif; box-shadow:0 10px 24px rgba(0,0,0,.28); transition:opacity 70ms ease,transform 90ms ease,visibility 70ms ease; }
-    .rail button[data-v-tooltip]:hover::after,.rail button[data-v-tooltip]:focus-visible::after { opacity:1;visibility:visible;transform:translate(0,-50%); }
-    .hero[hidden], .vellara-workspace[hidden] { display:none !important; }
+    #owner-desk .rail button[data-v-tooltip] { position:relative; overflow:visible; }
+    #owner-desk #owner-desk .rail button[data-v-tooltip]::after { content:attr(data-v-tooltip); position:absolute; left:calc(100% + 12px); top:50%; transform:translate(4px,-50%); opacity:0; visibility:hidden; pointer-events:none; white-space:nowrap; z-index:10000; padding:8px 11px; border:1px solid rgba(214,176,106,.28); border-radius:9px; background:#171812; color:#F3EEE3; font:600 12px/1.2 Inter,Arial,sans-serif; box-shadow:0 10px 24px rgba(0,0,0,.28); transition:opacity 70ms ease,transform 90ms ease,visibility 70ms ease; }
+    #owner-desk .rail button[data-v-tooltip]:hover::after,#owner-desk .rail button[data-v-tooltip]:focus-visible::after { opacity:1;visibility:visible;transform:translate(0,-50%); }
+    #owner-desk .hero[hidden], #owner-desk .vellara-workspace[hidden] { display:none !important; }
     .concierge-bars { height:190px; display:flex; align-items:flex-end; gap:10px; padding:12px 8px 0; }
     .concierge-bar-wrap { height:100%; flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; }
     .concierge-bar { display:block; width:min(22px,70%); min-height:3px; border-radius:8px 8px 3px 3px; background:linear-gradient(180deg,var(--ch),var(--cl)); box-shadow:0 0 18px var(--glow); transition:height .35s ease; }
