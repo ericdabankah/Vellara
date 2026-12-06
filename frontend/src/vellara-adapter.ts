@@ -175,7 +175,7 @@ const adapter = {
         const trend = dayKeys.map(day => payments.filter((pay: Row) => pay.status === "paid" && pay.date === day && pReservations.some((r: Row) => r.id === pay.rid)).reduce((sum: number, pay: Row) => sum + pay.amt, 0));
         const weekRevenue = trend.reduce((sum, value) => sum + value, 0);
         const line = "Not tracked";
-        return [p.name, [p.city, p.region].filter(Boolean).join(", ") || "Location not set", occupancy, "Not tracked", line, trend, money(weekRevenue), "Not tracked", "Not tracked"];
+        return [p.name, [p.city, p.region].filter(Boolean).join(", ") || "Location not set", occupancy, "Not tracked", line, trend, money(weekRevenue), "Not tracked", "Not tracked", String(p.id || "")];
       });
       const callsView = calls.map((c: Row) => ({
         t: localTime(c.started_at, ctx.timezone), n: c.guest_name || "Unknown caller",
