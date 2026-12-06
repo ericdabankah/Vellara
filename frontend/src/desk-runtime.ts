@@ -2439,11 +2439,6 @@ const openRoomForm = (preferredPropertyId?:string) => {
     };
     if (isNativeConcierge && (window as any).VP) {
       const vp = (window as any).VP;
-      const money = (minor: number, currency = "GHS") => {
-        if (!Number.isFinite(minor)) return "—";
-        try { return new Intl.NumberFormat("en-GH", { style: "currency", currency: String(currency || "GHS").trim(), maximumFractionDigits: 0 }).format(minor / 100); }
-        catch { return String(Math.round(minor / 100)); }
-      };
       const shortMoney = (minor: number) => Number.isFinite(minor) ? (minor / 100).toLocaleString("en-GH", { maximumFractionDigits: 0 }) : "0";
       const dateLabel = (value: string) => value ? new Date(value + (value.length === 10 ? "T00:00:00" : "")).toLocaleDateString("en-GH", { day: "numeric", month: "short" }) : "—";
       const timeLabel = (value: string) => value ? new Date(value).toLocaleTimeString("en-GH", { hour: "2-digit", minute: "2-digit" }) : "—";
