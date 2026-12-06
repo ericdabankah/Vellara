@@ -175,7 +175,28 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       window.speechSynthesis.speak(utterance);
     }
   };
+  const resolveDeskCommand = (question: string): { tab: string; label: string } | null => {
+    const value = question.toLowerCase().replace(/[.,!?]/g, " ").replace(/\s+/g, " ").trim();
+    if (/\b(open|show|go to|take me to|switch to)\b.*\b(properties|property)\b/.test(value)) return { tab: "properties", label: "properties" };
+    if (/\b(open|show|go to|take me to|switch to)\b.*\b(bookings?|reservations?)\b/.test(value)) return { tab: "bookings", label: "bookings" };
+    if (/\b(open|show|go to|take me to|switch to)\b.*\b(guest inbox|inbox|guests)\b/.test(value)) return { tab: "inbox", label: "guest inbox" };
+    if (/\b(open|show|go to|take me to|switch to)\b.*\b(ai calls?|call records|calls)\b/.test(value)) return { tab: "calls", label: "AI calls and records" };
+    if (/\b(open|show|go to|take me to|switch to)\b.*\b(desk|home|command center)\b/.test(value)) return { tab: "command", label: "the main desk" };
+    return null;
+  };
+
   const ask = async (question: string) => {
+    const deskCommand = resolveDeskCommand(question);
+    if (deskCommand) {
+      processing = true;
+      setState("thinking", "Opening " + deskCommand.label + "…");
+      transcript.textContent = "You asked: " + question;
+      answer.textContent = "Opening " + deskCommand.label + ".";
+      window.dispatchEvent(new CustomEvent("vellara:desk-navigate", { detail: { tab: deskCommand.tab } }));
+      try { await speak("Opening " + deskCommand.label + "."); }
+      finally { processing = false; if (enabled && !callActive()) startRecognition(); }
+      return;
+    }
     const api = (window as any).VellaraAdapter;
     if (!api?.kb?.ask) {
       setState("thinking", "Connecting to your secure VELLARA workspace…");
