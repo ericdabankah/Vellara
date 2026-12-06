@@ -18,10 +18,8 @@
       var exportsFound = mod ? Object.keys(mod).join(", ") : "no module namespace";
       throw new Error("The VELLARA adapter module loaded, but its adapter export is missing. Exports found: " + exportsFound);
     }
-    // Each adapter operation enforces authenticated workspace access and RLS.
-    if (typeof resolved.initialize === "function") {
-      return Promise.resolve(resolved.initialize()).then(function () { return resolved; });
-    }
+    // vellara-adapter-browser initializes the adapter before dispatching ready.
+    // Do not initialize a second time when the bridge receives that event.
     return resolved;
   });
   function invoke(name, args) {
@@ -62,69 +60,7 @@
     note.className = "vd vd-bn";
     note.setAttribute("role", "alert");
     note.textContent = error && error.message ? error.message : "The live Console could not be connected.";
-    slot.replaceChildren(note);
-  }
-
-  function mountLiveConsole() {
-    var slot = document.getElementById("pg-console");
-    if (!slot) return;
-    var frame = document.createElement("iframe");
-    frame.title = "VELLARA live hero stage and Console";
-    frame.loading = "eager";
-    frame.src = "/desk.html?embed=console";
-    frame.style.cssText = "display:block;width:100%;height:920px;border:0;background:transparent;overflow:hidden";
-    frame.setAttribute("scrolling", "no");
-    slot.replaceChildren(frame);
-
-    frame.addEventListener("load", function () {
-      var doc;
-      try { doc = frame.contentDocument; } catch (_) { return; }
-      if (!doc) return;
-      var installed = false;
-      var resize = function () {
-        try {
-          var height = Math.max(560, Math.min(1800, Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight)));
-          frame.style.height = height + "px";
-        } catch (_) {}
-      };
-      var install = function () {
-        if (installed) return true;
-        var app = doc.querySelector(".app");
-        var hero = doc.querySelector("#hero");
-        var grid = doc.querySelector(".grid");
-        var main = doc.querySelector("main");
-        if (!app || !hero || !grid || !main) return false;
-        installed = true;
-        var style = doc.createElement("style");
-        style.textContent = [
-          "html,body{min-height:0!important;margin:0!important;overflow-x:hidden!important}",
-          ".app{display:grid!important;grid-template-columns:minmax(0,1fr)!important;min-height:0!important}",
-          ".rail,.top,#tabs,.vellara-workspace,#vp-root{display:none!important}",
-          "main{grid-column:1!important;grid-row:1!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}",
-          ".hero,.kpis,.grid,.vellara-ops-overview{max-width:none!important}",
-          ".vellara-workspace[hidden],.hero[hidden],.grid[hidden]{display:none!important}",
-          "body{overflow-y:hidden!important}"
-        ].join("");
-        doc.head.appendChild(style);
-        var command = doc.querySelector('#tabs [data-desk-tab="command"]');
-        if (command) command.click();
-        resize();
-        if (doc.defaultView && doc.defaultView.ResizeObserver) {
-          var observer = new doc.defaultView.ResizeObserver(resize);
-          observer.observe(doc.body);
-        }
-        if (doc.defaultView) doc.defaultView.addEventListener("resize", resize);
-        return true;
-      };
-      if (!install() && doc.documentElement && doc.defaultView && doc.defaultView.MutationObserver) {
-        var observer = new doc.defaultView.MutationObserver(function () {
-          if (install()) observer.disconnect();
-        });
-        observer.observe(doc.documentElement, { childList: true, subtree: true });
-      }
-      window.setTimeout(resize, 500);
-      window.setTimeout(resize, 1400);
-    });
+    slot.prepend(note);
   }
 
   function neutralizeBlueTokens() {
