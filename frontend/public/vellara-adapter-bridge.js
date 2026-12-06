@@ -1,6 +1,14 @@
 (function () {
   "use strict";
-  var modulePromise = import("/vellara-adapter-entry.js");
+  var modulePromise = new Promise(function (resolve, reject) {
+    window.addEventListener("vellara:adapter-ready", function (event) {
+      if (event.detail && event.detail.adapter) resolve(event.detail);
+      else reject(new Error("The VELLARA adapter initialized without an adapter instance."));
+    }, { once: true });
+    window.addEventListener("vellara:adapter-error", function (event) {
+      reject(event.detail instanceof Error ? event.detail : new Error("The VELLARA adapter could not initialize."));
+    }, { once: true });
+  });
   var ready = modulePromise.then(function (mod) {
     // Vite normally exposes named exports. Also accept a default-wrapped
     // namespace so a bundler/hosting format change cannot silently break the desk.
