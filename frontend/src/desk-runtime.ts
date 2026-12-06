@@ -2292,7 +2292,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       button.addEventListener("click", () => commandNav?.querySelector<HTMLElement>(`[data-desk-tab="${tab}"]`)?.click());
       return button;
     };
-    ensureDeskRailEntry("guests", "Guests", railIcon('<circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c.8-3 3.2-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/>'));
+    ensureDeskRailEntry("inbox", "Guests", railIcon('<circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c.8-3 3.2-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/>'));
     ensureDeskRailEntry("bookings", "Bookings", railIcon('<rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M3 8.5h14M7 2v4M13 2v4"/>'));
     ensureDeskRailEntry("frontdesk", "Front Desk", railIcon('<path d="M3 16h14M5 16v-5a5 5 0 0110 0v5M10 4V2.5M8.5 2.5h3"/>'));
   }
