@@ -265,7 +265,7 @@ const paint=()=>{
  el.innerHTML=hd('Control','Settings','How the receptionist behaves and when it hands over to you')+
  '<div class="ck-seg st-tabs" role="tablist" aria-label="Settings sections">'+TABS.map(([key,label])=>'<button type="button" role="tab" id="st-tab-'+key+'" data-st="'+key+'" aria-selected="'+(ST.tab===key)+'" tabindex="'+(ST.tab===key?0:-1)+'" class="'+(ST.tab===key?'a':'')+'">'+label+'</button>').join('')+'</div>'+
  '<div class="st" role="tabpanel" aria-labelledby="st-tab-'+ST.tab+'">'+views[ST.tab]()+'</div>'+
- (ST.notice?'<div class="st-note" role="status">Settings saved</div>':'')+
+
  '<div class="vp-bar'+(ST.dirty?' on':'')+'" id="vp-bar" role="status"><span id="st-save-message">'+(ST.saving?'Saving…':'Unsaved changes')+'</span><button class="btn o" type="button" data-x '+(ST.saving?'disabled':'')+'>Discard</button><button class="btn" type="button" data-s '+(ST.saving||!ST.dirty?'disabled':'')+'>Save</button></div>';
  const greeting=$('#st-g',el);
  if(greeting){
@@ -273,6 +273,13 @@ const paint=()=>{
   sync();greeting.oninput=event=>{ST.greeting=event.target.value;sync();dirty()};
  }
  try{history.replaceState(null,'','#settings/'+ST.tab)}catch(error){}
+};
+const showSavedToast=()=>{
+ let toast=$('#toast');
+ if(!toast){toast=document.createElement('div');toast.id='toast';toast.className='ck-toast';toast.setAttribute('role','status');document.body.append(toast)}
+ toast.textContent='Settings saved';toast.classList.add('on');
+ if(toast.__vellaraSettingsTimer)clearTimeout(toast.__vellaraSettingsTimer);
+ toast.__vellaraSettingsTimer=setTimeout(()=>toast.classList.remove('on'),3200);
 };
 const save=async()=>{
  const clean=String(ST.greeting||'').trim(),message=$('#st-save-message',el);
@@ -285,7 +292,7 @@ const save=async()=>{
  try{
   await saveHook({greeting:clean,language_code:ST.languageCode});
   DATA.settings=Object.assign({},DATA.settings,{greeting:clean,language_code:ST.languageCode});
-  ST.savedGreeting=clean;ST.savedLanguage=ST.languageCode;ST.greeting=clean;ST.dirty=false;ST.saving=false;ST.notice=true;paint();
+  ST.savedGreeting=clean;ST.savedLanguage=ST.languageCode;ST.greeting=clean;ST.dirty=false;ST.saving=false;ST.notice=false;paint();showSavedToast();
  }catch(error){
   ST.saving=false;if(message)message.textContent=error&&error.message?String(error.message):'Settings could not be saved. Try again.';
   el.querySelectorAll('#vp-bar button').forEach(button=>button.disabled=false);
