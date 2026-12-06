@@ -1865,10 +1865,17 @@ document.head.append(propertyFormThemeStyles);
     const template = getBusinessTemplate(businessType);
     const workspaceName = String((window as any).__vellaraWorkspaceName || "Your business");
     const styleId = "vellara-template-preparation-style";
+    document.documentElement.classList.add("vellara-template-workspace");
     if (!document.getElementById(styleId)) {
       const style = document.createElement("style");
       style.id = styleId;
       style.textContent = `
+        /* A non-hospitality workspace must never inherit the hotel navigation shell. */
+        html.vellara-template-workspace .rail,
+        html.vellara-template-workspace #tabs,
+        html.vellara-template-workspace .top #qw,
+        html.vellara-template-workspace .top #rs { display:none !important; }
+        html.vellara-template-workspace .top .tr { gap:10px; }
         .vellara-template-preparation{max-width:980px;margin:clamp(28px,7vh,76px) auto;padding:clamp(22px,5vw,48px);border:1px solid #D8C59B;border-radius:22px;background:#FFFEFB;box-shadow:0 18px 50px rgba(27,48,36,.08);color:#17382D}
         .vellara-template-preparation .kicker{font:750 10px/1.3 Inter,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#936719}
         .vellara-template-preparation h1{font:600 clamp(28px,4vw,42px)/1.1 Fraunces,Georgia,serif;margin:14px 0 12px}
