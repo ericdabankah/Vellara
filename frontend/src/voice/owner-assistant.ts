@@ -86,7 +86,6 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   let processing = false;
   let waitingForQuestion = false;
   let recognition: RecognitionInstance | null = null;
-  let activeUtterance = false;
 
   const callActive = () => {
     const state = String(hero.dataset.callState || "");
@@ -108,9 +107,6 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "en-GH";
     utterance.rate = 1;
-    activeUtterance = true;
-    utterance.onend = () => { activeUtterance = false; };
-    utterance.onerror = () => { activeUtterance = false; };
     window.speechSynthesis.speak(utterance);
   };
   const ask = async (question: string) => {
@@ -209,7 +205,6 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     pausedForCall = true;
     stopRecognition();
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    activeUtterance = false;
     if (enabled) setState("paused", "Paused while a guest call is active");
   };
   const resumeAfterCall = () => {
