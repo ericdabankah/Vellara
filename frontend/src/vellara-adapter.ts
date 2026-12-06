@@ -23,9 +23,8 @@ const adapter = {
         return { ok: false, why: message(error, "The recording could not be transcribed.") };
       }
     },
-    async speak(text: string, voice = "hannah"): Promise<Result<{ audio_base64: string; mime_type: string; model: string }>> {
+    async speak(text: string, voice = "autumn"): Promise<Result<{ audio_base64: string; mime_type: string; model: string }>> {
       try {
-        await workspace();
         const speech = String(text || "").trim();
         if (!speech || speech.length > 200) throw new Error("Spoken responses must be between 1 and 200 characters.");
         const form = new FormData();
