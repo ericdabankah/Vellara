@@ -8,10 +8,6 @@ type RecognitionInstance = {
   start(): void; stop(): void; abort(): void;
 };
 
-declare global {
-  interface Window { VellaraAdapter?: any; __vellaraAdapterReady?: Promise<unknown>; }
-}
-
 export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement): void {
   const style = document.createElement("style");
   style.textContent = `
@@ -110,10 +106,10 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     window.speechSynthesis.speak(utterance);
   };
   const ask = async (question: string) => {
-    const api = window.VellaraAdapter;
+    const api = (window as any).VellaraAdapter;
     if (!api?.kb?.ask) {
       setState("thinking", "Connecting to your secure VELLARA workspace…");
-      try { await window.__vellaraAdapterReady; } catch { /* surfaced below */ }
+      try { await (window as any).__vellaraAdapterReady; } catch { /* surfaced below */ }
     }
     const adapter = window.VellaraAdapter;
     if (!adapter?.kb?.ask) {
