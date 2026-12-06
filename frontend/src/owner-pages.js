@@ -42,17 +42,24 @@ P.calls=el=>{const S=st.calls,L=DATA.calls.filter(c=>(S.f==='all'||c.by===S.f)&&
 el.innerHTML=hd('Front desk','Calls','Every conversation the receptionist and your team handled',`<button class="btn o">Export</button>`)+kp('calls',1)+`<div class="vp-tb"><input class="vp-q" placeholder="Search callers or topics" value="${S.q}">${sg([['all','All'],['x','Missed / failed']],S.f)}</div><div class="vp-ms"><div class="card">${L.map(x=>`<div class="vp-r ${x===c?'s':''}" data-i="${DATA.calls.indexOf(x)}"><span class="vp-d ${x.by==='hu'?'':x.by}"></span><div><b>${x.n}</b><small>${x.i}</small></div><div class="e">${x.t} · ${x.d}<br><span class="vp-t ${x.by==='ai'?'ai':x.by==='x'?'x':''}">${x.o}</span></div></div>`).join('')||'<small>No calls match.</small>'}</div>${c?`<div class="card"><div class="vp-dh"><div class="vp-av">${c.n[0]}</div><div><b>${c.n}</b><small>${c.t} · ${c.i}</small></div><span class="vp-t ${c.by==='ai'?'ai':c.by==='x'?'x':''}">${c.by==='ai'?'AI handled':c.by==='hu'?'Front desk':'Missed'}</span></div>${wave(c.by==='ai',c.d)}<div class="vp-tx">${c.x.map(([w,t,m])=>`<p class="${w}"><span>${{ai:'Receptionist',hu:'Front desk',g:'Guest'}[w]} · ${t}</span>${m}</p>`).join('')}</div><div class="vp-ac"><span class="vp-t q">${c.next}</span><button class="btn o" style="margin-left:auto">Open guest</button><button class="btn">Call back</button></div></div>`:''}</div>`};
 P.guests=el=>{
  const workspaceId=localStorage.getItem("vellara.activeWorkspaceId")||"";
- el.innerHTML=hd('People','Guest profiles','Saved guests and their stay history')+'<div class="card" style="padding:18px;color:var(--mut)">Loading guest records…</div>';
+ const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const heading=()=>hd("People","Guest profiles","Saved guests and their stay history");
+ el.innerHTML=heading()+'<div class="card" style="padding:18px;color:var(--mut)">Loading guest records…</div>';
  const load=async()=>{
-  if(!workspaceId){el.innerHTML=hd('People','Guest profiles','Saved guests and their stay history')+'<div class="card">Select an active workspace to view guests.</div>';return;}
+  if(!workspaceId){el.innerHTML=heading()+'<div class="card">Select an active workspace to view guests.</div>';return;}
   const [g,r]=await Promise.all([
    supabase.from("guests").select("id,guest_code,full_name,phone_e164,email,source,created_at").eq("organization_id",workspaceId).order("created_at",{ascending:false}).limit(200),
-   supabase.from("reservations").select("id,guest_id,status,total_amount_minor").eq("organization_id",workspaceId)
+   supabase.from("reservations").select("id,guest_id,status").eq("organization_id",workspaceId).limit(1000)
   ]);
-  if(g.error||r.error){el.innerHTML=hd('People','Guest profiles','Saved guests and their stay history')+'<div class="card">Guest records could not be loaded. Refresh and try again.</div>';return;}
-  const reservations=r.data||[];
-  const rows=(g.data||[]).map(guest=>{const stays=reservations.filter(x=>x.guest_id===guest.id);return {...guest,stays:stays.length,active:stays.filter(x=>['confirmed','checked_in'].includes(x.status)).length};});
-  el.innerHTML=hd('People','Guest profiles','Saved guests and their stay history')+`<div class="vp-kpi-grid"><div class="card"><small>Guest profiles</small><b class="serif">${rows.length}</b></div><div class="card"><small>With reservations</small><b class="serif">${rows.filter(x=>x.stays>0).length}</b></div><div class="card"><small>Active stays</small><b class="serif">${rows.reduce((n,x)=>n+x.active,0)}</b></div></div><div class="card" style="padding:0;overflow:hidden">${rows.length?rows.map(g=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;border-bottom:1px solid var(--line)"><div><b>${g.full_name}</b><small style="display:block;color:var(--mut);margin-top:4px">${g.guest_code||"Guest reference pending"} · ${g.phone_e164||g.email||"No contact saved"}</small></div><div style="text-align:right"><b>${g.stays} stay(s)</b><small style="display:block;color:var(--mut);margin-top:4px">${g.source||"Desk"}</small></div></div>`).join(""):'<div style="padding:28px;text-align:center;color:var(--mut)">No guest profiles have been recorded yet.</div>'}</div>`;
+  if(g.error||r.error){const issue=g.error||r.error;el.innerHTML=heading()+'<div class="vp-state error" role="alert">Guest records could not be loaded: '+esc(issue.message||"Database request failed")+(issue.code?' ('+esc(issue.code)+')':'')+'</div>';return;}
+  const reservations=r.data||[],rows=(g.data||[]).map(guest=>{
+   const stays=reservations.filter(item=>item.guest_id===guest.id);
+   return {...guest,stays:stays.length,active:stays.filter(item=>["confirmed","checked_in"].includes(String(item.status||"").toLowerCase())).length};
+  });
+  const whatsapp=rows.filter(item=>String(item.source||"").toLowerCase().includes("whatsapp")).length;
+  const voice=rows.filter(item=>String(item.source||"").toLowerCase().includes("voice")).length;
+  const withReservations=rows.filter(item=>item.stays>0).length;
+  el.innerHTML=heading()+'<div class="vp-kpi-grid card"><div class="vp-kpi"><small>Guest profiles</small><b>'+rows.length+'</b><span>Saved guest contacts</span></div><div class="vp-kpi"><small>WhatsApp</small><b>'+whatsapp+'</b><span>WhatsApp-sourced profiles</span></div><div class="vp-kpi"><small>Voice</small><b>'+voice+'</b><span>Voice-sourced profiles</span></div><div class="vp-kpi"><small>With reservations</small><b>'+withReservations+'</b><span>Guests with saved stays</span></div></div><div class="card vp-guest-list" style="padding:0;overflow:hidden">'+(rows.length?rows.map(guest=>'<div class="vp-guest-row"><div><b>'+esc(guest.full_name||"Guest")+'</b><small>'+esc(guest.guest_code||"Guest reference pending")+' · '+esc(guest.phone_e164||guest.email||"No contact saved")+'</small></div><div class="vp-guest-count"><b>'+guest.stays+' stay(s)</b><small>'+esc(guest.source||"Owner desk")+'</small></div></div>').join(""):'<div class="vp-state">No guest profiles have been recorded yet.</div>')+'</div>';
  };
  void load();
 };
@@ -88,12 +95,18 @@ P.bookings=el=>{
  const load=async()=>{
   if(!workspaceId){render([],[],"Select an active workspace to view bookings.");return;}
   render([],[]);
-  const [roomResult,reservationResult]=await Promise.all([
-   supabase.from("rooms").select("id,room_number,room_type,status").eq("organization_id",workspaceId).order("room_number",{ascending:true}),
-   supabase.from("reservations").select("id,room_id,confirmation_code,status,source,arrival_date,departure_date,total_amount_minor,currency,guest:guests(full_name,phone_e164),room:rooms(id,room_number,room_type)").eq("organization_id",workspaceId).lte("arrival_date",days[6]).gte("departure_date",today).order("arrival_date",{ascending:true}).limit(250)
+  const [roomResult,reservationResult,guestResult]=await Promise.all([
+   supabase.from("rooms").select("id,property_id,room_number,room_type,status").eq("organization_id",workspaceId).order("room_number",{ascending:true}),
+   supabase.from("reservations").select("id,property_id,room_id,guest_id,confirmation_code,status,source,arrival_date,departure_date,total_amount_minor,currency").eq("organization_id",workspaceId).lte("arrival_date",days[6]).gte("departure_date",today).order("arrival_date",{ascending:true}).limit(250),
+   supabase.from("guests").select("id,full_name,phone_e164").eq("organization_id",workspaceId).limit(1000)
   ]);
-  if(roomResult.error||reservationResult.error){render([],[],"Bookings could not be loaded. Check workspace access and refresh.");return;}
-  render(roomResult.data||[],reservationResult.data||[]);
+  const failed=[roomResult,reservationResult,guestResult].find(result=>result.error);
+  if(failed?.error){const issue=failed.error;render([],[],"Bookings could not be loaded: "+(issue.message||"Database request failed")+(issue.code?" ("+issue.code+")":""));return;}
+  const guestById=new Map((guestResult.data||[]).map(guest=>[guest.id,guest]));
+  const roomById=new Map((roomResult.data||[]).map(room=>[room.id,room]));
+  const hydrated=(reservationResult.data||[]).map(item=>({...item,guest:guestById.get(item.guest_id)||null,room:roomById.get(item.room_id)||null}));
+
+  render(roomResult.data||[],hydrated);
  };
  void load();
 };
