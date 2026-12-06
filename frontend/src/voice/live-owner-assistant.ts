@@ -84,7 +84,7 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
 
   const audio = document.createElement("audio");
   audio.autoplay = true;
-  audio.playsInline = true;
+  audio.setAttribute("playsinline", "");
   audio.setAttribute("aria-label", "VELLARA voice output");
   audio.style.position = "absolute";
   audio.style.width = "1px";
