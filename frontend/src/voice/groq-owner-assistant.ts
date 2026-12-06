@@ -1,0 +1,404 @@
+type SpeechRecognitionLike = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  maxAlternatives: number;
+  onresult: ((event: any) => void) | null;
+  onerror: ((event: any) => void) | null;
+  onend: (() => void) | null;
+  onstart: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+};
+
+type DeskCommand = { tab: string; label: string };
+
+export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement): void {
+  if (hero.querySelector(".vellara-owner-voice")) return;
+
+  const Recognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+  const style = document.createElement("style");
+  style.textContent = `
+    .vellara-owner-voice{position:absolute;z-index:4;right:26px;top:22px;width:min(360px,calc(100% - 40px));color:var(--htx);font-family:inherit;pointer-events:none}
+    .vellara-owner-voice-toggle{display:inline-flex;align-items:center;gap:8px;margin-bottom:8px;padding:8px 12px;border:1px solid var(--hbd);border-radius:999px;background:var(--hbg);color:var(--htx);font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;cursor:pointer;pointer-events:auto;box-shadow:var(--hsh);transition:transform .18s ease,border-color .18s ease}
+    .vellara-owner-voice-toggle:hover{transform:translateY(-2px);border-color:var(--hac)}
+    .vellara-owner-voice-toggle:disabled{opacity:.6;cursor:wait}
+    .vellara-owner-voice-panel{display:block;margin-top:0;padding:13px 15px;border:1px solid var(--hbd);border-radius:16px;background:var(--hbg);color:var(--htx);box-shadow:var(--hsh);backdrop-filter:blur(14px);pointer-events:auto}
+    .vellara-owner-voice-status{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--hac);font-weight:750}
+    .vellara-owner-voice-transcript{margin-top:7px;color:var(--h70);font-size:11px;line-height:1.5;overflow-wrap:anywhere;max-height:58px;overflow:auto}
+    .vellara-owner-voice-answer{margin-top:8px;color:var(--htx);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:132px;overflow:auto}
+    .vellara-owner-voice-footnote{margin-top:8px;color:var(--h70);font-size:9px;line-height:1.45}
+    .vellara-owner-voice[data-state="listening"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hdot);box-shadow:0 0 0 4px var(--hchipbg);vertical-align:1px}
+    .vellara-owner-voice[data-state="thinking"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hac);vertical-align:1px}
+    .vellara-owner-voice[data-state="speaking"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hdot);box-shadow:0 0 0 4px var(--hchipbg);vertical-align:1px}
+    #hero[data-owner-assistant-state="listening"] #orb{animation:vellara-groq-listening 2.8s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(214,176,106,.34))}
+    #hero[data-owner-assistant-state="thinking"] #orb{animation:vellara-groq-thinking .9s ease-in-out infinite;filter:brightness(1.12) drop-shadow(0 0 20px rgba(214,176,106,.5))}
+    #hero[data-owner-assistant-state="speaking"] #orb{animation:vellara-groq-speaking .72s ease-in-out infinite;filter:brightness(1.2) drop-shadow(0 0 24px rgba(214,176,106,.62))}
+    @keyframes vellara-groq-listening{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+    @keyframes vellara-groq-thinking{0%,100%{transform:scale(.99)}50%{transform:scale(1.025)}}
+    @keyframes vellara-groq-speaking{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+    @media(max-width:760px){.vellara-owner-voice{right:14px;top:12px;width:min(310px,calc(100% - 28px))}.vellara-owner-voice-panel{padding:10px 12px}}
+    @media(prefers-reduced-motion:reduce){.vellara-owner-voice *{animation:none!important;transition:none!important}}
+  `;
+  document.head.append(style);
+
+  const host = document.createElement("section");
+  host.className = "vellara-owner-voice";
+  host.dataset.state = "idle";
+  host.setAttribute("aria-label", "VELLARA voice assistant");
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "vellara-owner-voice-toggle";
+  const toggleLabel = document.createElement("span");
+  toggleLabel.textContent = "Enable VELLARA voice";
+  toggle.append(toggleLabel);
+
+  const panel = document.createElement("div");
+  panel.className = "vellara-owner-voice-panel";
+  const status = document.createElement("div");
+  status.className = "vellara-owner-voice-status";
+  status.setAttribute("aria-live", "polite");
+  status.textContent = "VELLARA ready";
+  const transcript = document.createElement("div");
+  transcript.className = "vellara-owner-voice-transcript";
+  transcript.textContent = Recognition
+    ? "Select Enable once, allow microphone access, then say “Hey VELLARA”. You can keep talking until you tell her to stop."
+    : "Voice input is not supported in this browser. Open the desk in the latest Chrome or Edge.";
+  const answer = document.createElement("div");
+  answer.className = "vellara-owner-voice-answer";
+  const footnote = document.createElement("div");
+  footnote.className = "vellara-owner-voice-footnote";
+  footnote.textContent = "Groq handles VELLARA's answers. Your browser handles listening and spoken voice; no OpenAI API session is opened.";
+  panel.append(status, transcript, answer, footnote);
+  host.append(toggle, panel);
+  hero.append(host);
+
+  let recognition: SpeechRecognitionLike | null = null;
+  let enabled = false;
+  let engaged = false;
+  let recognitionRunning = false;
+  let processing = false;
+  let pausedForCall = false;
+  let restartTimer: number | null = null;
+  let conversationId: string | null = null;
+  let destroyed = false;
+  let speechQueue: string[] = [];
+  let speaking = false;
+  let lastSpeechAt = 0;
+
+  const activeCall = () => {
+    const state = String(hero.dataset.callState || "");
+    return Boolean(state && !["idle", "ended", "missed", "failed", "transferred"].includes(state));
+  };
+
+  const setState = (state: string, label: string) => {
+    host.dataset.state = state;
+    hero.dataset.ownerAssistantState = state;
+    status.textContent = label;
+    toggleLabel.textContent = enabled ? "Turn voice off" : "Enable VELLARA voice";
+    toggle.setAttribute("aria-label", enabled ? "Turn VELLARA microphone off" : "Enable VELLARA microphone");
+  };
+
+  const storageKey = () => {
+    let workspace = "active";
+    try { workspace = localStorage.getItem("vellara.activeWorkspaceId") || "active"; } catch { /* storage is optional */ }
+    return "vellara.ownerConversationId:" + workspace;
+  };
+  try { conversationId = localStorage.getItem(storageKey()); } catch { conversationId = null; }
+
+  const saveConversation = (id: string | null) => {
+    conversationId = id;
+    try {
+      if (id) localStorage.setItem(storageKey(), id);
+      else localStorage.removeItem(storageKey());
+    } catch { /* conversation persistence still works server-side */ }
+  };
+
+  const pickVoice = (): SpeechSynthesisVoice | null => {
+    const voices = window.speechSynthesis?.getVoices?.() || [];
+    const english = voices.filter((voice) => /^en([-_]|$)/i.test(voice.lang));
+    const preferred = english.find((voice) => /female|samantha|aria|jenny|zira|susan|hazel|libby|google uk english female|google us english/i.test(voice.name));
+    return preferred || english.find((voice) => /en-GB|en_GB/i.test(voice.lang)) || english[0] || voices[0] || null;
+  };
+
+  const speakNext = () => {
+    if (speaking || !speechQueue.length || !window.speechSynthesis || destroyed) return;
+    const text = speechQueue.shift() || "";
+    if (!text) { speakNext(); return; }
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voice = pickVoice();
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice?.lang || "en-GB";
+    utterance.rate = 1.02;
+    utterance.pitch = 1.06;
+    utterance.volume = 1;
+    speaking = true;
+    setState("speaking", "VELLARA speaking");
+    utterance.onend = () => {
+      speaking = false;
+      if (speechQueue.length) speakNext();
+      else if (enabled && !processing) {
+        setState("listening", engaged ? "VELLARA is listening" : "Say “Hey VELLARA”");
+        scheduleRecognition();
+      }
+    };
+    utterance.onerror = () => {
+      speaking = false;
+      speechQueue = [];
+      if (enabled && !processing) {
+        setState("listening", "VELLARA is listening");
+        scheduleRecognition();
+      }
+    };
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const speak = (text: string) => {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    const chunks: string[] = [];
+    let remaining = clean;
+    while (remaining.length > 220) {
+      let split = remaining.lastIndexOf(". ", 220);
+      if (split < 90) split = remaining.lastIndexOf(", ", 220);
+      if (split < 90) split = remaining.lastIndexOf(" ", 220);
+      if (split < 1) split = 220;
+      chunks.push(remaining.slice(0, split + (remaining[split] === "." ? 1 : 0)).trim());
+      remaining = remaining.slice(split + 1).trim();
+    }
+    if (remaining) chunks.push(remaining);
+    speechQueue.push(...chunks);
+    speakNext();
+  };
+
+  const stopSpeech = () => {
+    speechQueue = [];
+    speaking = false;
+    try { window.speechSynthesis?.cancel(); } catch { /* browser voice may already be idle */ }
+  };
+
+  const stopRecognition = () => {
+    if (restartTimer !== null) {
+      window.clearTimeout(restartTimer);
+      restartTimer = null;
+    }
+    try { recognition?.stop(); } catch { /* already stopped */ }
+  };
+
+  const scheduleRecognition = (delay = 180) => {
+    if (!enabled || pausedForCall || activeCall() || speaking || processing || destroyed || !recognition) return;
+    if (restartTimer !== null) window.clearTimeout(restartTimer);
+    restartTimer = window.setTimeout(() => {
+      restartTimer = null;
+      if (!enabled || pausedForCall || activeCall() || speaking || processing || recognitionRunning) return;
+      try { recognition?.start(); } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (!/already started/i.test(message)) {
+          setState("paused", "Microphone needs attention");
+          transcript.textContent = "The browser could not restart listening. Turn voice off and enable it again.";
+        }
+      }
+    }, delay);
+  };
+
+  const normalize = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, " ").replace(/\s+/g, " ").trim();
+  const stopCommand = (value: string) => /^(?:hey )?vellara?\s+(?:please )?(?:stop listening|pause listening|go quiet|take a break|microphone off|turn (?:the )?microphone off|turn off (?:the )?mic|mute (?:the )?microphone|go to sleep|sleep|that's all|thats all|we are done|we're done|goodbye|stop)$/.test(normalize(value))
+    || /^(?:stop listening|pause listening|go quiet|take a break|microphone off|turn (?:the )?microphone off|turn off (?:the )?mic|mute (?:the )?microphone|go to sleep|sleep|that's all|thats all|we are done|we're done|goodbye|stop)$/.test(normalize(value));
+
+  const deskCommand = (question: string): DeskCommand | null => {
+    const value = normalize(question);
+    if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(properties|property)\b/.test(value)) return { tab: "properties", label: "properties" };
+    if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(bookings?|reservations?)\b/.test(value)) return { tab: "bookings", label: "bookings" };
+    if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(guest inbox|inbox|guests)\b/.test(value)) return { tab: "inbox", label: "guest inbox" };
+    if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(ai calls?|call records|calls)\b/.test(value)) return { tab: "calls", label: "AI calls and records" };
+    if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(desk|home|command center|main desk)\b/.test(value)) return { tab: "command", label: "the main desk" };
+    return null;
+  };
+
+  const handleQuestion = async (question: string) => {
+    if (processing || !question.trim()) return;
+    processing = true;
+    stopRecognition();
+    const started = performance.now();
+    setState("thinking", "Checking your workspace…");
+    transcript.textContent = "You: " + question;
+    answer.textContent = "";
+    speak("Let me check that for you.");
+    try {
+      const adapter = (window as any).VellaraAdapter;
+      if (!adapter?.assistant?.answerOperational || !adapter?.assistant?.recordTurn || !adapter?.kb?.ask) {
+        throw new Error("VELLARA's secure workspace connection is not ready. Refresh the desk and try again.");
+      }
+      const command = deskCommand(question);
+      let reply = "";
+      if (command) {
+        window.dispatchEvent(new CustomEvent("vellara:desk-navigate", { detail: { tab: command.tab } }));
+        reply = "Opening " + command.label + ".";
+        const saved = await adapter.assistant.recordTurn(question, reply, conversationId);
+        if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id);
+        else if (!saved?.ok) throw new Error(saved?.why || "The navigation worked, but I could not save this conversation turn.");
+      } else {
+        const operational = await adapter.assistant.answerOperational(question);
+        if (!operational?.ok) throw new Error(String(operational?.why || "I could not retrieve the live workspace figures."));
+        if (operational.matched) {
+          reply = String(operational.answer || "I could not verify that figure.");
+          const saved = await adapter.assistant.recordTurn(question, reply, conversationId);
+          if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id);
+          else if (!saved?.ok) throw new Error(saved?.why || "I could not save this conversation turn.");
+        } else {
+          const result = await adapter.kb.ask(question, { conversation_id: conversationId });
+          if (!result?.ok) throw new Error(String(result?.why || "I could not verify an answer from the business knowledge."));
+          reply = String(result.answer || "I could not find a verified answer.");
+          if (result.needs_human) reply += " A team member should verify this.";
+          if (result.conversation_id) saveConversation(String(result.conversation_id));
+        }
+      }
+      answer.textContent = reply;
+      const elapsed = ((performance.now() - started) / 1000).toFixed(1);
+      host.dataset.lastResponseSeconds = elapsed;
+      console.info("[VELLARA voice] request completed", { seconds: elapsed, route: command ? "navigation" : "workspace-or-Groq" });
+      stopSpeech();
+      speak(reply);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "I could not complete that request.";
+      answer.textContent = message;
+      stopSpeech();
+      speak("I'm sorry, " + message);
+    } finally {
+      processing = false;
+      if (enabled && !pausedForCall && !activeCall()) scheduleRecognition(250);
+      if (!speaking && enabled) setState("listening", engaged ? "VELLARA is listening" : "Say “Hey VELLARA”");
+    }
+  };
+
+  const onFinalTranscript = (raw: string) => {
+    const heard = raw.trim();
+    if (!heard) return;
+    transcript.textContent = "Heard: " + heard;
+    if (stopCommand(heard)) {
+      enabled = false;
+      engaged = false;
+      stopRecognition();
+      stopSpeech();
+      setState("paused", "Microphone off");
+      transcript.textContent = "VELLARA has stopped listening. Select Enable VELLARA voice when you want to talk again.";
+      return;
+    }
+    if (!engaged) {
+      const match = heard.match(/\b(?:hey\s+)?vellara\b[,:]?\s*(.*)$/i);
+      if (!match) return;
+      engaged = true;
+      const remainder = String(match[1] || "").trim();
+      if (!remainder) {
+        setState("speaking", "VELLARA is ready");
+        speak("I'm here. What can I help you with?");
+        return;
+      }
+      void handleQuestion(remainder);
+      return;
+    }
+    void handleQuestion(heard);
+  };
+
+  const buildRecognition = () => {
+    if (!Recognition) return;
+    const instance = new Recognition() as SpeechRecognitionLike;
+    instance.continuous = true;
+    instance.interimResults = false;
+    instance.lang = "en-GH";
+    instance.maxAlternatives = 1;
+    instance.onstart = () => {
+      recognitionRunning = true;
+      if (enabled && !processing && !speaking) setState("listening", engaged ? "VELLARA is listening" : "Say “Hey VELLARA”");
+    };
+    instance.onresult = (event: any) => {
+      const result = event.results?.[event.resultIndex];
+      if (result?.isFinal && result[0]?.transcript) onFinalTranscript(String(result[0].transcript));
+    };
+    instance.onerror = (event: any) => {
+      const code = String(event?.error || "");
+      if (["no-speech", "aborted"].includes(code)) return;
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        enabled = false;
+        setState("paused", "Microphone permission blocked");
+        transcript.textContent = "Allow microphone access for this site in your browser settings, then enable voice again.";
+        return;
+      }
+      console.warn("[VELLARA voice] speech recognition error", code);
+      if (enabled) scheduleRecognition(650);
+    };
+    instance.onend = () => {
+      recognitionRunning = false;
+      if (enabled && !processing && !speaking && !pausedForCall && !activeCall()) scheduleRecognition(220);
+    };
+    recognition = instance;
+  };
+
+  const pauseForGuestCall = () => {
+    if (!enabled || pausedForCall) return;
+    pausedForCall = true;
+    stopRecognition();
+    stopSpeech();
+    setState("paused", "Voice paused during guest call");
+  };
+  const resumeAfterGuestCall = () => {
+    if (!enabled || !pausedForCall || activeCall()) return;
+    pausedForCall = false;
+    setState("listening", "VELLARA is listening");
+    scheduleRecognition(350);
+  };
+  const callObserver = new MutationObserver(() => {
+    if (activeCall()) pauseForGuestCall();
+    else resumeAfterGuestCall();
+  });
+  callObserver.observe(hero, { attributes: true, attributeFilter: ["data-call-state"] });
+
+  toggle.addEventListener("click", () => {
+    if (!Recognition) return;
+    if (enabled) {
+      enabled = false;
+      engaged = false;
+      pausedForCall = false;
+      stopRecognition();
+      stopSpeech();
+      setState("paused", "Microphone off");
+      transcript.textContent = "VELLARA has stopped listening. Select Enable VELLARA voice to start again.";
+      return;
+    }
+    buildRecognition();
+    if (!recognition) return;
+    enabled = true;
+    engaged = false;
+    if (activeCall()) {
+      pausedForCall = true;
+      setState("paused", "Voice will start after the guest call");
+      return;
+    }
+    setState("thinking", "Requesting microphone access…");
+    try {
+      recognition.start();
+      setState("listening", "Say “Hey VELLARA”");
+      speak("Hello, I'm VELLARA. How can I help you today?");
+    } catch (error) {
+      enabled = false;
+      const message = error instanceof Error ? error.message : "Microphone could not be started.";
+      setState("paused", "Microphone unavailable");
+      transcript.textContent = message;
+    }
+  });
+
+  window.addEventListener("pagehide", () => {
+    destroyed = true;
+    enabled = false;
+    stopRecognition();
+    stopSpeech();
+    callObserver.disconnect();
+    style.remove();
+  }, { once: true });
+
+  if (!Recognition) toggle.disabled = true;
+  setState("idle", "VELLARA ready");
+  summary.addEventListener("vellara:owner-assistant-open", () => host.classList.add("is-open"));
+}
