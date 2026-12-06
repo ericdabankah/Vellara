@@ -104,33 +104,48 @@ if (fragmentMode) {
   syncTheme();
   new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-  // Route the production shell's visible dock into the hidden Console nav.
-  // The dock's own legacy click handlers are stopped so two page systems never
-  // compete for the same click.
-  const dock = document.getElementById("dock");
-  const dockTabs: Record<string, string> = {
-    console: "command",
-    calls: "calls",
-    guests: "inbox",
-    "guest inbox": "inbox",
-    bookings: "bookings",
-    "front desk": "frontdesk",
-    properties: "properties",
-    settings: "settings",
+  // Route every production-shell navigation surface into the single live Console state.
+  const shellTabMap: Record<string, string> = {
+    console: "command", dashboard: "command", calls: "calls",
+    "ai calls & records": "calls", "ai call records": "calls",
+    guests: "inbox", "guest inbox": "inbox", bookings: "bookings",
+    "front desk": "frontdesk", properties: "properties", settings: "settings",
   };
-  dock?.addEventListener("click", (event) => {
+  const routeShellControl = (event: Event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
     const button = target.closest<HTMLButtonElement>("button");
     if (!button) return;
-    const label = (button.title || button.getAttribute("aria-label") || button.textContent || "").trim().toLowerCase();
-    const tab = dockTabs[label];
+    const label = (button.title || button.getAttribute("aria-label") || button.textContent || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const tab = shellTabMap[label];
     if (!tab) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    dock.querySelectorAll("button").forEach((item) => item.classList.toggle("on", item === button));
-    nav.querySelector<HTMLButtonElement>(`[data-desk-tab="${tab}"]`)?.click();
-  }, true);
+    nav.querySelector<HTMLButtonElement>('[data-desk-tab="' + tab + '"]')?.click();
+  };
+  const shellRail = document.querySelector<HTMLElement>("body > .app > .rail, .app > .rail");
+  const shellDock = document.getElementById("dock");
+  const shellOperations = document.getElementById("opm");
+  const shellSlim = document.getElementById("sx");
+  [shellRail, shellDock, shellOperations, shellSlim].forEach((surface) => {
+    surface?.addEventListener("click", routeShellControl, true);
+  });
+  const syncShellActiveState = () => {
+    const active = nav.querySelector<HTMLButtonElement>("[data-desk-tab].on")?.dataset.deskTab || "";
+    const labels: Record<string, string> = { command: "console", calls: "calls", inbox: "guests", bookings: "bookings", frontdesk: "front desk", properties: "properties", settings: "settings" };
+    const activeLabel = labels[active] || "";
+    [shellRail, shellDock, shellOperations, shellSlim].forEach((surface) => {
+      surface?.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
+        const label = (button.title || button.getAttribute("aria-label") || button.textContent || "").trim().toLowerCase().replace(/\s+/g, " ");
+        button.classList.toggle("on", label === activeLabel || (active === "calls" && label === "ai calls & records") || (active === "inbox" && label === "guest inbox"));
+      });
+    });
+  };
+  nav.addEventListener("click", (event) => {
+    if ((event.target as Element | null)?.closest("button[data-desk-tab]")) requestAnimationFrame(syncShellActiveState);
+  });
+  new MutationObserver(syncShellActiveState).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  syncShellActiveState();
 } else {
   const themeButton = document.getElementById("th");
   themeButton?.addEventListener("click", () => {
