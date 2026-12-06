@@ -161,7 +161,13 @@ async function openWorkspace(user: { id: string; user_metadata?: Record<string, 
     workspaces = await loadWorkspaces(user.id);
   }
   if (!workspaces.length) throw new Error("Your account is authenticated, but no active workspace is available yet.");
-  const workspace = workspaces[0];
+  // The owner login should always open the VELLARA hospitality test desk first.
+  // Workspace switching remains available inside the Desk; alphabetical ordering
+  // must never make Dark Dev the accidental default on sign-in.
+  const preferredWorkspace = workspaces.find((item) => item.businessType === "hotel");
+  const rememberedWorkspaceId = window.localStorage.getItem("vellara.activeWorkspaceId");
+  const rememberedWorkspace = workspaces.find((item) => item.id === rememberedWorkspaceId);
+  const workspace = preferredWorkspace ?? rememberedWorkspace ?? workspaces[0];
   window.localStorage.setItem("vellara.activeWorkspaceId", workspace.id);
   grantAndOpen(workspace.name);
 }
