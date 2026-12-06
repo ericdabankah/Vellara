@@ -1,25 +1,41 @@
 import "./owner-pages";
 import "./lib/supabase";
 
-const root = document.querySelector<HTMLElement>(".app");
-const main = document.querySelector<HTMLElement>("main");
-const nav = document.querySelector<HTMLElement>(".rail");
+const fragment = document.querySelector<HTMLElement>("#owner-desk[data-vellara-console-fragment]");
+const app = fragment
+  ? fragment.querySelector<HTMLElement>(".app")
+  : document.querySelector<HTMLElement>(".app");
+const root = fragment ?? app;
+const main = app?.querySelector<HTMLElement>("main");
+const nav = app?.querySelector<HTMLElement>(".rail");
+const fragmentMode = Boolean(fragment);
 
-if (!root || !main || !nav) {
+if (!root || !app || !main || !nav) {
   throw new Error("VELLARA Concierge layout could not be prepared for its live workspace.");
 }
 
-// The uploaded Concierge HTML remains untouched in public/. This bridge maps
-// its native elements to the stable hooks expected by the existing desk runtime.
+// In production-shell mode, only the Console content is mounted here. The
+// supplied shell owns the visible header, navigation, dock and theme control.
 root.id = "owner-desk";
 root.dataset.conciergeNative = "true";
 main.id = "command-main";
 nav.id = "tabs";
 
-const destinations = ["command", "calls", "inbox", "bookings", "properties"];
-nav.querySelectorAll<HTMLButtonElement>("button").forEach((button, index) => {
+const tabForLabel: Record<string, string> = {
+  console: "command",
+  calls: "calls",
+  guests: "inbox",
+  "guest inbox": "inbox",
+  bookings: "bookings",
+  properties: "properties",
+  settings: "settings",
+};
+nav.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
   button.type = "button";
-  button.dataset.deskTab = destinations[index] ?? "command";
+  const label = (button.title || button.getAttribute("aria-label") || button.textContent || "").trim().toLowerCase();
+  const tab = tabForLabel[label];
+  if (tab) button.dataset.deskTab = tab;
+  else button.removeAttribute("data-desk-tab");
 });
 
 const addWorkflowNav = (tab: string, label: string, svg: string) => {
@@ -45,12 +61,25 @@ settingsButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill
 nav.append(settingsButton);
 
 const conciergeStyle = document.createElement("style");
-conciergeStyle.textContent = `
-  /* Keep the existing rail visually unchanged while anchoring it to the viewport. */
+conciergeStyle.textContent = fragmentMode ? `
+  #owner-desk .app{display:block!important;grid-template-columns:minmax(0,1fr)!important;min-height:0!important;width:100%!important}
+  #owner-desk .rail{display:none!important}
+  #owner-desk main{display:block!important;grid-column:1!important;grid-row:1!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  #owner-desk .hero[hidden],#owner-desk .grid[hidden],#owner-desk .vellara-workspace[hidden],#owner-desk .vp[hidden]{display:none!important}
+  #owner-desk #vp-root.vp{grid-column:1/-1;width:100%;max-width:none;min-width:0;margin:0;padding:24px clamp(24px,3vw,52px) 80px;box-sizing:border-box}
+  #owner-desk #vp-root .vp-pg{width:100%;min-width:0}
+  #owner-desk #vp-root .vp-k{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  #owner-desk #vp-root .vp-k .card{min-height:128px;padding:22px 24px}
+  #owner-desk #vp-root .vp-k b{font-size:34px}
+  #owner-desk #vp-root .vp-ms{grid-template-columns:minmax(0,1.2fr) minmax(340px,1fr);gap:22px}
+  #owner-desk #vp-root .vp-pg2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}
+  #owner-desk #vp-root .vp-bl{grid-template-columns:minmax(0,2fr) minmax(300px,.9fr);gap:22px}
+  @media(max-width:1000px){#owner-desk #vp-root .vp-k{grid-template-columns:repeat(2,minmax(0,1fr))}#owner-desk #vp-root .vp-ms,#owner-desk #vp-root .vp-bl{grid-template-columns:1fr}}
+  @media(max-width:720px){#owner-desk #vp-root.vp{padding:18px 0 24px}#owner-desk #vp-root .vp-k{grid-template-columns:repeat(2,minmax(0,1fr))}#owner-desk #vp-root .vp-ms,#owner-desk #vp-root .vp-bl,#owner-desk #vp-root .vp-sl{grid-template-columns:1fr}}
+` : `
   .app{grid-template-columns:84px minmax(0,1fr);align-items:start}
   .rail{position:fixed!important;inset:0 auto 0 0;width:84px;height:100vh;min-height:100vh;z-index:60;overflow-y:auto;overscroll-behavior:contain}
   main{grid-column:2;min-width:0;max-width:none;width:100%;box-sizing:border-box}
-  /* Native hidden attributes must win over the desk's display:grid/flex rules. */
   .hero[hidden],.grid[hidden],.vellara-workspace[hidden],.vp[hidden]{display:none!important}
   #vp-root.vp{grid-column:1/-1;width:100%;max-width:none;min-width:0;margin:0;padding:24px clamp(24px,3vw,52px) 80px;box-sizing:border-box}
   #vp-root .vp-pg{width:100%;min-width:0}
@@ -64,75 +93,93 @@ conciergeStyle.textContent = `
   .rail .vellara-settings-nav{margin-top:auto}
   .rail button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   .rail button[aria-current="page"]{color:var(--gold);background:var(--s1)}
-  @media(max-width:1000px){
-    #vp-root .vp-k{grid-template-columns:repeat(2,minmax(0,1fr))}
-    #vp-root .vp-ms,#vp-root .vp-bl{grid-template-columns:1fr}
-  }
-  @media(max-width:720px){
-    .app{grid-template-columns:1fr}
-    .rail{display:flex!important;position:fixed!important;z-index:60;left:12px;right:12px;bottom:12px;top:auto;inset:auto 12px 12px;height:62px;min-height:62px;width:auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:2px;padding:6px 8px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);box-shadow:var(--sh);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-    .rail .logo{display:none}
-    .rail .vellara-settings-nav{margin-top:0;margin-left:auto;flex:0 0 40px}.rail button{flex:0 0 40px;width:40px;height:44px}
-    main{grid-column:1;padding:16px 16px 92px!important}
-    #vp-root.vp{padding:18px 0 96px}
-    #vp-root .vp-k{grid-template-columns:repeat(2,minmax(0,1fr))}
-    #vp-root .vp-ms,#vp-root .vp-bl,#vp-root .vp-sl{grid-template-columns:1fr}
-  }
+  @media(max-width:1000px){#vp-root .vp-k{grid-template-columns:repeat(2,minmax(0,1fr))}#vp-root .vp-ms,#vp-root .vp-bl{grid-template-columns:1fr}}
+  @media(max-width:720px){.app{grid-template-columns:1fr}.rail{display:flex!important;position:fixed!important;z-index:60;left:12px;right:12px;bottom:12px;top:auto;inset:auto 12px 12px;height:62px;min-height:62px;width:auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:2px;padding:6px 8px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);box-shadow:var(--sh);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.rail .logo{display:none}.rail .vellara-settings-nav{margin-top:0;margin-left:auto;flex:0 0 40px}.rail button{flex:0 0 40px;width:40px;height:44px}main{grid-column:1;padding:16px 16px 92px!important}#vp-root.vp{padding:18px 0 96px}#vp-root .vp-k{grid-template-columns:repeat(2,minmax(0,1fr))}#vp-root .vp-ms,#vp-root .vp-bl,#vp-root .vp-sl{grid-template-columns:1fr}}
 `;
 document.head.append(conciergeStyle);
 
-const themeButton = document.getElementById("th");
-themeButton?.addEventListener("click", () => {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  try { window.localStorage.setItem("vl-theme", next); } catch { /* Storage can be unavailable in private contexts. */ }
-});
-try {
-  window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", (event) => {
-    if (!window.localStorage.getItem("vl-theme")) document.documentElement.dataset.theme = event.matches ? "light" : "dark";
+if (fragmentMode) {
+  const syncTheme = () => { root.dataset.theme = document.documentElement.dataset.theme || "light"; };
+  syncTheme();
+  new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // Route the production shell's visible dock into the hidden Console nav.
+  // The dock's own legacy click handlers are stopped so two page systems never
+  // compete for the same click.
+  const dock = document.getElementById("dock");
+  const dockTabs: Record<string, string> = {
+    console: "command",
+    calls: "calls",
+    guests: "inbox",
+    "guest inbox": "inbox",
+    bookings: "bookings",
+    properties: "properties",
+    settings: "settings",
+  };
+  dock?.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest<HTMLButtonElement>("button");
+    if (!button) return;
+    const label = (button.title || button.getAttribute("aria-label") || button.textContent || "").trim().toLowerCase();
+    const tab = dockTabs[label];
+    if (!tab) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    dock.querySelectorAll("button").forEach((item) => item.classList.toggle("on", item === button));
+    nav.querySelector<HTMLButtonElement>(`[data-desk-tab="${tab}"]`)?.click();
+  }, true);
+} else {
+  const themeButton = document.getElementById("th");
+  themeButton?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { window.localStorage.setItem("vl-theme", next); } catch { /* Storage can be unavailable in private contexts. */ }
   });
-} catch { /* Older browsers may not support media-query change listeners. */ }
+  try {
+    window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", (event) => {
+      if (!window.localStorage.getItem("vl-theme")) document.documentElement.dataset.theme = event.matches ? "light" : "dark";
+    });
+  } catch { /* Older browsers may not support media-query change listeners. */ }
 
-const workspaceTitle = document.querySelector<HTMLElement>(".top h2");
-if (workspaceTitle) workspaceTitle.textContent = "Your workspace";
-const receptionistStatus = document.querySelector<HTMLElement>(".top .tr > .pill:last-child");
-if (receptionistStatus) receptionistStatus.hidden = true;
+  const workspaceTitle = document.querySelector<HTMLElement>(".top h2");
+  if (workspaceTitle) workspaceTitle.textContent = "Your workspace";
+  const receptionistStatus = document.querySelector<HTMLElement>(".top .tr > .pill:last-child");
+  if (receptionistStatus) receptionistStatus.hidden = true;
+}
 
-const heroChip = document.getElementById("chip");
+const heroChip = root.querySelector<HTMLElement>("#chip");
 if (heroChip) heroChip.textContent = "LOADING WORKSPACE";
-const heroTitle = document.getElementById("h1");
+const heroTitle = root.querySelector<HTMLElement>("#h1");
 if (heroTitle) heroTitle.textContent = "Preparing your desk";
-const heroSubtitle = document.getElementById("h2");
+const heroSubtitle = root.querySelector<HTMLElement>("#h2");
 if (heroSubtitle) heroSubtitle.textContent = "";
-const heroCaption = document.getElementById("mt");
+const heroCaption = root.querySelector<HTMLElement>("#mt");
 if (heroCaption) heroCaption.textContent = "Connecting to your live workspace records";
-const heroTimerLabel = document.getElementById("tl");
+const heroTimerLabel = root.querySelector<HTMLElement>("#tl");
 if (heroTimerLabel) heroTimerLabel.textContent = "Checking workspace";
-const arrivalsList = document.querySelector<HTMLElement>(".arr");
+const arrivalsList = root.querySelector<HTMLElement>(".arr");
 if (arrivalsList) {
   arrivalsList.id = "arrivals";
   arrivalsList.replaceChildren();
 }
-for (const id of ["lines", "need", "recs", "chart"]) {
-  document.getElementById(id)?.replaceChildren();
-}
+for (const id of ["lines", "need", "recs", "chart"]) root.querySelector(`#${id}`)?.replaceChildren();
 for (const id of ["ln", "nn", "cvn"]) {
-  const node = document.getElementById(id);
+  const node = root.querySelector<HTMLElement>(`#${id}`);
   if (node) node.textContent = "";
 }
-document.querySelectorAll<HTMLElement>(".kp .dl, .kp svg").forEach((node) => node.remove());
+root.querySelectorAll<HTMLElement>(".kp .dl, .kp svg").forEach((node) => node.remove());
 
-const occupancyRate = document.querySelector<HTMLElement>(".gauge .v");
+const occupancyRate = root.querySelector<HTMLElement>(".gauge .v");
 if (occupancyRate) { occupancyRate.id = "occupancy-rate"; occupancyRate.textContent = "—"; }
-const occupancyStats = document.querySelectorAll<HTMLElement>(".gs b");
+const occupancyStats = root.querySelectorAll<HTMLElement>(".gs b");
 if (occupancyStats[0]) { occupancyStats[0].id = "occupancy-rooms"; occupancyStats[0].textContent = "—"; }
 if (occupancyStats[1]) { occupancyStats[1].id = "occupancy-adr"; occupancyStats[1].textContent = "—"; }
 if (occupancyStats[2]) { occupancyStats[2].id = "occupancy-arrivals"; occupancyStats[2].textContent = "0"; }
 
-
 // The prototype's local call simulator is not an operational control surface.
 // Real call state is rendered from Supabase by desk-runtime.ts.
-const controls = document.getElementById("ac");
+const controls = root.querySelector<HTMLElement>("#ac");
 if (controls) {
   controls.setAttribute("aria-hidden", "true");
   controls.style.display = "none";
