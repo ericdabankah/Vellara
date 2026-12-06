@@ -123,13 +123,35 @@
       api.org.name = mod.adapter.org.name;
       var org = document.getElementById("org");
       if (org) org.textContent = api.org.name;
-      var publish = function (input) { return invoke("properties.create", [input]); };
+      var publish = async function (input) {
+        var result = await invoke("properties.create", [input]);
+        if (!result || !result.ok) {
+          var status = document.getElementById("st");
+          if (status) status.textContent = result && result.why ? result.why : "Property could not be saved.";
+        }
+        return result;
+      };
       if (window.APanel) window.APanel.onPublish = publish;
       window.__vellaraSaveOwnerSettings = async function () {
         throw new Error("Not connected yet. Receptionist settings are read-only until an approved server-side save operation is available.");
       };
       return api.vp.load().then(function (data) {
-        if (!data || !data.ok || !window.VPData) return;
+        if (!window.VPData) return;
+        if (!data || !data.ok) {
+          Object.assign(window.VPData, {
+            kpi: { calls: [], guests: [], bookings: [] },
+            calls: [], guests: [], rooms: [], attn: [], props: [], cfg: [],
+            settings: { greeting: "", language_code: "en", timezone: "Africa/Accra" }
+          });
+          var host = document.getElementById("vp-root");
+          if (host) {
+            var note = document.createElement("div");
+            note.className = "vd-bn";
+            note.textContent = data && data.why ? data.why : "Calls and property data are not connected yet.";
+            host.prepend(note);
+          }
+          return;
+        }
         Object.assign(window.VPData, data);
         var current = (window.location.hash || "").slice(1);
         if (["calls", "properties", "settings"].includes(current) && window.VP) window.VP.go(current);
