@@ -49,7 +49,7 @@ const adapter = {
         ok: true,
         org: { name: ctx.orgName },
         rooms: roomRows.map((r: Row) => ({
-          id: r.id, no: [r.room_number, r.room_type].filter(Boolean).join(" · "),
+          id: r.id, property_id: r.property_id, no: [r.room_number, r.room_type].filter(Boolean).join(" · "),
           cap: Number(r.capacity || 1), rate: Number(r.nightly_rate_minor || 0), status: r.status
         })),
         guests: guestRows.map((g: Row) => ({
