@@ -83,6 +83,9 @@ export default defineConfig({
         "vellara-adapter": "src/vellara-adapter.ts",
       },
       output: {
+        // Keep public entry exports stable: the classic desk bridge imports
+        // the adapter by its documented names ("adapter", "initialize").
+        minifyInternalExports: false,
         entryFileNames: "[name].js",
         chunkFileNames: "assets/[name]-[hash].js",
       },
