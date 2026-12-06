@@ -9,8 +9,7 @@ const adapter = {
     try {
       const ctx = await workspace();
       const propertyIds = ctx.propertyIds;
-      const [propertyRows, roomRows, guestRows, reservationRows, folioRows, receiptRows, activityRows, passRows] = await Promise.all([
-        propertyIds.length ? rows(db.from("properties").select("id,name,vertical,property_type,city,region,timezone_override,currency_override,status,nightly_price_minor,guest_capacity,bedrooms,bathrooms,size_sqm,amenities,description,is_available").eq("organization_id", ctx.orgId).in("id", propertyIds)) : Promise.resolve([]),
+      const [roomRows, guestRows, reservationRows, folioRows, receiptRows, activityRows, passRows] = await Promise.all([
         propertyIds.length ? rows(db.from("rooms").select("id,property_id,room_number,room_type,capacity,nightly_rate_minor,currency,status").eq("organization_id", ctx.orgId).in("property_id", propertyIds)) : Promise.resolve([]),
         rows(db.from("guests").select("id,full_name,phone_e164,tags,source,notes,created_at").eq("organization_id", ctx.orgId).order("created_at", { ascending: false }).limit(500)),
         propertyIds.length ? rows(db.from("reservations").select("id,property_id,confirmation_code,guest_id,room_id,status,source,arrival_date,departure_date,total_amount_minor,discount_amount_minor,discount_reason,created_at").eq("organization_id", ctx.orgId).in("property_id", propertyIds).order("arrival_date", { ascending: false }).limit(500)) : Promise.resolve([]),
@@ -22,8 +21,6 @@ const adapter = {
       const folioIds = folioRows.map((x: Row) => x.id);
       const paymentRows = folioIds.length ? await rows(db.from("payments").select("id,folio_id,method,amount,status,created_at").eq("organization_id", ctx.orgId).in("folio_id", folioIds).order("created_at", { ascending: false }).limit(1000)) : [];
       const folioById = new Map(folioRows.map((x: Row) => [x.id, x]));
-      const guestById = new Map(guestRows.map((x: Row) => [x.id, x]));
-      const roomById = new Map(roomRows.map((x: Row) => [x.id, x]));
       const reservations = reservationRows.map((r: Row) => ({
         id: r.id, code: r.confirmation_code || "", gid: r.guest_id || "", room: r.room_id || "",
         status: r.status, source: r.source, from: r.arrival_date, to: r.departure_date,
