@@ -51,7 +51,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authorization = req.headers.get("authorization") ?? "";
-    const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
     if (!token) return respond(401, { error: "Sign in to test the AI receptionist." }, origin);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
