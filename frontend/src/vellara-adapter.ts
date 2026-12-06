@@ -6,6 +6,40 @@ const db: any = supabase;
 const adapter = {
   org: { name: "Vellara" },
   assistant: {
+    async transcribe(audio: Blob): Promise<Result<{ text: string; model: string }>> {
+      try {
+        await workspace();
+        if (!(audio instanceof Blob) || audio.size < 1024 || audio.size > 24 * 1024 * 1024) {
+          throw new Error("Record a question between 1 KB and 24 MB.");
+        }
+        const form = new FormData();
+        form.append("action", "transcribe");
+        form.append("audio", audio, "vellara-question.webm");
+        const { data, error } = await db.functions.invoke("receptionist-voice", { body: form });
+        if (error) throw error;
+        if (!data?.ok || typeof data.text !== "string") throw new Error(String(data?.error || "The recording could not be transcribed."));
+        return { ok: true, text: data.text, model: String(data.model || "whisper-large-v3-turbo") };
+      } catch (error) {
+        return { ok: false, why: message(error, "The recording could not be transcribed.") };
+      }
+    },
+    async speak(text: string, voice = "hannah"): Promise<Result<{ audio_base64: string; mime_type: string; model: string }>> {
+      try {
+        await workspace();
+        const speech = String(text || "").trim();
+        if (!speech || speech.length > 200) throw new Error("Spoken responses must be between 1 and 200 characters.");
+        const form = new FormData();
+        form.append("action", "speak");
+        form.append("text", speech);
+        form.append("voice", voice);
+        const { data, error } = await db.functions.invoke("receptionist-voice", { body: form });
+        if (error) throw error;
+        if (!data?.ok || typeof data.audio_base64 !== "string") throw new Error(String(data?.error || "Speech could not be generated."));
+        return { ok: true, audio_base64: data.audio_base64, mime_type: String(data.mime_type || "audio/wav"), model: String(data.model || "canopylabs/orpheus-v1-english") };
+      } catch (error) {
+        return { ok: false, why: message(error, "Speech could not be generated.") };
+      }
+    },
     async answerOperational(query: string): Promise<Result<{ matched: boolean; answer: string; source: string }>> {
       try {
         const question = String(query || "").trim();
