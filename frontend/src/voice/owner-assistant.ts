@@ -25,6 +25,10 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     .vellara-owner-voice-transcript{margin-top:9px;color:rgba(244,241,234,.7);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
     .vellara-owner-voice-answer{margin-top:9px;color:#F4F1EA;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;max-height:132px;overflow:auto}
     .vellara-owner-voice-hint{margin-top:10px;color:rgba(244,241,234,.48);font-size:9px;line-height:1.5}
+    .vellara-owner-voice-record{display:flex;gap:7px;margin-top:11px}
+    .vellara-owner-voice-record button{height:34px;padding:0 11px;border:1px solid rgba(224,169,59,.45);border-radius:8px;background:rgba(224,169,59,.12);color:#F4F1EA;font:650 10px Inter,Arial,sans-serif;cursor:pointer}
+    .vellara-owner-voice-record button:disabled{opacity:.42;cursor:not-allowed}
+    .vellara-owner-voice[data-state="recording"] .vellara-owner-voice-dot{background:#D66C61;box-shadow:0 0 0 4px rgba(214,108,97,.18)}
     .vellara-owner-voice-input{display:flex;gap:7px;margin-top:11px}
     .vellara-owner-voice-input input{width:100%;min-width:0;height:36px;border:1px solid rgba(244,241,234,.2);border-radius:8px;background:rgba(255,255,255,.07);color:#fff;padding:0 10px;font:11px Inter,Arial,sans-serif}
     .vellara-owner-voice-input input:focus{outline:2px solid rgba(224,169,59,.55);outline-offset:1px}
@@ -61,6 +65,16 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   const hint = document.createElement("div");
   hint.className = "vellara-owner-voice-hint";
   hint.textContent = "Groq answers saved business knowledge. Arrivals, collected payments, pending bookings, call activity and occupancy use live workspace records.";
+  const recordControls = document.createElement("div");
+  recordControls.className = "vellara-owner-voice-record";
+  const recordButton = document.createElement("button");
+  recordButton.type = "button";
+  recordButton.textContent = "Record a question";
+  const stopButton = document.createElement("button");
+  stopButton.type = "button";
+  stopButton.textContent = "Stop & ask";
+  stopButton.disabled = true;
+  recordControls.append(recordButton, stopButton);
   const manual = document.createElement("form");
   manual.className = "vellara-owner-voice-input";
   const input = document.createElement("input");
@@ -72,7 +86,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   send.type = "submit";
   send.textContent = "Ask";
   manual.append(input, send);
-  panel.append(status, transcript, answer, hint, manual);
+  panel.append(status, transcript, answer, hint, recordControls, manual);
   host.append(toggle, panel);
   hero.append(host);
 
@@ -81,7 +95,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   let pausedForCall = false;
   let processing = false;
   let waitingForQuestion = false;
-  let recognition: RecognitionInstance | null = null;
+  let recognition: RecognitionInstance | null = null;\n  let recorder: MediaRecorder | null = null;\n  let recordingStream: MediaStream | null = null;\n  let recordingChunks: BlobPart[] = [];\n  let activeAudio: HTMLAudioElement | null = null;
 
   const callActive = () => {
     const state = String(hero.dataset.callState || "");
@@ -97,13 +111,37 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     try { recognition.stop(); } catch { /* already stopped */ }
     recognition = null;
   };
-  const speak = (text: string) => {
-    if (!("speechSynthesis" in window) || callActive()) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-GH";
-    utterance.rate = 1;
-    window.speechSynthesis.speak(utterance);
+  const speak = async (text: string) => {
+    if (callActive()) return;
+    const adapter = window.VellaraAdapter;
+    const spoken = String(text || "").trim().slice(0, 200);
+    if (!spoken) return;
+    if (adapter?.assistant?.speak) {
+      const result = await adapter.assistant.speak(spoken, "hannah");
+      if (result?.ok && result.audio_base64) {
+        try {
+          const binary = atob(result.audio_base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          const url = URL.createObjectURL(new Blob([bytes], { type: result.mime_type || "audio/wav" }));
+          const audio = new Audio(url);
+          activeAudio = audio;
+          await new Promise<void>((resolve) => {
+            const finish = () => { URL.revokeObjectURL(url); if (activeAudio === audio) activeAudio = null; resolve(); };
+            audio.onended = finish;
+            audio.onerror = finish;
+            audio.play().catch(finish);
+          });
+          return;
+        } catch { /* use browser speech as a fallback */ }
+      }
+    }
+    if ("speechSynthesis" in window && !callActive()) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(spoken);
+      utterance.lang = "en-GH";
+      window.speechSynthesis.speak(utterance);
+    }
   };
   const ask = async (question: string) => {
     const api = (window as any).VellaraAdapter;
@@ -126,7 +164,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       if (operational && !operational.ok) throw new Error(String(operational.why || "Live workspace figures could not be retrieved."));
       if (operational?.matched) {
         answer.textContent = String(operational.answer || "No verified operational answer is available.") + "\\n\\nSource: " + String(operational.source || "workspace records");
-        if (!callActive()) speak(String(operational.answer || ""));
+        if (!callActive()) await speak(String(operational.answer || ""));
         return;
       }
       const result = await adapter.kb.ask(question);
@@ -137,7 +175,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       }
       if (result.needs_human) answer.textContent += "\nA team member should verify this.";
       if (result.model) answer.textContent += "\n\nAI engine: Groq · " + result.model;
-      if (!callActive()) speak(String(result.answer || ""));
+      if (!callActive()) await speak(String(result.answer || ""));
     } catch (error) {
       answer.textContent = error instanceof Error ? error.message : "VELLARA could not answer right now.";
     } finally {
@@ -208,6 +246,9 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     pausedForCall = true;
     stopRecognition();
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    activeAudio?.pause();
+    activeAudio = null;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
     if (enabled) setState("paused", "Paused while a guest call is active");
   };
   const resumeAfterCall = () => {
@@ -221,6 +262,72 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   });
   callObserver.observe(hero, { attributes: true, attributeFilter: ["data-call-state"] });
 
+  recordButton.addEventListener("click", async () => {
+    if (callActive() || processing || recorder) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      transcript.textContent = "Audio recording is not supported in this browser. Use the question box below.";
+      return;
+    }
+    try {
+      recordingStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      stopRecognition();
+      recordingChunks = [];
+      const preferredType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+      recorder = new MediaRecorder(recordingStream, preferredType ? { mimeType: preferredType } : undefined);
+      recorder.ondataavailable = (event) => { if (event.data.size) recordingChunks.push(event.data); };
+      recorder.onstop = async () => {
+        const recorded = new Blob(recordingChunks, { type: recorder?.mimeType || "audio/webm" });
+        recorder = null;
+        recordingStream?.getTracks().forEach((track) => track.stop());
+        recordingStream = null;
+        recordButton.disabled = false;
+        stopButton.disabled = true;
+        if (recorded.size < 1024) {
+          setState("idle", "Recording too short");
+          transcript.textContent = "I didn't capture enough audio. Record your question again.";
+          return;
+        }
+        processing = true;
+        setState("thinking", "Groq Whisper is transcribing…");
+        try {
+          const result = await window.VellaraAdapter?.assistant?.transcribe(recorded);
+          if (!result?.ok) throw new Error(String(result?.why || "The recording could not be transcribed."));
+          const question = String(result.text || "").trim();
+          if (question.length < 2) throw new Error("No clear question was detected.");
+          processing = false;
+          await ask(question);
+        } catch (error) {
+          processing = false;
+          answer.textContent = error instanceof Error ? error.message : "The recording could not be transcribed.";
+          if (enabled && !callActive()) startRecognition();
+          else setState("idle", "Assistant ready");
+        }
+      };
+      recorder.start(250);
+      recordButton.disabled = true;
+      stopButton.disabled = false;
+      host.classList.add("is-open");
+      toggle.setAttribute("aria-expanded", "true");
+      setState("recording", "Recording. Stop when your question is complete.");
+      transcript.textContent = "Speak your question, then select “Stop & ask”.";
+    } catch (error) {
+      recordingStream?.getTracks().forEach((track) => track.stop());
+      recordingStream = null;
+      recorder = null;
+      recordButton.disabled = false;
+      stopButton.disabled = true;
+      setState("idle", "Microphone unavailable");
+      transcript.textContent = error instanceof Error ? error.message : "Microphone access was unavailable.";
+    }
+  });
+  stopButton.addEventListener("click", () => {
+    if (recorder && recorder.state !== "inactive") {
+      stopButton.disabled = true;
+      setState("thinking", "Sending your recording to Groq Whisper…");
+      recorder.stop();
+    }
+  });
+
   toggle.addEventListener("click", () => {
     host.classList.toggle("is-open");
     toggle.setAttribute("aria-expanded", String(host.classList.contains("is-open")));
@@ -228,6 +335,11 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       enabled = false;
       waitingForQuestion = false;
       stopRecognition();
+      if (recorder && recorder.state !== "inactive") recorder.stop();
+      recordingStream?.getTracks().forEach((track) => track.stop());
+      recordingStream = null;
+      activeAudio?.pause();
+      activeAudio = null;
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       setState("idle", "Assistant off");
       toggleLabel.textContent = "Ask VELLARA";
