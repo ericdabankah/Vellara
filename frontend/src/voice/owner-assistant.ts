@@ -86,6 +86,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   let waitingForQuestion = false;
   let conversationActiveUntil = 0;
   let conversationId: string | null = null;
+  let pendingConversationSave: Promise<void> | null = null;
   let wakeAcknowledged = false;
   let recognition: RecognitionInstance | null = null;
   let recorder: MediaRecorder | null = null;
@@ -191,15 +192,22 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     transcript.textContent = "You asked: " + question;
     answer.textContent = "";
     try {
+      if (pendingConversationSave) await pendingConversationSave;
       const operational = await adapter.assistant?.answerOperational(question);
       if (operational && !operational.ok) throw new Error(String(operational.why || "Live workspace figures could not be retrieved."));
       if (operational?.matched) {
         const spokenAnswer = String(operational.answer || "No verified operational answer is available.");
         answer.textContent = spokenAnswer + "\\n\\nSource: " + String(operational.source || "workspace records");
-        const savedTurn = await adapter.assistant?.recordTurn(question, spokenAnswer, conversationId);
-        if (savedTurn?.ok) conversationId = savedTurn.conversation_id;
-        else if (savedTurn && !savedTurn.ok) transcript.textContent += "\nConversation memory could not be saved. Follow-up context may not persist.";
-        if (!callActive()) await speak(spokenAnswer);
+        const saveTurn = adapter.assistant?.recordTurn(question, spokenAnswer, conversationId);
+        if (saveTurn) {
+          pendingConversationSave = Promise.resolve(saveTurn).then((savedTurn) => {
+            if (savedTurn?.ok) conversationId = savedTurn.conversation_id;
+            else if (savedTurn && !savedTurn.ok) transcript.textContent += "\nConversation memory could not be saved. Follow-up context may not persist.";
+          }).catch(() => {
+            transcript.textContent += "\nConversation memory could not be saved. Follow-up context may not persist.";
+          }).finally(() => { pendingConversationSave = null; });
+        }
+        if (!callActive() && enabled) await speak(spokenAnswer);
         return;
       }
       const result = await adapter.kb.ask(question, { conversation_id: conversationId });
@@ -226,7 +234,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
     const phrase = raw.trim();
     if (!phrase || callActive()) return;
     const normalized = phrase.toLowerCase().replace(/[.,!?]/g, "").trim();
-    const stopPhrase = normalized.replace(/^(?:hey\\s+)?vellara\\s*/, "").trim();
+    const stopPhrase = normalized.replace(/^(?:hey\s+)?vellara\s*/, "").trim();
     if (/^(?:stop listening|microphone off|turn (?:the )?microphone off|go to sleep|sleep|thats all|goodbye|be quiet|quiet)$/.test(stopPhrase)) {
       turnMicrophoneOff();
       return;
@@ -239,8 +247,11 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
         waitingForQuestion = true;
         setState("listening", "VELLARA awake. Ask your question.");
         transcript.textContent = "Wake phrase detected. I'm listening for your question.";
+        if (!wakeAcknowledged) speakQuick("Yes, I am here.");
+        wakeAcknowledged = false;
         return;
       }
+      wakeAcknowledged = false;
       waitingForQuestion = false;
       conversationActiveUntil = Date.now() + 45000;
       void ask(question);
@@ -272,7 +283,7 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
         const heard = result[0].transcript;
         if (!result.isFinal) {
           const interim = heard.toLowerCase().replace(/[.,!?]/g, "").trim();
-          if (/^(?:hey\\s+)?vellara\\b/.test(interim) && !wakeAcknowledged) {
+          if (/^(?:hey\s+)?vellara\b/.test(interim) && !wakeAcknowledged) {
             wakeAcknowledged = true;
             waitingForQuestion = true;
             setState("listening", "VELLARA awake. Go ahead.");
