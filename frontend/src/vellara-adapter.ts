@@ -281,12 +281,18 @@ async function workspace(): Promise<{ orgId: string; orgName: string; role: stri
     throw new Error("Sign in to open the VELLARA desk.");
   }
   const memberships = await rows(db.from("organization_memberships").select("organization_id,role,status").eq("user_id", userData.user.id).eq("status", "active"));
-  if (!memberships.length) throw new Error("This account has no active VELLARA workspace membership.");
+  if (!memberships.length) {
+    window.location.replace("/");
+    throw new Error("This account has no active VELLARA workspace membership.");
+  }
   const orgIds = memberships.map((m: Row) => m.organization_id);
   const organizations = await rows(db.from("organizations").select("id,name,status").in("id", orgIds).eq("status", "active"));
   const preferred = localStorage.getItem("vellara.activeWorkspaceId");
   const org = organizations.find((o: Row) => o.id === preferred) || organizations[0];
-  if (!org) throw new Error("No active VELLARA workspace is available for this account.");
+  if (!org) {
+    window.location.replace("/");
+    throw new Error("No active VELLARA workspace is available for this account.");
+  }
   localStorage.setItem("vellara.activeWorkspaceId", org.id);
   const membership = memberships.find((m: Row) => m.organization_id === org.id);
   const role = String(membership?.role || "");
