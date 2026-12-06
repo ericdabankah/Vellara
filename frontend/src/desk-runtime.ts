@@ -2309,6 +2309,15 @@ const openRoomForm = (preferredPropertyId?:string) => {
     root.querySelector("#ddb")?.addEventListener("click",()=>{const menu=root.querySelector("#ddm") as HTMLElement|null;const trigger=root.querySelector("#ddb") as HTMLElement|null;if(menu){menu.hidden=!menu.hidden;trigger?.setAttribute("aria-expanded",String(!menu.hidden));}});
   }
 
+  const syncHashRoute = () => {
+    const key = (window.location.hash || "").slice(1).split("/")[0];
+    const routes: Record<string, string> = { calls: "calls", guests: "inbox", inbox: "inbox", bookings: "bookings", properties: "properties", settings: "settings", frontdesk: "frontdesk", checkin: "checkin", checkout: "checkout", receipts: "receipts" };
+    const target = routes[key];
+    if (target) setActiveTab(target);
+  };
+  window.addEventListener("hashchange", syncHashRoute);
+  syncHashRoute();
+
   const safeText = (tag: string, value: unknown, className = "") => { const node = document.createElement(tag); node.textContent = String(value ?? ""); if (className) node.className = className; return node; };
   const initials = (value: string) => value.trim().split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toUpperCase()||"").join("") || "VC";
   const emptyRow = (message: string, detail: string) => { const row = safeText("div","", "row"); const copy = safeText("div","", "t"); copy.append(safeText("b",message),safeText("small",detail)); row.append(copy); return row; };
@@ -2509,15 +2518,21 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const returningGuests=pageGuests.filter(guest=>guest.g==="ret").length;
       const occupiedNow=allRoomRows.filter(room=>allReservationRows.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=todayDate&&String(row.departure_date||"")>todayDate)).length;
       const awaitingPayment=pendingReservations.length;
+      let businessDisplayName = "";
+      try {
+        const businessProfile = await db.from("business_profiles").select("display_name").eq("organization_id", orgId).maybeSingle();
+        if (!businessProfile.error) businessDisplayName = String(businessProfile.data?.display_name || "");
+        else console.warn("VELLARA business display name is not available for Settings.", businessProfile.error);
+      } catch (profileError) { console.warn("VELLARA business display name is not available for Settings.", profileError); }
       vp.setData({
         kpi:{
           calls:[["Calls today",String(todayCount),"Saved call records",[]],["Answered by AI","—","Not tracked in call records",[]],["Avg pickup",avgPickup,pickupSamples.length?"From recorded answer timestamps":"Not tracked",[]],["Missed",String(missedCount),"Missed / failed records",[]]],
           guests:[["Guests",String(allGuestRows.length),"Saved profiles",[]],["VIP",String(pageGuests.filter(guest=>guest.g==="vip").length),"Based on saved guest tags",[]],["Return rate",guestIds.size?String(Math.round(returningGuests/guestIds.size*100))+"%":"—","Derived from linked reservations",[]],["Guest spend","Not tracked","Paid payment totals are not available in this view",[]]],
           bookings:[["Revenue · 7 days","Not tracked","Paid payment totals are not available in this view",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",[]],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
         },
-        calls:pageCalls,guests:pageGuests,rooms:pageRooms,reservations:allReservationRows.map(row=>({id:String(row.id||""),guest_id:String(row.guest_id||""),confirmation_code:String(row.confirmation_code||""),status:String(row.status||""),arrival_date:String(row.arrival_date||""),departure_date:String(row.departure_date||""),total_amount_minor:Number(row.total_amount_minor||0),currency:String(row.currency||"GHS"),guest_name:String(allGuestRows.find(guest=>guest.id===row.guest_id)?.full_name||"Guest details unavailable"),room_number:String(allRoomRows.find(room=>room.id===row.room_id)?.room_number||"Room not allocated")})),attn:pageAttention,props:pageProperties,days,settings:{greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en"),timezone:String(activeReceptionist?.timezone||"")}
+        calls:pageCalls,guests:pageGuests,rooms:pageRooms,reservations:allReservationRows.map(row=>({id:String(row.id||""),guest_id:String(row.guest_id||""),confirmation_code:String(row.confirmation_code||""),status:String(row.status||""),arrival_date:String(row.arrival_date||""),departure_date:String(row.departure_date||""),total_amount_minor:Number(row.total_amount_minor||0),currency:String(row.currency||"GHS"),guest_name:String(allGuestRows.find(guest=>guest.id===row.guest_id)?.full_name||"Guest details unavailable"),room_number:String(allRoomRows.find(room=>room.id===row.room_id)?.room_number||"Room not allocated")})),attn:pageAttention,props:pageProperties,days,settings:{id:String(activeReceptionist?.id||""),display_name:String(activeReceptionist?.display_name||""),status:String(activeReceptionist?.status||""),business_display_name:businessDisplayName,line_label:String(numberRows[0]?.label||numberRows[0]?.phone_e164||""),greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en")}
       });
-      const states:Record<string,[string,string]>={calls:[pageCalls.length?"":"empty","No call records have been saved yet."],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[propertyLoadError?"error":allPropertyRows.length?"":"empty",propertyLoadError?"Property records could not be loaded. Check workspace access and refresh.":"No active hospitality properties have been saved yet."],settings:[activeReceptionist?"":"empty","No receptionist settings record is available for this workspace."]};
+      const states:Record<string,[string,string]>={calls:[pageCalls.length?"":"empty","No call records have been saved yet."],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[propertyLoadError?"error":allPropertyRows.length?"":"empty",propertyLoadError?"Property records could not be loaded. Check workspace access and refresh.":"No active hospitality properties have been saved yet."],settings:[null,""]};
       Object.entries(states).forEach(([key,value])=>vp.setState(key,value[0]||null,value[1]));
     }
     renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || [], todayCallRows);
