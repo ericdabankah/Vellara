@@ -236,7 +236,8 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
         window.setTimeout(() => { if (enabled && !callActive()) void speak("Hello, I’m VELLARA. How are you today? What can I help you with?"); }, 650);
       }
     } catch {
-      setState("idle", "Microphone could not start");
+      setState("idle", "Microphone permission needed");
+      transcript.textContent = "Allow microphone access for this site in your browser. This is a one-time permission, not an Ask button. Reload the desk after allowing it.";
     }
   };
 
