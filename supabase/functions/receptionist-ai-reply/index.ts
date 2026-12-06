@@ -70,12 +70,8 @@ Deno.serve(async (req: Request) => {
     const organizationId = payload?.organization_id;
     const query = typeof payload?.query === "string" ? payload.query.trim() : "";
     const propertyId = payload?.property_id || null;
-    const rawHistory = Array.isArray(payload?.conversation_history) ? payload.conversation_history : [];
-    const conversationHistory = rawHistory.slice(-12).flatMap((item: any) => {
-      if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") return [];
-      const content = item.content.trim().slice(0, 1500);
-      return content ? [{ role: item.role, content }] : [];
-    });
+    const requestedConversationId = payload?.conversation_id || null;
+    const action = payload?.action === "record_turn" ? "record_turn" : "reply";
 
     if (typeof organizationId !== "string" || !uuidPattern.test(organizationId)) {
       return respond(400, { error: "A valid organization_id is required." }, origin);
@@ -86,6 +82,82 @@ Deno.serve(async (req: Request) => {
     if (propertyId !== null && (typeof propertyId !== "string" || !uuidPattern.test(propertyId))) {
       return respond(400, { error: "property_id must be a valid UUID." }, origin);
     }
+
+    if (requestedConversationId !== null && (typeof requestedConversationId !== "string" || !uuidPattern.test(requestedConversationId))) {
+      return respond(400, { error: "conversation_id must be a valid UUID." }, origin);
+    }
+    if (action === "record_turn") {
+      const userTurn = typeof payload?.user_message === "string" ? payload.user_message.trim() : "";
+      const assistantTurn = typeof payload?.assistant_message === "string" ? payload.assistant_message.trim() : "";
+      if (userTurn.length < 2 || userTurn.length > 500 || !assistantTurn || assistantTurn.length > 5000) {
+        return respond(400, { error: "A valid user and assistant turn are required." }, origin);
+      }
+    }
+
+    let conversationId = requestedConversationId as string | null;
+    if (conversationId) {
+      const { data: existing, error: conversationError } = await client
+        .from("receptionist_conversations")
+        .select("id,property_id,status")
+        .eq("id", conversationId)
+        .eq("organization_id", organizationId)
+        .eq("channel", "owner_desk")
+        .eq("created_by", auth.user.id)
+        .maybeSingle();
+      if (conversationError) throw conversationError;
+      if (!existing || existing.status !== "open") {
+        return respond(404, { error: "That conversation is no longer available. Start a new conversation." }, origin);
+      }
+      if (propertyId && existing.property_id && existing.property_id !== propertyId) {
+        return respond(403, { error: "This conversation belongs to a different property context." }, origin);
+      }
+    } else {
+      const { data: created, error: createError } = await client
+        .from("receptionist_conversations")
+        .insert({
+          organization_id: organizationId,
+          property_id: propertyId,
+          channel: "owner_desk",
+          actor_type: "owner",
+          created_by: auth.user.id,
+          title: action === "record_turn" ? String(payload.user_message).trim().slice(0, 100) : query.slice(0, 100),
+        })
+        .select("id")
+        .single();
+      if (createError) throw createError;
+      conversationId = created.id;
+    }
+
+    if (action === "record_turn") {
+      const userTurn = String(payload.user_message).trim();
+      const assistantTurn = String(payload.assistant_message).trim();
+      const { error: insertError } = await client.from("receptionist_conversation_messages").insert([
+        { conversation_id: conversationId, organization_id: organizationId, role: "user", content: userTurn },
+        { conversation_id: conversationId, organization_id: organizationId, role: "assistant", content: assistantTurn },
+      ]);
+      if (insertError) throw insertError;
+      const { error: updateError } = await client.from("receptionist_conversations")
+        .update({ last_message_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("id", conversationId).eq("organization_id", organizationId);
+      if (updateError) throw updateError;
+      return respond(200, { ok: true, conversation_id: conversationId }, origin);
+    }
+
+    const { data: priorMessages, error: historyError } = await client
+      .from("receptionist_conversation_messages")
+      .select("role,content")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .limit(12);
+    if (historyError) throw historyError;
+    const conversationHistory = (priorMessages || []).reverse()
+      .filter((item: any) => ["user", "assistant"].includes(item.role))
+      .map((item: any) => ({ role: item.role, content: String(item.content).slice(0, 1500) }));
+
+    const { error: userMessageError } = await client.from("receptionist_conversation_messages").insert({
+      conversation_id: conversationId, organization_id: organizationId, role: "user", content: query,
+    });
+    if (userMessageError) throw userMessageError;
 
     let search = client
       .from("receptionist_knowledge_entries")
@@ -109,8 +181,17 @@ Deno.serve(async (req: Request) => {
     }));
 
     if (!safeEntries.length) {
+      const { error: saveError } = await client.from("receptionist_conversation_messages").insert({
+        conversation_id: conversationId, organization_id: organizationId, role: "assistant", content: fallback,
+      });
+      if (saveError) throw saveError;
+      const { error: touchError } = await client.from("receptionist_conversations").update({
+        last_message_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      }).eq("id", conversationId).eq("organization_id", organizationId);
+      if (touchError) throw touchError;
       return respond(200, {
         ok: true,
+        conversation_id: conversationId,
         answer: fallback,
         matched_count: 0,
         sources: [],
@@ -175,9 +256,20 @@ Deno.serve(async (req: Request) => {
       return respond(502, { error: "The AI provider returned an empty response. Please try again." }, origin);
     }
 
+    const finalAnswer = answer.trim().slice(0, 5000);
+    const { error: assistantMessageError } = await client.from("receptionist_conversation_messages").insert({
+      conversation_id: conversationId, organization_id: organizationId, role: "assistant", content: finalAnswer,
+    });
+    if (assistantMessageError) throw assistantMessageError;
+    const { error: touchError } = await client.from("receptionist_conversations").update({
+      last_message_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    }).eq("id", conversationId).eq("organization_id", organizationId);
+    if (touchError) throw touchError;
+
     return respond(200, {
       ok: true,
-      answer: answer.trim().slice(0, 5000),
+      conversation_id: conversationId,
+      answer: finalAnswer,
       matched_count: safeEntries.length,
       sources: safeEntries.map((entry) => ({ id: entry.id, category: entry.category, title: entry.title })),
       needs_human: /cannot confirm|not confirmed|team member|human handover/i.test(answer),
