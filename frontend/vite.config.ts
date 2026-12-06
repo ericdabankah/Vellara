@@ -84,6 +84,16 @@ ${animationLayer}
 #owner-desk .hero,#owner-desk .grid{max-width:none!important}
 #owner-desk .hero{margin-top:0}
 `;
+      const animationMarker = "const $=i=>document.getElementById(i);";
+      const animationMarkerIndex = output.indexOf(animationMarker);
+      const animationScriptStart = animationMarkerIndex >= 0 ? output.lastIndexOf("<script>", animationMarkerIndex) : -1;
+      const animationScriptEnd = animationMarkerIndex >= 0 ? output.indexOf("</script>", animationMarkerIndex) : -1;
+      if (animationScriptStart < 0 || animationScriptEnd < 0) {
+        throw new Error("The live Console visual animation layer could not be extracted safely.");
+      }
+      const animationCode = output.slice(animationMarkerIndex, animationScriptEnd);
+      const animationTag = `<script>(function(){${animationCode}})();</script>`;
+
       const railMarkup = html.slice(railStart, railEnd);
       const consoleMarkup = html.slice(heroStart, mainEnd);
       const fragment = `<div id="owner-desk" class="vellara-console-fragment" data-vellara-console-fragment data-live="off"><div class="app">${railMarkup}<main id="command-main">${consoleMarkup}</main></div></div>`;
@@ -108,7 +118,7 @@ ${animationLayer}
       }
       if (!productionHtml.includes(conciergeTag)) {
         if (!productionHtml.includes("</body>")) throw new Error("Could not locate the production desk body for Console runtime injection.");
-        productionHtml = productionHtml.replace("</body>", conciergeTag + "</body>");
+        productionHtml = productionHtml.replace("</body>", animationTag + conciergeTag + "</body>");
       }
       await writeFile(productionTarget, productionHtml, "utf8");
     },
