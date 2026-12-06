@@ -258,7 +258,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       answer.textContent = reply;
       const elapsed = ((performance.now() - started) / 1000).toFixed(1);
       host.dataset.lastResponseSeconds = elapsed;
-      footnote.textContent = "Groq response time: " + elapsed + "s. Listening and speech use your browser.";
+      footnote.textContent = "VELLARA response time: " + elapsed + "s. Listening and speech use your browser.";
       console.info("[VELLARA voice] request completed", { seconds: elapsed, route: command ? "navigation" : "workspace-or-Groq" });
       stopSpeech();
       speak(reply);
