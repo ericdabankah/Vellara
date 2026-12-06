@@ -171,7 +171,7 @@ P.properties=el=>{
   fileInput.addEventListener("change",refreshPreview);
   form.addEventListener("input",event=>{if(event.target!==fileInput)refreshPreview();});
   form.addEventListener("submit",async event=>{
-   event.preventDefault();status.textContent="";const submitter=event.submitter,draftMode=submitter===draft;draft.disabled=true;publish.disabled=true;const previous=draftMode?draft.textContent:publish.textContent;submitter.textContent=draftMode?"Saving draft…":"Publishing…";
+   event.preventDefault();status.textContent="";const submitter=event.submitter===publish?publish:draft,draftMode=submitter===draft;draft.disabled=true;publish.disabled=true;const previous=draftMode?draft.textContent:publish.textContent;submitter.textContent=draftMode?"Saving draft…":"Publishing…";
    const values=new FormData(form),number=name=>Math.max(0,Number(values.get(name)||0)),available=values.get("avail")==="on";
    const input={name:String(values.get("name")||"").trim(),loc:String(values.get("loc")||"").trim(),type:String(values.get("type")||"Hotel"),price:number("price"),cap:Math.max(1,number("cap")),beds:number("beds"),baths:number("baths"),size:number("size"),desc:String(values.get("desc")||"").trim(),imgs:Array.from(fileInput.files||[]),avail:!draftMode&&available,am:values.getAll("amenities").map(String)};
    try{
@@ -187,7 +187,6 @@ P.properties=el=>{
   });
   dialog.addEventListener("close",()=>{cleanupPreviews();dialog.remove();});
   document.body.append(dialog);dialog.showModal();refreshPreview();
-  dialog.addEventListener("close",()=>dialog.remove());document.body.append(dialog);dialog.showModal();
  });
 };
 P.settings=el=>{const g=DATA.settings.greeting||'';
