@@ -1,64 +1,36 @@
-# VELLARA Live Voice Engine
+# VELLARA Owner Voice Engine
 
-## Current implementation
+## Active owner-desk voice path
 
-The Owner Desk voice interface uses GPT-Live 1 over WebRTC. The browser captures microphone audio and plays the model's returned audio track. A Supabase Edge Function creates the session using a server-side OpenAI API key.
+The active owner-desk voice runtime is the Groq-backed browser implementation in `frontend/src/voice/groq-owner-assistant.ts`.
 
-The live model handles speech, conversational turn-taking, interruption and voice output. The session uses the natural feminine-presenting \`gleam\` voice.
+- Browser SpeechRecognition captures the owner's speech and listens for the wake phrase "Hey VELLARA".
+- After the wake phrase, the owner can continue speaking naturally without repeating it.
+- The existing authenticated VELLARA adapter routes operational questions to workspace-scoped Supabase queries and knowledge questions to the Groq-backed `receptionist-ai-reply` Edge Function.
+- Browser SpeechSynthesis speaks the response. The client prefers an available feminine-presenting English voice and uses a normal speaking rate; the actual voice depends on the owner's operating system and browser.
+- Desk navigation commands use the existing `vellara:desk-navigate` event.
+- Conversation turns continue to use `receptionist_conversations` and `receptionist_conversation_messages`.
+- Guest-call activity pauses the owner microphone; it resumes after the call ends.
+- The owner can say "stop listening", "go quiet", "microphone off", "that's all", "I'm done", "goodbye" or "go to sleep". The visible control is used to enable the microphone again.
 
-## Business logic and conversation storage
+## Cost and privacy
 
-GPT-Live uses client delegation. It does not receive direct database credentials and cannot write business records.
+This active path does not create an OpenAI API session and does not call the Groq Whisper or Orpheus endpoints. Speech recognition and spoken output are supplied by the browser. Groq remains the language model for verified business knowledge. Existing Supabase authentication, RLS and workspace-scoped operational queries remain authoritative.
 
-When it needs a business answer or desk action, the browser receives a delegation event and routes the request through the authenticated VELLARA adapter:
+Browser speech recognition and speech synthesis vary by browser, operating system, available voice packs, microphone quality and network conditions. The implementation requests microphone permission only after the owner explicitly enables voice. It does not silently activate on page load.
 
-- Desk navigation dispatches the existing \`vellara:desk-navigate\` event.
-- Operational questions use the existing workspace-scoped \`assistant.answerOperational\` query.
-- Business knowledge questions use the existing \`kb.ask\` method and Groq-backed \`receptionist-ai-reply\` Edge Function.
-- Operational and navigation turns are saved through the existing \`recordTurn\` action.
-- Existing owner-desk conversation sessions are restored from \`receptionist_conversations\` and \`receptionist_conversation_messages\`.
+## Response behavior
 
-The live model is instructed not to invent business facts or claim that bookings, payments, refunds, cancellations or messages have been completed. The current voice tools are read-only operational lookups and desk navigation.
+- The client gives a short spoken acknowledgement while the workspace/Groq request is running.
+- Voice requests ask Groq for concise, conversational answers without markdown or long preambles.
+- The client records total request duration in the voice panel and browser console for diagnosis.
+- Navigation and operational answers use existing VELLARA business logic. The model is not allowed to invent bookings, payment status or business records.
+- If the knowledge base does not contain a verified answer, the assistant says it cannot confirm and offers human follow-up.
 
-## Security
+## GPT-Live experiment (inactive)
 
-- \`receptionist-live-session\` requires a Supabase user JWT.
-- The function verifies active workspace membership and restricts access to owner, manager and operations roles.
-- A saved conversation ID is accepted only when it belongs to the same organization, owner-desk channel and authenticated creator.
-- Conversation history is loaded through the caller's JWT and RLS.
-- The OpenAI API key remains server-side.
-- No service-role key is exposed to the browser.
-- The session is created with `store: false`, so it is not made available for session forking. VELLARA does not write raw microphone audio to its Supabase tables. Delegated owner turns are stored in the existing conversation tables. Confirm the OpenAI API project's data controls and retention settings before production use.
-- The function accepts only the WebRTC SDP offer and a scoped conversation reference. It does not accept business actions or payment instructions.
+`frontend/src/voice/live-owner-assistant.ts` and `supabase/functions/receptionist-live-session` remain as a separately staged experiment from the earlier implementation. The active owner-desk entry point does not import or call them. Do not deploy the GPT-Live Edge Function or configure an OpenAI API key for the current Groq/browser voice path.
 
-## Required configuration
+## Telephone and WhatsApp
 
-Before deploying the Edge Function, add \`OPENAI_API_KEY\` to the Supabase project's Edge Function secrets. Do not place the key in frontend environment variables, source files, GitHub commits or chat messages.
-
-The key must belong to an OpenAI API project with GPT-Live access and API billing. GPT-Live is not supported on the API Free tier; the documented Build tier starts at 50 concurrent sessions. ChatGPT subscription access does not include API usage.
-
-GPT-Live 1 voice sessions are currently metered at USD $0.05 per minute, billed per second. Backend model and tool usage is billed separately. The desk requires an explicit Start Live Voice action and the user should end the session when finished.
-
-## Browser behavior
-
-- The owner starts a live session with the visible voice control. Browser microphone permission is requested when needed.
-- Once connected, the owner can speak naturally without repeating a wake phrase.
-- "Stop listening", "microphone off", "go to sleep", "that's all" and "goodbye" end the live session. The owner uses the visible control to start a new one.
-- Starting a session is explicit so a metered microphone session is never opened silently on page load.
-- When a guest call becomes active in the desk, the owner session closes and releases the microphone. It reconnects after the guest call ends if the owner session had been active.
-- Browser autoplay, microphone permissions, tab visibility and network conditions still require real-browser acceptance testing.
-
-## Telephone channel
-
-The current live-session endpoint is owner-desk-only. Do not reuse the private owner assistant context for guests.
-
-The telephone channel must use a separate guest actor context, guest-safe permissions and server-side tool execution while sharing the common conversation rules and verified business operations. The selected MTN Unicom SIP trunk requires its technical documentation before a provider-specific SIP adapter can be implemented. No Retell assumption is made.
-
-## Release gates
-
-1. Configure the API secret in Supabase.
-2. Deploy the Edge Function only after explicit release approval.
-3. Test live audio startup, interruption, transcript rendering, voice-off, reconnect and session shutdown in an authenticated browser.
-4. Test Groq knowledge delegation, operational lookups, navigation and persistent follow-up context.
-5. Complete the guest-safe telephone engine and MTN Unicom SIP integration separately.
-6. Keep PR #48 draft and unmerged until the user approves the review and release.
+This implementation is for the private owner desk only. It is not a guest telephone or WhatsApp engine. Guest channels require separate guest actor context, guest-safe permissions, server-side tool execution and channel-specific provider integration. The selected MTN Unicom SIP trunk still requires its technical documentation before provider-specific telephone work can be implemented.
