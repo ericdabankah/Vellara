@@ -1778,7 +1778,17 @@ document.head.append(propertyFormThemeStyles);
         role: String(membershipRow?.role || "member")
       };
     });
-    const organization = activeOrganizations.find((item: Row) => item.id === preferredOrganizationId) || activeOrganizations[0];
+    const rememberedOrganization = activeOrganizations.find((item: Row) => item.id === preferredOrganizationId);
+    const defaultWorkspace = workspaceOptions.find((item: Row) =>
+      String(item.name).trim().toLowerCase() === "vellara developer workspace"
+    ) || workspaceOptions.find((item: Row) => item.businessType === "hotel");
+    const defaultOrganization = defaultWorkspace
+      ? activeOrganizations.find((item: Row) => item.id === defaultWorkspace.id)
+      : null;
+    // Keep an explicitly selected workspace on desk reload. If the saved ID is
+    // missing or stale, recover to VELLARA Developer Workspace before any
+    // arbitrary membership row can route the owner into another business type.
+    const organization = rememberedOrganization || defaultOrganization || activeOrganizations[0];
     const businessProfile: any = profileByOrganization.get(organization.id);
     if (!businessProfile) throw new Error("The selected workspace has no business profile. Contact VELLARA support.");
     mountWorkspaceSwitcher(workspaceOptions, organization.id, workspaceOptions.some((workspace: Row) => workspace.id === organization.id && ["owner","manager"].includes(workspace.role)));
