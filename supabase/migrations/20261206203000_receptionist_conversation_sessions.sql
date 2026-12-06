@@ -11,7 +11,7 @@ create table if not exists public.receptionist_conversations (
   channel text not null check (channel in ('owner_desk', 'whatsapp', 'voice')),
   actor_type text not null check (actor_type in ('owner', 'guest')),
   status text not null default 'open' check (status in ('open', 'closed', 'escalated')),
-  created_by uuid references auth.users(id) on delete set null,
+  created_by uuid references auth.users(id) on delete cascade,
   provider_thread_ref text,
   title text not null default '' check (char_length(title) <= 120),
   metadata jsonb not null default '{}'::jsonb,
