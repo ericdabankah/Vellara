@@ -1800,6 +1800,13 @@ document.head.append(propertyFormThemeStyles);
       renderTemplatePreparation((window as any).__vellaraBusinessType);
       return;
     }
+    // Restore the hospitality shell only when the selected workspace is a hotel.
+    document.documentElement.classList.remove("vellara-template-workspace");
+    root!.querySelectorAll<HTMLButtonElement>("#tabs button[data-desk-tab]").forEach((button: HTMLButtonElement) => {
+      button.disabled = false;
+      button.removeAttribute("aria-disabled");
+      button.removeAttribute("title");
+    });
     main.hidden = false;
     main.style.removeProperty("display");
     tabWorkspace.hidden = true;
