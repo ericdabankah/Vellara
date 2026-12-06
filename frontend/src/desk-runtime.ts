@@ -2267,7 +2267,8 @@ const openRoomForm = (preferredPropertyId?:string) => {
   Array.from(stats.children).forEach((node,index)=>{const item=node as HTMLElement;const targets=["calls","bookings","inbox","properties"];if(index<4)makeNavigable(item,"Open "+["AI call records","bookings","guest inbox","properties"][index],()=>setActiveTab(targets[index]));});
   makeNavigable(roomAllocationPanel,"Open property inventory and room allocation",()=>setActiveTab("properties"));
 
-  // Enhance only the legacy Console navigation inside its fragment. The production shell owns its visible rail and its title attributes.\n  const sidebar = commandNav;
+  // Enhance only the legacy Console navigation inside its fragment. The production shell owns its visible rail and its title attributes.
+  const sidebar = commandNav;
   if (sidebar) {
     sidebar.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
       const label = button.getAttribute("aria-label") || button.getAttribute("title") || button.dataset.vTooltip || "";
