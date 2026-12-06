@@ -35,7 +35,7 @@ The live model is instructed not to invent business facts or claim that bookings
 
 Before deploying the Edge Function, add \`OPENAI_API_KEY\` to the Supabase project's Edge Function secrets. Do not place the key in frontend environment variables, source files, GitHub commits or chat messages.
 
-The key must belong to an OpenAI API project with GPT-Live access and API billing. ChatGPT subscription access does not include API usage.
+The key must belong to an OpenAI API project with GPT-Live access and API billing. GPT-Live is not supported on the API Free tier; the documented Build tier starts at 50 concurrent sessions. ChatGPT subscription access does not include API usage.
 
 GPT-Live 1 voice sessions are currently metered at USD $0.05 per minute, billed per second. Backend model and tool usage is billed separately. The desk requires an explicit Start Live Voice action and the user should end the session when finished.
 
