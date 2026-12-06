@@ -80,13 +80,13 @@ export default defineConfig({
         "auth-test": "src/auth-test.ts",
         "stays-runtime": "src/stays-runtime.ts",
         "receipt-verify": "src/receipt-verify.ts",
-        "vellara-adapter": "src/vellara-adapter.ts",
+        "vellara-adapter-entry": "src/vellara-adapter-entry.ts",
       },
       output: {
         // Keep public entry exports stable: the classic desk bridge imports
         // the adapter by its documented names ("adapter", "initialize").
         minifyInternalExports: false,
-        entryFileNames: (chunk) => chunk.name === "vellara-adapter" ? "assets/vellara-adapter-entry.js" : "[name].js",
+        entryFileNames: "[name].js",
         chunkFileNames: "assets/[name]-[hash].js",
       },
     },
