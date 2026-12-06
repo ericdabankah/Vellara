@@ -1600,18 +1600,23 @@ document.head.append(propertyFormThemeStyles);
     ownerPagesRoot.addEventListener("click", (event) => {
       const button = (event.target as HTMLElement).closest("button");
       if (!button) return;
-      const label = button.textContent?.trim();
-      if (label === "+ Add property") {
-        void openAddPropertyPanel().catch((error:any)=>{console.error("VELLARA Add Property panel failed to open",error);window.alert(error?.message||"The Add Property panel could not be opened. Please refresh the desk and try again.");});
-        return;
-      }
-      if (label === "Export") {
+      if (button.matches("[data-export-calls]")) return;
+      if (button.textContent?.trim() === "Export") {
         const quote = (value: unknown) => '"' + String(value ?? "").replaceAll('"','""') + '"';
         const rows = [["Caller","Phone","Direction","Status","Started at","Duration seconds","Summary","Outcome"], ...allCallRows.map(row=>[row.guest_name,row.caller_e164,row.direction,row.status,row.started_at,row.duration_seconds,row.summary,row.outcome])];
         const csv = rows.map(row=>row.map(quote).join(",")).join("\r\n");
         const url = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
         const link = document.createElement("a");link.href=url;link.download="vellara-call-records.csv";link.click();URL.revokeObjectURL(url);
       }
+    });
+    document.addEventListener("click", (event) => {
+      const button=(event.target as HTMLElement).closest("button");
+      if(!button||button.closest("#vp-root"))return;
+      if(!/^walk-in booking$/i.test((button.textContent||"").trim()))return;
+      event.preventDefault();
+      event.stopPropagation();
+      const pagesApi=(window as any).VP;
+      if(typeof pagesApi?.openWalkinBooking==="function")pagesApi.openWalkinBooking();
     });
   }
 
