@@ -69,6 +69,93 @@ const adapter = {
       return { ok: false, why: message(error, "Workspace records could not be loaded.") };
     }
   },
+  kb: {
+    async load(): Promise<Result<{ entries: Row[] }>> {
+      try {
+        const ctx = await workspace();
+        const entries = await rows(
+          db.from("receptionist_knowledge_entries")
+            .select("id,property_id,category,title,body,source_type,source_reference,metadata,tags,is_active,created_at,updated_at")
+            .eq("organization_id", ctx.orgId)
+            .eq("is_active", true)
+            .order("category", { ascending: true })
+            .order("title", { ascending: true })
+            .limit(500)
+        );
+        return { ok: true, entries };
+      } catch (error) {
+        return { ok: false, why: message(error, "Business knowledge could not be loaded.") };
+      }
+    },
+    async save(input: Row): Promise<Result<{ entry: Row }>> {
+      try {
+        const ctx = await workspace();
+        const { data: userData, error: userError } = await db.auth.getUser();
+        if (userError || !userData?.user) throw new Error("Sign in again before saving business knowledge.");
+        const category = String(input.category || "other");
+        const allowed = ["business_profile", "services_products", "pricing", "policies", "hours", "faq", "location", "other"];
+        const title = String(input.title || "").trim();
+        const body = String(input.body || "").trim();
+        if (!allowed.includes(category)) throw new Error("Choose a valid knowledge category.");
+        if (title.length < 2 || title.length > 160) throw new Error("Knowledge titles must be 2 to 160 characters.");
+        if (!body || body.length > 20000) throw new Error("Knowledge content must be 1 to 20,000 characters.");
+        const propertyId = String(input.property_id || "").trim() || null;
+        const payload = {
+          organization_id: ctx.orgId,
+          property_id: propertyId,
+          category,
+          title,
+          body,
+          source_type: ["manual", "upload", "import", "integration"].includes(String(input.source_type)) ? String(input.source_type) : "manual",
+          source_reference: String(input.source_reference || "").trim() || null,
+          metadata: input.metadata && typeof input.metadata === "object" && !Array.isArray(input.metadata) ? input.metadata : {},
+          tags: Array.isArray(input.tags) ? input.tags.map((tag: unknown) => String(tag).trim()).filter(Boolean).slice(0, 30) : [],
+          is_active: true,
+          updated_by: userData.user.id
+        };
+        let saved: Row | null = null;
+        if (input.id) {
+          const { data, error } = await db.from("receptionist_knowledge_entries")
+            .update(payload)
+            .eq("id", String(input.id))
+            .eq("organization_id", ctx.orgId)
+            .select("id,property_id,category,title,body,source_type,source_reference,metadata,tags,is_active,created_at,updated_at")
+            .maybeSingle();
+          if (error) throw error;
+          saved = data as Row | null;
+        } else {
+          const { data, error } = await db.from("receptionist_knowledge_entries")
+            .insert({ ...payload, created_by: userData.user.id })
+            .select("id,property_id,category,title,body,source_type,source_reference,metadata,tags,is_active,created_at,updated_at")
+            .single();
+          if (error) throw error;
+          saved = data as Row;
+        }
+        if (!saved) throw new Error("The knowledge entry was not found in this workspace.");
+        return { ok: true, entry: saved };
+      } catch (error) {
+        return { ok: false, why: message(error, "Business knowledge could not be saved.") };
+      }
+    },
+    async remove(entryId: string): Promise<Result> {
+      try {
+        const ctx = await workspace();
+        const { data: userData, error: userError } = await db.auth.getUser();
+        if (userError || !userData?.user) throw new Error("Sign in again before changing business knowledge.");
+        const { data, error } = await db.from("receptionist_knowledge_entries")
+          .update({ is_active: false, updated_by: userData.user.id })
+          .eq("id", String(entryId || ""))
+          .eq("organization_id", ctx.orgId)
+          .select("id")
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error("The knowledge entry was not found in this workspace.");
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, why: message(error, "Business knowledge could not be removed.") };
+      }
+    }
+  },
   async walkin(input: Row): Promise<Result<{ r: { id: string; code: string } }>> {
     try {
       const ctx = await workspace();
