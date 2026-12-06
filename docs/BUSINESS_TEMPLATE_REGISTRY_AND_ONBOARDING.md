@@ -35,6 +35,27 @@ A template's launch state is a release gate, not an entitlement. Subscription pl
 5. The Desk resolves the active organization, its business profile and assigned template.
 6. Only templates marked live are routed into operational Desk screens. Other categories receive a clear workspace-preparation page rather than being incorrectly shown the Hospitality Desk.
 
+
+## Workspace provisioning guarantees
+
+The database migration `20261206114000_business_onboarding_receptionist_knowledge.sql` extends the atomic `create_organization` operation. A newly provisioned workspace receives:
+
+- the organization and canonical business name;
+- the business profile and selected business type;
+- the owner membership;
+- the matching industry module assignment;
+- one draft AI receptionist, with the business name, business type, timezone and a safe starter greeting in its configuration.
+
+The receptionist remains in `draft` state until the owner has reviewed its settings, supplied business knowledge and connected a supported channel. Existing workspaces are not automatically seeded by this migration.
+
+## Persistent receptionist knowledge
+
+The same migration introduces `public.receptionist_knowledge_entries`, with organization scoping, optional property scoping, category, title, body, source metadata, tags, active state and a full-text search index. RLS permits workspace members to read entries within their access and limits changes to owners/managers (including property-level owner/manager access). The frontend adapter exposes tenant-scoped load, save and deactivate operations. The live AI retrieval/response pipeline still needs a server-side integration before this content can be described as active receptionist intelligence.
+
+## Signup identity contract
+
+Signup stores the submitted business name as `business_name` metadata, separate from a person's `full_name`. After email confirmation and sign-in, the authenticated workspace bootstrap validates one of the six registered business types and passes the business name and type into the atomic database provisioning function.
+
 ## Current rollout gate
 
 - Hospitality: live operational Desk.
