@@ -102,6 +102,7 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   let conversationId: string | null = null;
   let activeDelegations = new Set<string>();
   let sessionId = "";
+  let pendingCloseReason = "";
 
   const callActive = () => {
     const state = String(hero.dataset.callState || "");
@@ -221,6 +222,12 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       sessionReady = true;
       sessionId = String(event.session?.id || "");
       setState("listening", "VELLARA is live and listening");
+      if (pendingCloseReason) {
+        const reason = pendingCloseReason;
+        pendingCloseReason = "";
+        closeSession(reason);
+        return;
+      }
       sendEvent({
         type: "session.commentary.append",
         event_id: crypto.randomUUID(),
@@ -329,6 +336,10 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
 
   const closeSession = (reason: string) => {
     setState("paused", reason);
+    if (starting && !sessionReady) {
+      pendingCloseReason = reason;
+      return;
+    }
     if (sessionReady && events?.readyState === "open") {
       sendEvent({ type: "session.close" });
       if (closeTimer !== null) window.clearTimeout(closeTimer);
@@ -416,14 +427,26 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       await waitForIceGathering(peer);
       const sdp = peer.localDescription?.sdp;
       if (!sdp) throw new Error("The browser did not create a valid secure audio offer.");
+      if (!wantLive || callActive()) {
+        cleanupConnection();
+        return;
+      }
 
       const result = await adapter.assistant.createLiveSession(sdp);
       if (!result?.ok || !result.sdp) throw new Error(String(result?.why || "VELLARA could not start the live voice session."));
       if (result.conversation_id === null && conversationId) saveConversationId(null);
       if (result.conversation_id) saveConversationId(String(result.conversation_id));
 
-      await peer.setRemoteDescription({ type: "answer", sdp: String(result.sdp) });
-      if (!sessionReady) setState("thinking", "Finishing live voice connection…");
+      const connection = peer;
+      if (!connection) throw new Error("The live voice connection was closed before it could finish starting.");
+      await connection.setRemoteDescription({ type: "answer", sdp: String(result.sdp) });
+      if (pendingCloseReason && sessionReady) {
+        const reason = pendingCloseReason;
+        pendingCloseReason = "";
+        closeSession(reason);
+      } else if (!sessionReady) {
+        setState("thinking", "Finishing live voice connection…");
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "VELLARA could not start live voice.";
       answer.textContent = message;
