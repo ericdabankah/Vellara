@@ -85,7 +85,6 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
   let processing = false;
   let waitingForQuestion = false;
   let conversationActiveUntil = 0;
-  const conversationHistory: Array<{ role: "user" | "assistant"; content: string }> = [];
   let conversationId: string | null = null;
   let recognition: RecognitionInstance | null = null;
   let recorder: MediaRecorder | null = null;
@@ -154,8 +153,6 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       return;
     }
     processing = true;
-    conversationHistory.push({ role: "user", content: question });
-    while (conversationHistory.length > 12) conversationHistory.shift();
     setState("thinking", "Checking verified business knowledge…");
     transcript.textContent = "You asked: " + question;
     answer.textContent = "";
@@ -165,7 +162,6 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       if (operational?.matched) {
         const spokenAnswer = String(operational.answer || "No verified operational answer is available.");
         answer.textContent = spokenAnswer + "\\n\\nSource: " + String(operational.source || "workspace records");
-        conversationHistory.push({ role: "assistant", content: spokenAnswer });
         const savedTurn = await adapter.assistant?.recordTurn(question, spokenAnswer, conversationId);
         if (savedTurn?.ok) conversationId = savedTurn.conversation_id;
         else if (savedTurn && !savedTurn.ok) transcript.textContent += "\nConversation memory could not be saved. Follow-up context may not persist.";
@@ -176,7 +172,6 @@ export function mountOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement
       if (!result?.ok) throw new Error(String(result?.why || "VELLARA could not answer."));
       conversationId = result.conversation_id || conversationId;
       answer.textContent = String(result.answer || "I could not find a verified answer.");
-      conversationHistory.push({ role: "assistant", content: String(result.answer || "") });
       if (result.matched_count) {
         answer.textContent += "\n\nBased on " + result.matched_count + " verified knowledge entr" + (result.matched_count === 1 ? "y." : "ies.");
       }
