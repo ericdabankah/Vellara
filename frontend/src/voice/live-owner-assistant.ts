@@ -478,6 +478,9 @@ export function mountLiveOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
 
   const resumeAfterCall = () => {
     if (!pausedForCall || !wantLive || callActive()) return;
+    // If the old session is still closing, leave the pause flag set.
+    // The session.closed event will perform the reconnect once cleanup finishes.
+    if (sessionReady || starting) return;
     pausedForCall = false;
     void startSession();
   };
