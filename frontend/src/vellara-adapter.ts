@@ -74,6 +74,31 @@ const adapter = {
         return { ok: false, why: message(error, "The live voice session could not be created.") };
       }
     },
+    async getBookingOptions(arrivalDate = "", departureDate = "", propertyId = ""): Promise<Result<{ properties: Row[]; rooms: Row[] }>> {
+      try {
+        const ctx = await workspace();
+        if (!["owner", "manager", "operations"].includes(ctx.role)) throw new Error("Your workspace role cannot create reservations.");
+        const from = String(arrivalDate || "").trim();
+        const to = String(departureDate || "").trim();
+        if ((from || to) && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(from) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(to) || to <= from)) {
+          throw new Error("Provide a valid arrival date and a later departure date.");
+        }
+        if (!ctx.propertyIds.length) return { ok: true, properties: [], rooms: [] };
+        let propertyQuery = db.from("properties").select("id,name,city").eq("organization_id", ctx.orgId).eq("vertical", "hospitality").eq("status", "active").in("id", ctx.propertyIds);
+        if (propertyId) propertyQuery = propertyQuery.eq("id", propertyId);
+        const properties = await rows(propertyQuery.order("name", { ascending: true }).limit(100));
+        const propertyIds = properties.map((property: Row) => String(property.id));
+        if (!propertyIds.length) return { ok: true, properties, rooms: [] };
+        const rooms = await rows(db.from("rooms").select("id,property_id,room_number,room_type,capacity,nightly_rate_minor,currency,status").eq("organization_id", ctx.orgId).in("property_id", propertyIds).eq("status", "available").order("room_number", { ascending: true }).limit(1000));
+        if (!from || !to || !rooms.length) return { ok: true, properties, rooms };
+        const roomIds = rooms.map((room: Row) => room.id);
+        const conflicts = await rows(db.from("reservations").select("room_id").eq("organization_id", ctx.orgId).in("room_id", roomIds).in("status", ["pending", "confirmed", "checked_in"]).lt("arrival_date", to).gt("departure_date", from).limit(2000));
+        const occupied = new Set(conflicts.map((reservation: Row) => String(reservation.room_id)));
+        return { ok: true, properties, rooms: rooms.filter((room: Row) => !occupied.has(String(room.id))) };
+      } catch (error) {
+        return { ok: false, why: message(error, "Booking options could not be loaded.") };
+      }
+    },
     async recordTurn(userMessage: string, assistantMessage: string, conversationId: string | null = null): Promise<Result<{ conversation_id: string }>> {
       try {
         const ctx = await workspace();
