@@ -3,7 +3,7 @@
  *
  * This module deliberately does not create a Supabase client or accept a service-role
  * client. The caller supplies a repository whose queries must use the authenticated
- * user's JWT for owner/staff resolution. Inbound resolution must only be called after
+ * user's JWT for owner/manager/operations/verification resolution. Inbound resolution must only be called after
  * the channel adapter has verified the provider webhook signature.
  */
 export type TenantRole = "owner" | "manager" | "operations" | "verification";
@@ -20,6 +20,7 @@ export type BusinessContext = {
   businessProfile: Record<string, unknown>;
   receptionist: Record<string, unknown> | null;
   properties: Record<string, unknown>[];
+  rooms: Record<string, unknown>[];
   knowledgeEntries: Record<string, unknown>[];
 };
 
@@ -76,7 +77,7 @@ function scopedContext(context: BusinessContext, propertyIds: string[] | null): 
 }
 
 /**
- * Resolve owner/staff context. A requested organization is only a selector, never
+ * Resolve owner/manager/operations/verification context. A requested organization is only a selector, never
  * authorization: active membership is checked before any business data is loaded.
  */
 export async function resolveUserTenantContext(args: {
