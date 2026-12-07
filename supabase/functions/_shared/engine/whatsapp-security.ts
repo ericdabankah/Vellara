@@ -1,7 +1,9 @@
 const encoder = new TextEncoder();
 
-function toHex(bytes: Uint8Array): string {
-  return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+function asArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
 }
 
 function fromHex(value: string): Uint8Array | null {
@@ -44,12 +46,12 @@ export async function verifyMetaWebhookSignature(
 
   const key = await crypto.subtle.importKey(
     "raw",
-    encoder.encode(appSecret),
+    asArrayBuffer(encoder.encode(appSecret)),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
   );
-  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, rawBody));
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, asArrayBuffer(rawBody)));
   const supplied = fromHex(match[1]);
   if (!supplied || supplied.length !== digest.length) return false;
 
@@ -68,12 +70,12 @@ export async function encryptProviderCredential(
 ): Promise<string> {
   if (!plaintext.trim()) throw new Error("Provider credential is required.");
   const keyBytes = decodeEncryptionKey(base64Key);
-  const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["encrypt"]);
+  const key = await crypto.subtle.importKey("raw", asArrayBuffer(keyBytes), "AES-GCM", false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: encoder.encode("vellara:whatsapp:credential:v1") },
+    { name: "AES-GCM", iv: asArrayBuffer(iv), additionalData: asArrayBuffer(encoder.encode("vellara:whatsapp:credential:v1")) },
     key,
-    encoder.encode(plaintext),
+    asArrayBuffer(encoder.encode(plaintext)),
   ));
   return "v1." + encodeBase64(iv) + "." + encodeBase64(ciphertext);
 }
@@ -93,11 +95,11 @@ export async function decryptProviderCredential(
   if (iv.length !== 12 || ciphertext.length < 17) {
     throw new Error("Provider credential ciphertext is malformed.");
   }
-  const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"]);
+  const key = await crypto.subtle.importKey("raw", asArrayBuffer(keyBytes), "AES-GCM", false, ["decrypt"]);
   const plaintext = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv, additionalData: encoder.encode("vellara:whatsapp:credential:v1") },
+    { name: "AES-GCM", iv: asArrayBuffer(iv), additionalData: asArrayBuffer(encoder.encode("vellara:whatsapp:credential:v1")) },
     key,
-    ciphertext,
+    asArrayBuffer(ciphertext),
   );
   return new TextDecoder().decode(plaintext);
 }
