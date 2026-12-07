@@ -76,7 +76,7 @@ Deno.test("operations receives only assigned properties", async () => {
     userId: "operations-a",
     requestedOrganizationId: "org-a",
     repository: {
-      listActiveMemberships: async () => [{ organizationId: "org-a", role: "staff", status: "active" }],
+      listActiveMemberships: async () => [{ organizationId: "org-a", role: "operations", status: "active" }],
       loadBusinessContext: async (id) => business(id),
       listAssignedPropertyIds: async () => ["org-a-property-1"],
     },
@@ -134,7 +134,7 @@ Deno.test("inbound route cannot load a context belonging to a different organiza
     webhookVerified: true,
     repository: {
       findActiveRoute: async (provider, destination) => ({
-        organizationId: "org-a", propertyId: null, status: "active", provider, destination,
+        organizationId: "org-a", propertyId: null, status: "active", provider, destination, receptionistInstanceId: "receptionist-a",
       }),
       loadBusinessContext: async () => business("org-victim"),
     },
