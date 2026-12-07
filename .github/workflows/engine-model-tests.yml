@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/functions/_shared/engine/**"
+      - "supabase/functions/engine-whatsapp-webhook/**"
       - ".github/workflows/engine-model-tests.yml"
   push:
     paths:
@@ -22,5 +23,7 @@ jobs:
           deno-version: v2.x
       - name: Type-check Supabase tenant repository adapter
         run: deno check supabase/functions/_shared/engine/supabase-tenant-repository.ts
+      - name: Type-check WhatsApp webhook
+        run: deno check supabase/functions/engine-whatsapp-webhook/index.ts
       - name: Run engine unit tests
         run: deno test supabase/functions/_shared/engine
