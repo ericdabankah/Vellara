@@ -31,7 +31,8 @@ export type SmsProviderAdapter = {
 export class SmsProviderError extends Error {
   readonly retryable: boolean;
   readonly providerCode: string;
-  constructor(providerCode: string, message: string, retryable: boolean) {
+  readonly outcome: "rejected" | "unknown";
+  constructor(providerCode: string, message: string, retryable: boolean, outcome: "rejected" | "unknown" = "rejected") {
     super(message);
     this.name = "SmsProviderError";
     this.providerCode = providerCode;
@@ -41,7 +42,7 @@ export class SmsProviderError extends Error {
 
 export function assertSmsRequest(request: SmsSendRequest): void {
   if (!/^\+[1-9][0-9]{7,14}$/.test(request.to)) throw new Error("SMS recipient must be E.164.");
-  if (!/^[A-Za-z0-9 _-]{1,20}$/.test(request.from)) throw new Error("SMS sender ID is invalid.");
+  if (!(/^\\+[1-9][0-9]{7,14}$/.test(request.from) || /^[A-Za-z0-9 _-]{1,20}$/.test(request.from))) throw new Error("SMS sender must be an E.164 number or alphanumeric sender ID.");
   if (!request.text.trim() || request.text.length > 1600) throw new Error("SMS text must contain 1 to 1600 characters.");
   if (!/^[A-Za-z0-9._:-]{8,160}$/.test(request.idempotencyKey)) throw new Error("SMS idempotency key is invalid.");
 }
