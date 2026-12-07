@@ -152,7 +152,7 @@ Deno.test("inbound route maps destination to exactly one business", async () => 
     webhookVerified: true,
     repository: {
       findActiveRoute: async (provider, destination) => ({
-        organizationId: "org-a", propertyId: null, status: "active", provider, destination, receptionistInstanceId: "receptionist-a",
+        organizationId: "org-a", propertyId: null, status: "active", provider, destination, receptionistInstanceId: "receptionist-a", phoneNumberId: "phone-a", providerPhoneNumberRef: null,
       }),
       loadBusinessContext: async (id) => { loaded = id; return business(id); },
     },
@@ -168,7 +168,7 @@ Deno.test("inbound route cannot load a context belonging to a different organiza
     webhookVerified: true,
     repository: {
       findActiveRoute: async (provider, destination) => ({
-        organizationId: "org-a", propertyId: null, status: "active", provider, destination, receptionistInstanceId: "receptionist-a",
+        organizationId: "org-a", propertyId: null, status: "active", provider, destination, receptionistInstanceId: "receptionist-a", phoneNumberId: "phone-a", providerPhoneNumberRef: null,
       }),
       loadBusinessContext: async () => business("org-victim"),
     },
@@ -182,7 +182,7 @@ Deno.test("route property must belong to the resolved business", async () => {
     webhookVerified: true,
     repository: {
       findActiveRoute: async (provider, destination) => ({
-        organizationId: "org-a", propertyId: "org-victim-property", status: "active", provider, destination, receptionistInstanceId: "receptionist-a",
+        organizationId: "org-a", propertyId: "org-victim-property", status: "active", provider, destination, receptionistInstanceId: "receptionist-a", phoneNumberId: "phone-a", providerPhoneNumberRef: null,
       }),
       loadBusinessContext: async (id) => business(id),
     },
