@@ -151,7 +151,24 @@ async function claimEvent(
   organizationId: string,
   eventId: string,
   eventType: string,
+  retryPayload: Record<string, unknown>,
+  preclaimedEventId?: string,
 ): Promise<string | null> {
+  if (preclaimedEventId) {
+    const preclaimed = await client.from("receptionist_channel_events")
+      .select("id,provider_event_id,organization_id,processing_status")
+      .eq("id", preclaimedEventId)
+      .eq("provider", "meta_whatsapp")
+      .eq("organization_id", organizationId)
+      .eq("provider_event_id", eventId)
+      .eq("processing_status", "processing")
+      .maybeSingle();
+    if (preclaimed.error || !preclaimed.data?.id) {
+      throw new Error("Preclaimed WhatsApp retry event could not be verified.");
+    }
+    return preclaimed.data.id;
+  }
+
   const existing = await client
     .from("receptionist_channel_events")
     .select("id,processing_status,processing_started_at,attempt_count")
@@ -192,6 +209,7 @@ async function claimEvent(
       provider: "meta_whatsapp",
       provider_event_id: eventId,
       event_type: eventType,
+      retry_payload: retryPayload,
       processing_status: "processing",
       processing_started_at: new Date().toISOString(),
       attempt_count: 1,
@@ -278,6 +296,8 @@ async function processInboundMessage(args: {
   accessToken: string;
   message: MetaMessage;
   guestName: string;
+  displayPhoneNumber: string;
+  preclaimedEventId?: string;
 }) {
   const { client, message } = args;
   const sender = phoneFromMeta(message.from);
@@ -286,7 +306,26 @@ async function processInboundMessage(args: {
   const eventId = message.id;
   const text = inboundText(message);
   const eventType = "message:" + message.type;
-  const eventRowId = await claimEvent(client, args.organizationId, eventId, eventType);
+  const retryPayload = {
+    object: "whatsapp_business_account",
+    entry: [{
+      changes: [{
+        field: "messages",
+        value: {
+          metadata: {
+            display_phone_number: args.displayPhoneNumber,
+            phone_number_id: args.providerPhoneNumberRef,
+          },
+          contacts: args.guestName ? [{ wa_id: message.from, profile: { name: args.guestName } }] : [],
+          messages: [message],
+        },
+      }],
+    }],
+  };
+  const eventRowId = await claimEvent(
+    client, args.organizationId, eventId, eventType, retryPayload,
+    args.preclaimedEventId,
+  );
   if (!eventRowId) return;
 
   try {
@@ -455,12 +494,16 @@ async function processInboundMessage(args: {
       .eq("id", eventRowId);
     if (completed.error) throw new Error("Webhook event completion could not be recorded.");
   } catch (error) {
-    await client.from("receptionist_channel_events")
-      .update({
-        processing_status: "failed",
-        last_error: error instanceof Error ? error.message.slice(0, 500) : "Unknown processing error",
-      })
-      .eq("id", eventRowId);
+    const failureMessage = error instanceof Error ? error.message.slice(0, 500) : "Unknown processing error";
+    const failed = await client.rpc("fail_whatsapp_channel_event", {
+      p_event_id: eventRowId,
+      p_error: failureMessage,
+    });
+    if (failed.error) {
+      await client.from("receptionist_channel_events")
+        .update({ processing_status: "failed", last_error: failureMessage, next_retry_at: null })
+        .eq("id", eventRowId);
+    }
     throw error;
   }
 }
@@ -505,6 +548,14 @@ Deno.serve(async (request: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const encryptionKey = Deno.env.get("WHATSAPP_CREDENTIALS_ENCRYPTION_KEY");
+  const retryWorkerSecret = Deno.env.get("WHATSAPP_RETRY_WORKER_SECRET") ?? "";
+  const preclaimedRetryEventId = request.headers.get("X-Vellara-Retry-Event-Id") ?? "";
+  const suppliedRetrySecret = request.headers.get("X-Vellara-Retry-Secret") ?? "";
+  if (preclaimedRetryEventId && (!retryWorkerSecret ||
+    !constantTimeStringEqual(suppliedRetrySecret, retryWorkerSecret) ||
+    !/^[0-9a-f-]{36}$/i.test(preclaimedRetryEventId))) {
+    return json({ error: "Invalid internal retry authorization." }, 401);
+  }
   if (!supabaseUrl || !serviceKey || !encryptionKey) {
     return json({ error: "WhatsApp server configuration is incomplete." }, 503);
   }
@@ -546,7 +597,11 @@ Deno.serve(async (request: Request) => {
 
         const accessToken = await decryptProviderCredential(channel.data.credentials_ciphertext, encryptionKey);
         const contacts = value.contacts ?? [];
-        for (const message of value.messages ?? []) {
+        const messages = value.messages ?? [];
+        if (preclaimedRetryEventId && messages.length !== 1) {
+          throw new Error("Internal retry payload must contain exactly one message.");
+        }
+        for (const message of messages) {
           const contact = contacts.find((item) => item.wa_id === message.from);
           await processInboundMessage({
             client,
@@ -556,6 +611,8 @@ Deno.serve(async (request: Request) => {
             accessToken,
             message,
             guestName: contact?.profile?.name ?? "",
+            displayPhoneNumber: destination,
+            preclaimedEventId: preclaimedRetryEventId || undefined,
           });
         }
 
