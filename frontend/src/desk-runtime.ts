@@ -2442,6 +2442,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     );
     header.append(heading);
     const layout = el("div", undefined, "vellara-settings-grid");
+    layout.className = "vellara-whatsapp-layout";
     layout.style.cssText = "display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px;align-items:start";
     const formPanel = el("section", undefined, "vellara-knowledge-panel");
     formPanel.style.cssText = "padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--s0)";
@@ -2580,6 +2581,17 @@ const openRoomForm = (preferredPropertyId?:string) => {
     });
   };
 
+  if (!document.getElementById("vellara-whatsapp-workspace-style")) {
+    const style = document.createElement("style");
+    style.id = "vellara-whatsapp-workspace-style";
+    style.textContent = `
+      @media(max-width:760px){.vellara-whatsapp-layout{grid-template-columns:minmax(0,1fr)!important}.vellara-whatsapp-layout>section{min-width:0}}
+      .vellara-whatsapp-layout input:focus-visible,.vellara-whatsapp-layout select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+      .vellara-whatsapp-layout button:disabled{opacity:.55;cursor:not-allowed}
+    `;
+    document.head.append(style);
+  }
+
   const setActiveTab = (tab: string) => {
     activeTab = tab;
     const isCommand = tab === "command";
@@ -2653,7 +2665,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
 
   const syncHashRoute = () => {
     const key = (window.location.hash || "").slice(1).split("/")[0];
-    const routes: Record<string, string> = { calls: "calls", guests: "inbox", inbox: "inbox", bookings: "bookings", properties: "properties", settings: "settings", frontdesk: "frontdesk", checkin: "checkin", checkout: "checkout", receipts: "receipts" };
+    const routes: Record<string, string> = { calls: "calls", guests: "inbox", inbox: "inbox", bookings: "bookings", properties: "properties", whatsapp: "whatsapp", settings: "settings", frontdesk: "frontdesk", checkin: "checkin", checkout: "checkout", receipts: "receipts" };
     const target = routes[key];
     if (target) setActiveTab(target);
   };
