@@ -604,8 +604,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
         const saved = await adapter.assistant.recordTurn(question.length < 2 ? "Selection: " + question : question, reply, conversationId);
         if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id);
         else if (!saved?.ok) throw new Error(saved?.why || "The navigation worked, but I could not save this conversation turn.");
-      } else if (performDeskOpen(question)) {
-        reply = performDeskOpen(question) as string;
+      } else if ((reply = performDeskOpen(question) || "") !== "") {
         const saved = await adapter.assistant.recordTurn(question, reply, conversationId);
         if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id);
         else if (!saved?.ok) console.warn("[VELLARA voice] desk action turn could not be persisted", saved?.why || "Unknown persistence error");
