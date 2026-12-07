@@ -78,9 +78,10 @@ Deno.serve(async (request: Request) => {
   const params = new URLSearchParams(raw);
   const accountSid = params.get("AccountSid") ?? "";
   const messageSid = params.get("MessageSid") ?? params.get("SmsSid") ?? "";
-  const from = normalizeSmsE164(params.get("From"));
+  const fromRaw = params.get("From") ?? "";
+  const from = normalizeSmsE164(fromRaw);
   const to = normalizeSmsE164(params.get("To"));
-  if (!/^AC[0-9a-f]{32}$/i.test(accountSid) || !/^SM[0-9a-f]{32}$/i.test(messageSid) || !from || !to) {
+  if (!/^AC[0-9a-f]{32}$/i.test(accountSid) || !/^SM[0-9a-f]{32}$/i.test(messageSid) || !to) {
     return json({ error: "Required Twilio SMS fields are invalid." }, 400);
   }
 
@@ -93,15 +94,13 @@ Deno.serve(async (request: Request) => {
   if (statusValue) {
     const outboxId = new URL(request.url).searchParams.get("outbox_id") ?? "";
     if (!/^[0-9a-f-]{36}$/i.test(outboxId)) return json({ error: "Status callback reference is invalid." }, 400);
-    const outbox = await client.from("sms_outbox").select("id,organization_id,phone_number_id,provider_code")
+    const outbox = await client.from("sms_outbox").select("id,organization_id,phone_number_id,provider_code,recipient_e164")
       .eq("id", outboxId).eq("provider_code", "twilio").maybeSingle();
     if (outbox.error || !outbox.data) return json({ error: "SMS status target was not found." }, 404);
     const channel = await loadChannel(client, outbox.data.organization_id, outbox.data.phone_number_id);
     if (!channel) return json({ error: "SMS status route does not match." }, 403);
-    const businessNumber = await client.from("organization_phone_numbers").select("phone_e164")
-      .eq("organization_id", outbox.data.organization_id).eq("id", outbox.data.phone_number_id).maybeSingle();
-    if (businessNumber.error || businessNumber.data?.phone_e164 !== to) {
-      return json({ error: "SMS status destination does not match." }, 403);
+    if (outbox.data.recipient_e164 !== to || channel.provider_config?.sender_id !== fromRaw) {
+      return json({ error: "SMS status sender or recipient does not match the outbox." }, 403);
     }
     if (!await validateCredentialsAndSignature(request, params, channel)) {
       return json({ error: "Invalid Twilio webhook signature." }, 403);
@@ -115,6 +114,7 @@ Deno.serve(async (request: Request) => {
     return new Response(null, { status: 204 });
   }
 
+  if (!from) return json({ error: "Inbound sender must be a valid E.164 phone number." }, 400);
   const body = (params.get("Body") ?? "").trim();
   if (!body || body.length > 1600) return twiml();
   const route = await validateRoute(client, to);
