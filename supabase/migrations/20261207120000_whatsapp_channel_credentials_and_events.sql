@@ -75,7 +75,7 @@ grant select (
 grant all on public.phone_number_channels to service_role;
 
 comment on column public.phone_number_channels.credentials_ciphertext is
-  'AES-256-GCM encrypted provider access token. Only service-role Edge Functions may read it.';
+  'AES-256-GCM encrypted provider credentials. Only service-role Edge Functions may read them.';
 comment on column public.phone_number_channels.provider_phone_number_ref is
   'Provider-assigned phone number identifier, such as Meta WhatsApp phone_number_id.';
 comment on table public.receptionist_channel_events is
