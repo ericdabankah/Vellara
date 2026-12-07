@@ -1,4 +1,4 @@
-name: Engine model layer tests
+name: Engine model layer and tenant context tests
 
 on:
   pull_request:
