@@ -57,3 +57,6 @@ comment on column public.phone_number_channels.provider_code is
   'Non-secret adapter identifier selected for this tenant channel, e.g. mnotify, twilio, hubtel.';
 comment on column public.phone_number_channels.provider_config is
   'Non-secret provider settings only. API keys, tokens and passwords must remain encrypted in credentials_ciphertext.';
+
+-- Expose only the non-secret provider code; encrypted credentials remain server-only.
+grant select (provider_code) on public.phone_number_channels to authenticated;
