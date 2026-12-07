@@ -38,7 +38,7 @@ Deno.test("MNotify treats ambiguous network outcome as non-retryable", async () 
   const adapter = createMnotifyAdapter(async () => { throw new Error("socket timeout"); });
   let caught: unknown;
   try { await adapter.send(request, { api_key: "test" }); } catch (error) { caught = error; }
-  if (!(caught instanceof SmsProviderError) || caught.retryable) throw new Error("Ambiguous send was marked safe to retry.");
+  if (!(caught instanceof SmsProviderError) || caught.retryable || caught.outcome !== "unknown") throw new Error("Ambiguous send was not marked unknown and non-retryable.");
 });
 
 Deno.test("Twilio sends normalized form request and returns message SID", async () => {
@@ -74,4 +74,13 @@ Deno.test("Twilio classifies invalid requests as permanent", async () => {
   try { await adapter.send(request, { account_sid: testAccountSid, auth_token: "test" }); }
   catch (error) { caught = error; }
   if (!(caught instanceof SmsProviderError) || caught.retryable) throw new Error("Twilio 400 was incorrectly marked retryable.");
+});
+
+Deno.test("Twilio accepts E.164 sender numbers", async () => {
+  const adapter = createTwilioAdapter(async () => Response.json({ sid: "SM-phone-sender", status: "queued" }));
+  const result = await adapter.send({ ...request, from: "+15557122661" }, {
+    account_sid: "AC" + "1".repeat(32),
+    auth_token: "test",
+  });
+  if (result.providerMessageId !== "SM-phone-sender") throw new Error("E.164 sender number was rejected.");
 });
