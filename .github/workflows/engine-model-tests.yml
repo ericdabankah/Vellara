@@ -1,0 +1,27 @@
+name: Engine model layer tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/engine/**"
+      - ".github/workflows/engine-model-tests.yml"
+  push:
+    branches:
+      - main
+      - feat/vellara-engine-model-interface
+    paths:
+      - "supabase/functions/_shared/engine/**"
+      - ".github/workflows/engine-model-tests.yml"
+
+jobs:
+  model-router:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run provider router tests
+        run: deno test supabase/functions/_shared/engine
