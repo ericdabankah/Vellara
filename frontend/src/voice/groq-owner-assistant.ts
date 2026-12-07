@@ -297,6 +297,45 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     return null;
   };
 
+  const performDeskOpen = (question: string): string | null => {
+    const match = normalize(question).match(/^(?:please\\s+)?(?:open|show|view|select|click|choose|take me to)\\s+(?:the\\s+)?(.+?)\\s*$/);
+    if (!match) return null;
+    const target = match[1].replace(/\\b(tab|section|button|page|panel)\\b/g, "").trim();
+    if (!target || /^(this|that|it|here|there)$/.test(target)) return null;
+    // Voice can open safe navigation and detail controls, but must never trigger destructive,
+    // payment, messaging, or save/submit actions without a dedicated confirmed workflow.
+    if (/\\b(delete|remove|archive|cancel|refund|charge|pay|payment|send|submit|save|confirm|check in|issue pass|sign out|logout)\\b/.test(target)) {
+      return "I can guide you to that action, but I won't execute a sensitive change by voice without a dedicated confirmation step.";
+    }
+    const root = document.querySelector<HTMLElement>("#desk-root, #vellara-desk, main") || document.body;
+    const candidates = Array.from(root.querySelectorAll<HTMLElement>("button, a, [role='button'], [role='tab']"))
+      .filter((node) => {
+        if (!node.isConnected || node.getAttribute("aria-disabled") === "true" || (node as HTMLButtonElement).disabled) return false;
+        if (!node.getClientRects().length) return false;
+        if (node.closest("[hidden], [aria-hidden='true'], .is-hidden, .hidden")) return false;
+        return true;
+      });
+    const norm = (value: string) => normalize(value).replace(/[^a-z0-9 ]/g, " ").replace(/\\s+/g, " ").trim();
+    const wanted = norm(target);
+    const scored = candidates.map((node) => {
+      const label = norm([node.innerText, node.getAttribute("aria-label"), node.getAttribute("title")].filter(Boolean).join(" "));
+      if (!label) return { node, score: 0, label };
+      let score = 0;
+      if (label === wanted) score = 100;
+      else if (label.startsWith(wanted) || wanted.startsWith(label)) score = 75;
+      else if (label.includes(wanted)) score = 65;
+      else if (wanted.split(" ").every((word) => label.split(" ").includes(word))) score = 50;
+      return { node, score, label };
+    }).filter((item) => item.score > 0).sort((a,b) => b.score-a.score);
+    if (!scored.length) return null;
+    if (scored.length > 1 && scored[0].score === scored[1].score && scored[0].label !== scored[1].label) {
+      return "I found more than one control matching " + target + ". Please say the full button label or tell me which section it is in.";
+    }
+    const chosen = scored[0];
+    chosen.node.click();
+    return "Opening " + (chosen.label || target) + ".";
+  };
+
   const deskGuideAnswer = (question: string): string | null => {
     const value = normalize(question);
     const asksAboutSection = /\b(what is|what does|tell me about|explain|how do i use|what can i do in)\b/.test(value);
@@ -565,6 +604,11 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
         const saved = await adapter.assistant.recordTurn(question.length < 2 ? "Selection: " + question : question, reply, conversationId);
         if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id);
         else if (!saved?.ok) throw new Error(saved?.why || "The navigation worked, but I could not save this conversation turn.");
+      } else if (performDeskOpen(question)) {
+        reply = performDeskOpen(question) as string;
+        const saved = await adapter.assistant.recordTurn(question, reply, conversationId);
+        if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id);
+        else if (!saved?.ok) console.warn("[VELLARA voice] desk action turn could not be persisted", saved?.why || "Unknown persistence error");
       } else if (deskGuideAnswer(question)) {
         reply = deskGuideAnswer(question) as string;
         const saved = await adapter.assistant.recordTurn(question, reply, conversationId);
