@@ -299,36 +299,36 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
 
   const deskGuideAnswer = (question: string): string | null => {
     const value = normalize(question);
-    if (/\\b(what can you do|what do you do|help me|show me how|give me a tour|explain the desk|guide me|what is on this desk)\\b/.test(value)) {
+    if (/\b(what can you do|what do you do|help me|show me how|give me a tour|explain the desk|guide me|what is on this desk)\b/.test(value)) {
       return "I can guide you around the Command Center, AI Calls and Records, Guest Inbox, Bookings, Properties and Business Knowledge. I can also read live workspace figures such as arrivals, bookings, guests, properties, rooms and recent calls. Tell me which area you want to explore.";
     }
-    if (/\\b(where am i|which page am i on|what page is open)\\b/.test(value)) {
+    if (/\b(where am i|which page am i on|what page is open)\b/.test(value)) {
       const active = document.querySelector<HTMLElement>("#tabs [data-desk-tab].on");
       const label = String(active?.textContent || active?.getAttribute("aria-label") || "").trim();
       return label ? "You're currently on " + label + "." : "I can't identify the active desk page right now.";
     }
-    if (/\\b(command center|main desk|dashboard|needs a human|background work|room allocation|tonight occupancy|arrivals today)\\b/.test(value)) {
+    if (/\b(command center|main desk|dashboard|needs a human|background work|room allocation|tonight occupancy|arrivals today)\b/.test(value)) {
       return "The Command Center is your live overview. It brings together items needing a human, reservation and payment checks, Reservations and Viewings line status, background work, room allocation, tonight's occupancy, today's arrivals and recent call activity. Select a card to jump into the related workspace.";
     }
-    if (/\\b(ai calls|call records|call history|calls workspace)\\b/.test(value)) {
+    if (/\b(ai calls|call records|call history|calls workspace)\b/.test(value)) {
       return "AI Calls and Records is the call history workspace. Open it to review recorded calls, caller and call status, available summaries and outcomes. Select a call row to inspect its details.";
     }
-    if (/\\b(guest inbox|guest profiles|guest profile|guest workspace)\\b/.test(value)) {
+    if (/\b(guest inbox|guest profiles|guest profile|guest workspace)\b/.test(value)) {
       return "Guest Inbox stores guest profiles and their activity. Open a guest profile to review saved contact details, tags and notes, then inspect linked reservations and calls when those records exist.";
     }
-    if (/\\b(bookings workspace|booking page|reservations page|booking details|reservation details)\\b/.test(value)) {
+    if (/\b(bookings workspace|booking page|reservations page|booking details|reservation details)\b/.test(value)) {
       return "Bookings is where you review reservations. Select a booking to inspect its confirmation code, guest, stay dates, guest count, assigned room, source, status, amount and special requests. Where enabled, the booking detail also provides the check-in and guest-pass action.";
     }
-    if (/\\b(properties workspace|properties page|property page|room inventory|room allocation)\\b/.test(value)) {
+    if (/\b(properties workspace|properties page|property page|room inventory|room allocation)\b/.test(value)) {
       return "Properties is where you manage property records and room inventory. Select a property to inspect its details and photos. You can add property photos, add rooms, select a room to inspect its capacity and rate, and add room photos. The page also provides the mini-website and property-listing links.";
     }
-    if (/\\b(business knowledge|knowledge base|receptionist knowledge)\\b/.test(value)) {
+    if (/\b(business knowledge|knowledge base|receptionist knowledge)\b/.test(value)) {
       return "Business Knowledge stores the verified facts VELLARA can use when answering business questions. You can add an entry, choose its category and property scope, test the receptionist answer, edit an entry or archive it. Archived entries are no longer used as active knowledge.";
     }
-    if (/\\b(add|upload)\\b.*\\b(property )?(photos?|images?)\\b/.test(value)) {
+    if (/\b(add|upload)\b.*\b(property )?(photos?|images?)\b/.test(value)) {
       return "To add property photos, open Properties, select the property, then use Add photos in the property gallery. Choose the images, review them and save. For room photos, select the room first and use Add photos in the Room photos section.";
     }
-    if (/\\b(add|create)\\b.*\\b(room|room inventory)\\b/.test(value)) {
+    if (/\b(add|create)\b.*\b(room|room inventory)\b/.test(value)) {
       return "To add a room, open Properties and use Add room. Choose the property, enter the room number, type, capacity and rate, then save it. The new room will appear in that property's room inventory.";
     }
     return null;
