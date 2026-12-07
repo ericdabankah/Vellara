@@ -387,9 +387,18 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       setState("speaking", "VELLARA is ready");
       transcript.textContent = "Microphone ready. Speak naturally, for example: “Open properties” or “How many arrivals do we have today?”";
       speak("Hello, I'm VELLARA. I'm listening. What can I help you with?");
-      // Do not make speech synthesis a prerequisite for starting speech recognition.
-      // Some browsers expose recognition but have no usable speech synthesis voice.
-      if (!window.speechSynthesis) scheduleRecognition(250);
+      // Start listening when the greeting finishes. If browser speech synthesis stalls,
+      // recover after a short watchdog window instead of leaving the microphone idle.
+      if (!window.speechSynthesis) {
+        scheduleRecognition(250);
+      } else {
+        window.setTimeout(() => {
+          if (enabled && !destroyed && !recognitionRunning && !processing) {
+            stopSpeech();
+            scheduleRecognition(120);
+          }
+        }, 6000);
+      }
     } catch (error) {
       enabled = false;
       const message = error instanceof Error ? error.message : "Microphone permission could not be granted.";
