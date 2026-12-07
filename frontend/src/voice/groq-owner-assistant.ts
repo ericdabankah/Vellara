@@ -64,7 +64,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   const transcript = document.createElement("div");
   transcript.className = "vellara-owner-voice-transcript";
   transcript.textContent = Recognition
-    ? "Select Enable once, allow microphone access, then say “Hey VELLARA”. You can keep talking until you tell her to stop."
+    ? "Select Enable once and allow microphone access. Then speak naturally. You do not need to say a wake phrase before every request."
     : "Voice input is not supported in this browser. Open the desk in the latest Chrome or Edge.";
   const answer = document.createElement("div");
   answer.className = "vellara-owner-voice-answer";
@@ -370,7 +370,9 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     buildRecognition();
     if (!recognition) return;
     enabled = true;
-    engaged = false;
+    // Once the owner explicitly enables the microphone, accept natural speech immediately.
+    // Requiring a wake phrase here caused ordinary requests to be silently ignored.
+    engaged = true;
     if (activeCall()) {
       pausedForCall = true;
       setState("paused", "Voice will start after the guest call");
@@ -383,7 +385,11 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       permissionStream.getTracks().forEach((track) => track.stop());
       if (!enabled || destroyed) return;
       setState("speaking", "VELLARA is ready");
-      speak("Hello, I'm VELLARA. How can I help you today?");
+      transcript.textContent = "Microphone ready. Speak naturally, for example: “Open properties” or “How many arrivals do we have today?”";
+      speak("Hello, I'm VELLARA. I'm listening. What can I help you with?");
+      // Do not make speech synthesis a prerequisite for starting speech recognition.
+      // Some browsers expose recognition but have no usable speech synthesis voice.
+      if (!window.speechSynthesis) scheduleRecognition(250);
     } catch (error) {
       enabled = false;
       const message = error instanceof Error ? error.message : "Microphone permission could not be granted.";
