@@ -405,7 +405,6 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       if (!created?.ok || !created?.r?.id || !created?.r?.code) return String(created?.why || "The booking service did not confirm a reservation. Nothing should be treated as booked.");
       const confirmation = "The reservation has been created successfully. Confirmation code: " + created.r.code + ". " + t.name + ", " + t.propertyName + ", " + t.roomLabel + ", " + t.from + " to " + t.to + ".";
       cancelBookingTask();
-      try { const saved = await adapter.assistant.recordTurn(question, confirmation, conversationId); if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id); } catch { /* reservation result remains authoritative */ }
       return confirmation;
     }
     return "I lost the current booking step. Let's start again by saying add booking.";
@@ -426,10 +425,12 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
         throw new Error("VELLARA's secure workspace connection is not ready. Refresh the desk and try again.");
       }
       const command = deskCommand(question);
+      const wasBookingTask = Boolean(bookingTask);
+      const startsBooking = /\b(add|create|make|new)\s+(?:a\s+)?(?:hotel\s+)?bookings?\b|\bbook\s+(?:a\s+)?room\b/i.test(question);
       let reply = "";
       if (bookingTask) {
         reply = await continueBookingTask(question, adapter);
-      } else if (/\b(add|create|make|new)\s+(?:a\s+)?(?:hotel\s+)?bookings?\b|\bbook\s+(?:a\s+)?room\b/i.test(question)) {
+      } else if (startsBooking) {
         reply = await beginBookingTask(adapter);
       } else if (command) {
         window.dispatchEvent(new CustomEvent("vellara:desk-navigate", { detail: { tab: command.tab } }));
@@ -452,6 +453,11 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
           if (result.needs_human) reply += " A team member should verify this.";
           if (result.conversation_id) saveConversation(String(result.conversation_id));
         }
+      }
+      if (wasBookingTask || bookingTask || startsBooking) {
+        const saved = await adapter.assistant.recordTurn(question, reply, conversationId);
+        if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id);
+        else console.warn("[VELLARA voice] booking task turn could not be persisted", saved?.why || "Unknown persistence error");
       }
       answer.textContent = reply;
       const elapsed = ((performance.now() - started) / 1000).toFixed(1);
