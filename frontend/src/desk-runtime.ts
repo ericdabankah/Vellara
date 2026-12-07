@@ -2456,7 +2456,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
 
   window.addEventListener("vellara:desk-navigate", (event: Event) => {
     const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab;
-    if (["command", "calls", "inbox", "bookings", "properties"].includes(String(tab))) setActiveTab(String(tab));
+    if (["command", "calls", "inbox", "bookings", "properties", "knowledge"].includes(String(tab))) setActiveTab(String(tab));
   });
 
   Array.from(stats.children).forEach((node,index)=>{const item=node as HTMLElement;const targets=["calls","bookings","inbox","properties"];if(index<4)makeNavigable(item,"Open "+["AI call records","bookings","guest inbox","properties"][index],()=>setActiveTab(targets[index]));});
