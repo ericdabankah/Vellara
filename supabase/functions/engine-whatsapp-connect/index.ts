@@ -218,7 +218,7 @@ Deno.serve(async (request: Request) => {
       phone_number_id: phoneNumberId,
       receptionist_instance_id: receptionistInstanceId,
       channel: "whatsapp",
-      is_enabled: true,
+      is_enabled: false,
     }, { onConflict: "phone_number_id,channel,receptionist_instance_id" });
   if (route.error) return response({ error: "WhatsApp routing could not be configured." }, 500);
 
@@ -237,6 +237,17 @@ Deno.serve(async (request: Request) => {
       credentials_updated_at: now,
     }, { onConflict: "phone_number_id,channel" });
   if (channel.error) return response({ error: "WhatsApp credentials could not be saved securely." }, 500);
+
+  const enabledRoute = await serviceClient
+    .from("receptionist_number_routes")
+    .update({ is_enabled: true })
+    .eq("organization_id", organizationId)
+    .eq("phone_number_id", phoneNumberId)
+    .eq("receptionist_instance_id", receptionistInstanceId)
+    .eq("channel", "whatsapp");
+  if (enabledRoute.error) {
+    return response({ error: "Credentials were saved, but WhatsApp routing could not be activated. Contact support before retrying." }, 500);
+  }
 
   return response({
     connected: true,
