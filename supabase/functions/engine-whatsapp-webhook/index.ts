@@ -1,4 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.0";
+type DbClient = SupabaseClient<any, "public", any>;
 import { createModelRouter, type ModelMessage } from "../_shared/engine/model-router.ts";
 import {
   createInboundTenantRepository,
@@ -100,7 +102,7 @@ function buildSystemPrompt(context: Awaited<ReturnType<typeof resolveInboundTena
 }
 
 async function ensureConversation(
-  client: ReturnType<typeof createClient>,
+  client: DbClient,
   organizationId: string,
   sender: string,
   guestId: string,
@@ -145,7 +147,7 @@ async function ensureConversation(
 }
 
 async function claimEvent(
-  client: ReturnType<typeof createClient>,
+  client: DbClient,
   organizationId: string,
   eventId: string,
   eventType: string,
@@ -269,7 +271,7 @@ async function sendWhatsAppText(args: {
 }
 
 async function processInboundMessage(args: {
-  client: ReturnType<typeof createClient>;
+  client: DbClient;
   context: Awaited<ReturnType<typeof resolveInboundTenantContext>>["context"];
   organizationId: string;
   phoneNumberId: string;
