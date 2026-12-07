@@ -163,7 +163,6 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
           "organization_phone_numbers!inner(phone_e164,status,verification_status)",
           "phone_number_channels!inner(status)",
           "receptionist_instances!inner(id,status)",
-          "organizations!inner(status)",
         ].join(","))
         .eq("channel", provider)
         .eq("is_enabled", true)
@@ -172,19 +171,31 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
         .eq("organization_phone_numbers.verification_status", "verified")
         .eq("phone_number_channels.status", "active")
         .eq("receptionist_instances.status", "active")
-        .eq("organizations.status", "active")
         .order("priority", { ascending: true });
 
       failOnError(error, "inbound route lookup");
       const rows = data ?? [];
       if (rows.length === 0) return null;
 
-      const organizationIds = new Set(rows.map((row: { organization_id: string }) => row.organization_id));
+      const activeRows = [];
+      for (const row of rows) {
+        const { data: organization, error: organizationError } = await serviceClient
+          .from("organizations")
+          .select("id")
+          .eq("id", row.organization_id)
+          .eq("status", "active")
+          .maybeSingle();
+        failOnError(organizationError, "inbound organization status lookup");
+        if (organization) activeRows.push(row);
+      }
+      if (activeRows.length === 0) return null;
+
+      const organizationIds = new Set(activeRows.map((row: { organization_id: string }) => row.organization_id));
       if (organizationIds.size !== 1) {
         throw new Error("Ambiguous active inbound route: destination maps to multiple businesses.");
       }
 
-      const selected = rows[0];
+      const selected = activeRows[0];
       return {
         organizationId: selected.organization_id,
         propertyId: null,
