@@ -55,6 +55,11 @@ async function loadBusinessContext(
     .select("*")
     .eq("organization_id", organizationId);
 
+  const roomsQuery = client
+    .from("rooms")
+    .select("*")
+    .eq("organization_id", organizationId);
+
   const knowledgeQuery = client
     .from("receptionist_knowledge_entries")
     .select("id,organization_id,property_id,category,title,body,source_type,metadata,tags,updated_at")
@@ -62,12 +67,13 @@ async function loadBusinessContext(
     .eq("is_active", true)
     .order("updated_at", { ascending: false });
 
-  const [organizationResult, profileResult, receptionistResult, propertiesResult, knowledgeResult] =
+  const [organizationResult, profileResult, receptionistResult, propertiesResult, roomsResult, knowledgeResult] =
     await Promise.all([
       organizationQuery,
       profileQuery,
       receptionistQuery,
       propertiesQuery,
+      roomsQuery,
       knowledgeQuery,
     ]);
 
@@ -75,6 +81,7 @@ async function loadBusinessContext(
   failOnError(profileResult.error, "business profile lookup");
   failOnError(receptionistResult.error, "receptionist lookup");
   failOnError(propertiesResult.error, "property lookup");
+  failOnError(roomsResult.error, "room inventory lookup");
   failOnError(knowledgeResult.error, "knowledge lookup");
 
   const organization = organizationResult.data;
@@ -90,6 +97,7 @@ async function loadBusinessContext(
     businessProfile: profile,
     receptionist: receptionist,
     properties: propertiesResult.data ?? [],
+    rooms: roomsResult.data ?? [],
     knowledgeEntries: knowledgeResult.data ?? [],
   };
 }
