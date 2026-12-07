@@ -6,7 +6,7 @@
  * user's JWT for owner/staff resolution. Inbound resolution must only be called after
  * the channel adapter has verified the provider webhook signature.
  */
-export type TenantRole = "owner" | "admin" | "manager" | "staff" | string;
+export type TenantRole = "owner" | "manager" | "operations" | "verification";
 
 export type ActiveMembership = {
   organizationId: string;
@@ -38,13 +38,14 @@ export type InboundRoute = {
   status: string;
   destination: string;
   provider: string;
+  receptionistInstanceId: string;
 };
 
 export type InboundTenantRepository = {
   /** Exact provider + normalized destination lookup; must reject duplicate active routes. */
   findActiveRoute(provider: string, normalizedDestination: string): Promise<InboundRoute | null>;
   /** Load the business context strictly by the route's organization ID. */
-  loadBusinessContext(organizationId: string): Promise<BusinessContext | null>;
+  loadBusinessContext(organizationId: string, receptionistInstanceId?: string): Promise<BusinessContext | null>;
 };
 
 export class TenantContextError extends Error {
@@ -112,7 +113,11 @@ export async function resolveUserTenantContext(args: {
   }
 
   let accessiblePropertyIds: string[] | null = null;
-  if (membership.role === "staff") {
+  if (!["owner", "manager", "operations", "verification"].includes(membership.role)) {
+    throw new TenantContextError("FORBIDDEN", "This membership role is not permitted to access the engine context.");
+  }
+
+  if (membership.role !== "owner") {
     accessiblePropertyIds = await args.repository.listAssignedPropertyIds(userId, membership.organizationId);
     if (accessiblePropertyIds.length === 0) {
       throw new TenantContextError("FORBIDDEN", "No property access has been assigned to this account.");
@@ -138,6 +143,12 @@ export async function resolveInboundTenantContext(args: {
 }): Promise<{ context: BusinessContext; route: InboundRoute }> {
   const provider = required(args.provider, "Channel provider").toLowerCase();
   const destination = required(args.destination, "Destination number");
+  if (!/^\\+[1-9][0-9]{7,14}$/.test(destination)) {
+    throw new TenantContextError("INVALID_INPUT", "Destination must be a normalized E.164 phone number.");
+  }
+  if (provider !== "whatsapp" && provider !== "voice") {
+    throw new TenantContextError("INVALID_INPUT", "This database currently supports whatsapp and voice routes only.");
+  }
   if (!args.webhookVerified) {
     throw new TenantContextError("FORBIDDEN", "Channel webhook signature has not been verified.");
   }
@@ -148,7 +159,7 @@ export async function resolveInboundTenantContext(args: {
     throw new TenantContextError("ROUTE_NOT_FOUND", "No active business route matches this destination.");
   }
 
-  const context = await args.repository.loadBusinessContext(route.organizationId);
+  const context = await args.repository.loadBusinessContext(route.organizationId, route.receptionistInstanceId);
   if (!context || context.organizationId !== route.organizationId) {
     throw new TenantContextError("CONTEXT_NOT_FOUND", "Business context could not be loaded.");
   }
