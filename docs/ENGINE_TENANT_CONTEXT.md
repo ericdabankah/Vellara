@@ -36,7 +36,7 @@ The organization ID supplied by the frontend is a selector, not authorization. T
 5. Route resolution requires an enabled route, active verified phone number, active channel connection, active receptionist instance and active organization.
 6. The route's receptionist instance is loaded by both its ID and organization ID. Customer-supplied organization IDs are never used for routing.
 
-The current database permits `whatsapp` and `voice` channel routes. SMS routing is not yet supported by this schema and is intentionally rejected rather than guessed.
+The database now permits `whatsapp`, `voice`, and `sms` channel routes. SMS provider selection is tenant-scoped and resolves through the provider-neutral adapter contract; no SMS webhook or provider credentials are enabled by this schema change alone.
 
 **Critical:** the service-role client and inbound repository must remain inside server-side code. Do not expose them to browser bundles or accept a client-controlled `webhookVerified` flag as proof. Only the webhook adapter's cryptographic verification result may set that flag.
 
