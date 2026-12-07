@@ -13,9 +13,11 @@ type DbError = { message?: string } | null;
 
 type InboundRouteRow = {
   organization_id: string;
+  phone_number_id: string;
   receptionist_instance_id: string;
   channel: string;
   is_enabled: boolean;
+  phone_number_channels?: { provider_phone_number_ref: string | null; status: string } | { provider_phone_number_ref: string | null; status: string }[];
 };
 
 function failOnError(error: DbError, operation: string): void {
@@ -157,7 +159,7 @@ export function createUserTenantRepository(client: DbClient): TenantRepository {
  */
 export function createInboundTenantRepository(serviceClient: DbClient): InboundTenantRepository {
   return {
-    async findActiveRoute(provider: string, normalizedDestination: string): Promise<InboundRoute | null> {
+    async findActiveRoute(provider: string, normalizedDestination: string, providerDestinationId?: string): Promise<InboundRoute | null> {
       const { data, error } = await serviceClient
         .from("receptionist_number_routes")
         .select([
@@ -168,7 +170,7 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
           "priority",
           "is_enabled",
           "organization_phone_numbers!inner(phone_e164,status,verification_status)",
-          "phone_number_channels!inner(status)",
+          "phone_number_channels!inner(status,provider_phone_number_ref)",
           "receptionist_instances!inner(id,status)",
         ].join(","))
         .eq("channel", provider)
@@ -181,12 +183,24 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
         .order("priority", { ascending: true });
 
       failOnError(error, "inbound route lookup");
+      if (providerDestinationId) {
+        // Meta supplies its provider-assigned phone_number_id. Match it against
+        // the tenant channel binding as well as the normalized destination.
+      }
       // PostgREST embedded-select strings are not inferred by the generic client type.
       const rows = (data ?? []) as unknown as InboundRouteRow[];
-      if (rows.length === 0) return null;
+      const providerMatchedRows = providerDestinationId
+        ? rows.filter((row) => {
+          const channel = Array.isArray(row.phone_number_channels)
+            ? row.phone_number_channels[0]
+            : row.phone_number_channels;
+          return channel?.provider_phone_number_ref === providerDestinationId;
+        })
+        : rows;
+      if (providerMatchedRows.length === 0) return null;
 
       const activeRows: InboundRouteRow[] = [];
-      for (const row of rows) {
+      for (const row of providerMatchedRows) {
         const { data: organization, error: organizationError } = await serviceClient
           .from("organizations")
           .select("id")
@@ -211,6 +225,8 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
         destination: normalizedDestination,
         provider: selected.channel,
         receptionistInstanceId: selected.receptionist_instance_id,
+        phoneNumberId: selected.phone_number_id,
+        providerPhoneNumberRef: providerDestinationId ?? null,
       };
     },
 
