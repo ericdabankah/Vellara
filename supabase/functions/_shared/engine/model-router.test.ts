@@ -21,11 +21,10 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-Deno.test("conversation requests use Cerebras Qwen by default", async () => {
+Deno.test("conversation requests use Gemini Flash by default", async () => {
   let calledUrl = "";
   let calledModel = "";
   const router = createModelRouter(env({
-    CEREBRAS_API_KEY: "test-cerebras",
     GEMINI_API_KEY: "test-gemini",
   }), async (input, init) => {
     calledUrl = String(input);
@@ -38,13 +37,13 @@ Deno.test("conversation requests use Cerebras Qwen by default", async () => {
   });
 
   const result = await router.complete("conversation", request);
-  assert(calledUrl === "https://api.cerebras.ai/v1/chat/completions", "Expected Cerebras endpoint");
-  assert(calledModel === "qwen-3.8-27b", "Expected Qwen 3.8 27B model ID");
-  assert(result.provider === "cerebras", "Expected Cerebras provider metadata");
+  assert(calledUrl === "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "Expected Gemini endpoint");
+  assert(calledModel === "gemini-3.8-flash", "Expected Gemini Flash model ID");
+  assert(result.provider === "gemini", "Expected Gemini provider metadata");
   assert(!result.fell_back, "Primary response should not be marked as fallback");
 });
 
-Deno.test("retryable primary failure falls back to Gemini", async () => {
+Deno.test("retryable Gemini failure falls back to Cerebras", async () => {
   const calls: string[] = [];
   const router = createModelRouter(env({
     CEREBRAS_API_KEY: "test-cerebras",
@@ -53,7 +52,7 @@ Deno.test("retryable primary failure falls back to Gemini", async () => {
     const url = String(input);
     const model = String(JSON.parse(String(init?.body)).model);
     calls.push(url + "|" + model);
-    if (url.includes("cerebras.ai")) return jsonResponse({ error: "rate limited" }, 429);
+    if (url.includes("generativelanguage.googleapis.com")) return jsonResponse({ error: "rate limited" }, 429);
     return jsonResponse({
       model,
       choices: [{ message: { content: "I can help with that." }, finish_reason: "stop" }],
@@ -63,8 +62,8 @@ Deno.test("retryable primary failure falls back to Gemini", async () => {
 
   const result = await router.complete("conversation", request);
   assert(calls.length === 2, "Expected one primary request and one fallback request");
-  assert(calls[1].includes("gemini-3.8-flash"), "Expected Gemini Flash fallback model");
-  assert(result.provider === "gemini", "Expected Gemini provider metadata");
+  assert(calls[1].includes("qwen-3.8-27b"), "Expected Qwen fallback model");
+  assert(result.provider === "cerebras", "Expected Cerebras provider metadata");
   assert(result.fell_back, "Expected fallback metadata");
 });
 
@@ -86,8 +85,8 @@ Deno.test("fast tasks use the lightweight model and fall back to the main provid
 
   const result = await router.complete("fast", request);
   assert(calls[0].includes("gemini-3.5-flash-lite"), "Expected lightweight Gemini model first");
-  assert(calls[1].includes("qwen-3.8-27b"), "Expected main Cerebras model as fast-task fallback");
-  assert(result.provider === "cerebras" && result.fell_back, "Expected primary provider fallback");
+  assert(calls[1].includes("gemini-3.8-flash"), "Expected main Gemini model as fast-task fallback");
+  assert(result.provider === "gemini" && result.fell_back, "Expected main-model fallback");
 });
 
 Deno.test("tool calls are normalized into the shared response shape", async () => {
@@ -137,9 +136,9 @@ Deno.test("streaming falls back before the first delta and preserves streamed te
     const url = String(input);
     const model = String(JSON.parse(String(init?.body)).model);
     calls.push(url + "|" + model);
-    if (url.includes("cerebras.ai")) return jsonResponse({ error: "rate limited" }, 429);
+    if (url.includes("generativelanguage.googleapis.com")) return jsonResponse({ error: "rate limited" }, 429);
     const chunks = [
-      'data: {"model":"gemini-3.8-flash","choices":[{"delta":{"content":"Hello "}}]}\n\n',
+      'data: {"model":"qwen-3.8-27b","choices":[{"delta":{"content":"Hello "}}]}\n\n',
       'data: {"model":"gemini-3.8-flash","choices":[{"delta":{"content":"there."},"finish_reason":"stop"}]}\n\n',
       "data: [DONE]\n\n",
     ].join("");
