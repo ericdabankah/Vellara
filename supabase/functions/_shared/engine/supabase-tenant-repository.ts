@@ -11,6 +11,13 @@ type DbClient = SupabaseClient<any, "public", any>;
 
 type DbError = { message?: string } | null;
 
+type InboundRouteRow = {
+  organization_id: string;
+  receptionist_instance_id: string;
+  channel: string;
+  is_enabled: boolean;
+};
+
 function failOnError(error: DbError, operation: string): void {
   if (error) throw new Error("Tenant repository " + operation + " failed: " + (error.message ?? "database error"));
 }
@@ -174,7 +181,8 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
         .order("priority", { ascending: true });
 
       failOnError(error, "inbound route lookup");
-      const rows = data ?? [];
+      // PostgREST embedded-select strings are not inferred by the generic client type.
+      const rows = (data ?? []) as unknown as InboundRouteRow[];
       if (rows.length === 0) return null;
 
       const activeRows = [];
@@ -190,7 +198,7 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
       }
       if (activeRows.length === 0) return null;
 
-      const organizationIds = new Set(activeRows.map((row: { organization_id: string }) => row.organization_id));
+      const organizationIds = new Set(activeRows.map((row) => row.organization_id));
       if (organizationIds.size !== 1) {
         throw new Error("Ambiguous active inbound route: destination maps to multiple businesses.");
       }
