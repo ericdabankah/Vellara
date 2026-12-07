@@ -21,7 +21,7 @@ Each WhatsApp channel stores its own access token as AES-256-GCM ciphertext in `
 
 The credential ciphertext and provider identifiers are not selectable by the `authenticated` database role. Only trusted server-side functions using the service role can read them. Never place a Meta access token, app secret, or encryption key in frontend code, repository files, SQL migrations, logs, or chat.
 
-A secure owner-facing channel connection flow must provision the encrypted token and provider references before the channel can receive or send messages. That connection flow is a separate implementation step; do not manually write plaintext tokens into the database.
+The authenticated `engine-whatsapp-connect` Edge Function provisions the channel. It verifies the caller's active owner/manager membership, checks that the selected VELLARA number is active and verified, validates the Meta phone-number ID and WABA ID against Graph API, subscribes the WABA to the app, encrypts the tenant access token, and activates the route. The browser sends the token over HTTPS to the function; it is never stored in browser storage or logged. Do not manually write plaintext tokens into the database.
 
 ## Required Edge Function secrets
 
@@ -31,11 +31,12 @@ A secure owner-facing channel connection flow must provision the encrypted token
 - `WHATSAPP_VERIFY_TOKEN` (random secret chosen by VELLARA; same value entered in Meta)
 - `WHATSAPP_APP_SECRET` (Meta App Secret)
 - `WHATSAPP_CREDENTIALS_ENCRYPTION_KEY` (base64-encoded 32-byte random key)
+- `SUPABASE_ANON_KEY` (provided by Supabase Edge Functions for authenticated channel connection)
 
 Optional:
 - `WHATSAPP_GRAPH_API_VERSION` (defaults to `v27.0`)
 
-The Meta app callback URL must point to the deployed `engine-whatsapp-webhook` function. Subscribe the WhatsApp Business Account webhook to the `messages` field.
+The Meta app callback URL must point to the deployed `engine-whatsapp-webhook` function. Configure the callback URL and verify token in Meta App Dashboard, then subscribe the `messages` webhook field. The connection endpoint also subscribes each WABA to the Meta app through Graph API.
 
 ## Current limits and next work
 
