@@ -24,9 +24,26 @@ function business(id: string): BusinessContext {
     receptionist: null,
     properties: [{ id: id + "-property-1" }, { id: "other-property" }],
     rooms: [{ id: id + "-room-1", property_id: id + "-property-1" }],
-    knowledgeEntries: [],
+    knowledgeEntries: [
+      { id: "global-fact", property_id: null },
+      { id: "assigned-fact", property_id: id + "-property-1" },
+      { id: "other-fact", property_id: "other-property" },
+    ],
   };
 }
+
+Deno.test("missing authenticated user is rejected before repository access", async () => {
+  let reads = 0;
+  await rejectsCode(resolveUserTenantContext({
+    userId: null,
+    repository: {
+      listActiveMemberships: async () => { reads++; return []; },
+      loadBusinessContext: async () => null,
+      listAssignedPropertyIds: async () => [],
+    },
+  }), "UNAUTHENTICATED");
+  assert(reads === 0, "Unauthenticated requests must not query memberships");
+});
 
 Deno.test("owner context resolves only after active membership verification", async () => {
   let loaded = "";
@@ -83,6 +100,8 @@ Deno.test("operations receives only assigned properties", async () => {
   });
   assert(result.context.properties.length === 1, "Expected only assigned property");
   assert(result.context.properties[0].id === "org-a-property-1", "Expected assigned property ID");
+  assert(result.context.rooms.length === 1, "Expected rooms scoped to assigned property");
+  assert(result.context.knowledgeEntries.length === 2, "Expected global and assigned-property knowledge only");
 });
 
 Deno.test("inactive membership cannot resolve business context", async () => {
