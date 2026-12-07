@@ -133,12 +133,11 @@ const adapter = {
     async answerOperational(query: string): Promise<Result<{ matched: boolean; answer: string; source: string }>> {
       try {
         const question = String(query || "").trim();
-        const intent = /\\b(arrivals?|arriving|check.?ins?|revenue|sales|takings|income|payments?|bookings?|reservations?|guests?|guest profiles?|contacts?|properties|property|rooms?|room inventory|occupancy|occupied rooms?|available rooms?|missed calls?|calls? today|call activity|latest call|recent call|needs? attention|pending)\\b/i;
+        const intent = /\b(arrivals?|arriving|check.?ins?|revenue|sales|takings|income|payments?|bookings?|reservations?|guests?|guest profiles?|contacts?|properties|property|rooms?|room inventory|occupancy|occupied rooms?|available rooms?|missed calls?|calls? today|call activity|latest call|recent call|needs? attention|pending)\b/i;
         if (!intent.test(question)) return { ok: true, matched: false, answer: "", source: "" };
         const ctx = await workspace();
         const today = localDate(new Date().toISOString(), ctx.timezone);
         const since = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
-        const propertyScope = (queryBuilder: any) => ctx.propertyIds.length ? queryBuilder.in("property_id", ctx.propertyIds) : queryBuilder;
         const [reservationRows, paymentRows, callRows, roomRows, guestRows, propertyRows] = await Promise.all([
           ctx.propertyIds.length ? rows(db.from("reservations").select("id,guest_id,property_id,confirmation_code,status,arrival_date,departure_date,total_amount_minor,currency,created_at").eq("organization_id", ctx.orgId).in("property_id", ctx.propertyIds).order("created_at", { ascending: false }).limit(2000)) : Promise.resolve([]),
           ctx.propertyIds.length ? rows(db.from("payments").select("amount,status,created_at,property_id").eq("organization_id", ctx.orgId).in("property_id", ctx.propertyIds).gte("created_at", since).limit(2000)) : Promise.resolve([]),
@@ -159,39 +158,39 @@ const adapter = {
         const guestById = new Map(guestRows.map((guest: Row) => [String(guest.id), String(guest.full_name || "Guest")]));
         const money = new Intl.NumberFormat("en-GH", { style: "currency", currency: String(ctx.currency || "GHS"), maximumFractionDigits: 2 });
         let answer = "";
-        if (/\\b(revenue|sales|takings|income|payments?)\\b/i.test(question)) {
+        if (/\b(revenue|sales|takings|income|payments?)\b/i.test(question)) {
           answer = "Recorded payments marked paid today total " + money.format(revenue) + " across " + paidToday.length + " payment" + (paidToday.length === 1 ? "." : "s.") + " This is collected-payment revenue, not booking value.";
-        } else if (/\\b(who|which|list|show|names?)\\b.*\\b(arrivals?|arriving|check.?ins?)\\b|\\b(arrivals?|arriving|check.?ins?)\\b.*\\b(who|which|list|show)\\b/i.test(question)) {
+        } else if (/\b(who|which|list|show|names?)\b.*\b(arrivals?|arriving|check.?ins?)\b|\b(arrivals?|arriving|check.?ins?)\b.*\b(who|which|list|show)\b/i.test(question)) {
           answer = arrivals.length
             ? "Today's arrivals: " + arrivals.slice(0, 8).map((r: Row) => (guestById.get(String(r.guest_id)) || "Guest name not recorded") + " (" + String(r.confirmation_code || "no confirmation code") + ", " + String(r.status || "status unknown").replaceAll("_", " ") + ")").join("; ") + "."
             : "There are no reservations recorded as arriving today.";
-        } else if (/\\b(arrivals?|arriving|check.?ins?)\\b/i.test(question)) {
+        } else if (/\b(arrivals?|arriving|check.?ins?)\b/i.test(question)) {
           answer = "There are " + arrivals.length + " reservations arriving today (" + confirmedArrivals.length + " confirmed or already checked in" + (arrivals.length - confirmedArrivals.length ? ", " + (arrivals.length - confirmedArrivals.length) + " still needing confirmation" : "") + ").";
-        } else if (/\\b(bookings?|reservations?)\\b.*\\b(attention|pending|follow.?up)\\b|\\b(attention|pending|follow.?up)\\b.*\\b(bookings?|reservations?)\\b/i.test(question)) {
+        } else if (/\b(bookings?|reservations?)\b.*\b(attention|pending|follow.?up)\b|\b(attention|pending|follow.?up)\b.*\b(bookings?|reservations?)\b/i.test(question)) {
           answer = attention.length + " bookings are currently in inquiry or pending status and may need follow-up.";
           if (attention.length) answer += " The most recent are " + attention.slice(0, 5).map((r: Row) => String(r.confirmation_code || "booking without code") + " (" + String(r.status) + ")").join(", ") + ".";
-        } else if (/\\b(guest|guests|guest profiles?|contacts?)\\b/i.test(question)) {
+        } else if (/\b(guest|guests|guest profiles?|contacts?)\b/i.test(question)) {
           answer = "There are " + guestRows.length + " saved guest profiles in this workspace.";
-          if (/\\b(list|show|who)\\b/i.test(question) && guestRows.length) answer += " Recent profiles include " + guestRows.slice(0, 8).map((g: Row) => String(g.full_name || "Unnamed guest")).join(", ") + ".";
-        } else if (/\\b(properties|property)\\b/i.test(question)) {
+          if (/\b(list|show|who)\b/i.test(question) && guestRows.length) answer += " Recent profiles include " + guestRows.slice(0, 8).map((g: Row) => String(g.full_name || "Unnamed guest")).join(", ") + ".";
+        } else if (/\b(properties|property)\b/i.test(question)) {
           answer = "There are " + propertyRows.length + " properties assigned to this workspace.";
           if (propertyRows.length) answer += " They are " + propertyRows.map((p: Row) => String(p.name || "Unnamed property") + (p.city ? " in " + p.city : "")).join(", ") + ".";
-        } else if (/\\b(rooms?|room inventory|occupancy|occupied rooms?|available rooms?)\\b/i.test(question)) {
+        } else if (/\b(occupancy|occupied rooms?)\b/i.test(question)) {
+          answer = "There are " + inHouse + " checked-in stays in progress across " + roomRows.length + " rooms recorded for the assigned properties.";
+          if (!roomRows.length) answer += " No room inventory is recorded yet.";
+        } else if (/\b(rooms?|room inventory|available rooms?)\b/i.test(question)) {
           const available = roomRows.filter((r: Row) => String(r.status).toLowerCase() === "available");
           const unavailable = roomRows.filter((r: Row) => ["booked", "occupied", "maintenance", "out_of_service"].includes(String(r.status).toLowerCase()));
           answer = "The workspace has " + roomRows.length + " rooms recorded: " + available.length + " marked available and " + unavailable.length + " marked booked, occupied or unavailable.";
-          if (/\\b(list|show|which)\\b/i.test(question) && available.length) answer += " Available rooms include " + available.slice(0, 8).map((r: Row) => "Room " + String(r.room_number || "unnumbered") + (r.room_type ? " (" + r.room_type + ")" : "")).join(", ") + ".";
-        } else if (/\\b(latest|recent)\\b.*\\bcall\\b|\\bcall\\b.*\\b(latest|recent)\\b/i.test(question)) {
+          if (/\b(list|show|which)\b/i.test(question) && available.length) answer += " Available rooms include " + available.slice(0, 8).map((r: Row) => "Room " + String(r.room_number || "unnumbered") + (r.room_type ? " (" + r.room_type + ")" : "")).join(", ") + ".";
+        } else if (/\b(latest|recent)\b.*\bcall\b|\bcall\b.*\b(latest|recent)\b/i.test(question)) {
           const latest = callRows[0];
           answer = latest
             ? "The latest call record is " + String(latest.guest_name || latest.caller_e164 || "an unknown caller") + ", marked " + String(latest.status || "unknown") + ", started " + new Date(latest.started_at).toLocaleString("en-GB", { timeZone: ctx.timezone }) + ". " + String(latest.summary || latest.outcome || "No call summary was saved.")
             : "There are no call records in the recent 45-day window.";
-        } else if (/\\b(missed calls?|calls? today|call activity)\\b/i.test(question)) {
+        } else if (/\b(missed calls?|calls? today|call activity)\b/i.test(question)) {
           answer = "The call records show " + callsToday.length + " calls started today, including " + missedToday + " marked missed.";
-        } else if (/\\b(occupancy|occupied rooms?)\\b/i.test(question)) {
-          answer = "There are " + inHouse + " checked-in stays in progress across " + roomRows.length + " rooms recorded for the assigned properties.";
-          if (!roomRows.length) answer += " No room inventory is recorded yet.";
-        } else if (/\\b(bookings?|reservations?)\\b/i.test(question)) {
+        } else if (/\b(bookings?|reservations?)\b/i.test(question)) {
           const pending = reservationRows.filter((r: Row) => ["inquiry", "pending"].includes(String(r.status).toLowerCase())).length;
           answer = "There are " + reservationRows.length + " reservations in the workspace, including " + pending + " in inquiry or pending status.";
         } else {
