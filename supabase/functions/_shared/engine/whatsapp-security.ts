@@ -29,7 +29,7 @@ function encodeBase64(value: Uint8Array): string {
 function decodeEncryptionKey(value: string): Uint8Array {
   const key = decodeBase64(value.trim());
   if (key.length !== 32) {
-    throw new Error("WhatsApp credential encryption key must decode to exactly 32 bytes.");
+    throw new Error("Provider credential encryption key must decode to exactly 32 bytes.");
   }
   return key;
 }
@@ -67,13 +67,14 @@ export async function verifyMetaWebhookSignature(
 export async function encryptProviderCredential(
   plaintext: string,
   base64Key: string,
+  channel: "whatsapp" | "sms" = "whatsapp",
 ): Promise<string> {
   if (!plaintext.trim()) throw new Error("Provider credential is required.");
   const keyBytes = decodeEncryptionKey(base64Key);
   const key = await crypto.subtle.importKey("raw", asArrayBuffer(keyBytes), "AES-GCM", false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: asArrayBuffer(iv), additionalData: asArrayBuffer(encoder.encode("vellara:whatsapp:credential:v1")) },
+    { name: "AES-GCM", iv: asArrayBuffer(iv), additionalData: asArrayBuffer(encoder.encode("vellara:" + channel + ":credential:v1")) },
     key,
     asArrayBuffer(encoder.encode(plaintext)),
   ));
@@ -84,6 +85,7 @@ export async function encryptProviderCredential(
 export async function decryptProviderCredential(
   serialized: string,
   base64Key: string,
+  channel: "whatsapp" | "sms" = "whatsapp",
 ): Promise<string> {
   const parts = serialized.split(".");
   if (parts.length !== 3 || parts[0] !== "v1") {
@@ -97,7 +99,7 @@ export async function decryptProviderCredential(
   }
   const key = await crypto.subtle.importKey("raw", asArrayBuffer(keyBytes), "AES-GCM", false, ["decrypt"]);
   const plaintext = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: asArrayBuffer(iv), additionalData: asArrayBuffer(encoder.encode("vellara:whatsapp:credential:v1")) },
+    { name: "AES-GCM", iv: asArrayBuffer(iv), additionalData: asArrayBuffer(encoder.encode("vellara:" + channel + ":credential:v1")) },
     key,
     asArrayBuffer(ciphertext),
   );
