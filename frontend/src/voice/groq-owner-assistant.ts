@@ -261,6 +261,17 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     const steps: BookingTask["step"][] = ["property", "name", "phone", "arrival", "departure", "guests", "room", "payment", "confirm"];
     return steps.indexOf(task.step) + 1;
   };
+  const bookingPrompt = (task: BookingTask): string => {
+    if (task.step === "property") return "Which property should I use? " + task.properties.map((p: any, i: number) => (i + 1) + ", " + p.name).join("; ") + ".";
+    if (task.step === "name") return "What is the guest's full name?";
+    if (task.step === "phone") return "What phone number should I attach to the reservation?";
+    if (task.step === "arrival") return "What is the check-in date?";
+    if (task.step === "departure") return "What is the check-out date?";
+    if (task.step === "guests") return "How many guests will be staying?";
+    if (task.step === "room") return "Which available room would you like? " + task.rooms.map((r: any, i: number) => (i + 1) + ", room " + r.room_number + ", " + r.room_type).join("; ") + ".";
+    if (task.step === "payment") return "Should I record cash or pay later?";
+    return "Please review the booking details and say confirm or cancel.";
+  };
   const renderBookingTask = () => {
     if (!bookingTask) { taskPanel.hidden = true; taskBody.textContent = ""; return; }
     const t = bookingTask;
@@ -428,7 +439,12 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       const wasBookingTask = Boolean(bookingTask);
       const startsBooking = /\b(add|create|make|new)\s+(?:a\s+)?(?:hotel\s+)?bookings?\b|\bbook\s+(?:a\s+)?room\b/i.test(question);
       let reply = "";
-      if (bookingTask) {
+      if (bookingTask && command) {
+        window.dispatchEvent(new CustomEvent("vellara:desk-navigate", { detail: { tab: command.tab } }));
+        reply = "Opening " + command.label + ". Your booking task is saved here. Say continue booking when you're ready to resume.";
+      } else if (bookingTask && /^(continue|continue booking|resume|resume booking)$/i.test(normalize(question))) {
+        reply = bookingPrompt(bookingTask);
+      } else if (bookingTask) {
         reply = await continueBookingTask(question, adapter);
       } else if (startsBooking) {
         reply = await beginBookingTask(adapter);
@@ -450,7 +466,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
           const result = await adapter.kb.ask(question, { conversation_id: conversationId, response_mode: "voice" });
           if (!result?.ok) throw new Error(String(result?.why || "I could not verify an answer from the business knowledge."));
           reply = String(result.answer || "I could not find a verified answer.");
-          if (result.needs_human) reply += " A team member should verify this.";
+          if (result.needs_human) reply += " A team member should verify this. Would you like me to open Bookings, check today's arrivals, review payments, or open Properties?";
           if (result.conversation_id) saveConversation(String(result.conversation_id));
         }
       }
