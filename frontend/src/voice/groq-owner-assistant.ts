@@ -475,7 +475,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
         }
       }
       if (wasBookingTask || bookingTask || startsBooking) {
-        const saved = await adapter.assistant.recordTurn(question, reply, conversationId);
+        const saved = await adapter.assistant.recordTurn(question.length < 2 ? "Selection: " + question : question, reply, conversationId);
         if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id);
         else console.warn("[VELLARA voice] booking task turn could not be persisted", saved?.why || "Unknown persistence error");
       }
