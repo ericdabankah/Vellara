@@ -14,11 +14,11 @@ type EnvReader = { get(name: string): string | undefined };
 type Fetcher = typeof fetch;
 
 const DEFAULTS = {
-  primaryProvider: "cerebras",
-  fallbackProvider: "gemini",
+  primaryProvider: "gemini",
+  fallbackProvider: "cerebras",
   fastProvider: "gemini",
-  mainModel: "qwen-3.8-27b",
-  fallbackModel: "gemini-3.8-flash",
+  mainModel: "gemini-3.8-flash",
+  fallbackModel: "qwen-3.8-27b",
   fastModel: "gemini-3.5-flash-lite",
 } as const;
 
@@ -29,6 +29,11 @@ function clean(value: string | undefined, fallback: string): string {
 
 function providerName(value: string | undefined, fallback: ModelProvider): ModelProvider {
   return value === "cerebras" || value === "gemini" ? value : fallback;
+}
+
+function hasProviderKey(provider: ModelProvider, env: EnvReader): boolean {
+  const key = provider === "cerebras" ? env.get("CEREBRAS_API_KEY") : env.get("GEMINI_API_KEY");
+  return Boolean(key?.trim());
 }
 
 function providerConfig(
@@ -339,6 +344,8 @@ export function createModelRouter(
       return await requestJson(primary, request, fetcher);
     } catch (error) {
       if (error instanceof ModelProviderError && !error.retryable) throw error;
+      if (!hasProviderKey(task === "fast" ? primaryProvider : fallbackProvider, env)) throw error;
+      if (!hasProviderKey(task === "fast" ? primaryProvider : fallbackProvider, env)) throw error;
       const fallback = configFor(task, true);
       if (fallback.provider === primary.provider && fallback.model === primary.model) throw error;
       const result = await requestJson(fallback, request, fetcher);
