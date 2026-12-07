@@ -86,6 +86,8 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   let destroyed = false;
   let speechQueue: string[] = [];
   let speaking = false;
+  // Reject recognition events while VELLARA is speaking and during the acoustic tail after playback.
+  let ignoreSpeechInputUntil = 0;
 
   const activeCall = () => {
     const state = String(hero.dataset.callState || "");
@@ -134,21 +136,24 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     utterance.pitch = 1.06;
     utterance.volume = 1;
     speaking = true;
+    ignoreSpeechInputUntil = Number.POSITIVE_INFINITY;
     setState("speaking", "VELLARA speaking");
     utterance.onend = () => {
       speaking = false;
+      ignoreSpeechInputUntil = Date.now() + 850;
       if (speechQueue.length) speakNext();
       else if (enabled && !processing) {
         setState("listening", engaged ? "VELLARA is listening" : "Say “Hey VELLARA”");
-        scheduleRecognition();
+        scheduleRecognition(850);
       }
     };
     utterance.onerror = () => {
       speaking = false;
       speechQueue = [];
+      ignoreSpeechInputUntil = Date.now() + 850;
       if (enabled && !processing) {
         setState("listening", "VELLARA is listening");
-        scheduleRecognition();
+        scheduleRecognition(850);
       }
     };
     window.speechSynthesis.speak(utterance);
@@ -175,6 +180,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   const stopSpeech = () => {
     speechQueue = [];
     speaking = false;
+    ignoreSpeechInputUntil = Date.now() + 850;
     try { window.speechSynthesis?.cancel(); } catch { /* browser voice may already be idle */ }
   };
 
@@ -187,6 +193,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   };
 
   const scheduleRecognition = (delay = 180) => {
+    delay = Math.max(delay, ignoreSpeechInputUntil - Date.now());
     if (!enabled || pausedForCall || activeCall() || speaking || processing || destroyed || !recognition) return;
     if (restartTimer !== null) window.clearTimeout(restartTimer);
     restartTimer = window.setTimeout(() => {
@@ -274,6 +281,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   };
 
   const onFinalTranscript = (raw: string) => {
+    if (processing || speaking || Date.now() < ignoreSpeechInputUntil) return;
     const heard = raw.trim();
     if (!heard) return;
     transcript.textContent = "Heard: " + heard;
@@ -314,6 +322,8 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       if (enabled && !processing && !speaking) setState("listening", engaged ? "VELLARA is listening" : "Say “Hey VELLARA”");
     };
     instance.onresult = (event: any) => {
+      // SpeechRecognition can deliver buffered audio after stop(); never treat VELLARA's own TTS as owner input.
+      if (processing || speaking || Date.now() < ignoreSpeechInputUntil) return;
       const result = event.results?.[event.resultIndex];
       if (result?.isFinal && result[0]?.transcript) onFinalTranscript(String(result[0].transcript));
     };
