@@ -325,7 +325,8 @@ export function createModelRouter(
   };
 
   function configFor(task: ModelTask, fallback = false): ProviderConfig {
-    if (task === "fast") return providerConfig(fastProvider, models.fast, env);
+    if (task === "fast" && !fallback) return providerConfig(fastProvider, models.fast, env);
+    if (task === "fast" && fallback) return providerConfig(primaryProvider, models.conversation, env);
     if (fallback) return providerConfig(fallbackProvider, models.fallback, env);
     return providerConfig(primaryProvider, models.conversation, env);
   }
@@ -335,7 +336,7 @@ export function createModelRouter(
     try {
       return await requestJson(primary, request, fetcher);
     } catch (error) {
-      if (task === "fast" || error instanceof ModelProviderError && !error.retryable) throw error;
+      if (error instanceof ModelProviderError && !error.retryable) throw error;
       const fallback = configFor(task, true);
       if (fallback.provider === primary.provider && fallback.model === primary.model) throw error;
       const result = await requestJson(fallback, request, fetcher);
@@ -352,7 +353,7 @@ export function createModelRouter(
     try {
       first = await source.next();
     } catch (error) {
-      if (task === "fast" || error instanceof ModelProviderError && !error.retryable) throw error;
+      if (error instanceof ModelProviderError && !error.retryable) throw error;
       const fallback = configFor(task, true);
       if (fallback.provider === primary.provider && fallback.model === primary.model) throw error;
       const fallbackStream = streamProvider(fallback, request, fetcher);
