@@ -24,4 +24,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run provider router tests
-        run: deno test --no-check=false supabase/functions/_shared/engine
+        run: deno test supabase/functions/_shared/engine
