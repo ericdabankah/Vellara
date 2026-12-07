@@ -2774,6 +2774,9 @@ const openRoomForm = (preferredPropertyId?:string) => {
         submit.textContent = "Connected";
         await renderSmsWorkspace();
       } catch (error) {
+        mnotifyKeyField.input.value = "";
+        twilioSidField.input.value = "";
+        twilioTokenField.input.value = "";
         feedback.textContent = error instanceof Error ? error.message : "SMS connection failed. Check the provider details and try again.";
         submit.disabled = false;
         submit.textContent = "Securely connect SMS";
