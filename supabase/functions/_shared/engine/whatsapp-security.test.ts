@@ -44,6 +44,13 @@ Deno.test("provider credentials round-trip with authenticated encryption", async
     rejected = true;
   }
   if (!rejected) throw new Error("Wrong encryption key must not decrypt.");
+
+  const smsEncrypted = await encryptProviderCredential(JSON.stringify({ api_key: "tenant-secret" }), key, "sms");
+  const smsDecrypted = await decryptProviderCredential(smsEncrypted, key, "sms");
+  if (smsDecrypted !== JSON.stringify({ api_key: "tenant-secret" })) throw new Error("SMS credential did not round-trip.");
+  let crossChannelRejected = false;
+  try { await decryptProviderCredential(smsEncrypted, key, "whatsapp"); } catch { crossChannelRejected = true; }
+  if (!crossChannelRejected) throw new Error("SMS ciphertext must not decrypt in the WhatsApp context.");
 });
 
 Deno.test("Meta display number normalization requires explicit international prefix", () => {
