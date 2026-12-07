@@ -23,7 +23,7 @@ The membership role enum is `owner`, `manager`, `operations`, `verification`; me
 2. Create the client with the publishable/anon key and the verified user's bearer token. Never use a service-role key here.
 3. Pass that client to `createUserTenantRepository`.
 4. Call `resolveUserTenantContext` with the verified Auth user ID and, when the user belongs to multiple organizations, the organization they selected.
-5. Every organization, profile, receptionist, property, room and knowledge query includes the selected organization ID. RLS further limits property-scoped records.
+5. Every organization, profile, receptionist, property, room and knowledge query includes the selected organization ID. RLS further limits property-scoped records, including rooms and property-specific knowledge entries. The resolver applies a second allow-list filter to properties, rooms and knowledge entries as defense in depth.
 
 The organization ID supplied by the frontend is a selector, not authorization. The resolver checks active membership before loading the business context. Multiple active memberships require explicit selection.
 
