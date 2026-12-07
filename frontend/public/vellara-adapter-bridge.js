@@ -31,6 +31,8 @@
         name === "kb.remove" ? mod.adapter.kb && mod.adapter.kb.remove :
         name === "kb.search" ? mod.adapter.kb && mod.adapter.kb.search :
         name === "kb.ask" ? mod.adapter.kb && mod.adapter.kb.ask :
+        name === "assistant.answerOperational" ? mod.adapter.assistant && mod.adapter.assistant.answerOperational :
+        name === "assistant.recordTurn" ? mod.adapter.assistant && mod.adapter.assistant.recordTurn :
         mod.adapter[name];
       if (typeof fn !== "function") return { ok: false, why: "Not connected yet." };
       return fn.apply(mod.adapter, args || []);
@@ -53,6 +55,12 @@
       remove: function (id) { return invoke("kb.remove", [id]); },
       search: function (query, options) { return invoke("kb.search", [query, options || {}]); },
       ask: function (query, options) { return invoke("kb.ask", [query, options || {}]); }
+    },
+    assistant: {
+      answerOperational: function (query) { return invoke("assistant.answerOperational", [query]); },
+      recordTurn: function (userMessage, assistantMessage, conversationId) {
+        return invoke("assistant.recordTurn", [userMessage, assistantMessage, conversationId || null]);
+      }
     }
   };
   window.VellaraAdapter = api;
