@@ -31,6 +31,7 @@ The authenticated `engine-whatsapp-connect` Edge Function provisions the channel
 - `WHATSAPP_VERIFY_TOKEN` (random secret chosen by VELLARA; same value entered in Meta)
 - `WHATSAPP_APP_SECRET` (Meta App Secret)
 - `WHATSAPP_CREDENTIALS_ENCRYPTION_KEY` (base64-encoded 32-byte random key)
+- `WHATSAPP_RETRY_WORKER_SECRET` (high-entropy internal secret shared only by the retry worker and webhook)
 - `SUPABASE_ANON_KEY` (provided by Supabase Edge Functions for authenticated channel connection)
 
 Optional:
