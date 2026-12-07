@@ -289,7 +289,10 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(properties|property)\b/.test(value)) return { tab: "properties", label: "properties" };
     if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(bookings?|reservations?)\b/.test(value)) return { tab: "bookings", label: "bookings" };
     if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(guest inbox|inbox|guests)\b/.test(value)) return { tab: "inbox", label: "guest inbox" };
-    if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(ai calls?|call records|calls)\b/.test(value)) return { tab: "calls", label: "AI calls and records" };
+    if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(ai calls?|call records|calls|call history)\b/.test(value)) return { tab: "calls", label: "AI calls and records" };
+    if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(knowledge|knowledge base|business knowledge|receptionist knowledge)\b/.test(value)) return { tab: "knowledge", label: "business knowledge" };
+    if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(room allocation|room inventory|rooms?)\b/.test(value)) return { tab: "properties", label: "room inventory and allocation" };
+    if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(arrivals?|check.?ins?)\b/.test(value)) return { tab: "bookings", label: "today's arrivals in bookings" };
     if (/\b(open|show|go to|take me to|switch to|navigate to)\b.*\b(desk|home|command center|main desk)\b/.test(value)) return { tab: "command", label: "the main desk" };
     return null;
   };
