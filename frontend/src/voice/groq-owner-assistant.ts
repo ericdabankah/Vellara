@@ -299,6 +299,25 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
 
   const deskGuideAnswer = (question: string): string | null => {
     const value = normalize(question);
+    const asksAboutSection = /\b(what is|what does|tell me about|explain|how do i use|what can i do in)\b/.test(value);
+    if (asksAboutSection && /\b(command center|main desk|dashboard)\b/.test(value)) {
+      return "The Command Center is the operational overview. It surfaces items needing a human, reservation and payment checks, line status for Reservations and Viewings, background work, room allocation, tonight's occupancy, today's arrivals and recent call activity. Its cards are shortcuts into the relevant workspaces.";
+    }
+    if (asksAboutSection && /\b(ai calls|call records|call history)\b/.test(value)) {
+      return "AI Calls and Records is the call history workspace. It lets you review call direction and status, caller details where available, call summaries and outcomes. Select a call to inspect its full saved details.";
+    }
+    if (asksAboutSection && /\b(guest inbox|guest profiles|guest profile)\b/.test(value)) {
+      return "Guest Inbox is the guest relationship workspace. It brings together saved guest profiles, contact details, tags and notes, plus each guest's linked reservations and call history when available.";
+    }
+    if (asksAboutSection && /\b(bookings|reservations)\b/.test(value)) {
+      return "Bookings is the reservation workspace. Search and review reservations, select a row to inspect guest details, confirmation code, stay dates, guest count, assigned room, source, status, amount and special requests. Where enabled, the detail view also offers check-in and guest-pass actions.";
+    }
+    if (asksAboutSection && /\b(properties|property|room inventory|room allocation)\b/.test(value)) {
+      return "Properties is the property and room-inventory workspace. Select a property to inspect its details and gallery, add property photos or rooms, then select a room to review its capacity, nightly rate, status and room photos. The page also links to the mini website and public property listing.";
+    }
+    if (asksAboutSection && /\b(business knowledge|knowledge base|receptionist knowledge)\b/.test(value)) {
+      return "Business Knowledge is the source library for the receptionist. Add verified facts, choose a category and optional property scope, test how the receptionist answers, edit entries or archive outdated ones. Archived entries are no longer active knowledge.";
+    }
     if (/\b(what can you do|what do you do|help me|show me how|give me a tour|explain the desk|guide me|what is on this desk)\b/.test(value)) {
       return "I can guide you around the Command Center, AI Calls and Records, Guest Inbox, Bookings, Properties and Business Knowledge. I can also read live workspace figures such as arrivals, bookings, guests, properties, rooms and recent calls. Tell me which area you want to explore.";
     }
