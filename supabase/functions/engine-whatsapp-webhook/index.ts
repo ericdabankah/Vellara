@@ -296,22 +296,25 @@ async function processInboundMessage(args: {
       return;
     }
 
-    const guestName = args.guestName.trim().slice(0, 160) || sender;
+    const incomingGuestName = args.guestName.trim().slice(0, 160);
     const existingGuest = await client
       .from("guests")
-      .select("id")
+      .select("id,full_name")
       .eq("organization_id", args.organizationId)
       .eq("phone_e164", sender)
       .maybeSingle();
     if (existingGuest.error) throw new Error("Guest contact lookup failed.");
 
     let guestId = existingGuest.data?.id as string | undefined;
+    const guestName = incomingGuestName || existingGuest.data?.full_name || sender;
     if (guestId) {
-      const updatedGuest = await client.from("guests")
-        .update({ full_name: guestName, source: "whatsapp" })
-        .eq("organization_id", args.organizationId)
-        .eq("id", guestId);
-      if (updatedGuest.error) throw new Error("Guest contact could not be updated.");
+      if (incomingGuestName) {
+        const updatedGuest = await client.from("guests")
+          .update({ full_name: incomingGuestName, source: "whatsapp" })
+          .eq("organization_id", args.organizationId)
+          .eq("id", guestId);
+        if (updatedGuest.error) throw new Error("Guest contact could not be updated.");
+      }
     } else {
       const createdGuest = await client.from("guests")
         .insert({
@@ -548,7 +551,6 @@ Deno.serve(async (request: Request) => {
             client,
             context: resolved.context,
             organizationId: resolved.route.organizationId,
-            phoneNumberId: resolved.route.phoneNumberId,
             providerPhoneNumberRef,
             accessToken,
             message,
