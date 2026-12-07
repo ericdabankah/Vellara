@@ -1,30 +1,44 @@
-# VELLARA tenant context primitives
+# VELLARA tenant context
 
-This package contains pure, dependency-injected tenant resolution rules. It is not yet a deployed Supabase Edge Function or a database adapter.
+This module resolves business context for authenticated owner/manager/operations/verification users and verified inbound channel traffic. It is not a deployed Edge Function and does not change the production schema.
 
-## Owner/staff resolution
+## Live schema alignment
 
-- Authenticate the user before calling the resolver.
-- Implement `TenantRepository` using the user's Supabase JWT (not the service-role key).
-- `listActiveMemberships(userId)` must return memberships filtered to that user and active status.
-- An organization ID supplied by the client is only a selector. The resolver verifies active membership before loading business data.
-- Multiple active memberships require an explicit organization selection.
-- Staff property assignments are applied as an allow-list.
+The adapter uses the existing VELLARA tables:
 
-## Inbound channel resolution
+- `organizations` and `organization_memberships`
+- `business_profiles`
+- `properties` and `rooms`
+- `receptionist_instances`
+- `receptionist_knowledge_entries`
+- `receptionist_number_routes`
+- `organization_phone_numbers` and `phone_number_channels`
+- `property_staff_assignments` indirectly through the existing `properties` RLS policy
 
-- Verify the provider webhook signature in the channel adapter before calling this resolver.
-- Normalize phone numbers consistently before the route lookup.
-- Implement `findActiveRoute(provider, destination)` as an exact provider + destination lookup. The adapter must fail closed if duplicate active routes exist.
-- Never take organization IDs from customer message bodies or webhook metadata as authorization.
-- Load context only for the organization identified by the verified route.
-- Validate route property ownership against the loaded organization's property list.
+The membership role enum is `owner`, `manager`, `operations`, `verification`; membership status `active` is required. The resolver rejects roles outside this enum. Non-owner property visibility is restricted to the property IDs visible through the user's RLS-scoped `properties` query. This is intentional: the assignment table's own SELECT policy is restricted to owner/manager, while `private.has_property_role` applies active assignments to property reads.
 
-## Important implementation boundary
+## Authenticated owner and team context
 
-The repository interfaces are security contracts. Their Supabase implementation must use the authenticated user's JWT for owner/staff requests and must enforce organization filters in every query. Do not implement them with a broadly privileged service-role client unless a separate server-side authorization check is performed before every read.
+1. Verify the bearer token with Supabase Auth before creating the user-scoped client.
+2. Create the client with the publishable/anon key and the verified user's bearer token. Never use a service-role key here.
+3. Pass that client to `createUserTenantRepository`.
+4. Call `resolveUserTenantContext` with the verified Auth user ID and, when the user belongs to multiple organizations, the organization they selected.
+5. Every organization, profile, receptionist, property, room and knowledge query includes the selected organization ID. RLS further limits property-scoped records.
 
-No schema changes, production data writes, provider calls, channel sends, or deployments are performed by these pure primitives.
+The organization ID supplied by the frontend is a selector, not authorization. The resolver checks active membership before loading the business context. Multiple active memberships require explicit selection.
+
+## Verified inbound channel context
+
+1. Verify the provider webhook signature before constructing or calling the inbound repository.
+2. Normalize the destination number to E.164.
+3. Construct `createInboundTenantRepository` with a server-only privileged Supabase client.
+4. Call `resolveInboundTenantContext` with `webhookVerified: true`, the channel and exact destination.
+5. Route resolution requires an enabled route, active verified phone number, active channel connection, active receptionist instance and active organization.
+6. The route's receptionist instance is loaded by both its ID and organization ID. Customer-supplied organization IDs are never used for routing.
+
+The current database permits `whatsapp` and `voice` channel routes. SMS routing is not yet supported by this schema and is intentionally rejected rather than guessed.
+
+**Critical:** the service-role client and inbound repository must remain inside server-side code. Do not expose them to browser bundles or accept a client-controlled `webhookVerified` flag as proof. Only the webhook adapter's cryptographic verification result may set that flag.
 
 ## Tests
 
@@ -34,4 +48,4 @@ Run:
 deno test supabase/functions/_shared/engine
 ```
 
-The tests cover membership verification, forged organization IDs, ambiguous memberships, staff property filtering, inactive memberships, webhook verification, inbound routing, mismatched organization context, and route/property ownership.
+Unit tests cover active membership, forged organization selection, ambiguous memberships, operations property scoping, inactive membership, invalid webhook signature, inbound routing, mismatched organization context, and route/property ownership. These are unit tests, not a substitute for integration tests against two real authenticated business accounts.
