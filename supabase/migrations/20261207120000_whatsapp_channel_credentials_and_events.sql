@@ -35,6 +35,7 @@ create table if not exists public.receptionist_channel_events (
   processing_status text not null default 'received'
     check (processing_status in ('received','processing','processed','failed','ignored')),
   attempt_count integer not null default 0 check (attempt_count >= 0),
+  processing_started_at timestamptz,
   last_error text,
   received_at timestamptz not null default now(),
   processed_at timestamptz,
