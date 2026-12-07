@@ -40,11 +40,13 @@ export type InboundRoute = {
   destination: string;
   provider: string;
   receptionistInstanceId: string;
+  phoneNumberId: string;
+  providerPhoneNumberRef: string | null;
 };
 
 export type InboundTenantRepository = {
-  /** Exact provider + normalized destination lookup; must reject duplicate active routes. */
-  findActiveRoute(provider: string, normalizedDestination: string): Promise<InboundRoute | null>;
+  /** Exact provider + destination + optional provider-number reference lookup; reject duplicates. */
+  findActiveRoute(provider: string, normalizedDestination: string, providerDestinationId?: string): Promise<InboundRoute | null>;
   /** Load the business context strictly by the route's organization ID. */
   loadBusinessContext(organizationId: string, receptionistInstanceId?: string): Promise<BusinessContext | null>;
 };
@@ -146,6 +148,7 @@ export async function resolveUserTenantContext(args: {
 export async function resolveInboundTenantContext(args: {
   provider: string;
   destination: string;
+  providerDestinationId?: string;
   webhookVerified: boolean;
   repository: InboundTenantRepository;
 }): Promise<{ context: BusinessContext; route: InboundRoute }> {
@@ -161,7 +164,7 @@ export async function resolveInboundTenantContext(args: {
     throw new TenantContextError("FORBIDDEN", "Channel webhook signature has not been verified.");
   }
 
-  const route = await args.repository.findActiveRoute(provider, destination);
+  const route = await args.repository.findActiveRoute(provider, destination, args.providerDestinationId);
   if (!route || route.status !== "active" || route.provider.toLowerCase() !== provider ||
     route.destination !== destination) {
     throw new TenantContextError("ROUTE_NOT_FOUND", "No active business route matches this destination.");
