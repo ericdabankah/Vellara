@@ -157,8 +157,8 @@ export async function resolveInboundTenantContext(args: {
   if (!/^\+[1-9][0-9]{7,14}$/.test(destination)) {
     throw new TenantContextError("INVALID_INPUT", "Destination must be a normalized E.164 phone number.");
   }
-  if (provider !== "whatsapp" && provider !== "voice") {
-    throw new TenantContextError("INVALID_INPUT", "This database currently supports whatsapp and voice routes only.");
+  if (provider !== "whatsapp" && provider !== "voice" && provider !== "sms") {
+    throw new TenantContextError("INVALID_INPUT", "Unsupported inbound channel.");
   }
   if (!args.webhookVerified) {
     throw new TenantContextError("FORBIDDEN", "Channel webhook signature has not been verified.");
