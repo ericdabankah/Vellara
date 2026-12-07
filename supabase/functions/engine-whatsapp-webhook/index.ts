@@ -192,6 +192,9 @@ async function claimEvent(
     .single();
 
   if (inserted.data?.id) return inserted.data.id;
+  if (inserted.error && inserted.error.code !== "23505") {
+    throw new Error("Webhook event could not be recorded.");
+  }
 
   // Resolve a concurrent insert by re-reading its processing state.
   const raced = await client
@@ -200,9 +203,16 @@ async function claimEvent(
     .eq("provider", "meta_whatsapp")
     .eq("provider_event_id", eventId)
     .maybeSingle();
+  if (raced.error) throw new Error("Webhook event retry lookup failed.");
   if (raced.data?.id && raced.data.processing_status !== "processed" &&
     raced.data.processing_status !== "ignored" && raced.data.processing_status !== "processing") {
-    return raced.data.id;
+    const retry = await client.from("receptionist_channel_events")
+      .update({ processing_status: "processing", attempt_count: 1, last_error: null })
+      .eq("id", raced.data.id)
+      .select("id")
+      .single();
+    if (retry.error || !retry.data?.id) throw new Error("Webhook event retry could not be claimed.");
+    return retry.data.id;
   }
   return null;
 }
@@ -274,23 +284,51 @@ async function processInboundMessage(args: {
     }
 
     const guestName = args.guestName.trim().slice(0, 160) || sender;
-    const guest = await client
+    const existingGuest = await client
       .from("guests")
-      .upsert({
-        organization_id: args.organizationId,
-        full_name: guestName,
-        phone_e164: sender,
-        source: "whatsapp",
-      }, { onConflict: "organization_id,phone_e164" })
       .select("id")
-      .single();
-    if (guest.error || !guest.data?.id) throw new Error("Guest contact could not be saved.");
+      .eq("organization_id", args.organizationId)
+      .eq("phone_e164", sender)
+      .maybeSingle();
+    if (existingGuest.error) throw new Error("Guest contact lookup failed.");
+
+    let guestId = existingGuest.data?.id as string | undefined;
+    if (guestId) {
+      const updatedGuest = await client.from("guests")
+        .update({ full_name: guestName, source: "whatsapp" })
+        .eq("organization_id", args.organizationId)
+        .eq("id", guestId);
+      if (updatedGuest.error) throw new Error("Guest contact could not be updated.");
+    } else {
+      const createdGuest = await client.from("guests")
+        .insert({
+          organization_id: args.organizationId,
+          full_name: guestName,
+          phone_e164: sender,
+          source: "whatsapp",
+        })
+        .select("id")
+        .single();
+      if (createdGuest.data?.id) {
+        guestId = createdGuest.data.id;
+      } else {
+        // A parallel delivery may have inserted the same organization/phone pair.
+        const racedGuest = await client.from("guests")
+          .select("id")
+          .eq("organization_id", args.organizationId)
+          .eq("phone_e164", sender)
+          .maybeSingle();
+        if (racedGuest.error || !racedGuest.data?.id) throw new Error("Guest contact could not be saved.");
+        guestId = racedGuest.data.id;
+      }
+    }
+    if (!guestId) throw new Error("Guest contact could not be saved.");
 
     const conversationId = await ensureConversation(
       client,
       args.organizationId,
       sender,
-      guest.data.id,
+      guestId,
       guestName,
     );
 
