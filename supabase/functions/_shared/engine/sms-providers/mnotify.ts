@@ -53,7 +53,7 @@ export function createMnotifyAdapter(fetcher: typeof fetch = fetch): SmsProvider
       } catch {
         // A network timeout can happen after the provider accepted the campaign.
         // Do not automatically retry an ambiguous send and risk duplicate SMS.
-        throw new SmsProviderError("mnotify", "MNotify send outcome is unknown after a network failure; reconcile before retrying.", false);
+        throw new SmsProviderError("mnotify", "MNotify send outcome is unknown after a network failure; reconcile before retrying.", false, "unknown");
       }
 
       let payload: MnotifyResponse;
