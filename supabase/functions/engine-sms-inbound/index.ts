@@ -143,25 +143,35 @@ async function processEvent(client: DbClient, event: InboundEvent): Promise<void
   }
   if (!guestId) throw new Error("Guest contact could not be saved.");
 
-  const existingConversation = await client.from("receptionist_conversations").select("id")
+  const existingConversation = await client.from("receptionist_conversations").select("id,status")
     .eq("organization_id", event.organization_id).eq("channel", "sms")
     .eq("provider_thread_ref", sender).maybeSingle();
   if (existingConversation.error) throw new Error("SMS conversation lookup failed.");
   let conversationId = existingConversation.data?.id as string | undefined;
+  let conversationStatus = existingConversation.data?.status as string | undefined;
   if (!conversationId) {
     const created = await client.from("receptionist_conversations").insert({
       organization_id: event.organization_id, channel: "sms", actor_type: "guest",
       status: "open", provider_thread_ref: sender, guest_id: guestId,
       title: guestName.slice(0, 120),
     }).select("id").single();
-    if (created.data?.id) conversationId = created.data.id;
+    if (created.data?.id) { conversationId = created.data.id; conversationStatus = "open"; }
     else {
-      const raced = await client.from("receptionist_conversations").select("id")
+      const raced = await client.from("receptionist_conversations").select("id,status")
         .eq("organization_id", event.organization_id).eq("channel", "sms")
         .eq("provider_thread_ref", sender).maybeSingle();
       if (raced.error || !raced.data?.id) throw new Error("SMS conversation could not be created.");
       conversationId = raced.data.id;
+      conversationStatus = raced.data.status;
     }
+  }
+
+  if (conversationStatus === "closed") {
+    const reopened = await client.from("receptionist_conversations")
+      .update({ status: "open", updated_at: new Date().toISOString() })
+      .eq("organization_id", event.organization_id).eq("id", conversationId).eq("status", "closed");
+    if (reopened.error) throw new Error("Closed SMS conversation could not be reopened.");
+    conversationStatus = "open";
   }
 
   const saved = await client.from("receptionist_conversation_messages").insert({
@@ -170,6 +180,19 @@ async function processEvent(client: DbClient, event: InboundEvent): Promise<void
     delivery_status: "stored", metadata: { channel: "sms", provider: "twilio" },
   });
   if (saved.error && saved.error.code !== "23505") throw new Error("Inbound SMS message could not be saved.");
+
+  if (conversationStatus === "escalated") {
+    const [eventUpdate, conversationUpdate] = await Promise.all([
+      client.from("receptionist_channel_events")
+        .update({ processing_status: "processed", conversation_id: conversationId, processed_at: new Date().toISOString(), last_error: null })
+        .eq("id", event.event_id).eq("processing_status", "processing"),
+      client.from("receptionist_conversations")
+        .update({ last_message_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("id", conversationId).eq("organization_id", event.organization_id),
+    ]);
+    if (eventUpdate.error || conversationUpdate.error) throw new Error("Escalated SMS conversation update could not be recorded.");
+    return;
+  }
 
   const history = await client.from("receptionist_conversation_messages")
     .select("role,content").eq("organization_id", event.organization_id)

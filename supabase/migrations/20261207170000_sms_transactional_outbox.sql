@@ -135,6 +135,20 @@ begin
     raise exception 'active SMS provider route is not configured' using errcode = '23514';
   end if;
 
+  if not exists (
+    select 1
+    from public.organizations o
+    join public.organization_phone_numbers p
+      on p.organization_id = o.id
+    where o.id = p_organization_id
+      and o.status = 'active'
+      and p.id = p_phone_number_id
+      and p.status = 'active'
+      and p.verification_status = 'verified'
+  ) then
+    raise exception 'SMS business number is not active and verified' using errcode = '23514';
+  end if;
+
   -- Recipient is derived from the tenant's saved guest record, not trusted
   -- from an arbitrary client-supplied destination.
   if not exists (
