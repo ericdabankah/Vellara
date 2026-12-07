@@ -32,11 +32,17 @@ export class SmsProviderError extends Error {
   readonly retryable: boolean;
   readonly providerCode: string;
   readonly outcome: "rejected" | "unknown";
-  constructor(providerCode: string, message: string, retryable: boolean, outcome: "rejected" | "unknown" = "rejected") {
+  constructor(
+    providerCode: string,
+    message: string,
+    retryable: boolean,
+    outcome: "rejected" | "unknown" = "rejected",
+  ) {
     super(message);
     this.name = "SmsProviderError";
     this.providerCode = providerCode;
     this.retryable = retryable;
+    this.outcome = outcome;
   }
 }
 
