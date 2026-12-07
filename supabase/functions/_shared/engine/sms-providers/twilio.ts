@@ -44,7 +44,7 @@ export function createTwilioAdapter(fetcher: typeof fetch = fetch): SmsProviderA
         );
       } catch {
         // A timeout after provider acceptance is ambiguous; do not blindly resend.
-        throw new SmsProviderError("twilio", "Twilio send outcome is unknown after a network failure; reconcile before retrying.", false);
+        throw new SmsProviderError("twilio", "Twilio send outcome is unknown after a network failure; reconcile before retrying.", false, "unknown");
       }
 
       let payload: TwilioMessageResponse;
