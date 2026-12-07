@@ -2558,7 +2558,8 @@ const openRoomForm = (preferredPropertyId?:string) => {
       if (!token) {feedback.textContent="Enter the Meta access token.";return;}
       submit.disabled=true;submit.textContent="Verifying with Meta…";
       try {
-        const {data,error}=await supabase.functions.invoke("engine-whatsapp-connect",{
+        if (!db?.functions?.invoke) throw new Error("The secure connection service is unavailable.");
+        const {data,error}=await db.functions.invoke("engine-whatsapp-connect",{
           body:{
             organization_id:activeOrgId,
             phone_number_id:phoneField.select.value,
