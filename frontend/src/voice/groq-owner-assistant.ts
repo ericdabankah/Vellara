@@ -103,7 +103,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   answer.className = "vellara-owner-voice-answer";
   const footnote = document.createElement("div");
   footnote.className = "vellara-owner-voice-footnote";
-  footnote.textContent = "Groq handles VELLARA's answers. Your browser handles listening and spoken voice; no OpenAI API session is opened.";
+  footnote.textContent = "Groq handles VELLARA's reasoning and feminine Orpheus voice. Your browser handles microphone listening; no OpenAI API session is opened.";
   panel.append(status, transcript, taskPanel, answer, footnote);
   host.append(toggle, panel);
   hero.append(host);
@@ -662,11 +662,10 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
         scheduleRecognition(250);
       } else {
         window.setTimeout(() => {
-          if (enabled && !destroyed && !recognitionRunning && !processing) {
-            stopSpeech();
-            scheduleRecognition(120);
+          if (enabled && !destroyed && !recognitionRunning && !processing && !speaking) {
+            scheduleRecognition(180);
           }
-        }, 6000);
+        }, 55000);
       }
     } catch (error) {
       enabled = false;
