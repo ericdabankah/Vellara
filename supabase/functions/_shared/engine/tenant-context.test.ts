@@ -39,7 +39,7 @@ Deno.test("missing authenticated user is rejected before repository access", asy
     repository: {
       listActiveMemberships: async () => { reads++; return []; },
       loadBusinessContext: async () => null,
-      listAssignedPropertyIds: async () => [],
+      listAccessiblePropertyIds: async () => [],
     },
   }), "UNAUTHENTICATED");
   assert(reads === 0, "Unauthenticated requests must not query memberships");
@@ -52,7 +52,7 @@ Deno.test("owner context resolves only after active membership verification", as
     repository: {
       listActiveMemberships: async () => [{ organizationId: "org-a", role: "owner", status: "active" }],
       loadBusinessContext: async (id) => { loaded = id; return business(id); },
-      listAssignedPropertyIds: async () => [],
+      listAccessiblePropertyIds: async () => [],
     },
   });
   assert(loaded === "org-a", "Expected authorized organization to load");
@@ -68,7 +68,7 @@ Deno.test("forged organization ID is rejected before any context query", async (
     repository: {
       listActiveMemberships: async () => [{ organizationId: "org-a", role: "owner", status: "active" }],
       loadBusinessContext: async (id) => { loads++; return business(id); },
-      listAssignedPropertyIds: async () => [],
+      listAccessiblePropertyIds: async () => [],
     },
   }), "FORBIDDEN");
   assert(loads === 0, "Must not load business context for forged organization");
@@ -83,7 +83,7 @@ Deno.test("multiple memberships require explicit organization selection", async 
         { organizationId: "org-b", role: "operations", status: "active" },
       ],
       loadBusinessContext: async (id) => business(id),
-      listAssignedPropertyIds: async () => ["org-b-property-1"],
+      listAccessiblePropertyIds: async () => ["org-b-property-1"],
     },
   }), "AMBIGUOUS_ORGANIZATION");
 });
@@ -95,7 +95,7 @@ Deno.test("operations receives only assigned properties", async () => {
     repository: {
       listActiveMemberships: async () => [{ organizationId: "org-a", role: "operations", status: "active" }],
       loadBusinessContext: async (id) => business(id),
-      listAssignedPropertyIds: async () => ["org-a-property-1"],
+      listAccessiblePropertyIds: async () => ["org-a-property-1"],
     },
   });
   assert(result.context.properties.length === 1, "Expected only assigned property");
@@ -110,7 +110,7 @@ Deno.test("inactive membership cannot resolve business context", async () => {
     repository: {
       listActiveMemberships: async () => [{ organizationId: "org-a", role: "owner", status: "suspended" }],
       loadBusinessContext: async (id) => business(id),
-      listAssignedPropertyIds: async () => [],
+      listAccessiblePropertyIds: async () => [],
     },
   }), "NO_ACTIVE_MEMBERSHIP");
 });
