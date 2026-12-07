@@ -13,6 +13,21 @@ type SpeechRecognitionLike = {
 };
 
 type DeskCommand = { tab: string; label: string };
+type BookingTask = {
+  step: "property" | "name" | "phone" | "arrival" | "departure" | "guests" | "room" | "payment" | "confirm";
+  properties: any[];
+  rooms: any[];
+  propertyId: string;
+  propertyName: string;
+  name: string;
+  phone: string;
+  from: string;
+  to: string;
+  guests: number;
+  roomId: string;
+  roomLabel: string;
+  method: "cash" | "later" | "";
+};
 
 export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLElement): void {
   if (hero.querySelector(".vellara-owner-voice")) return;
@@ -28,6 +43,10 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     .vellara-owner-voice-status{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--hac);font-weight:750}
     .vellara-owner-voice-transcript{margin-top:7px;color:var(--h70);font-size:11px;line-height:1.5;overflow-wrap:anywhere;max-height:58px;overflow:auto}
     .vellara-owner-voice-answer{margin-top:8px;color:var(--htx);font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:132px;overflow:auto}
+    .vellara-owner-task{margin-top:9px;padding:11px 12px;border:1px solid var(--hac);border-radius:12px;background:var(--hchipbg);white-space:pre-wrap;font-size:11px;line-height:1.55;color:var(--htx)}
+    .vellara-owner-task[hidden]{display:none}
+    .vellara-owner-task-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--hac)}
+    .vellara-owner-task-cancel{border:1px solid var(--hbd);border-radius:999px;background:transparent;color:var(--htx);padding:4px 8px;font:inherit;font-size:9px;cursor:pointer}
     .vellara-owner-voice-footnote{margin-top:8px;color:var(--h70);font-size:9px;line-height:1.45}
     .vellara-owner-voice[data-state="listening"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hdot);box-shadow:0 0 0 4px var(--hchipbg);vertical-align:1px}
     .vellara-owner-voice[data-state="thinking"] .vellara-owner-voice-status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--hac);vertical-align:1px}
@@ -66,12 +85,26 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   transcript.textContent = Recognition
     ? "Select Enable once and allow microphone access. Then speak naturally. You do not need to say a wake phrase before every request."
     : "Voice input is not supported in this browser. Open the desk in the latest Chrome or Edge.";
+  const taskPanel = document.createElement("div");
+  taskPanel.className = "vellara-owner-task";
+  taskPanel.hidden = true;
+  const taskHead = document.createElement("div");
+  taskHead.className = "vellara-owner-task-head";
+  const taskHeadLabel = document.createElement("span");
+  taskHeadLabel.textContent = "Guided task · New booking";
+  const taskCancel = document.createElement("button");
+  taskCancel.type = "button";
+  taskCancel.className = "vellara-owner-task-cancel";
+  taskCancel.textContent = "Cancel task";
+  taskHead.append(taskHeadLabel, taskCancel);
+  const taskBody = document.createElement("div");
+  taskPanel.append(taskHead, taskBody);
   const answer = document.createElement("div");
   answer.className = "vellara-owner-voice-answer";
   const footnote = document.createElement("div");
   footnote.className = "vellara-owner-voice-footnote";
   footnote.textContent = "Groq handles VELLARA's answers. Your browser handles listening and spoken voice; no OpenAI API session is opened.";
-  panel.append(status, transcript, answer, footnote);
+  panel.append(status, transcript, taskPanel, answer, footnote);
   host.append(toggle, panel);
   hero.append(host);
 
@@ -88,6 +121,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   let speaking = false;
   // Reject recognition events while VELLARA is speaking and during the acoustic tail after playback.
   let ignoreSpeechInputUntil = 0;
+  let bookingTask: BookingTask | null = null;
 
   const activeCall = () => {
     const state = String(hero.dataset.callState || "");
@@ -223,6 +257,160 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     return null;
   };
 
+  const taskProgress = (task: BookingTask) => {
+    const steps: BookingTask["step"][] = ["property", "name", "phone", "arrival", "departure", "guests", "room", "payment", "confirm"];
+    return steps.indexOf(task.step) + 1;
+  };
+  const renderBookingTask = () => {
+    if (!bookingTask) { taskPanel.hidden = true; taskBody.textContent = ""; return; }
+    const t = bookingTask;
+    taskPanel.hidden = false;
+    taskHeadLabel.textContent = "Guided task · New hotel booking · " + taskProgress(t) + "/9";
+    const lines = [
+      "Property: " + (t.propertyName || "Not selected"),
+      "Guest: " + (t.name || "Not collected"),
+      "Phone: " + (t.phone || "Not collected"),
+      "Stay: " + (t.from || "Check-in pending") + " → " + (t.to || "Check-out pending"),
+      "Guests: " + (t.guests || "Not collected"),
+      "Room: " + (t.roomLabel || "Not selected"),
+      "Payment: " + (t.method === "cash" ? "Cash" : t.method === "later" ? "Pay later" : "Not selected")
+    ];
+    taskBody.textContent = lines.join("\n");
+  };
+  const cancelBookingTask = () => {
+    bookingTask = null;
+    renderBookingTask();
+  };
+  taskCancel.addEventListener("click", () => {
+    cancelBookingTask();
+    answer.textContent = "The booking task was cancelled. No reservation was created.";
+    speak("The booking task has been cancelled. No reservation was created.");
+  });
+  const localIsoToday = () => {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+  };
+  const parseOwnerDate = (raw: string): string | null => {
+    const value = normalize(raw);
+    const today = localIsoToday();
+    if (value === "today") return today;
+    if (value === "tomorrow") { const d = new Date(today + "T12:00:00"); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); }
+    if (value === "day after tomorrow") { const d = new Date(today + "T12:00:00"); d.setDate(d.getDate() + 2); return d.toISOString().slice(0, 10); }
+    const iso = value.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
+    if (iso) return iso[1] + "-" + iso[2].padStart(2, "0") + "-" + iso[3].padStart(2, "0");
+    const currentYear = Number(today.slice(0, 4));
+    const parsed = Date.parse(raw + " " + currentYear);
+    if (Number.isFinite(parsed)) {
+      const d = new Date(parsed);
+      let result = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      if (result < today) { const next = new Date(parsed); next.setFullYear(next.getFullYear() + 1); result = next.getFullYear() + "-" + String(next.getMonth() + 1).padStart(2, "0") + "-" + String(next.getDate()).padStart(2, "0"); }
+      return result;
+    }
+    return null;
+  };
+  const beginBookingTask = async (adapter: any): Promise<string> => {
+    if (typeof adapter?.assistant?.getBookingOptions !== "function" || typeof adapter?.walkin !== "function") {
+      return "I can guide you through a booking, but the secure booking service is not connected yet. No reservation was created.";
+    }
+    const result = await adapter.assistant.getBookingOptions("", "", "");
+    if (!result?.ok) return String(result?.why || "I could not load the properties in this workspace.");
+    const properties = Array.isArray(result.properties) ? result.properties : [];
+    if (!properties.length) return "I cannot find an active hotel property that your workspace role can access. Add or activate a hospitality property first.";
+    bookingTask = {
+      step: properties.length === 1 ? "name" : "property",
+      properties, rooms: [], propertyId: properties.length === 1 ? String(properties[0].id) : "",
+      propertyName: properties.length === 1 ? String(properties[0].name) : "",
+      name: "", phone: "", from: "", to: "", guests: 1, roomId: "", roomLabel: "", method: ""
+    };
+    renderBookingTask();
+    if (properties.length === 1) return "I found " + bookingTask.propertyName + ". Let's create the reservation. What is the guest's full name?";
+    return "Which hotel property should this booking belong to? " + properties.map((p: any, i: number) => (i + 1) + ", " + p.name).join("; ") + ".";
+  };
+  const continueBookingTask = async (question: string, adapter: any): Promise<string> => {
+    const t = bookingTask;
+    if (!t) return "";
+    const value = question.trim();
+    const normalized = normalize(value);
+    if (/^(cancel|cancel booking|cancel task|stop this task|never mind|nevermind)$/.test(normalized)) {
+      cancelBookingTask();
+      return "The booking task is cancelled. No reservation was created.";
+    }
+    if (t.step === "property") {
+      const index = Number(normalized.match(/^\d+$/)?.[0] || 0) - 1;
+      const property = t.properties.find((p: any) => String(p.name).toLowerCase() === value.toLowerCase() || (index >= 0 && t.properties[index]?.id === p.id) || String(p.name).toLowerCase().includes(normalized));
+      if (!property) return "I couldn't identify that property. Please say one of these: " + t.properties.map((p: any, i: number) => (i + 1) + ", " + p.name).join("; ") + ".";
+      t.propertyId = String(property.id); t.propertyName = String(property.name); t.step = "name";
+      renderBookingTask(); return "Selected " + t.propertyName + ". What is the guest's full name?";
+    }
+    if (t.step === "name") {
+      if (value.length < 2 || value.length > 160 || /^\d+$/.test(value)) return "Please give me the guest's full name, for example, Ama Mensah.";
+      t.name = value; t.step = "phone"; renderBookingTask();
+      return "What phone number should I attach to " + t.name + "'s reservation?";
+    }
+    if (t.step === "phone") {
+      const digits = value.replace(/\D/g, "");
+      if (!(digits.length === 10 && digits.startsWith("0")) && !(digits.length === 12 && digits.startsWith("233"))) return "That phone number doesn't look complete. Please say a Ghanaian number such as 0241234567, or include the country code.";
+      t.phone = value; t.step = "arrival"; renderBookingTask();
+      return "What is the check-in date? You can say a date such as 12 December, or say tomorrow.";
+    }
+    if (t.step === "arrival") {
+      const date = parseOwnerDate(value);
+      if (!date || date < localIsoToday()) return "I couldn't verify that check-in date. Please say a future date, such as 12 December 2026.";
+      t.from = date; t.step = "departure"; renderBookingTask();
+      return "And what is the check-out date?";
+    }
+    if (t.step === "departure") {
+      const date = parseOwnerDate(value);
+      if (!date || date <= t.from) return "Check-out must be later than check-in. Please give me a later date.";
+      t.to = date; t.step = "guests"; renderBookingTask();
+      return "How many guests will be staying?";
+    }
+    if (t.step === "guests") {
+      const count = Number(normalized.match(/\d+/)?.[0] || (/one/.test(normalized) ? 1 : /two/.test(normalized) ? 2 : /three/.test(normalized) ? 3 : 0));
+      if (!Number.isInteger(count) || count < 1 || count > 30) return "Please give me a guest count between 1 and 30.";
+      t.guests = count;
+      const result = await adapter.assistant.getBookingOptions(t.from, t.to, t.propertyId);
+      if (!result?.ok) return String(result?.why || "I couldn't check room availability.");
+      t.rooms = (Array.isArray(result.rooms) ? result.rooms : []).filter((room: any) => Number(room.capacity || 1) >= count);
+      if (!t.rooms.length) {
+        t.from = ""; t.to = ""; t.step = "arrival"; renderBookingTask();
+        return "I couldn't find an available room for those dates and guest count. Let's try another check-in date. What date should I check?";
+      }
+      t.step = "room"; renderBookingTask();
+      return "I found these available rooms: " + t.rooms.map((room: any, i: number) => (i + 1) + ", room " + room.room_number + ", " + room.room_type + ", capacity " + room.capacity).join("; ") + ". Which room would you like?";
+    }
+    if (t.step === "room") {
+      const index = Number(normalized.match(/^\d+$/)?.[0] || 0) - 1;
+      const room = t.rooms.find((r: any) => String(r.room_number).toLowerCase() === normalized || String(r.room_type).toLowerCase() === normalized || (index >= 0 && t.rooms[index]?.id === r.id));
+      if (!room) return "I couldn't match that room. Please choose one of these: " + t.rooms.map((r: any, i: number) => (i + 1) + ", room " + r.room_number + ", " + r.room_type).join("; ") + ".";
+      t.roomId = String(room.id); t.roomLabel = "Room " + room.room_number + " · " + room.room_type; t.step = "payment"; renderBookingTask();
+      return "How will the guest pay? The connected booking workflow currently supports cash or pay later. Which should I record?";
+    }
+    if (t.step === "payment") {
+      if (/\b(cash|cash payment)\b/.test(normalized)) t.method = "cash";
+      else if (/\b(pay later|later|unpaid|at checkout)\b/.test(normalized)) t.method = "later";
+      else return "Please choose cash or pay later. Card and mobile money are not connected to this walk-in booking operation yet.";
+      t.step = "confirm"; renderBookingTask();
+      return "Please review this reservation. Guest: " + t.name + ". Phone: " + t.phone + ". Property: " + t.propertyName + ". " + t.roomLabel + ". Check-in: " + t.from + ". Check-out: " + t.to + ". Guests: " + t.guests + ". Payment: " + (t.method === "cash" ? "cash" : "pay later") + ". Should I create this booking now? Say confirm or cancel.";
+    }
+    if (t.step === "confirm") {
+      if (/^(cancel|no|no thanks|don't create|do not create)$/.test(normalized)) {
+        cancelBookingTask(); return "Understood. I did not create the reservation.";
+      }
+      if (!/^(yes|confirm|confirm booking|create it|create booking|go ahead|proceed|yes create it|that's correct|thats correct)$/.test(normalized)) {
+        return "I haven't created anything yet. Say confirm to create the reservation, or cancel to stop.";
+      }
+      const payload = { room: t.roomId, name: t.name, phone: t.phone, from: t.from, to: t.to, guests: t.guests, method: t.method };
+      const created = await adapter.walkin(payload);
+      if (!created?.ok || !created?.r?.id || !created?.r?.code) return String(created?.why || "The booking service did not confirm a reservation. Nothing should be treated as booked.");
+      const confirmation = "The reservation has been created successfully. Confirmation code: " + created.r.code + ". " + t.name + ", " + t.propertyName + ", " + t.roomLabel + ", " + t.from + " to " + t.to + ".";
+      cancelBookingTask();
+      try { const saved = await adapter.assistant.recordTurn(question, confirmation, conversationId); if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id); } catch { /* reservation result remains authoritative */ }
+      return confirmation;
+    }
+    return "I lost the current booking step. Let's start again by saying add booking.";
+  };
+
   const handleQuestion = async (question: string) => {
     if (processing || !question.trim()) return;
     processing = true;
@@ -239,7 +427,11 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       }
       const command = deskCommand(question);
       let reply = "";
-      if (command) {
+      if (bookingTask) {
+        reply = await continueBookingTask(question, adapter);
+      } else if (/\b(add|create|make|new)\s+(?:a\s+)?(?:hotel\s+)?bookings?\b|\bbook\s+(?:a\s+)?room\b/i.test(question)) {
+        reply = await beginBookingTask(adapter);
+      } else if (command) {
         window.dispatchEvent(new CustomEvent("vellara:desk-navigate", { detail: { tab: command.tab } }));
         reply = "Opening " + command.label + ".";
         const saved = await adapter.assistant.recordTurn(question, reply, conversationId);
@@ -292,6 +484,11 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       stopSpeech();
       setState("paused", "Microphone off");
       transcript.textContent = "VELLARA has stopped listening. Select Enable VELLARA voice when you want to talk again.";
+      return;
+    }
+    if (bookingTask && /^(?:cancel|cancel booking|cancel task|stop this task)$/i.test(normalize(heard))) {
+      cancelBookingTask();
+      void handleQuestion("cancel booking");
       return;
     }
     if (!engaged) {
