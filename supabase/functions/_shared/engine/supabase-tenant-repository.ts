@@ -139,7 +139,7 @@ export function createUserTenantRepository(client: DbClient): TenantRepository {
      * directly. That table is intentionally not readable by operations/verification
      * members; properties RLS already applies has_property_role + active assignments.
      */
-    async listAssignedPropertyIds(_userId: string, organizationId: string): Promise<string[]> {
+    async listAccessiblePropertyIds(_userId: string, organizationId: string): Promise<string[]> {
       const { data, error } = await client
         .from("properties")
         .select("id")
