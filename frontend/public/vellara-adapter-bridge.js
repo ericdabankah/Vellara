@@ -32,6 +32,7 @@
         name === "kb.search" ? mod.adapter.kb && mod.adapter.kb.search :
         name === "kb.ask" ? mod.adapter.kb && mod.adapter.kb.ask :
         name === "assistant.answerOperational" ? mod.adapter.assistant && mod.adapter.assistant.answerOperational :
+        name === "assistant.getBookingOptions" ? mod.adapter.assistant && mod.adapter.assistant.getBookingOptions :
         name === "assistant.recordTurn" ? mod.adapter.assistant && mod.adapter.assistant.recordTurn :
         mod.adapter[name];
       if (typeof fn !== "function") return { ok: false, why: "Not connected yet." };
@@ -58,6 +59,7 @@
     },
     assistant: {
       answerOperational: function (query) { return invoke("assistant.answerOperational", [query]); },
+      getBookingOptions: function (arrivalDate, departureDate, propertyId) { return invoke("assistant.getBookingOptions", [arrivalDate || "", departureDate || "", propertyId || ""]); },
       recordTurn: function (userMessage, assistantMessage, conversationId) {
         return invoke("assistant.recordTurn", [userMessage, assistantMessage, conversationId || null]);
       }
