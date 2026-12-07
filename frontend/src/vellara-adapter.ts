@@ -80,7 +80,7 @@ const adapter = {
         if (!["owner", "manager", "operations"].includes(ctx.role)) throw new Error("Your workspace role cannot create reservations.");
         const from = String(arrivalDate || "").trim();
         const to = String(departureDate || "").trim();
-        if ((from || to) && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(from) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(to) || to <= from)) {
+        if ((from || to) && (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to <= from)) {
           throw new Error("Provide a valid arrival date and a later departure date.");
         }
         if (!ctx.propertyIds.length) return { ok: true, properties: [], rooms: [] };
