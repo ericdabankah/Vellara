@@ -185,7 +185,7 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
       const rows = (data ?? []) as unknown as InboundRouteRow[];
       if (rows.length === 0) return null;
 
-      const activeRows = [];
+      const activeRows: InboundRouteRow[] = [];
       for (const row of rows) {
         const { data: organization, error: organizationError } = await serviceClient
           .from("organizations")
