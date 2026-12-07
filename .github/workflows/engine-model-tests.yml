@@ -6,9 +6,6 @@ on:
       - "supabase/functions/_shared/engine/**"
       - ".github/workflows/engine-model-tests.yml"
   push:
-    branches:
-      - main
-      - feat/vellara-engine-model-interface
     paths:
       - "supabase/functions/_shared/engine/**"
       - ".github/workflows/engine-model-tests.yml"
