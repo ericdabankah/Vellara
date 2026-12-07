@@ -2,12 +2,13 @@
 
 ## Active owner-desk voice path
 
-The active owner-desk voice runtime is the Groq-backed browser implementation in `frontend/src/voice/groq-owner-assistant.ts`.
+The active owner-desk voice runtime is the Groq-backed implementation in `frontend/src/voice/groq-owner-assistant.ts`.
 
-- Browser SpeechRecognition captures the owner's speech and listens for the wake phrase "Hey VELLARA".
-- After the wake phrase, the owner can continue speaking naturally without repeating it.
-- The existing authenticated VELLARA adapter routes operational questions to workspace-scoped Supabase queries and knowledge questions to the Groq-backed `receptionist-ai-reply` Edge Function.
-- Browser SpeechSynthesis speaks the response. The client prefers an available feminine-presenting English voice and uses a normal speaking rate; the actual voice depends on the owner's operating system and browser.
+- Browser SpeechRecognition captures the owner's speech after the owner explicitly enables the microphone. The owner can speak naturally without repeating a wake phrase before each request.
+- During spoken playback, the client aborts microphone recognition and ignores input through an acoustic cooldown period. Recognition restarts only after playback finishes, reducing the chance that VELLARA hears its own voice.
+- Spoken replies use the authenticated `receptionist-voice` Edge Function and Groq Orpheus TTS, preferring the feminine-presenting `diana` voice. Browser SpeechSynthesis is a fallback if Orpheus generation or playback fails.
+- The existing authenticated VELLARA adapter routes supported operational questions to workspace-scoped Supabase queries and verified business questions to the Groq-backed `receptionist-ai-reply` Edge Function.
+- The voice client has a desk guide for Command Center, AI Calls & Records, Guest Inbox, Bookings, Properties and Business Knowledge, including common property-photo, room, check-in and mini-website workflows.
 - Desk navigation commands use the existing `vellara:desk-navigate` event.
 - Conversation turns continue to use `receptionist_conversations` and `receptionist_conversation_messages`.
 - Guest-call activity pauses the owner microphone; it resumes after the call ends.
@@ -15,21 +16,23 @@ The active owner-desk voice runtime is the Groq-backed browser implementation in
 
 ## Cost and privacy
 
-This active path does not create an OpenAI API session and does not call the Groq Whisper or Orpheus endpoints. Speech recognition and spoken output are supplied by the browser. Groq remains the language model for verified business knowledge. Existing Supabase authentication, RLS and workspace-scoped operational queries remain authoritative.
+This active path does not create an OpenAI API session and does not use OpenAI API credits. Groq handles language generation and Orpheus speech generation through the existing Supabase Edge Functions. Groq usage remains subject to the user's Groq account limits and pricing. Speech recognition remains browser-provided.
 
-Browser speech recognition and speech synthesis vary by browser, operating system, available voice packs, microphone quality and network conditions. The implementation requests microphone permission only after the owner explicitly enables voice. It does not silently activate on page load.
+The voice service validates the authenticated Supabase user and uses the caller's JWT. Operational queries remain scoped to the active workspace and its assigned properties. Business-specific answers must use verified knowledge or live workspace records; the model must not invent bookings, payments, availability or guest details.
+
+Browser speech recognition and fallback speech synthesis vary by browser, operating system, installed voice packs, microphone quality and network conditions. The implementation requests microphone permission only after the owner explicitly enables voice. It does not silently activate on page load.
 
 ## Response behavior
 
-- The client gives a short spoken acknowledgement while the workspace/Groq request is running.
 - Voice requests ask Groq for concise, conversational answers without markdown or long preambles.
-- The client records total request duration in the voice panel and browser console for diagnosis.
+- The client records request-processing time before speech generation/playback; this is not the complete end-to-end spoken response time.
 - Navigation and operational answers use existing VELLARA business logic. The model is not allowed to invent bookings, payment status or business records.
-- If the knowledge base does not contain a verified answer, the assistant says it cannot confirm and offers human follow-up.
+- The desk guide explains product screens and common workflows. It is not a source of truth for the owner's actual business records.
+- If verified business knowledge does not contain an answer, the assistant must say it cannot confirm and offer human follow-up.
 
 ## GPT-Live experiment (inactive)
 
-`frontend/src/voice/live-owner-assistant.ts` and `supabase/functions/receptionist-live-session` remain as a separately staged experiment from the earlier implementation. The active owner-desk entry point does not import or call them. Do not deploy the GPT-Live Edge Function or configure an OpenAI API key for the current Groq/browser voice path.
+`frontend/src/voice/live-owner-assistant.ts` and `supabase/functions/receptionist-live-session` remain as a separately staged experiment from the earlier implementation. The active owner-desk entry point does not import or call them. Do not deploy the GPT-Live Edge Function or configure an OpenAI API key for the current Groq voice path.
 
 ## Telephone and WhatsApp
 
