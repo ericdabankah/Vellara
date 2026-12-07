@@ -139,9 +139,9 @@ Deno.test("streaming falls back before the first delta and preserves streamed te
     calls.push(url + "|" + model);
     if (url.includes("cerebras.ai")) return jsonResponse({ error: "rate limited" }, 429);
     const chunks = [
-      'data: {"model":"gemini-3.8-flash","choices":[{"delta":{"content":"Hello "}}]}\\n\\n',
-      'data: {"model":"gemini-3.8-flash","choices":[{"delta":{"content":"there."},"finish_reason":"stop"}]}\\n\\n',
-      "data: [DONE]\\n\\n",
+      'data: {"model":"gemini-3.8-flash","choices":[{"delta":{"content":"Hello "}}]}\n\n',
+      'data: {"model":"gemini-3.8-flash","choices":[{"delta":{"content":"there."},"finish_reason":"stop"}]}\n\n',
+      "data: [DONE]\n\n",
     ].join("");
     return new Response(chunks, { status: 200, headers: { "Content-Type": "text/event-stream" } });
   });
