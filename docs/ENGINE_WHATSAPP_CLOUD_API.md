@@ -21,7 +21,7 @@ Each WhatsApp channel stores its own access token as AES-256-GCM ciphertext in `
 
 The credential ciphertext and provider identifiers are not selectable by the `authenticated` database role. Only trusted server-side functions using the service role can read them. Never place a Meta access token, app secret, or encryption key in frontend code, repository files, SQL migrations, logs, or chat.
 
-The authenticated `engine-whatsapp-connect` Edge Function provisions the channel. It verifies the caller's active owner/manager membership, checks that the selected VELLARA number is active and verified, validates the Meta phone-number ID and WABA ID against Graph API, subscribes the WABA to the app, encrypts the tenant access token, and activates the route. The browser sends the token over HTTPS to the function; it is never stored in browser storage or logged. Do not manually write plaintext tokens into the database.
+The authenticated `engine-whatsapp-connect` Edge Function provisions the channel. It verifies the caller's active owner/manager membership, checks that the selected VELLARA number is active and verified, validates the Meta phone-number ID and WABA ID against Graph API, subscribes the WABA to the app, encrypts the tenant access token, and activates the route. Its JWT-protected POST body accepts `organization_id`, the VELLARA `phone_number_id`, `receptionist_instance_id`, Meta's `provider_phone_number_ref`, `provider_business_account_ref`, and `access_token`. The browser sends the token over HTTPS to the function; it is never stored in browser storage or logged. Do not manually write plaintext tokens into the database.
 
 ## Required Edge Function secrets
 
