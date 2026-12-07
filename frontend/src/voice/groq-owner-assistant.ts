@@ -119,7 +119,10 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
   let destroyed = false;
   let speechQueue: string[] = [];
   let speaking = false;
-  // Reject recognition events while VELLARA is speaking and during the acoustic tail after playback.
+  let currentAudio: HTMLAudioElement | null = null;
+  let currentAudioUrl: string | null = null;
+  let playbackToken = 0;
+  // Recognition is aborted during playback, then held off through the room's acoustic echo tail.
   let ignoreSpeechInputUntil = 0;
   let bookingTask: BookingTask | null = null;
 
@@ -158,39 +161,68 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     return preferred || english.find((voice) => /en-GB|en_GB/i.test(voice.lang)) || english[0] || voices[0] || null;
   };
 
-  const speakNext = () => {
-    if (speaking || !speechQueue.length || !window.speechSynthesis || destroyed) return;
-    const text = speechQueue.shift() || "";
-    if (!text) { speakNext(); return; }
+  const finishSpeechPlayback = (token: number) => {
+    if (token !== playbackToken || destroyed) return;
+    speaking = false;
+    ignoreSpeechInputUntil = Date.now() + 1300;
+    if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+    currentAudioUrl = null;
+    currentAudio = null;
+    if (speechQueue.length) {
+      void speakNext();
+    } else if (enabled && !processing) {
+      setState("listening", engaged ? "VELLARA is listening" : "Say “Hey VELLARA”");
+      scheduleRecognition(1300);
+    }
+  };
+
+  const speakBrowserFallback = (text: string, token: number) => {
+    if (token !== playbackToken || destroyed) return;
     const utterance = new SpeechSynthesisUtterance(text);
     const voice = pickVoice();
     if (voice) utterance.voice = voice;
     utterance.lang = voice?.lang || "en-GB";
-    utterance.rate = 1.02;
-    utterance.pitch = 1.06;
+    utterance.rate = 0.96;
+    utterance.pitch = 1.08;
     utterance.volume = 1;
-    speaking = true;
-    ignoreSpeechInputUntil = Number.POSITIVE_INFINITY;
-    setState("speaking", "VELLARA speaking");
-    utterance.onend = () => {
-      speaking = false;
-      ignoreSpeechInputUntil = Date.now() + 850;
-      if (speechQueue.length) speakNext();
-      else if (enabled && !processing) {
-        setState("listening", engaged ? "VELLARA is listening" : "Say “Hey VELLARA”");
-        scheduleRecognition(850);
-      }
-    };
-    utterance.onerror = () => {
-      speaking = false;
-      speechQueue = [];
-      ignoreSpeechInputUntil = Date.now() + 850;
-      if (enabled && !processing) {
-        setState("listening", "VELLARA is listening");
-        scheduleRecognition(850);
-      }
-    };
+    utterance.onend = () => finishSpeechPlayback(token);
+    utterance.onerror = () => finishSpeechPlayback(token);
     window.speechSynthesis.speak(utterance);
+  };
+
+  const speakNext = async () => {
+    if (speaking || !speechQueue.length || destroyed) return;
+    const text = speechQueue.shift() || "";
+    if (!text) { void speakNext(); return; }
+    speaking = true;
+    const token = ++playbackToken;
+    ignoreSpeechInputUntil = Number.POSITIVE_INFINITY;
+    stopRecognition();
+    setState("speaking", "VELLARA speaking");
+
+    try {
+      const adapter = (window as any).VellaraAdapter;
+      const generated = await adapter?.assistant?.speak?.(text, "diana");
+      if (token !== playbackToken || destroyed) return;
+      if (!generated?.ok || typeof generated.audio_base64 !== "string") {
+        speakBrowserFallback(text, token);
+        return;
+      }
+      const binary = atob(generated.audio_base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+      const blob = new Blob([bytes], { type: generated.mime_type || "audio/wav" });
+      currentAudioUrl = URL.createObjectURL(blob);
+      currentAudio = new Audio(currentAudioUrl);
+      currentAudio.onended = () => finishSpeechPlayback(token);
+      currentAudio.onerror = () => finishSpeechPlayback(token);
+      await currentAudio.play();
+    } catch (error) {
+      if (token !== playbackToken || destroyed) return;
+      console.warn("[VELLARA voice] Groq voice playback failed; using the installed browser voice.", error);
+      try { speakBrowserFallback(text, token); }
+      catch { finishSpeechPlayback(token); }
+    }
   };
 
   const speak = (text: string) => {
@@ -199,10 +231,10 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     const chunks: string[] = [];
     let remaining = clean;
     while (remaining.length > 220) {
-      let split = remaining.lastIndexOf(". ", 220);
-      if (split < 90) split = remaining.lastIndexOf(", ", 220);
-      if (split < 90) split = remaining.lastIndexOf(" ", 220);
-      if (split < 1) split = 220;
+      let split = remaining.lastIndexOf(". ", 190);
+      if (split < 80) split = remaining.lastIndexOf(", ", 190);
+      if (split < 80) split = remaining.lastIndexOf(" ", 190);
+      if (split < 1) split = 190;
       chunks.push(remaining.slice(0, split + (remaining[split] === "." ? 1 : 0)).trim());
       remaining = remaining.slice(split + 1).trim();
     }
@@ -213,8 +245,13 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
 
   const stopSpeech = () => {
     speechQueue = [];
+    playbackToken++;
     speaking = false;
-    ignoreSpeechInputUntil = Date.now() + 850;
+    ignoreSpeechInputUntil = Date.now() + 1300;
+    try { currentAudio?.pause(); currentAudio && (currentAudio.src = ""); } catch { /* audio may already be idle */ }
+    currentAudio = null;
+    if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+    currentAudioUrl = null;
     try { window.speechSynthesis?.cancel(); } catch { /* browser voice may already be idle */ }
   };
 
@@ -223,7 +260,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       window.clearTimeout(restartTimer);
       restartTimer = null;
     }
-    try { recognition?.stop(); } catch { /* already stopped */ }
+    try { recognition?.abort(); } catch { /* recognition may already be stopped */ }
   };
 
   const scheduleRecognition = (delay = 180) => {
@@ -433,7 +470,6 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     setState("thinking", "Checking your workspace…");
     transcript.textContent = "You: " + question;
     answer.textContent = "";
-    speak("Let me check that for you.");
     try {
       const adapter = (window as any).VellaraAdapter;
       if (!adapter?.assistant?.answerOperational || !adapter?.assistant?.recordTurn || !adapter?.kb?.ask) {
