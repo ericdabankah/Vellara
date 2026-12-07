@@ -274,7 +274,6 @@ async function processInboundMessage(args: {
   client: DbClient;
   context: Awaited<ReturnType<typeof resolveInboundTenantContext>>["context"];
   organizationId: string;
-  phoneNumberId: string;
   providerPhoneNumberRef: string;
   accessToken: string;
   message: MetaMessage;
