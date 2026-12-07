@@ -127,3 +127,31 @@ Deno.test("tool calls are normalized into the shared response shape", async () =
   assert(result.tool_calls[0].function.name === "lookup_availability", "Expected tool name");
   assert(result.tool_calls[0].id === "call_1", "Expected tool call ID");
 });
+
+Deno.test("streaming falls back before the first delta and preserves streamed text", async () => {
+  const calls: string[] = [];
+  const router = createModelRouter(env({
+    CEREBRAS_API_KEY: "test-cerebras",
+    GEMINI_API_KEY: "test-gemini",
+  }), async (input, init) => {
+    const url = String(input);
+    const model = String(JSON.parse(String(init?.body)).model);
+    calls.push(url + "|" + model);
+    if (url.includes("cerebras.ai")) return jsonResponse({ error: "rate limited" }, 429);
+    const chunks = [
+      'data: {"model":"gemini-3.8-flash","choices":[{"delta":{"content":"Hello "}}]}\\n\\n',
+      'data: {"model":"gemini-3.8-flash","choices":[{"delta":{"content":"there."},"finish_reason":"stop"}]}\\n\\n',
+      "data: [DONE]\\n\\n",
+    ].join("");
+    return new Response(chunks, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+  });
+
+  const events = [];
+  for await (const event of router.stream("conversation", request)) events.push(event);
+  const text = events.filter((event) => event.type === "text_delta").map((event) => event.text).join("");
+  const completed = events.find((event) => event.type === "completed");
+  assert(calls.length === 2, "Expected fallback before first streamed output");
+  assert(text === "Hello there.", "Expected incremental text chunks");
+  assert(completed?.type === "completed" && completed.result.text === text, "Expected full text in completed result");
+  assert(completed?.type === "completed" && completed.result.fell_back, "Expected fallback marker on completed stream");
+});
