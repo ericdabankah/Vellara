@@ -345,14 +345,12 @@ export function createModelRouter(
 
   async function* stream(task: ModelTask, request: ModelRequest): AsyncGenerator<ModelStreamEvent> {
     const primary = configFor(task);
-    let source: AsyncGenerator<ModelStreamEvent>;
+    const source = streamProvider(primary, request, fetcher);
+    let first: IteratorResult<ModelStreamEvent>;
+
+    // Only switch providers before the caller has received any part of the response.
     try {
-      source = streamProvider(primary, request, fetcher);
-      const first = await source.next();
-      if (first.done) return;
-      yield first.value;
-      for await (const event of source) yield event;
-      return;
+      first = await source.next();
     } catch (error) {
       if (task === "fast" || error instanceof ModelProviderError && !error.retryable) throw error;
       const fallback = configFor(task, true);
@@ -362,7 +360,13 @@ export function createModelRouter(
         if (event.type === "completed") event.result.fell_back = true;
         yield event;
       }
+      return;
     }
+
+    if (first.done) return;
+    yield first.value;
+    // After the first delta, restarting would duplicate speech/text and corrupt tool arguments.
+    for await (const event of source) yield event;
   }
 
   return {
