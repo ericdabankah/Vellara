@@ -30,7 +30,7 @@ export type TenantRepository = {
   /** Must query organization by ID with the same authenticated user's RLS session. */
   loadBusinessContext(organizationId: string): Promise<BusinessContext | null>;
   /** Must return only properties visible to this user under the organization's RLS policy. */
-  listAssignedPropertyIds(userId: string, organizationId: string): Promise<string[]>;
+  listAccessiblePropertyIds(userId: string, organizationId: string): Promise<string[]>;
 };
 
 export type InboundRoute = {
@@ -129,10 +129,7 @@ export async function resolveUserTenantContext(args: {
 
   let accessiblePropertyIds: string[] | null = null;
   if (membership.role !== "owner") {
-    accessiblePropertyIds = await args.repository.listAssignedPropertyIds(userId, membership.organizationId);
-    if (accessiblePropertyIds.length === 0) {
-      throw new TenantContextError("FORBIDDEN", "No property access has been assigned to this account.");
-    }
+    accessiblePropertyIds = await args.repository.listAccessiblePropertyIds(userId, membership.organizationId);
   }
 
   return {
