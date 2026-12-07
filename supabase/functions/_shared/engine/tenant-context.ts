@@ -29,7 +29,7 @@ export type TenantRepository = {
   listActiveMemberships(userId: string): Promise<ActiveMembership[]>;
   /** Must query organization by ID with the same authenticated user's RLS session. */
   loadBusinessContext(organizationId: string): Promise<BusinessContext | null>;
-  /** Must return only active assignments for this user and organization. */
+  /** Must return only properties visible to this user under the organization's RLS policy. */
   listAssignedPropertyIds(userId: string, organizationId: string): Promise<string[]>;
 };
 
@@ -73,6 +73,13 @@ function scopedContext(context: BusinessContext, propertyIds: string[] | null): 
     properties: context.properties.filter((property) =>
       typeof property.id === "string" && allowed.has(property.id)
     ),
+    rooms: context.rooms.filter((room) =>
+      typeof room.property_id === "string" && allowed.has(room.property_id)
+    ),
+    knowledgeEntries: context.knowledgeEntries.filter((entry) =>
+      entry.property_id === null ||
+      (typeof entry.property_id === "string" && allowed.has(entry.property_id))
+    ),
   };
 }
 
@@ -85,7 +92,10 @@ export async function resolveUserTenantContext(args: {
   requestedOrganizationId?: string | null;
   repository: TenantRepository;
 }): Promise<{ context: BusinessContext; role: TenantRole; accessiblePropertyIds: string[] | null }> {
-  const userId = required(args.userId ?? "", "Authenticated user");
+  if (!args.userId?.trim()) {
+    throw new TenantContextError("UNAUTHENTICATED", "An authenticated user is required.");
+  }
+  const userId = args.userId.trim();
   const memberships = await args.repository.listActiveMemberships(userId);
   const active = memberships.filter((item) => item.status === "active");
 
