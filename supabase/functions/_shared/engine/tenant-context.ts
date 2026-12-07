@@ -144,7 +144,7 @@ export async function resolveInboundTenantContext(args: {
 }): Promise<{ context: BusinessContext; route: InboundRoute }> {
   const provider = required(args.provider, "Channel provider").toLowerCase();
   const destination = required(args.destination, "Destination number");
-  if (!/^\\+[1-9][0-9]{7,14}$/.test(destination)) {
+  if (!/^\+[1-9][0-9]{7,14}$/.test(destination)) {
     throw new TenantContextError("INVALID_INPUT", "Destination must be a normalized E.164 phone number.");
   }
   if (provider !== "whatsapp" && provider !== "voice") {
