@@ -104,6 +104,21 @@ Deno.test("operations receives only assigned properties", async () => {
   assert(result.context.knowledgeEntries.length === 2, "Expected global and assigned-property knowledge only");
 });
 
+Deno.test("member without property assignments keeps organization-level context only", async () => {
+  const result = await resolveUserTenantContext({
+    userId: "operations-unassigned",
+    requestedOrganizationId: "org-a",
+    repository: {
+      listActiveMemberships: async () => [{ organizationId: "org-a", role: "operations", status: "active" }],
+      loadBusinessContext: async (id) => business(id),
+      listAccessiblePropertyIds: async () => [],
+    },
+  });
+  assert(result.context.properties.length === 0, "Must not expose unassigned properties");
+  assert(result.context.rooms.length === 0, "Must not expose rooms without property access");
+  assert(result.context.knowledgeEntries.length === 1, "May retain organization-wide knowledge only");
+});
+
 Deno.test("inactive membership cannot resolve business context", async () => {
   await rejectsCode(resolveUserTenantContext({
     userId: "user-a",
