@@ -93,6 +93,14 @@ async function processEvent(client: DbClient, event: InboundEvent): Promise<void
   if (channel.error || route.error || !channel.data?.credentials_ciphertext || !route.data?.length) {
     throw new Error("No active Twilio SMS receptionist route exists.");
   }
+  const activeReceptionist = await client.from("receptionist_instances").select("id")
+    .eq("organization_id", event.organization_id)
+    .eq("id", route.data[0].receptionist_instance_id)
+    .eq("status", "active")
+    .maybeSingle();
+  if (activeReceptionist.error || !activeReceptionist.data) {
+    throw new Error("The routed receptionist is no longer active.");
+  }
 
   const encryptionKey = Deno.env.get("WHATSAPP_CREDENTIALS_ENCRYPTION_KEY") ?? "";
   if (!encryptionKey) throw new Error("Provider credential encryption is not configured.");
