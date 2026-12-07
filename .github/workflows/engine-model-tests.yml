@@ -8,10 +8,12 @@ on:
       - "supabase/functions/engine-whatsapp-connect/**"
       - "supabase/functions/engine-whatsapp-retry/**"
       - "supabase/functions/engine-sms-connect/**"
+      - "supabase/functions/engine-sms-dispatch/**"
       - ".github/workflows/engine-model-tests.yml"
   push:
     paths:
       - "supabase/functions/_shared/engine/**"
+      - "supabase/functions/engine-sms-dispatch/**"
       - ".github/workflows/engine-model-tests.yml"
 
 jobs:
@@ -34,5 +36,7 @@ jobs:
         run: deno check supabase/functions/engine-whatsapp-retry/index.ts
       - name: Type-check SMS connection endpoint
         run: deno check supabase/functions/engine-sms-connect/index.ts
+      - name: Type-check SMS dispatch worker
+        run: deno check supabase/functions/engine-sms-dispatch/index.ts
       - name: Run engine unit tests
         run: deno test supabase/functions/_shared/engine
