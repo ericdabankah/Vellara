@@ -211,7 +211,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       const binary = atob(generated.audio_base64);
       const bytes = new Uint8Array(binary.length);
       for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-      const blob = new Blob([bytes], { type: generated.mime_type || "audio/wav" });
+      const blob = new Blob([bytes.buffer as ArrayBuffer], { type: generated.mime_type || "audio/wav" });
       currentAudioUrl = URL.createObjectURL(blob);
       currentAudio = new Audio(currentAudioUrl);
       currentAudio.onended = () => finishSpeechPlayback(token);
