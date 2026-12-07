@@ -76,7 +76,7 @@ Deno.test("fast tasks use the lightweight model and fall back to the main provid
     const url = String(input);
     const model = String(JSON.parse(String(init?.body)).model);
     calls.push(url + "|" + model);
-    if (url.includes("generativelanguage.googleapis.com")) return jsonResponse({ error: "busy" }, 503);
+    if (url.includes("generativelanguage.googleapis.com") && model === "gemini-3.5-flash-lite") return jsonResponse({ error: "busy" }, 503);
     return jsonResponse({
       model,
       choices: [{ message: { content: "{\"intent\":\"availability\"}" }, finish_reason: "stop" }],
