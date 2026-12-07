@@ -236,6 +236,7 @@ async function* streamProvider(
   }
 
   let emittedText = false;
+  let fullText = "";
   const toolCalls = new Map<number, ModelToolCall>();
   let finishReason: string | null = null;
   let model = config.model;
@@ -258,6 +259,7 @@ async function* streamProvider(
 
       if (typeof delta.content === "string" && delta.content) {
         emittedText = true;
+        fullText += delta.content;
         yield { type: "text_delta", text: delta.content, provider: config.provider, model };
       }
 
@@ -298,7 +300,7 @@ async function* streamProvider(
   const result: ModelResult = {
     provider: config.provider,
     model,
-    text: "",
+    text: fullText,
     tool_calls: [...toolCalls.entries()].sort((a, b) => a[0] - b[0]).map(([, call]) => ({
       ...call,
       id: call.id || call.function.name,
