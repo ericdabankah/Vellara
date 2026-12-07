@@ -137,7 +137,7 @@ begin
           when v_status = 'failed' then 'failed'
           else 'sent'
         end,
-        accepted_at = coalesce(o.accepted_at, now()),
+        accepted_at = case when v_status in ('sent','delivered') then coalesce(o.accepted_at, now()) else o.accepted_at end,
         delivered_at = case
           when o.status = 'delivered' or v_status = 'delivered' then coalesce(o.delivered_at, now())
           else o.delivered_at
