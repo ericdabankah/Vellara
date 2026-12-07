@@ -152,7 +152,7 @@ async function claimEvent(
 ): Promise<string | null> {
   const existing = await client
     .from("receptionist_channel_events")
-    .select("id,processing_status")
+    .select("id,processing_status,processing_started_at,attempt_count")
     .eq("provider", "meta_whatsapp")
     .eq("provider_event_id", eventId)
     .maybeSingle();
@@ -160,14 +160,19 @@ async function claimEvent(
 
   if (existing.data) {
     if (existing.data.processing_status === "processed" ||
-      existing.data.processing_status === "ignored" ||
-      existing.data.processing_status === "processing") return null;
+      existing.data.processing_status === "ignored") return null;
+    const leaseStarted = existing.data.processing_started_at
+      ? Date.parse(existing.data.processing_started_at)
+      : 0;
+    if (existing.data.processing_status === "processing" &&
+      Number.isFinite(leaseStarted) && Date.now() - leaseStarted < 5 * 60 * 1000) return null;
 
     const retry = await client
       .from("receptionist_channel_events")
       .update({
         processing_status: "processing",
-        attempt_count: 1,
+        processing_started_at: new Date().toISOString(),
+        attempt_count: Number(existing.data.attempt_count ?? 0) + 1,
         last_error: null,
       })
       .eq("id", existing.data.id)
@@ -186,6 +191,7 @@ async function claimEvent(
       provider_event_id: eventId,
       event_type: eventType,
       processing_status: "processing",
+      processing_started_at: new Date().toISOString(),
       attempt_count: 1,
     })
     .select("id")
@@ -199,15 +205,22 @@ async function claimEvent(
   // Resolve a concurrent insert by re-reading its processing state.
   const raced = await client
     .from("receptionist_channel_events")
-    .select("id,processing_status")
+    .select("id,processing_status,processing_started_at,attempt_count")
     .eq("provider", "meta_whatsapp")
     .eq("provider_event_id", eventId)
     .maybeSingle();
   if (raced.error) throw new Error("Webhook event retry lookup failed.");
   if (raced.data?.id && raced.data.processing_status !== "processed" &&
-    raced.data.processing_status !== "ignored" && raced.data.processing_status !== "processing") {
+    raced.data.processing_status !== "ignored" &&
+    (raced.data.processing_status !== "processing" ||
+      (raced.data.processing_started_at && Date.now() - Date.parse(raced.data.processing_started_at) >= 5 * 60 * 1000))) {
     const retry = await client.from("receptionist_channel_events")
-      .update({ processing_status: "processing", attempt_count: 1, last_error: null })
+      .update({
+        processing_status: "processing",
+        processing_started_at: new Date().toISOString(),
+        attempt_count: Number(raced.data.attempt_count ?? 0) + 1,
+        last_error: null,
+      })
       .eq("id", raced.data.id)
       .select("id")
       .single();
@@ -344,14 +357,30 @@ async function processInboundMessage(args: {
       })
       .select("id")
       .single();
-    if (savedMessage.error) {
-      if (savedMessage.error.code === "23505") {
-        await client.from("receptionist_channel_events")
-          .update({ processing_status: "processed", conversation_id: conversationId, processed_at: new Date().toISOString() })
-          .eq("id", eventRowId);
-        return;
-      }
+    if (savedMessage.error && savedMessage.error.code !== "23505") {
       throw new Error("Inbound message could not be saved.");
+    }
+
+    // On a Meta retry, reuse the already-persisted inbound turn. If a prior
+    // attempt also persisted its assistant reply, do not send a duplicate.
+    const priorReply = await client.from("receptionist_conversation_messages")
+      .select("id")
+      .eq("organization_id", args.organizationId)
+      .eq("conversation_id", conversationId)
+      .eq("role", "assistant")
+      .contains("metadata", { source_provider_message_id: message.id })
+      .maybeSingle();
+    if (priorReply.error) throw new Error("Prior assistant reply lookup failed.");
+    if (priorReply.data?.id) {
+      await client.from("receptionist_channel_events")
+        .update({
+          processing_status: "processed",
+          conversation_id: conversationId,
+          processed_at: new Date().toISOString(),
+          last_error: null,
+        })
+        .eq("id", eventRowId);
+      return;
     }
 
     const history = await client
@@ -403,6 +432,7 @@ async function processInboundMessage(args: {
         content: reply,
         provider_message_id: outboundId,
         delivery_status: "sent",
+        metadata: { source_provider_message_id: message.id },
       });
     if (assistantMessage.error) throw new Error("Assistant reply could not be recorded.");
 
