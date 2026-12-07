@@ -23,6 +23,7 @@ function business(id: string): BusinessContext {
     businessProfile: { display_name: "Business " + id },
     receptionist: null,
     properties: [{ id: id + "-property-1" }, { id: "other-property" }],
+    rooms: [{ id: id + "-room-1", property_id: id + "-property-1" }],
     knowledgeEntries: [],
   };
 }
@@ -62,7 +63,7 @@ Deno.test("multiple memberships require explicit organization selection", async 
     repository: {
       listActiveMemberships: async () => [
         { organizationId: "org-a", role: "owner", status: "active" },
-        { organizationId: "org-b", role: "staff", status: "active" },
+        { organizationId: "org-b", role: "operations", status: "active" },
       ],
       loadBusinessContext: async (id) => business(id),
       listAssignedPropertyIds: async () => ["org-b-property-1"],
@@ -70,9 +71,9 @@ Deno.test("multiple memberships require explicit organization selection", async 
   }), "AMBIGUOUS_ORGANIZATION");
 });
 
-Deno.test("staff receives only assigned properties", async () => {
+Deno.test("operations receives only assigned properties", async () => {
   const result = await resolveUserTenantContext({
-    userId: "staff-a",
+    userId: "operations-a",
     requestedOrganizationId: "org-a",
     repository: {
       listActiveMemberships: async () => [{ organizationId: "org-a", role: "staff", status: "active" }],
@@ -117,7 +118,7 @@ Deno.test("inbound route maps destination to exactly one business", async () => 
     webhookVerified: true,
     repository: {
       findActiveRoute: async (provider, destination) => ({
-        organizationId: "org-a", propertyId: null, status: "active", provider, destination,
+        organizationId: "org-a", propertyId: null, status: "active", provider, destination, receptionistInstanceId: "receptionist-a",
       }),
       loadBusinessContext: async (id) => { loaded = id; return business(id); },
     },
@@ -128,7 +129,7 @@ Deno.test("inbound route maps destination to exactly one business", async () => 
 
 Deno.test("inbound route cannot load a context belonging to a different organization", async () => {
   await rejectsCode(resolveInboundTenantContext({
-    provider: "sms",
+    provider: "voice",
     destination: "+233200000001",
     webhookVerified: true,
     repository: {
@@ -147,7 +148,7 @@ Deno.test("route property must belong to the resolved business", async () => {
     webhookVerified: true,
     repository: {
       findActiveRoute: async (provider, destination) => ({
-        organizationId: "org-a", propertyId: "org-victim-property", status: "active", provider, destination,
+        organizationId: "org-a", propertyId: "org-victim-property", status: "active", provider, destination, receptionistInstanceId: "receptionist-a",
       }),
       loadBusinessContext: async (id) => business(id),
     },
