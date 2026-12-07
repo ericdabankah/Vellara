@@ -45,5 +45,8 @@ The Meta app callback URL must point to the deployed `engine-whatsapp-webhook` f
 - Persists inbound/outbound messages and updates sent/delivered/read/failed delivery states.
 - The current reply layer is informational only. Booking, availability, payment and owner-escalation tools are not invoked yet.
 - The 24-hour customer-service window applies to free-form text replies. Business-initiated messages outside that window require approved templates and explicit opt-in.
-- A durable retry worker and owner-facing secure channel connection flow are still required before production enablement.
+- The owner-facing WhatsApp connection workspace is implemented in the desk frontend and calls `engine-whatsapp-connect`.
+- `engine-whatsapp-retry` atomically claims due failed events, replays their minimal stored Meta envelope through the signature-verified webhook, and uses bounded exponential backoff with a five-attempt limit. It also recovers processing leases left stale by a worker interruption.
+- The retry worker is not scheduled automatically. Configure the documented Supabase Cron call after the required secrets are provisioned.
+- `supabase/config.toml` disables gateway JWT verification only for the Meta webhook and internal retry worker. Both authenticate requests themselves. The owner connection function keeps Supabase JWT verification enabled.
 - No real Meta message has been sent as part of CI. Provider requests must be tested with a Meta test number after credentials are provisioned.
