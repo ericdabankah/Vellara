@@ -12,3 +12,7 @@ verify_jwt = false
 # The connection endpoint requires an authenticated Supabase user JWT.
 [functions.engine-whatsapp-connect]
 verify_jwt = true
+
+# SMS connection requires an authenticated Supabase user JWT.
+[functions.engine-sms-connect]
+verify_jwt = true
