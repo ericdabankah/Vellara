@@ -108,16 +108,16 @@ export async function resolveUserTenantContext(args: {
     membership = active[0];
   }
 
+  if (!["owner", "manager", "operations", "verification"].includes(membership.role)) {
+    throw new TenantContextError("FORBIDDEN", "This membership role is not permitted to access the engine context.");
+  }
+
   const context = await args.repository.loadBusinessContext(membership.organizationId);
   if (!context || context.organizationId !== membership.organizationId) {
     throw new TenantContextError("CONTEXT_NOT_FOUND", "Business context could not be loaded.");
   }
 
   let accessiblePropertyIds: string[] | null = null;
-  if (!["owner", "manager", "operations", "verification"].includes(membership.role)) {
-    throw new TenantContextError("FORBIDDEN", "This membership role is not permitted to access the engine context.");
-  }
-
   if (membership.role !== "owner") {
     accessiblePropertyIds = await args.repository.listAssignedPropertyIds(userId, membership.organizationId);
     if (accessiblePropertyIds.length === 0) {
