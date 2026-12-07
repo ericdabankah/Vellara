@@ -162,6 +162,29 @@ Deno.serve(async (request: Request) => {
     return response({ error: "The Meta Business Account reference is invalid." }, 422);
   }
 
+  // Confirm the supplied phone-number ID actually belongs to the supplied WABA.
+  try {
+    const numbersResponse = await fetch(
+      "https://graph.facebook.com/" + version + "/" + encodeURIComponent(providerBusinessAccountRef) +
+        "/phone_numbers?fields=id&limit=100",
+      {
+        headers: { Authorization: "Bearer " + accessToken },
+        signal: AbortSignal.timeout(12000),
+      },
+    );
+    if (!numbersResponse.ok) {
+      return response({ error: "Meta could not verify the phone number belongs to this WhatsApp Business Account." }, 422);
+    }
+    const numbersResult = await numbersResponse.json();
+    const belongsToBusinessAccount = Array.isArray(numbersResult?.data) &&
+      numbersResult.data.some((item: { id?: string }) => item.id === providerPhoneNumberRef);
+    if (!belongsToBusinessAccount) {
+      return response({ error: "The selected Meta phone number does not belong to the selected WhatsApp Business Account." }, 422);
+    }
+  } catch {
+    return response({ error: "Meta phone-number ownership verification could not be reached." }, 502);
+  }
+
   // Subscribe this Meta app to the tenant's WhatsApp Business Account so the
   // app receives webhook events for the connected number.
   try {
