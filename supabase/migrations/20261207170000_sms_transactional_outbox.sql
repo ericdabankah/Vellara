@@ -135,15 +135,22 @@ begin
     raise exception 'active SMS provider route is not configured' using errcode = '23514';
   end if;
 
+  -- Recipient is derived from the tenant's saved guest record, not trusted
+  -- from an arbitrary client-supplied destination.
   if not exists (
-    select 1 from public.receptionist_conversations c
+    select 1
+    from public.receptionist_conversations c
+    join public.guests g
+      on g.organization_id = c.organization_id
+     and g.id = c.guest_id
     where c.id = p_conversation_id
       and c.organization_id = p_organization_id
       and c.channel = 'sms'
       and c.actor_type = 'guest'
       and c.status = 'open'
+      and g.phone_e164 = p_recipient_e164
   ) then
-    raise exception 'SMS conversation is not an active guest conversation' using errcode = '23514';
+    raise exception 'SMS conversation guest and recipient do not match' using errcode = '23514';
   end if;
 
   insert into public.receptionist_conversation_messages (
