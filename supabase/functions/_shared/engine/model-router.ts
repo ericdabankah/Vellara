@@ -345,7 +345,6 @@ export function createModelRouter(
     } catch (error) {
       if (error instanceof ModelProviderError && !error.retryable) throw error;
       if (!hasProviderKey(task === "fast" ? primaryProvider : fallbackProvider, env)) throw error;
-      if (!hasProviderKey(task === "fast" ? primaryProvider : fallbackProvider, env)) throw error;
       const fallback = configFor(task, true);
       if (fallback.provider === primary.provider && fallback.model === primary.model) throw error;
       const result = await requestJson(fallback, request, fetcher);
@@ -363,6 +362,7 @@ export function createModelRouter(
       first = await source.next();
     } catch (error) {
       if (error instanceof ModelProviderError && !error.retryable) throw error;
+      if (!hasProviderKey(task === "fast" ? primaryProvider : fallbackProvider, env)) throw error;
       const fallback = configFor(task, true);
       if (fallback.provider === primary.provider && fallback.model === primary.model) throw error;
       const fallbackStream = streamProvider(fallback, request, fetcher);
