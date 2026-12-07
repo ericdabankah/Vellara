@@ -84,3 +84,17 @@ Deno.test("Twilio accepts E.164 sender numbers", async () => {
   });
   if (result.providerMessageId !== "SM-phone-sender") throw new Error("E.164 sender number was rejected.");
 });
+
+Deno.test("Twilio sends StatusCallback when a secure callback URL is supplied", async () => {
+  let capturedBody = "";
+  const adapter = createTwilioAdapter(async (_input, init) => {
+    capturedBody = String(init?.body);
+    return Response.json({ sid: "SM-callback", status: "queued" });
+  });
+  await adapter.send({ ...request, statusCallbackUrl: "https://example.supabase.co/functions/v1/engine-sms-webhook?outbox_id=123" }, {
+    account_sid: testAccountSid, auth_token: "test",
+  });
+  if (new URLSearchParams(capturedBody).get("StatusCallback") !== "https://example.supabase.co/functions/v1/engine-sms-webhook?outbox_id=123") {
+    throw new Error("Twilio status callback URL was not included.");
+  }
+});

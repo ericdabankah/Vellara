@@ -20,3 +20,14 @@ verify_jwt = true
 # SMS dispatch authenticates with SMS_WORKER_SECRET.
 [functions.engine-sms-dispatch]
 verify_jwt = false
+
+# Twilio webhook verifies X-Twilio-Signature before accepting events.
+[functions.engine-sms-webhook]
+verify_jwt = false
+
+# Inbound event processing and provider report reconciliation use SMS_WORKER_SECRET.
+[functions.engine-sms-inbound]
+verify_jwt = false
+
+[functions.engine-sms-reconcile]
+verify_jwt = false

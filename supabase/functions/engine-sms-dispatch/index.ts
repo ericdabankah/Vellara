@@ -109,12 +109,32 @@ Deno.serve(async (request: Request) => {
       continue;
     }
 
+    let statusCallbackUrl: string | undefined;
+    if (row.provider_code === "twilio" && Deno.env.get("SMS_TWILIO_STATUS_CALLBACK_URL")) {
+      try {
+        const callback = new URL(Deno.env.get("SMS_TWILIO_STATUS_CALLBACK_URL")!);
+        if (callback.protocol !== "https:") throw new Error("HTTPS is required.");
+        callback.searchParams.set("outbox_id", row.outbox_id);
+        statusCallbackUrl = callback.toString();
+      } catch {
+        await client.rpc("fail_sms_outbox", {
+          p_outbox_id: row.outbox_id,
+          p_error: "Twilio status callback URL must be a valid HTTPS endpoint.",
+          p_retryable: false,
+          p_outcome_unknown: false,
+        });
+        failed++;
+        continue;
+      }
+    }
+
     try {
       const result = await sendSms(registry, row.provider_code, {
         to: row.recipient_e164,
         from: row.sender_id,
         text: row.message_text,
         idempotencyKey: row.idempotency_key,
+        ...(statusCallbackUrl ? { statusCallbackUrl } : {}),
       }, credentials);
 
       const completed = await client.rpc("complete_sms_outbox", {

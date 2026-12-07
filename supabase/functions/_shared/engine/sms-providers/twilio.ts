@@ -26,6 +26,13 @@ export function createTwilioAdapter(fetcher: typeof fetch = fetch): SmsProviderA
         From: request.from,
         Body: request.text,
       });
+      if (request.statusCallbackUrl) {
+        let callback: URL;
+        try { callback = new URL(request.statusCallbackUrl); }
+        catch { throw new SmsProviderError('twilio', 'Twilio status callback URL is invalid.', false); }
+        if (callback.protocol !== 'https:') throw new SmsProviderError('twilio', 'Twilio status callback must use HTTPS.', false);
+        body.set('StatusCallback', callback.toString());
+      }
       const basic = btoa(accountSid + ":" + authToken);
       let response: Response;
       try {

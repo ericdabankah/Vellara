@@ -12,6 +12,7 @@ export type SmsSendRequest = {
   from: string; // verified sender ID / provider number
   text: string;
   idempotencyKey: string;
+  statusCallbackUrl?: string;
 };
 
 export type SmsSendResult = {
