@@ -7,6 +7,7 @@ export type ModelMessage = {
   content: string;
   name?: string;
   tool_call_id?: string;
+  tool_calls?: ModelToolCall[];
 };
 
 export type ModelTool = {
