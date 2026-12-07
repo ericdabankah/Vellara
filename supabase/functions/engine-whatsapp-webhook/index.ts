@@ -191,6 +191,7 @@ async function claimEvent(
       .update({
         processing_status: "processing",
         processing_started_at: new Date().toISOString(),
+        next_retry_at: null,
         attempt_count: Number(existing.data.attempt_count ?? 0) + 1,
         last_error: null,
       })
@@ -238,6 +239,7 @@ async function claimEvent(
       .update({
         processing_status: "processing",
         processing_started_at: new Date().toISOString(),
+        next_retry_at: null,
         attempt_count: Number(raced.data.attempt_count ?? 0) + 1,
         last_error: null,
       })
