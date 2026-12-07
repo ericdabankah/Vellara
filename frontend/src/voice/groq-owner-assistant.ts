@@ -308,7 +308,11 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     if (value === "tomorrow") { const d = new Date(today + "T12:00:00"); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); }
     if (value === "day after tomorrow") { const d = new Date(today + "T12:00:00"); d.setDate(d.getDate() + 2); return d.toISOString().slice(0, 10); }
     const iso = value.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
-    if (iso) return iso[1] + "-" + iso[2].padStart(2, "0") + "-" + iso[3].padStart(2, "0");
+    if (iso) {
+      const candidate = iso[1] + "-" + iso[2].padStart(2, "0") + "-" + iso[3].padStart(2, "0");
+      const check = new Date(candidate + "T00:00:00Z");
+      return Number.isFinite(check.getTime()) && check.toISOString().slice(0, 10) === candidate ? candidate : null;
+    }
     const currentYear = Number(today.slice(0, 4));
     const parsed = Date.parse(raw + " " + currentYear);
     if (Number.isFinite(parsed)) {
@@ -451,7 +455,7 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
       } else if (command) {
         window.dispatchEvent(new CustomEvent("vellara:desk-navigate", { detail: { tab: command.tab } }));
         reply = "Opening " + command.label + ".";
-        const saved = await adapter.assistant.recordTurn(question, reply, conversationId);
+        const saved = await adapter.assistant.recordTurn(question.length < 2 ? "Selection: " + question : question, reply, conversationId);
         if (saved?.ok && saved.conversation_id) saveConversation(saved.conversation_id);
         else if (!saved?.ok) throw new Error(saved?.why || "The navigation worked, but I could not save this conversation turn.");
       } else {
