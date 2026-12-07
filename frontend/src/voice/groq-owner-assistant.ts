@@ -347,6 +347,18 @@ export function mountGroqOwnerVoiceAssistant(hero: HTMLElement, summary: HTMLEle
     if (/\b(add|upload)\b.*\b(property )?(photos?|images?)\b/.test(value)) {
       return "To add property photos, open Properties, select the property, then use Add photos in the property gallery. Choose the images, review them and save. For room photos, select the room first and use Add photos in the Room photos section.";
     }
+    if (/\b(add|create)\b.*\b(property|listing)\b/.test(value)) {
+      return "To add a property, open Properties and select Add property. Complete the property details in the form and save. After the property is created, select it and use Add photos in the property gallery. Add rooms separately with Add room.";
+    }
+    if (/\b(edit|update|change)\b.*\b(property|listing)\b/.test(value)) {
+      return "Open Properties, select the property you want to change, then use the property details and available edit controls. Review the changes before saving. Property photos are managed separately in the gallery.";
+    }
+    if (/\b(check in|check-in|issue (a )?guest pass|guest pass)\b/.test(value)) {
+      return "Open Bookings and select the guest's reservation. Review the guest and stay details, then use Check in & issue pass when that action is available for the reservation. VELLARA should only confirm check-in after the desk reports that the action succeeded.";
+    }
+    if (/\b(mini website|public listing|property listing)\b/.test(value)) {
+      return "Open Properties. Use View mini website to open the public property website, or select a property and use View property listing to open that specific listing.";
+    }
     if (/\b(add|create)\b.*\b(room|room inventory)\b/.test(value)) {
       return "To add a room, open Properties and use Add room. Choose the property, enter the room number, type, capacity and rate, then save it. The new room will appear in that property's room inventory.";
     }
