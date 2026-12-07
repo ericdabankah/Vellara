@@ -7,6 +7,10 @@ create index if not exists receptionist_channel_events_due_retry_idx
   on public.receptionist_channel_events(next_retry_at, received_at)
   where processing_status = 'failed' and retry_payload is not null;
 
+create index if not exists receptionist_channel_events_stale_lease_idx
+  on public.receptionist_channel_events(processing_started_at)
+  where processing_status = 'processing' and retry_payload is not null;
+
 create or replace function public.claim_whatsapp_retry_events(p_batch_size integer default 10)
 returns table(event_id uuid, retry_payload jsonb, attempt_count integer)
 language plpgsql
@@ -23,12 +27,14 @@ begin
     select e.id
     from public.receptionist_channel_events e
     where e.provider = 'meta_whatsapp'
-      and e.processing_status = 'failed'
       and e.retry_payload is not null
-      and e.next_retry_at is not null
-      and e.next_retry_at <= now()
       and e.attempt_count < 5
-    order by e.next_retry_at, e.received_at
+      and (
+        (e.processing_status = 'failed' and e.next_retry_at is not null and e.next_retry_at <= now())
+        or
+        (e.processing_status = 'processing' and e.processing_started_at <= now() - interval '5 minutes')
+      )
+    order by coalesce(e.next_retry_at, e.processing_started_at), e.received_at
     limit greatest(1, least(coalesce(p_batch_size, 10), 25))
     for update skip locked
   )
