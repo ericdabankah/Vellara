@@ -162,6 +162,24 @@ Deno.serve(async (request: Request) => {
     return response({ error: "The Meta Business Account reference is invalid." }, 422);
   }
 
+  // Subscribe this Meta app to the tenant's WhatsApp Business Account so the
+  // app receives webhook events for the connected number.
+  try {
+    const subscriptionResponse = await fetch(
+      "https://graph.facebook.com/" + version + "/" + encodeURIComponent(providerBusinessAccountRef) + "/subscribed_apps",
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer " + accessToken },
+        signal: AbortSignal.timeout(12000),
+      },
+    );
+    if (!subscriptionResponse.ok) {
+      return response({ error: "Meta could not subscribe this WhatsApp Business Account to VELLARA webhooks." }, 422);
+    }
+  } catch {
+    return response({ error: "Meta webhook subscription could not be reached." }, 502);
+  }
+
   let credentialsCiphertext: string;
   try {
     credentialsCiphertext = await encryptProviderCredential(accessToken, encryptionKey);
