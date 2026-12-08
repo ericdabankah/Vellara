@@ -2914,6 +2914,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       .vellara-whatsapp-layout input:focus-visible,.vellara-whatsapp-layout select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
       .vellara-whatsapp-layout button:disabled{opacity:.55;cursor:not-allowed}
       @media(max-width:760px){.vellara-sms-layout{grid-template-columns:minmax(0,1fr)!important}.vellara-sms-layout>section{min-width:0}}
+      @media(max-width:760px){.vellara-sms-conversation-layout{grid-template-columns:minmax(0,1fr)!important}.vellara-sms-conversation-layout>section{min-height:240px}}
       .vellara-sms-layout input:focus-visible,.vellara-sms-layout select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
       .vellara-sms-layout button:disabled{opacity:.55;cursor:not-allowed}
     `;
@@ -3280,6 +3281,13 @@ const openRoomForm = (preferredPropertyId?:string) => {
     }
   });
 
+  let smsInboxRefreshTimer: number | undefined;
+  const scheduleSmsInboxRefresh = () => {
+    window.clearTimeout(smsInboxRefreshTimer);
+    smsInboxRefreshTimer = window.setTimeout(() => {
+      if (activeTab === "sms") void renderSmsConversationWorkspace();
+    }, 250);
+  };
   let liveRefreshTimer: number | undefined;
   const scheduleLiveRefresh = () => {
     window.clearTimeout(liveRefreshTimer);
@@ -3296,9 +3304,8 @@ const openRoomForm = (preferredPropertyId?:string) => {
     .on("postgres_changes", { event: "*", schema: "public", table: "phone_number_channels" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_number_routes" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_instances" }, scheduleLiveRefresh)
-    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_conversations" }, scheduleLiveRefresh)
-    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_conversation_messages" }, scheduleLiveRefresh)
-    .on("postgres_changes", { event: "*", schema: "public", table: "sms_outbox" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_conversations" }, scheduleSmsInboxRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_conversation_messages" }, scheduleSmsInboxRefresh)
     .subscribe();
   }
 }
