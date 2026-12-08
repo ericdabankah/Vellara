@@ -76,7 +76,7 @@ Deno.test("fast tasks use the lightweight Gemini model then the main Gemini mode
 Deno.test("tool calls are normalized into the shared response shape", async () => {
   const router = createModelRouter(env({ CEREBRAS_API_KEY: "must-not-be-used", GEMINI_API_KEY: "test-gemini" }), async (_input, init) => {
     const model = String(JSON.parse(String(init?.body)).model);
-    return jsonResponse({ model, choices: [{ message: { content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: "lookup_availability", arguments: "{\\\"date\\\":\\\"2026-12-08\\\"}" } }] }, finish_reason: "tool_calls" }] });
+    return jsonResponse({ model, choices: [{ message: { content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: "lookup_availability", arguments: "{\"date\":\"2026-12-08\"}" } }] }, finish_reason: "tool_calls" }] });
   });
   const result = await router.complete("conversation", {
     ...request,
