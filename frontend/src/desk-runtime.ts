@@ -2722,7 +2722,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     heading.append(
       el("div", "CHANNEL CONNECTIONS · CUSTOMER MESSAGING", "vellara-workspace-kicker"),
       el("h1", "SMS providers", "vellara-workspace-title"),
-      el("p", "Connect an SMS provider for this business. VELLARA uses one shared messaging interface, so providers can be changed without rewriting the receptionist engine.", "vellara-workspace-subtitle"),
+      el("p", "Connect a provider, review guest SMS conversations and track message delivery. VELLARA uses one shared messaging interface, so providers can change without rewriting the receptionist engine.", "vellara-workspace-subtitle"),
     );
     header.append(heading);
 
@@ -2786,7 +2786,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       "Twilio requires an Account SID, Auth Token and a sender number or sender ID enabled for your account and destination.",
       "You must use an active, verified VELLARA business number and an active receptionist.",
       "Provider credentials are encrypted server-side. They are not saved in browser storage and will not be shown again.",
-      "A provider connection does not mean SMS is live yet. Outbound delivery, inbound replies and delivery receipts are activated in later integration steps.",
+      "Twilio supports inbound SMS and signed delivery callbacks. MNotify supports outbound SMS and delivery-report reconciliation; inbound MNotify is not enabled until its webhook contract is confirmed.",
     ].forEach(note => notes.append(el("li", note)));
     infoPanel.append(notes);
     layout.append(formPanel, infoPanel);
