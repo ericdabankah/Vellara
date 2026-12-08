@@ -3,12 +3,13 @@
 ## Runtime endpoints
 
 - `engine-sms-connect`: authenticated Owner Desk connection endpoint.
+- `engine-sms-owner-send`: authenticated Owner Desk manual-reply endpoint. It accepts the active organization, SMS conversation, message text and a client idempotency UUID. The database derives the recipient, sender, provider and verified business number from the conversation and active route, then writes the owner message and outbox row atomically.
 - `engine-sms-webhook`: public Twilio inbound-message and outbound-status callback endpoint. It validates the Twilio signature using the connected tenant's encrypted Auth Token.
 - `engine-sms-inbound`: protected worker that processes verified inbound Twilio messages, resolves the tenant and receptionist, stores the guest turn, generates a concise response, and enqueues the reply transactionally.
 - `engine-sms-dispatch`: protected worker that claims and sends queued SMS outbox messages.
 - `engine-sms-reconcile`: protected worker that polls MNotify campaign delivery reports and updates the outbox.
 
-All webhook and worker functions use Supabase service-role access only inside the Edge Function runtime. Never expose service-role credentials or decrypted provider credentials to the browser.
+The owner-send endpoint requires a valid Supabase user JWT. Only active organization owners and managers can send manual SMS replies. Its database enqueue RPC is service-role-only and independently verifies the actor's membership. All webhook and worker functions use Supabase service-role access only inside the Edge Function runtime. Never expose service-role credentials or decrypted provider credentials to the browser.
 
 ## Supabase Edge Function secrets and variables
 
@@ -20,6 +21,15 @@ Add the following before staging tests:
 - `SMS_TWILIO_STATUS_CALLBACK_URL`: HTTPS base URL for `/functions/v1/engine-sms-webhook`. The dispatch worker appends the specific outbox ID to each Twilio status callback URL.
 
 Do not put secrets in GitHub, frontend environment variables, or chat messages.
+
+## Owner Desk manual replies
+
+- Open the SMS inbox and select an open or escalated guest conversation.
+- Write a reply of up to 1,600 characters and submit it. The endpoint returns after the message and outbox row are committed, not after handset delivery.
+- Replies use the same provider-neutral outbox and dispatch worker as automated receptionist messages.
+- A client-generated idempotency UUID is retained when a send attempt has an ambiguous response, so retrying the same submission cannot enqueue a second message.
+- Closed conversations are read-only. Reopen them through the conversation workflow before replying.
+- Message history labels owner-authored replies as **Business team**, separate from **VELLARA receptionist** messages.
 
 ## Twilio setup
 
@@ -55,5 +65,5 @@ Twilio callbacks may arrive before the dispatch worker persists its provider res
 - No live provider credentials or staging tenant has been configured.
 - No live SMS has been sent.
 - No inbound SMS support is claimed for MNotify.
-- No owner-facing reconciliation UI for `unknown` outcomes exists yet.
+- No owner-facing reconciliation action for `unknown` outcomes exists yet.
 - No production database migration, Edge Function deployment, worker schedule, or PR merge has been performed.
