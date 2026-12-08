@@ -83,7 +83,7 @@ begin
     on g.organization_id = conv.organization_id
    and g.id = conv.guest_id
   join public.receptionist_number_routes r
-    on r.organization_id = conversation.organization_id
+    on r.organization_id = conv.organization_id
    and r.channel = 'sms'
    and r.is_enabled
   join public.organization_phone_numbers p
@@ -103,7 +103,7 @@ begin
    and ri.id = r.receptionist_instance_id
    and ri.status = 'active'
   where conv.id = p_conversation_id
-    and conversation.organization_id = p_organization_id
+    and conv.organization_id = p_organization_id
     and conv.channel = 'sms'
     and conv.actor_type = 'guest'
     and conv.status in ('open','escalated')
