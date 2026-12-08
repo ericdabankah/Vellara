@@ -25,6 +25,8 @@ if (!root) {
   let allGuestRows: Row[] = [];
   let guestReservationRows: Row[] = [];
   let selectedGuestId = "";
+  let selectedSmsConversationId = "";
+  let smsSendInProgress = false;
   let allReservationRows: Row[] = [];
   let allRoomRows: Row[] = [];
   let allPropertyRows: Row[] = [];
@@ -1206,6 +1208,31 @@ document.head.append(propertyFormThemeStyles);
       const reference = commandNav.querySelector<HTMLElement>('[data-desk-tab="bookings"]');
       if (reference?.nextSibling) commandNav.insertBefore(frontDeskButton, reference.nextSibling);
       else commandNav.append(frontDeskButton);
+    }
+    let whatsappButton = commandNav.querySelector<HTMLButtonElement>('[data-desk-tab="whatsapp"]');
+    if (!whatsappButton) {
+      whatsappButton = document.createElement("button");
+      whatsappButton.type = "button";
+      whatsappButton.dataset.deskTab = "whatsapp";
+      whatsappButton.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 16.8l1.1-3.2A7 7 0 1 1 7 16.4L3 16.8Z\"/><path d=\"M7.1 7.2c.3-.6.6-.6.9-.6h.4c.2 0 .3.1.4.4l.6 1.4c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3 0 .5.4.7 1 1.2 1.7 1.6.2.1.4.1.5-.1l.6-.7c.2-.2.4-.2.6-.1l1.3.6c.2.1.3.2.3.4 0 .3-.2.9-.6 1.2-.4.4-1 .5-1.5.4-1-.2-2.2-.8-3.3-1.8-1-.9-1.7-2-1.9-2.9-.2-.5-.1-1.1.2-1.5Z\"/></svg>";
+      whatsappButton.setAttribute("aria-label", "WhatsApp");
+      whatsappButton.dataset.vTooltip = "WhatsApp";
+      const reference = commandNav.querySelector<HTMLElement>('[data-desk-tab="frontdesk"]') ||
+        commandNav.querySelector<HTMLElement>('[data-desk-tab="bookings"]');
+      if (reference?.nextSibling) commandNav.insertBefore(whatsappButton, reference.nextSibling);
+      else commandNav.append(whatsappButton);
+    }
+    let smsButton = commandNav.querySelector<HTMLButtonElement>('[data-desk-tab="sms"]');
+    if (!smsButton) {
+      smsButton = document.createElement("button");
+      smsButton.type = "button";
+      smsButton.dataset.deskTab = "sms";
+      smsButton.innerHTML = "<svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 4.5h14v10H8l-4 2v-12Z\"/><path d=\"M6 8h8M6 11h5\"/></svg>";
+      smsButton.setAttribute("aria-label", "SMS");
+      smsButton.dataset.vTooltip = "SMS";
+      const reference = commandNav.querySelector<HTMLElement>('[data-desk-tab="whatsapp"]');
+      if (reference?.nextSibling) commandNav.insertBefore(smsButton, reference.nextSibling);
+      else commandNav.append(smsButton);
     }
   }
 
@@ -2418,6 +2445,557 @@ const openRoomForm = (preferredPropertyId?:string) => {
     await load();
   };
 
+  const renderWhatsAppWorkspace = async () => {
+    tabWorkspace.replaceChildren();
+    const header = el("div", undefined, "vellara-workspace-head");
+    const heading = el("div");
+    heading.append(
+      el("div", "CHANNEL CONNECTIONS · CUSTOMER MESSAGING", "vellara-workspace-kicker"),
+      el("h1", "WhatsApp Cloud API", "vellara-workspace-title"),
+      el("p", "Connect this business's own WhatsApp Business number. Credentials are encrypted before they are stored and are never shared with another workspace.", "vellara-workspace-subtitle"),
+    );
+    header.append(heading);
+    const layout = el("div", undefined, "vellara-settings-grid");
+    layout.className = "vellara-whatsapp-layout";
+    layout.style.cssText = "display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px;align-items:start";
+    const formPanel = el("section", undefined, "vellara-knowledge-panel");
+    formPanel.style.cssText = "padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--s0)";
+    const formTitle = el("h2", "Connect a WhatsApp Business number", "vellara-workspace-title");
+    formTitle.style.fontSize = "21px";
+    const intro = el("p", "Use a Meta access token with permission to manage this WhatsApp Business Account and subscribe the VELLARA app to its webhooks.", "vellara-workspace-subtitle");
+    const form = el("form") as HTMLFormElement;
+    form.style.cssText = "display:grid;gap:13px;margin-top:18px";
+    const field = (labelText: string, name: string, type = "text", placeholder = "") => {
+      const wrap = el("label");
+      wrap.style.cssText = "display:grid;gap:6px;color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.04em";
+      const label = el("span", labelText);
+      const input = el("input") as HTMLInputElement;
+      input.name = name; input.type = type; input.placeholder = placeholder;
+      input.autocomplete = type === "password" ? "new-password" : "off";
+      input.required = true;
+      input.style.cssText = "width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--s1);color:var(--tx);font:500 13px Manrope, sans-serif";
+      wrap.append(label,input);
+      return {wrap,input};
+    };
+    const selectField = (labelText: string, name: string) => {
+      const wrap = el("label");
+      wrap.style.cssText = "display:grid;gap:6px;color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.04em";
+      const select = el("select") as HTMLSelectElement;
+      select.name = name; select.required = true;
+      select.style.cssText = "width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--s1);color:var(--tx);font:500 13px Manrope, sans-serif";
+      wrap.append(el("span",labelText),select);
+      return {wrap,select};
+    };
+    const phoneField = selectField("VERIFIED VELLARA BUSINESS NUMBER","phone_number_id");
+    const receptionistField = selectField("RECEPTIONIST","receptionist_instance_id");
+    const phoneIdField = field("META PHONE NUMBER ID","provider_phone_number_ref","text","e.g. 123456789012345");
+    const wabaField = field("WHATSAPP BUSINESS ACCOUNT ID","provider_business_account_ref","text","e.g. 123456789012345");
+    const tokenField = field("META ACCESS TOKEN","access_token","password","Paste the business's Meta access token");
+    const feedback = el("div");
+    feedback.setAttribute("role","status");
+    feedback.setAttribute("aria-live","polite");
+    feedback.style.cssText = "min-height:20px;color:var(--gold);font-size:12px;line-height:1.5";
+    const submit = el("button","Verify and connect WhatsApp","vellara-desk-action") as HTMLButtonElement;
+    submit.type = "submit";
+    submit.style.cssText = "min-height:44px;padding:0 17px;border:1px solid var(--gold);border-radius:10px;background:linear-gradient(135deg,#315C48,#244737);color:#fff;font-weight:750";
+    form.append(phoneField.wrap,receptionistField.wrap,phoneIdField.wrap,wabaField.wrap,tokenField.wrap,feedback,submit);
+    formPanel.append(formTitle,intro,form);
+    const infoPanel = el("section", undefined, "vellara-knowledge-panel");
+    infoPanel.style.cssText = "padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--s0)";
+    infoPanel.append(el("h2","Before you connect","vellara-workspace-title"));
+    const notes = [
+      "The VELLARA business number must already be active and verified in this workspace.",
+      "The Meta phone number ID must belong to the WhatsApp Business Account ID you provide.",
+      "Use a token with the required WhatsApp Business Management and messaging permissions.",
+      "The Meta app webhook callback must be configured separately and subscribed to the messages field.",
+      "Never share the access token in chat or save it in browser storage. It is sent once over HTTPS and encrypted server-side.",
+    ];
+    const list = el("ul");
+    list.style.cssText = "padding-left:18px;margin:14px 0 0;display:grid;gap:12px;color:var(--mut);font-size:12px;line-height:1.65";
+    notes.forEach(note=>list.append(el("li",note)));
+    infoPanel.append(list);
+    layout.append(formPanel,infoPanel);
+    const statusPanel = el("section");
+    statusPanel.style.cssText = "margin-top:16px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--s0)";
+    statusPanel.append(el("h2","Connected messaging channels","vellara-workspace-title"));
+    const statusList = el("div");
+    statusList.style.cssText = "display:grid;gap:9px;margin-top:12px";
+    statusPanel.append(statusList);
+    tabWorkspace.append(header,layout,statusPanel);
+
+    try {
+      if (!activeOrgId) throw new Error("Select a business workspace before connecting WhatsApp.");
+      const [numbers, receptionists, channels] = await Promise.all([
+        db.from("organization_phone_numbers").select("id,phone_e164,label,status,verification_status").eq("organization_id",activeOrgId).eq("status","active").eq("verification_status","verified").order("created_at",{ascending:true}),
+        db.from("receptionist_instances").select("id,display_name,status").eq("organization_id",activeOrgId).eq("status","active").order("created_at",{ascending:true}),
+        db.from("phone_number_channels").select("phone_number_id,channel,status,connected_at").eq("organization_id",activeOrgId).eq("channel","whatsapp"),
+      ]);
+      if (numbers.error) throw numbers.error;
+      if (receptionists.error) throw receptionists.error;
+      if (channels.error) throw channels.error;
+      const numberRows:Row[] = numbers.data || [];
+      const receptionistRows:Row[] = receptionists.data || [];
+      const channelRows:Row[] = channels.data || [];
+      const addOption = (select:HTMLSelectElement,value:string,label:string) => {const option=el("option",label) as HTMLOptionElement;option.value=value;select.append(option);};
+      addOption(phoneField.select,"","Choose a verified business number");
+      numberRows.forEach(row=>addOption(phoneField.select,String(row.id),String(row.label||row.phone_e164)));
+      addOption(receptionistField.select,"","Choose a receptionist");
+      receptionistRows.forEach(row=>addOption(receptionistField.select,String(row.id),String(row.display_name||"VELLARA receptionist")));
+      if (!numberRows.length) {
+        phoneField.select.disabled=true;
+        feedback.textContent="No active, verified VELLARA business number is available. Verify a number in the desk before connecting Meta.";
+      }
+      if (!receptionistRows.length) {
+        receptionistField.select.disabled=true;
+        feedback.textContent="No active receptionist is configured for this workspace yet.";
+      }
+      const connectedRows = channelRows.filter(row=>row.status==="active");
+      if (!connectedRows.length) statusList.append(el("p","No WhatsApp channel is connected to this workspace yet.","vellara-workspace-subtitle"));
+      connectedRows.forEach(row=>{
+        const number=numberRows.find(item=>item.id===row.phone_number_id);
+        const card=el("div");
+        card.style.cssText="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--s1)";
+        const detail=el("div");detail.append(el("strong",String(number?.phone_e164||"Business number"),"vellara-data-detail-title"),el("p","WhatsApp Cloud API · Connected","vellara-data-detail-meta"));
+        const state=el("span","Active");state.style.cssText="font-size:11px;font-weight:750;color:#2F8A62";
+        card.append(detail,state);statusList.append(card);
+      });
+    } catch (error) {
+      feedback.textContent = error instanceof Error ? error.message : "Workspace channel details could not be loaded.";
+      statusList.append(el("p","Channel status is temporarily unavailable.","vellara-workspace-subtitle"));
+    }
+
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      feedback.textContent="";
+      if (!activeOrgId) {feedback.textContent="Select a business workspace first.";return;}
+      const token=tokenField.input.value.trim();
+      if (!token) {feedback.textContent="Enter the Meta access token.";return;}
+      submit.disabled=true;submit.textContent="Verifying with Meta…";
+      try {
+        if (!db?.functions?.invoke) throw new Error("The secure connection service is unavailable.");
+        const {data,error}=await db.functions.invoke("engine-whatsapp-connect",{
+          body:{
+            organization_id:activeOrgId,
+            phone_number_id:phoneField.select.value,
+            receptionist_instance_id:receptionistField.select.value,
+            provider_phone_number_ref:phoneIdField.input.value.trim(),
+            provider_business_account_ref:wabaField.input.value.trim(),
+            access_token:token,
+          },
+        });
+        tokenField.input.value="";
+        if (error) throw error;
+        if (!data?.connected) throw new Error(data?.error||"WhatsApp could not be connected.");
+        feedback.textContent="WhatsApp connected successfully for "+String(data.phone_number||"this business")+".";
+        submit.textContent="Connected";
+        await renderWhatsAppWorkspace();
+      } catch(error) {
+        feedback.textContent=error instanceof Error?error.message:"WhatsApp connection failed. Check the Meta details and try again.";
+        submit.disabled=false;submit.textContent="Verify and connect WhatsApp";
+      }
+    });
+  };
+
+  const renderSmsConversationWorkspace = async () => {
+    const panel = el("section", undefined, "vellara-sms-inbox-panel");
+    panel.style.cssText = "margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--s0)";
+    const panelHead = el("div", undefined, "vellara-panel-heading");
+    const headCopy = el("div");
+    headCopy.append(el("strong", "SMS conversations"), el("span", "Guest messages and delivery receipts"));
+    const refresh = el("button", "Refresh", "vellara-desk-action secondary") as HTMLButtonElement;
+    refresh.type = "button";
+    refresh.style.cssText = "width:auto;min-width:86px;max-width:none;height:36px;min-height:36px;max-height:36px;flex:0 0 auto";
+    panelHead.append(headCopy, refresh);
+    const layout = el("div", undefined, "vellara-sms-conversation-layout");
+    layout.style.cssText = "display:grid;grid-template-columns:minmax(240px,.78fr) minmax(0,1.5fr);gap:14px;margin-top:14px;align-items:stretch";
+    const listPanel = el("div");
+    listPanel.style.cssText = "border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0";
+    const listHead = el("div", "INBOX", "vellara-workspace-kicker");
+    listHead.style.cssText = "padding:13px 14px;margin:0;background:var(--s1)";
+    const list = el("div");
+    list.style.cssText = "display:grid;max-height:560px;overflow:auto;overscroll-behavior:contain";
+    listPanel.append(listHead, list);
+    const thread = el("section");
+    thread.style.cssText = "border:1px solid var(--line);border-radius:12px;min-width:0;min-height:260px;overflow:hidden";
+    layout.append(listPanel, thread);
+    panel.append(panelHead, layout);
+    const oldPanel = tabWorkspace.querySelector(".vellara-sms-inbox-panel");
+    if (oldPanel) oldPanel.replaceWith(panel); else tabWorkspace.append(panel);
+
+    const load = async () => {
+      refresh.disabled = true;
+      list.replaceChildren(el("div", "Loading SMS conversations…", "vellara-knowledge-empty"));
+      thread.replaceChildren(el("div", "Loading conversation…", "vellara-knowledge-empty"));
+      try {
+        if (!activeOrgId) throw new Error("Select a business workspace to view SMS conversations.");
+        const result = await db.from("receptionist_conversations")
+          .select("id,guest_id,channel,actor_type,status,provider_thread_ref,title,last_message_at,created_at,updated_at")
+          .eq("organization_id", activeOrgId).eq("channel", "sms")
+          .order("last_message_at", { ascending: false, nullsFirst: false })
+          .order("created_at", { ascending: false }).limit(100);
+        if (result.error) throw result.error;
+        const rows: Row[] = result.data || [];
+        list.replaceChildren();
+        if (!rows.length) {
+          list.append(el("div", "No SMS conversations yet. Verified inbound SMS messages will appear here when the Twilio route receives them.", "vellara-knowledge-empty"));
+          thread.replaceChildren(el("div", "No SMS thread selected.", "vellara-knowledge-empty"));
+          selectedSmsConversationId = "";
+          return;
+        }
+        const selected = rows.find(row => row.id === selectedSmsConversationId) || rows[0];
+        selectedSmsConversationId = String(selected.id);
+        rows.forEach(row => {
+          const guest = allGuestRows.find(item => item.id === row.guest_id);
+          const item = el("button", undefined, "vellara-sms-conversation-item") as HTMLButtonElement;
+          item.type = "button";
+          item.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;text-align:left;padding:13px 14px;border:0;border-bottom:1px solid var(--line);background:" + (row.id === selected.id ? "var(--s1)" : "transparent") + ";color:var(--tx);cursor:pointer;width:100%";
+          const name = String(guest?.full_name || row.title || row.provider_thread_ref || "SMS guest");
+          const preview = String(row.provider_thread_ref || guest?.phone_e164 || "SMS conversation");
+          const state = String(row.status || "open").replaceAll("_", " ");
+          const date = row.last_message_at || row.updated_at || row.created_at;
+          const primary = el("strong", name);
+          primary.style.cssText = "font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+          const stateNode = el("span", state);
+          stateNode.style.cssText = "font-size:10px;color:var(--gold);text-transform:capitalize;white-space:nowrap";
+          const secondary = el("span", preview);
+          secondary.style.cssText = "font-size:10px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+          const timestamp = el("span", date ? formatDate(date) : "No messages");
+          timestamp.style.cssText = "font-size:9px;color:var(--mut);white-space:nowrap";
+          item.append(primary, stateNode, secondary, timestamp);
+          item.addEventListener("click", () => { selectedSmsConversationId = String(row.id); void load(); });
+          list.append(item);
+        });
+
+        const guest = allGuestRows.find(item => item.id === selected.guest_id);
+        const messagesResult = await db.from("receptionist_conversation_messages")
+          .select("id,conversation_id,role,content,delivery_status,provider_message_id,created_at,metadata")
+          .eq("organization_id", activeOrgId).eq("conversation_id", selected.id)
+          .order("created_at", { ascending: true }).limit(200);
+        if (messagesResult.error) throw messagesResult.error;
+        const messages: Row[] = messagesResult.data || [];
+        const threadHead = el("div");
+        threadHead.style.cssText = "padding:15px 16px;border-bottom:1px solid var(--line);background:var(--s1)";
+        const guestTitle = el("strong", String(guest?.full_name || selected.title || "SMS guest"));
+        guestTitle.style.cssText = "display:block;font-size:14px;color:var(--tx)";
+        const guestMeta = el("span", [guest?.phone_e164 || selected.provider_thread_ref || "Phone unavailable", "SMS", String(selected.status || "open").replaceAll("_", " ")].join(" · "));
+        guestMeta.style.cssText = "display:block;font-size:10px;color:var(--mut);margin-top:5px;text-transform:capitalize";
+        threadHead.append(guestTitle, guestMeta);
+        const transcript = el("div");
+        transcript.style.cssText = "display:grid;gap:10px;padding:16px;max-height:480px;overflow:auto;background:var(--s0)";
+        if (!messages.length) transcript.append(el("div", "No messages have been saved for this conversation.", "vellara-knowledge-empty"));
+        messages.forEach(message => {
+          const metadata = (message.metadata || {}) as Row;
+          const isOwnerReply = metadata.sender_type === "owner";
+          const isAssistant = message.role === "assistant";
+          const isOutgoing = isAssistant || isOwnerReply;
+          const bubble = el("article");
+          bubble.style.cssText = "justify-self:" + (isOutgoing ? "end" : "start") + ";max-width:min(88%,560px);padding:11px 13px;border:1px solid var(--line);border-radius:13px;background:" + (isOutgoing ? "var(--s1)" : "transparent") + ";white-space:pre-wrap;overflow-wrap:anywhere";
+          const role = el("div", isOwnerReply ? "BUSINESS TEAM" : isAssistant ? "VELLARA RECEPTIONIST" : "GUEST");
+          role.style.cssText = "font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--gold);margin-bottom:6px";
+          const body = el("div", String(message.content || ""));
+          body.style.cssText = "font-size:12px;line-height:1.65;color:var(--tx)";
+          const footer = el("div");
+          footer.style.cssText = "display:flex;justify-content:flex-end;gap:8px;align-items:center;margin-top:8px;font-size:9px;color:var(--mut)";
+          const status = String(message.delivery_status || (isOutgoing ? "queued" : "received")).toLowerCase();
+          const statusLabel: Record<string,string> = {
+            stored: "Received", queued: "Queued", sent: "Sent · provider accepted",
+            delivered: "Delivered · provider confirmed", failed: "Failed", unknown: "Delivery unknown"
+          };
+          footer.append(el("span", message.created_at ? formatDate(message.created_at) : ""), el("span", statusLabel[status] || status.replaceAll("_"," ")));
+          bubble.append(role, body, footer);
+          transcript.append(bubble);
+        });
+
+        if (["open","escalated"].includes(String(selected.status))) {
+          const composer = el("form", undefined, "vellara-sms-reply-composer");
+          composer.style.cssText = "display:grid;gap:10px;padding:14px 16px;border-top:1px solid var(--line);background:var(--s1)";
+          const composeLabel = el("label", "REPLY TO GUEST");
+          composeLabel.style.cssText = "font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--mut)";
+          const messageInput = document.createElement("textarea");
+          messageInput.rows = 3;
+          messageInput.maxLength = 1600;
+          messageInput.placeholder = "Write a short SMS reply…";
+          messageInput.required = true;
+          messageInput.style.cssText = "width:100%;min-height:76px;resize:vertical;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--s0);color:var(--tx);font:inherit;font-size:12px;line-height:1.55;outline:none";
+          let clientMessageId = crypto.randomUUID();
+          const composerFoot = el("div");
+          composerFoot.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap";
+          const feedback = el("span", "Replies are sent through the connected SMS provider.");
+          feedback.style.cssText = "font-size:10px;color:var(--mut);min-width:0";
+          const send = el("button", "Send SMS", "vellara-desk-action primary") as HTMLButtonElement;
+          send.type = "submit";
+          send.style.cssText = "width:auto;min-width:110px;max-width:none;height:38px;min-height:38px;max-height:38px;flex:0 0 auto";
+          composerFoot.append(feedback, send);
+          composer.append(composeLabel, messageInput, composerFoot);
+          composer.addEventListener("submit", async event => {
+            event.preventDefault();
+            const text = messageInput.value.trim();
+            if (!text || smsSendInProgress) return;
+            smsSendInProgress = true;
+            send.disabled = true;
+            send.textContent = "Queueing…";
+            feedback.textContent = "Securing and queueing your reply…";
+            try {
+              if (!db?.functions?.invoke) throw new Error("The secure SMS send service is unavailable.");
+              const { data, error } = await db.functions.invoke("engine-sms-owner-send", {
+                body: {
+                  organization_id: activeOrgId,
+                  conversation_id: selected.id,
+                  message_text: text,
+                  client_message_id: clientMessageId
+                }
+              });
+              if (error) {
+                const functionError: any = error;
+                let detail = functionError.message || "The SMS could not be queued.";
+                try {
+                  const body = await functionError.context?.json?.();
+                  if (body?.error) detail = body.error;
+                } catch { /* keep safe fallback */ }
+                throw new Error(detail);
+              }
+              if (!data?.queued) throw new Error(data?.error || "The SMS was not queued.");
+              messageInput.value = "";
+              clientMessageId = crypto.randomUUID();
+              feedback.textContent = "Reply queued. Delivery status will update when the provider responds.";
+              await load();
+            } catch (error) {
+              feedback.textContent = error instanceof Error ? error.message : "The SMS could not be queued. Retry when ready.";
+              send.disabled = false;
+              send.textContent = "Retry SMS";
+            } finally {
+              smsSendInProgress = false;
+              if (send.isConnected) {
+                send.disabled = false;
+                send.textContent = "Send SMS";
+              }
+            }
+          });
+          thread.replaceChildren(threadHead, transcript, composer);
+        } else {
+          const closedNotice = el("div", "This conversation is closed. Reopen it through your conversation workflow before replying.", "vellara-knowledge-empty");
+          closedNotice.style.cssText = "padding:14px 16px;border-top:1px solid var(--line)";
+          thread.replaceChildren(threadHead, transcript, closedNotice);
+        }
+        if (messages.length) transcript.scrollTop = transcript.scrollHeight;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "SMS conversations could not be loaded.";
+        list.replaceChildren(el("div", message, "vellara-knowledge-empty"));
+        thread.replaceChildren(el("div", "The conversation thread is unavailable until workspace access is restored.", "vellara-knowledge-empty"));
+      } finally {
+        refresh.disabled = false;
+      }
+    };
+    refresh.addEventListener("click", () => void load());
+    await load();
+  };
+
+  const renderSmsWorkspace = async () => {
+    tabWorkspace.replaceChildren();
+    const header = el("div", undefined, "vellara-workspace-head");
+    const heading = el("div");
+    heading.append(
+      el("div", "CHANNEL CONNECTIONS · CUSTOMER MESSAGING", "vellara-workspace-kicker"),
+      el("h1", "SMS providers", "vellara-workspace-title"),
+      el("p", "Connect a provider, review guest SMS conversations and track message delivery. VELLARA uses one shared messaging interface, so providers can change without rewriting the receptionist engine.", "vellara-workspace-subtitle"),
+    );
+    header.append(heading);
+
+    const layout = el("div", undefined, "vellara-sms-layout");
+    layout.style.cssText = "display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px;align-items:start";
+    const formPanel = el("section", undefined, "vellara-knowledge-panel");
+    formPanel.style.cssText = "padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--s0)";
+    const formTitle = el("h2", "Connect an SMS provider", "vellara-workspace-title");
+    formTitle.style.fontSize = "21px";
+    const intro = el("p", "Choose a provider supported by VELLARA. Credentials are sent once over HTTPS and encrypted before storage.", "vellara-workspace-subtitle");
+    const form = el("form") as HTMLFormElement;
+    form.style.cssText = "display:grid;gap:13px;margin-top:18px";
+
+    const field = (labelText: string, name: string, type = "text", placeholder = "") => {
+      const wrap = el("label");
+      wrap.style.cssText = "display:grid;gap:6px;color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.04em";
+      const input = el("input") as HTMLInputElement;
+      input.name = name; input.type = type; input.placeholder = placeholder;
+      input.autocomplete = type === "password" ? "new-password" : "off";
+      input.required = true;
+      input.style.cssText = "width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--s1);color:var(--tx);font:500 13px Manrope,sans-serif";
+      wrap.append(el("span", labelText), input);
+      return { wrap, input };
+    };
+    const selectField = (labelText: string, name: string) => {
+      const wrap = el("label");
+      wrap.style.cssText = "display:grid;gap:6px;color:var(--mut);font-size:11px;font-weight:700;letter-spacing:.04em";
+      const select = el("select") as HTMLSelectElement;
+      select.name = name; select.required = true;
+      select.style.cssText = "width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--s1);color:var(--tx);font:500 13px Manrope,sans-serif";
+      wrap.append(el("span", labelText), select);
+      return { wrap, select };
+    };
+
+    const phoneField = selectField("VERIFIED VELLARA BUSINESS NUMBER", "phone_number_id");
+    const receptionistField = selectField("RECEPTIONIST", "receptionist_instance_id");
+    const providerField = selectField("SMS PROVIDER", "provider_code");
+    const senderField = field("APPROVED SENDER ID / NUMBER", "sender_id", "text", "Your approved provider sender ID");
+    const mnotifyKeyField = field("MNOTIFY API KEY", "api_key", "password", "MNotify API key");
+    const twilioSidField = field("TWILIO ACCOUNT SID", "account_sid", "text", "Twilio Account SID");
+    const twilioTokenField = field("TWILIO AUTH TOKEN", "auth_token", "password", "Twilio Auth Token");
+    const providerCredentialFields = el("div");
+    providerCredentialFields.style.cssText = "display:grid;gap:12px";
+    const feedback = el("div");
+    feedback.setAttribute("role", "status");
+    feedback.setAttribute("aria-live", "polite");
+    feedback.style.cssText = "min-height:20px;color:var(--gold);font-size:12px;line-height:1.5";
+    const submit = el("button", "Securely connect SMS", "vellara-desk-action") as HTMLButtonElement;
+    submit.type = "submit";
+    submit.style.cssText = "min-height:44px;padding:0 17px;border:1px solid var(--gold);border-radius:10px;background:linear-gradient(135deg,#315C48,#244737);color:#fff;font-weight:750";
+    form.append(phoneField.wrap, receptionistField.wrap, providerField.wrap, senderField.wrap, providerCredentialFields, feedback, submit);
+    formPanel.append(formTitle, intro, form);
+
+    const infoPanel = el("section", undefined, "vellara-knowledge-panel");
+    infoPanel.style.cssText = "padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--s0)";
+    infoPanel.append(el("h2", "Provider notes", "vellara-workspace-title"));
+    const notes = el("ul");
+    notes.style.cssText = "padding-left:18px;margin:14px 0 0;display:grid;gap:12px;color:var(--mut);font-size:12px;line-height:1.65";
+    [
+      "MNotify quick SMS is configured for Ghana destinations and requires an approved sender ID of no more than 11 characters.",
+      "Twilio requires an Account SID, Auth Token and a sender number or sender ID enabled for your account and destination.",
+      "You must use an active, verified VELLARA business number and an active receptionist.",
+      "Provider credentials are encrypted server-side. They are not saved in browser storage and will not be shown again.",
+      "Twilio supports inbound SMS and signed delivery callbacks. MNotify supports outbound SMS and delivery-report reconciliation; inbound MNotify is not enabled until its webhook contract is confirmed.",
+    ].forEach(note => notes.append(el("li", note)));
+    infoPanel.append(notes);
+    layout.append(formPanel, infoPanel);
+
+    const statusPanel = el("section");
+    statusPanel.style.cssText = "margin-top:16px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--s0)";
+    statusPanel.append(el("h2", "Connected SMS providers", "vellara-workspace-title"));
+    const statusList = el("div");
+    statusList.style.cssText = "display:grid;gap:9px;margin-top:12px";
+    statusPanel.append(statusList);
+    tabWorkspace.append(header, layout, statusPanel);
+    await renderSmsConversationWorkspace();
+
+    const renderCredentialFields = () => {
+      providerCredentialFields.replaceChildren();
+      if (providerField.select.value === "mnotify") {
+        providerCredentialFields.append(mnotifyKeyField.wrap);
+      } else if (providerField.select.value === "twilio") {
+        providerCredentialFields.append(twilioSidField.wrap, twilioTokenField.wrap);
+      }
+    };
+    providerField.select.addEventListener("change", renderCredentialFields);
+
+    try {
+      if (!activeOrgId) throw new Error("Select a business workspace before connecting SMS.");
+      const [numbers, receptionists, channels] = await Promise.all([
+        db.from("organization_phone_numbers").select("id,phone_e164,label,status,verification_status").eq("organization_id", activeOrgId).eq("status", "active").eq("verification_status", "verified").order("created_at", { ascending: true }),
+        db.from("receptionist_instances").select("id,display_name,status").eq("organization_id", activeOrgId).eq("status", "active").order("created_at", { ascending: true }),
+        db.from("phone_number_channels").select("phone_number_id,channel,status,connected_at,provider_code").eq("organization_id", activeOrgId).eq("channel", "sms"),
+      ]);
+      if (numbers.error) throw numbers.error;
+      if (receptionists.error) throw receptionists.error;
+      if (channels.error) throw channels.error;
+      const numberRows: Row[] = numbers.data || [];
+      const receptionistRows: Row[] = receptionists.data || [];
+      const channelRows: Row[] = channels.data || [];
+      const addOption = (select: HTMLSelectElement, value: string, label: string) => {
+        const option = el("option", label) as HTMLOptionElement;
+        option.value = value; select.append(option);
+      };
+      addOption(phoneField.select, "", "Choose a verified business number");
+      numberRows.forEach(row => addOption(phoneField.select, String(row.id), String(row.label || row.phone_e164)));
+      addOption(receptionistField.select, "", "Choose a receptionist");
+      receptionistRows.forEach(row => addOption(receptionistField.select, String(row.id), String(row.display_name || "VELLARA receptionist")));
+      addOption(providerField.select, "", "Choose an SMS provider");
+      addOption(providerField.select, "mnotify", "MNotify · Ghana");
+      addOption(providerField.select, "twilio", "Twilio · International");
+      if (!numberRows.length) {
+        phoneField.select.disabled = true;
+        feedback.textContent = "No active, verified VELLARA business number is available. Verify a number in the desk first.";
+      }
+      if (!receptionistRows.length) {
+        receptionistField.select.disabled = true;
+        feedback.textContent = "No active receptionist is configured for this workspace yet.";
+      }
+      renderCredentialFields();
+      const activeRows = channelRows.filter(row => row.status === "active");
+      if (!activeRows.length) statusList.append(el("p", "No SMS provider is connected to this workspace yet.", "vellara-workspace-subtitle"));
+      activeRows.forEach(row => {
+        const number = numberRows.find(item => item.id === row.phone_number_id);
+        const card = el("div");
+        card.style.cssText = "display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--s1)";
+        const provider = String(row.provider_code || "SMS provider").toUpperCase();
+        const detail = el("div");
+        detail.append(el("strong", String(number?.phone_e164 || "Business number"), "vellara-data-detail-title"), el("p", provider + " · Connected", "vellara-data-detail-meta"));
+        const state = el("span", "Active");
+        state.style.cssText = "font-size:11px;font-weight:750;color:#2F8A62";
+        card.append(detail, state); statusList.append(card);
+      });
+    } catch (error) {
+      feedback.textContent = error instanceof Error ? error.message : "Workspace SMS details could not be loaded.";
+      statusList.append(el("p", "Provider status is temporarily unavailable.", "vellara-workspace-subtitle"));
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      feedback.textContent = "";
+      if (!activeOrgId) { feedback.textContent = "Select a business workspace first."; return; }
+      const providerCode = providerField.select.value;
+      const credentials = providerCode === "mnotify"
+        ? { api_key: mnotifyKeyField.input.value.trim() }
+        : providerCode === "twilio"
+          ? { account_sid: twilioSidField.input.value.trim(), auth_token: twilioTokenField.input.value.trim() }
+          : null;
+      if (!credentials) { feedback.textContent = "Choose a supported SMS provider."; return; }
+      if (!senderField.input.value.trim()) { feedback.textContent = "Enter the approved sender ID or number."; return; }
+      submit.disabled = true;
+      submit.textContent = "Encrypting and connecting…";
+      try {
+        if (!db?.functions?.invoke) throw new Error("The secure SMS connection service is unavailable.");
+        const { data, error } = await db.functions.invoke("engine-sms-connect", {
+          body: {
+            organization_id: activeOrgId,
+            phone_number_id: phoneField.select.value,
+            receptionist_instance_id: receptionistField.select.value,
+            provider_code: providerCode,
+            sender_id: senderField.input.value.trim(),
+            credentials,
+          },
+        });
+        mnotifyKeyField.input.value = "";
+        twilioSidField.input.value = "";
+        twilioTokenField.input.value = "";
+        if (error) throw error;
+        if (!data?.connected) throw new Error(data?.error || "SMS provider could not be connected.");
+        feedback.textContent = providerCode.toUpperCase() + " connected successfully for " + String(data.phone_number || "this business") + ".";
+        submit.textContent = "Connected";
+        await renderSmsWorkspace();
+      } catch (error) {
+        mnotifyKeyField.input.value = "";
+        twilioSidField.input.value = "";
+        twilioTokenField.input.value = "";
+        feedback.textContent = error instanceof Error ? error.message : "SMS connection failed. Check the provider details and try again.";
+        submit.disabled = false;
+        submit.textContent = "Securely connect SMS";
+      }
+    });
+  };
+
+  if (!document.getElementById("vellara-whatsapp-workspace-style")) {
+    const style = document.createElement("style");
+    style.id = "vellara-whatsapp-workspace-style";
+    style.textContent = `
+      @media(max-width:760px){.vellara-whatsapp-layout{grid-template-columns:minmax(0,1fr)!important}.vellara-whatsapp-layout>section{min-width:0}}
+      .vellara-whatsapp-layout input:focus-visible,.vellara-whatsapp-layout select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+      .vellara-whatsapp-layout button:disabled{opacity:.55;cursor:not-allowed}
+      @media(max-width:760px){.vellara-sms-layout{grid-template-columns:minmax(0,1fr)!important}.vellara-sms-layout>section{min-width:0}}
+      @media(max-width:760px){.vellara-sms-conversation-layout{grid-template-columns:minmax(0,1fr)!important}.vellara-sms-conversation-layout>section{min-height:240px}}
+      .vellara-sms-layout input:focus-visible,.vellara-sms-layout select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+      .vellara-sms-layout button:disabled{opacity:.55;cursor:not-allowed}
+    `;
+    document.head.append(style);
+  }
+
   const setActiveTab = (tab: string) => {
     activeTab = tab;
     const isCommand = tab === "command";
@@ -2429,9 +3007,13 @@ const openRoomForm = (preferredPropertyId?:string) => {
       if (consoleGrid) consoleGrid.hidden = !isCommand;
       main.style.display = "grid";
       const isKnowledge = tab === "knowledge";
-      ownerPagesRoot.hidden = isCommand || isKnowledge;
-      tabWorkspace.hidden = !isKnowledge;
+      const isWhatsApp = tab === "whatsapp";
+      const isSms = tab === "sms";
+      ownerPagesRoot.hidden = isCommand || isKnowledge || isWhatsApp || isSms;
+      tabWorkspace.hidden = !(isKnowledge || isWhatsApp || isSms);
       if (isKnowledge) void renderKnowledgeWorkspace();
+      else if (isWhatsApp) void renderWhatsAppWorkspace();
+      else if (isSms) void renderSmsWorkspace();
       else if (!isCommand) {
         const pagesApi = (window as any).VP;
         const page = tab === "inbox" ? "guests" : tab;
@@ -2445,6 +3027,8 @@ const openRoomForm = (preferredPropertyId?:string) => {
       if (tab === "inbox") renderGuestWorkspace();
       if (tab === "bookings") renderBookingsWorkspace();
       if (tab === "properties") renderPropertiesWorkspace();
+      if (tab === "whatsapp") void renderWhatsAppWorkspace();
+      if (tab === "sms") void renderSmsWorkspace();
     }
     if (commandNav) Array.from(commandNav.querySelectorAll("[data-desk-tab]")).forEach((node)=>{
       const item=node as HTMLElement;
@@ -2456,7 +3040,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
 
   window.addEventListener("vellara:desk-navigate", (event: Event) => {
     const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab;
-    if (["command", "calls", "inbox", "bookings", "properties", "knowledge"].includes(String(tab))) setActiveTab(String(tab));
+    if (["command", "calls", "inbox", "bookings", "properties", "knowledge", "whatsapp", "sms"].includes(String(tab))) setActiveTab(String(tab));
   });
 
   Array.from(stats.children).forEach((node,index)=>{const item=node as HTMLElement;const targets=["calls","bookings","inbox","properties"];if(index<4)makeNavigable(item,"Open "+["AI call records","bookings","guest inbox","properties"][index],()=>setActiveTab(targets[index]));});
@@ -2488,7 +3072,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
 
   const syncHashRoute = () => {
     const key = (window.location.hash || "").slice(1).split("/")[0];
-    const routes: Record<string, string> = { calls: "calls", guests: "inbox", inbox: "inbox", bookings: "bookings", properties: "properties", settings: "settings", frontdesk: "frontdesk", checkin: "checkin", checkout: "checkout", receipts: "receipts" };
+    const routes: Record<string, string> = { calls: "calls", guests: "inbox", inbox: "inbox", bookings: "bookings", properties: "properties", whatsapp: "whatsapp", sms: "sms", settings: "settings", frontdesk: "frontdesk", checkin: "checkin", checkout: "checkout", receipts: "receipts" };
     const target = routes[key];
     if (target) setActiveTab(target);
   };
@@ -2772,6 +3356,13 @@ const openRoomForm = (preferredPropertyId?:string) => {
     }
   });
 
+  let smsInboxRefreshTimer: number | undefined;
+  const scheduleSmsInboxRefresh = () => {
+    window.clearTimeout(smsInboxRefreshTimer);
+    smsInboxRefreshTimer = window.setTimeout(() => {
+      if (activeTab === "sms" && !smsSendInProgress) void renderSmsConversationWorkspace();
+    }, 250);
+  };
   let liveRefreshTimer: number | undefined;
   const scheduleLiveRefresh = () => {
     window.clearTimeout(liveRefreshTimer);
@@ -2788,6 +3379,8 @@ const openRoomForm = (preferredPropertyId?:string) => {
     .on("postgres_changes", { event: "*", schema: "public", table: "phone_number_channels" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_number_routes" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_instances" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_conversations" }, scheduleSmsInboxRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_conversation_messages" }, scheduleSmsInboxRefresh)
     .subscribe();
   }
 }
