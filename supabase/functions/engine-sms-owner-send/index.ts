@@ -25,7 +25,7 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return response({ error: "Method not allowed." }, 405);
 
   const authorization = request.headers.get("Authorization") ?? "";
-  if (!/^Bearer\\s+\\S+$/i.test(authorization)) {
+  if (!/^Bearer\s+\S+$/i.test(authorization)) {
     return response({ error: "Authentication is required." }, 401);
   }
 
