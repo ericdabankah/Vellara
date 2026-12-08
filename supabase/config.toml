@@ -31,3 +31,7 @@ verify_jwt = false
 
 [functions.engine-sms-reconcile]
 verify_jwt = false
+
+# Authenticated Owner Desk SMS send endpoint.
+[functions.engine-sms-owner-send]
+verify_jwt = true
