@@ -25,6 +25,7 @@ if (!root) {
   let allGuestRows: Row[] = [];
   let guestReservationRows: Row[] = [];
   let selectedGuestId = "";
+  let selectedSmsConversationId = "";
   let allReservationRows: Row[] = [];
   let allRoomRows: Row[] = [];
   let allPropertyRows: Row[] = [];
@@ -2594,6 +2595,126 @@ const openRoomForm = (preferredPropertyId?:string) => {
     });
   };
 
+  const renderSmsConversationWorkspace = async () => {
+    const panel = el("section", undefined, "vellara-sms-inbox-panel");
+    panel.style.cssText = "margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--s0)";
+    const panelHead = el("div", undefined, "vellara-panel-heading");
+    const headCopy = el("div");
+    headCopy.append(el("strong", "SMS conversations"), el("span", "Guest messages and delivery receipts"));
+    const refresh = el("button", "Refresh", "vellara-desk-action secondary") as HTMLButtonElement;
+    refresh.type = "button";
+    refresh.style.cssText = "width:auto;min-width:86px;max-width:none;height:36px;min-height:36px;max-height:36px;flex:0 0 auto";
+    panelHead.append(headCopy, refresh);
+    const layout = el("div", undefined, "vellara-sms-conversation-layout");
+    layout.style.cssText = "display:grid;grid-template-columns:minmax(240px,.78fr) minmax(0,1.5fr);gap:14px;margin-top:14px;align-items:stretch";
+    const listPanel = el("div");
+    listPanel.style.cssText = "border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0";
+    const listHead = el("div", "INBOX", "vellara-workspace-kicker");
+    listHead.style.cssText = "padding:13px 14px;margin:0;background:var(--s1)";
+    const list = el("div");
+    list.style.cssText = "display:grid;max-height:560px;overflow:auto;overscroll-behavior:contain";
+    listPanel.append(listHead, list);
+    const thread = el("section");
+    thread.style.cssText = "border:1px solid var(--line);border-radius:12px;min-width:0;min-height:260px;overflow:hidden";
+    layout.append(listPanel, thread);
+    panel.append(panelHead, layout);
+    const oldPanel = tabWorkspace.querySelector(".vellara-sms-inbox-panel");
+    if (oldPanel) oldPanel.replaceWith(panel); else tabWorkspace.append(panel);
+
+    const load = async () => {
+      refresh.disabled = true;
+      list.replaceChildren(el("div", "Loading SMS conversations…", "vellara-knowledge-empty"));
+      thread.replaceChildren(el("div", "Loading conversation…", "vellara-knowledge-empty"));
+      try {
+        if (!activeOrgId) throw new Error("Select a business workspace to view SMS conversations.");
+        const result = await db.from("receptionist_conversations")
+          .select("id,guest_id,channel,actor_type,status,provider_thread_ref,title,last_message_at,created_at,updated_at")
+          .eq("organization_id", activeOrgId).eq("channel", "sms")
+          .order("last_message_at", { ascending: false, nullsFirst: false })
+          .order("created_at", { ascending: false }).limit(100);
+        if (result.error) throw result.error;
+        const rows: Row[] = result.data || [];
+        list.replaceChildren();
+        if (!rows.length) {
+          list.append(el("div", "No SMS conversations yet. Verified inbound SMS messages will appear here when the Twilio route receives them.", "vellara-knowledge-empty"));
+          thread.replaceChildren(el("div", "No SMS thread selected.", "vellara-knowledge-empty"));
+          selectedSmsConversationId = "";
+          return;
+        }
+        const selected = rows.find(row => row.id === selectedSmsConversationId) || rows[0];
+        selectedSmsConversationId = String(selected.id);
+        rows.forEach(row => {
+          const guest = allGuestRows.find(item => item.id === row.guest_id);
+          const item = el("button", undefined, "vellara-sms-conversation-item") as HTMLButtonElement;
+          item.type = "button";
+          item.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;text-align:left;padding:13px 14px;border:0;border-bottom:1px solid var(--line);background:" + (row.id === selected.id ? "var(--s1)" : "transparent") + ";color:var(--tx);cursor:pointer;width:100%";
+          const name = String(guest?.full_name || row.title || row.provider_thread_ref || "SMS guest");
+          const preview = String(row.provider_thread_ref || guest?.phone_e164 || "SMS conversation");
+          const state = String(row.status || "open").replaceAll("_", " ");
+          const date = row.last_message_at || row.updated_at || row.created_at;
+          const primary = el("strong", name);
+          primary.style.cssText = "font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+          const stateNode = el("span", state);
+          stateNode.style.cssText = "font-size:10px;color:var(--gold);text-transform:capitalize;white-space:nowrap";
+          const secondary = el("span", preview);
+          secondary.style.cssText = "font-size:10px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+          const timestamp = el("span", date ? formatDate(date) : "No messages");
+          timestamp.style.cssText = "font-size:9px;color:var(--mut);white-space:nowrap";
+          item.append(primary, stateNode, secondary, timestamp);
+          item.addEventListener("click", () => { selectedSmsConversationId = String(row.id); void load(); });
+          list.append(item);
+        });
+
+        const guest = allGuestRows.find(item => item.id === selected.guest_id);
+        const messagesResult = await db.from("receptionist_conversation_messages")
+          .select("id,conversation_id,role,content,delivery_status,provider_message_id,created_at,metadata")
+          .eq("organization_id", activeOrgId).eq("conversation_id", selected.id)
+          .order("created_at", { ascending: true }).limit(200);
+        if (messagesResult.error) throw messagesResult.error;
+        const messages: Row[] = messagesResult.data || [];
+        const threadHead = el("div");
+        threadHead.style.cssText = "padding:15px 16px;border-bottom:1px solid var(--line);background:var(--s1)";
+        const guestTitle = el("strong", String(guest?.full_name || selected.title || "SMS guest"));
+        guestTitle.style.cssText = "display:block;font-size:14px;color:var(--tx)";
+        const guestMeta = el("span", [guest?.phone_e164 || selected.provider_thread_ref || "Phone unavailable", "SMS", String(selected.status || "open").replaceAll("_", " ")].join(" · "));
+        guestMeta.style.cssText = "display:block;font-size:10px;color:var(--mut);margin-top:5px;text-transform:capitalize";
+        threadHead.append(guestTitle, guestMeta);
+        const transcript = el("div");
+        transcript.style.cssText = "display:grid;gap:10px;padding:16px;max-height:480px;overflow:auto;background:var(--s0)";
+        if (!messages.length) transcript.append(el("div", "No messages have been saved for this conversation.", "vellara-knowledge-empty"));
+        messages.forEach(message => {
+          const isAssistant = message.role === "assistant";
+          const bubble = el("article");
+          bubble.style.cssText = "justify-self:" + (isAssistant ? "end" : "start") + ";max-width:min(88%,560px);padding:11px 13px;border:1px solid var(--line);border-radius:13px;background:" + (isAssistant ? "var(--s1)" : "transparent") + ";white-space:pre-wrap;overflow-wrap:anywhere";
+          const role = el("div", isAssistant ? "VELLARA RECEPTIONIST" : "GUEST");
+          role.style.cssText = "font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--gold);margin-bottom:6px";
+          const body = el("div", String(message.content || ""));
+          body.style.cssText = "font-size:12px;line-height:1.65;color:var(--tx)";
+          const footer = el("div");
+          footer.style.cssText = "display:flex;justify-content:flex-end;gap:8px;align-items:center;margin-top:8px;font-size:9px;color:var(--mut)";
+          const status = String(message.delivery_status || (isAssistant ? "stored" : "received")).toLowerCase();
+          const statusLabel: Record<string,string> = {
+            stored: "Received", queued: "Queued", sent: "Sent · provider accepted",
+            delivered: "Delivered · provider confirmed", failed: "Failed", unknown: "Delivery unknown"
+          };
+          footer.append(el("span", message.created_at ? formatDate(message.created_at) : ""), el("span", statusLabel[status] || status.replaceAll("_"," ")));
+          bubble.append(role, body, footer);
+          transcript.append(bubble);
+        });
+        thread.replaceChildren(threadHead, transcript);
+        if (messages.length) transcript.scrollTop = transcript.scrollHeight;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "SMS conversations could not be loaded.";
+        list.replaceChildren(el("div", message, "vellara-knowledge-empty"));
+        thread.replaceChildren(el("div", "The conversation thread is unavailable until workspace access is restored.", "vellara-knowledge-empty"));
+      } finally {
+        refresh.disabled = false;
+      }
+    };
+    refresh.addEventListener("click", () => void load());
+    await load();
+  };
+
   const renderSmsWorkspace = async () => {
     tabWorkspace.replaceChildren();
     const header = el("div", undefined, "vellara-workspace-head");
@@ -2677,6 +2798,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     statusList.style.cssText = "display:grid;gap:9px;margin-top:12px";
     statusPanel.append(statusList);
     tabWorkspace.append(header, layout, statusPanel);
+    await renderSmsConversationWorkspace();
 
     const renderCredentialFields = () => {
       providerCredentialFields.replaceChildren();
@@ -3174,6 +3296,9 @@ const openRoomForm = (preferredPropertyId?:string) => {
     .on("postgres_changes", { event: "*", schema: "public", table: "phone_number_channels" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_number_routes" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_instances" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_conversations" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "receptionist_conversation_messages" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "sms_outbox" }, scheduleLiveRefresh)
     .subscribe();
   }
 }
