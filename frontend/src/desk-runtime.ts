@@ -26,6 +26,7 @@ if (!root) {
   let guestReservationRows: Row[] = [];
   let selectedGuestId = "";
   let selectedSmsConversationId = "";
+  let smsSendInProgress = false;
   let allReservationRows: Row[] = [];
   let allRoomRows: Row[] = [];
   let allPropertyRows: Row[] = [];
@@ -2683,16 +2684,19 @@ const openRoomForm = (preferredPropertyId?:string) => {
         transcript.style.cssText = "display:grid;gap:10px;padding:16px;max-height:480px;overflow:auto;background:var(--s0)";
         if (!messages.length) transcript.append(el("div", "No messages have been saved for this conversation.", "vellara-knowledge-empty"));
         messages.forEach(message => {
+          const metadata = (message.metadata || {}) as Row;
+          const isOwnerReply = metadata.sender_type === "owner";
           const isAssistant = message.role === "assistant";
+          const isOutgoing = isAssistant || isOwnerReply;
           const bubble = el("article");
-          bubble.style.cssText = "justify-self:" + (isAssistant ? "end" : "start") + ";max-width:min(88%,560px);padding:11px 13px;border:1px solid var(--line);border-radius:13px;background:" + (isAssistant ? "var(--s1)" : "transparent") + ";white-space:pre-wrap;overflow-wrap:anywhere";
-          const role = el("div", isAssistant ? "VELLARA RECEPTIONIST" : "GUEST");
+          bubble.style.cssText = "justify-self:" + (isOutgoing ? "end" : "start") + ";max-width:min(88%,560px);padding:11px 13px;border:1px solid var(--line);border-radius:13px;background:" + (isOutgoing ? "var(--s1)" : "transparent") + ";white-space:pre-wrap;overflow-wrap:anywhere";
+          const role = el("div", isOwnerReply ? "BUSINESS TEAM" : isAssistant ? "VELLARA RECEPTIONIST" : "GUEST");
           role.style.cssText = "font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--gold);margin-bottom:6px";
           const body = el("div", String(message.content || ""));
           body.style.cssText = "font-size:12px;line-height:1.65;color:var(--tx)";
           const footer = el("div");
           footer.style.cssText = "display:flex;justify-content:flex-end;gap:8px;align-items:center;margin-top:8px;font-size:9px;color:var(--mut)";
-          const status = String(message.delivery_status || (isAssistant ? "stored" : "received")).toLowerCase();
+          const status = String(message.delivery_status || (isOutgoing ? "queued" : "received")).toLowerCase();
           const statusLabel: Record<string,string> = {
             stored: "Received", queued: "Queued", sent: "Sent · provider accepted",
             delivered: "Delivered · provider confirmed", failed: "Failed", unknown: "Delivery unknown"
@@ -2701,7 +2705,77 @@ const openRoomForm = (preferredPropertyId?:string) => {
           bubble.append(role, body, footer);
           transcript.append(bubble);
         });
-        thread.replaceChildren(threadHead, transcript);
+
+        if (["open","escalated"].includes(String(selected.status))) {
+          const composer = el("form", undefined, "vellara-sms-reply-composer");
+          composer.style.cssText = "display:grid;gap:10px;padding:14px 16px;border-top:1px solid var(--line);background:var(--s1)";
+          const composeLabel = el("label", "REPLY TO GUEST");
+          composeLabel.style.cssText = "font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--mut)";
+          const messageInput = document.createElement("textarea");
+          messageInput.rows = 3;
+          messageInput.maxLength = 1600;
+          messageInput.placeholder = "Write a short SMS reply…";
+          messageInput.required = true;
+          messageInput.style.cssText = "width:100%;min-height:76px;resize:vertical;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--s0);color:var(--tx);font:inherit;font-size:12px;line-height:1.55;outline:none";
+          const composerFoot = el("div");
+          composerFoot.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap";
+          const feedback = el("span", "Replies are sent through the connected SMS provider.");
+          feedback.style.cssText = "font-size:10px;color:var(--mut);min-width:0";
+          const send = el("button", "Send SMS", "vellara-desk-action primary") as HTMLButtonElement;
+          send.type = "submit";
+          send.style.cssText = "width:auto;min-width:110px;max-width:none;height:38px;min-height:38px;max-height:38px;flex:0 0 auto";
+          composerFoot.append(feedback, send);
+          composer.append(composeLabel, messageInput, composerFoot);
+          composer.addEventListener("submit", async event => {
+            event.preventDefault();
+            const text = messageInput.value.trim();
+            if (!text || smsSendInProgress) return;
+            smsSendInProgress = true;
+            send.disabled = true;
+            send.textContent = "Queueing…";
+            feedback.textContent = "Securing and queueing your reply…";
+            const clientMessageId = crypto.randomUUID();
+            try {
+              if (!db?.functions?.invoke) throw new Error("The secure SMS send service is unavailable.");
+              const { data, error } = await db.functions.invoke("engine-sms-owner-send", {
+                body: {
+                  organization_id: activeOrgId,
+                  conversation_id: selected.id,
+                  message_text: text,
+                  client_message_id: clientMessageId
+                }
+              });
+              if (error) {
+                const functionError: any = error;
+                let detail = functionError.message || "The SMS could not be queued.";
+                try {
+                  const body = await functionError.context?.json?.();
+                  if (body?.error) detail = body.error;
+                } catch { /* keep safe fallback */ }
+                throw new Error(detail);
+              }
+              if (!data?.queued) throw new Error(data?.error || "The SMS was not queued.");
+              messageInput.value = "";
+              feedback.textContent = "Reply queued. Delivery status will update when the provider responds.";
+              await load();
+            } catch (error) {
+              feedback.textContent = error instanceof Error ? error.message : "The SMS could not be queued. Retry when ready.";
+              send.disabled = false;
+              send.textContent = "Retry SMS";
+            } finally {
+              smsSendInProgress = false;
+              if (send.isConnected) {
+                send.disabled = false;
+                send.textContent = "Send SMS";
+              }
+            }
+          });
+          thread.replaceChildren(threadHead, transcript, composer);
+        } else {
+          const closedNotice = el("div", "This conversation is closed. Reopen it through your conversation workflow before replying.", "vellara-knowledge-empty");
+          closedNotice.style.cssText = "padding:14px 16px;border-top:1px solid var(--line)";
+          thread.replaceChildren(threadHead, transcript, closedNotice);
+        }
         if (messages.length) transcript.scrollTop = transcript.scrollHeight;
       } catch (error) {
         const message = error instanceof Error ? error.message : "SMS conversations could not be loaded.";
@@ -3285,7 +3359,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
   const scheduleSmsInboxRefresh = () => {
     window.clearTimeout(smsInboxRefreshTimer);
     smsInboxRefreshTimer = window.setTimeout(() => {
-      if (activeTab === "sms") void renderSmsConversationWorkspace();
+      if (activeTab === "sms" && !smsSendInProgress) void renderSmsConversationWorkspace();
     }, 250);
   };
   let liveRefreshTimer: number | undefined;
