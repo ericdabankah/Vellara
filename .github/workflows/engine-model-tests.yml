@@ -1,0 +1,26 @@
+name: Engine model layer and tenant isolation tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/engine/**"
+      - ".github/workflows/engine-model-tests.yml"
+  push:
+    paths:
+      - "supabase/functions/_shared/engine/**"
+      - ".github/workflows/engine-model-tests.yml"
+
+jobs:
+  model-router:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase tenant repository adapter
+        run: deno check supabase/functions/_shared/engine/supabase-tenant-repository.ts
+      - name: Run engine unit tests
+        run: deno test supabase/functions/_shared/engine
