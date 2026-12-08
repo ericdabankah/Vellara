@@ -2717,6 +2717,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
           messageInput.placeholder = "Write a short SMS reply…";
           messageInput.required = true;
           messageInput.style.cssText = "width:100%;min-height:76px;resize:vertical;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--s0);color:var(--tx);font:inherit;font-size:12px;line-height:1.55;outline:none";
+          let clientMessageId = crypto.randomUUID();
           const composerFoot = el("div");
           composerFoot.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap";
           const feedback = el("span", "Replies are sent through the connected SMS provider.");
@@ -2734,7 +2735,6 @@ const openRoomForm = (preferredPropertyId?:string) => {
             send.disabled = true;
             send.textContent = "Queueing…";
             feedback.textContent = "Securing and queueing your reply…";
-            const clientMessageId = crypto.randomUUID();
             try {
               if (!db?.functions?.invoke) throw new Error("The secure SMS send service is unavailable.");
               const { data, error } = await db.functions.invoke("engine-sms-owner-send", {
@@ -2756,6 +2756,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
               }
               if (!data?.queued) throw new Error(data?.error || "The SMS was not queued.");
               messageInput.value = "";
+              clientMessageId = crypto.randomUUID();
               feedback.textContent = "Reply queued. Delivery status will update when the provider responds.";
               await load();
             } catch (error) {
