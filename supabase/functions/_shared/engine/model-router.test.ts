@@ -43,28 +43,28 @@ Deno.test("conversation requests use Gemini Flash by default", async () => {
   assert(!result.fell_back, "Primary response should not be marked as fallback");
 });
 
-Deno.test("retryable Gemini failure falls back to Cerebras", async () => {
+Deno.test("conversation requests do not fail over to an unselected provider", async () => {
   const calls: string[] = [];
   const router = createModelRouter(env({
-    CEREBRAS_API_KEY: "test-cerebras",
+    CEREBRAS_API_KEY: "must-not-be-used",
     GEMINI_API_KEY: "test-gemini",
   }), async (input, init) => {
     const url = String(input);
     const model = String(JSON.parse(String(init?.body)).model);
     calls.push(url + "|" + model);
-    if (url.includes("generativelanguage.googleapis.com")) return jsonResponse({ error: "rate limited" }, 429);
-    return jsonResponse({
-      model,
-      choices: [{ message: { content: "I can help with that." }, finish_reason: "stop" }],
-      usage: { prompt_tokens: 10, completion_tokens: 7, total_tokens: 17 },
-    });
+    return jsonResponse({ error: "rate limited" }, 429);
   });
 
-  const result = await router.complete("conversation", request);
-  assert(calls.length === 2, "Expected one primary request and one fallback request");
-  assert(calls[1].includes("qwen-3.8-27b"), "Expected Qwen fallback model");
-  assert(result.provider === "cerebras", "Expected Cerebras provider metadata");
-  assert(result.fell_back, "Expected fallback metadata");
+  let failed = false;
+  try {
+    await router.complete("conversation", request);
+  } catch {
+    failed = true;
+  }
+  assert(failed, "Expected the original Gemini failure to be returned");
+  assert(calls.length === 1, "Expected exactly one Gemini request");
+  assert(calls[0].includes("generativelanguage.googleapis.com"), "Expected Gemini only");
+  assert(calls[0].includes("gemini-3.8-flash"), "Expected Gemini Flash");
 });
 
 Deno.test("fast tasks use the lightweight model and fall back to the main provider", async () => {
@@ -127,30 +127,28 @@ Deno.test("tool calls are normalized into the shared response shape", async () =
   assert(result.tool_calls[0].id === "call_1", "Expected tool call ID");
 });
 
-Deno.test("streaming falls back before the first delta and preserves streamed text", async () => {
+Deno.test("streaming preserves Gemini errors without switching providers", async () => {
   const calls: string[] = [];
   const router = createModelRouter(env({
-    CEREBRAS_API_KEY: "test-cerebras",
+    CEREBRAS_API_KEY: "must-not-be-used",
     GEMINI_API_KEY: "test-gemini",
   }), async (input, init) => {
     const url = String(input);
     const model = String(JSON.parse(String(init?.body)).model);
     calls.push(url + "|" + model);
-    if (url.includes("generativelanguage.googleapis.com")) return jsonResponse({ error: "rate limited" }, 429);
-    const chunks = [
-      'data: {"model":"qwen-3.8-27b","choices":[{"delta":{"content":"Hello "}}]}\n\n',
-      'data: {"model":"gemini-3.8-flash","choices":[{"delta":{"content":"there."},"finish_reason":"stop"}]}\n\n',
-      "data: [DONE]\n\n",
-    ].join("");
-    return new Response(chunks, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    return jsonResponse({ error: "rate limited" }, 429);
   });
 
-  const events = [];
-  for await (const event of router.stream("conversation", request)) events.push(event);
-  const text = events.filter((event) => event.type === "text_delta").map((event) => event.text).join("");
-  const completed = events.find((event) => event.type === "completed");
-  assert(calls.length === 2, "Expected fallback before first streamed output");
-  assert(text === "Hello there.", "Expected incremental text chunks");
-  assert(completed?.type === "completed" && completed.result.text === text, "Expected full text in completed result");
-  assert(completed?.type === "completed" && completed.result.fell_back, "Expected fallback marker on completed stream");
+  let failed = false;
+  try {
+    for await (const _event of router.stream("conversation", request)) {
+      // No output should be emitted when Gemini rejects the request.
+    }
+  } catch {
+    failed = true;
+  }
+  assert(failed, "Expected the original Gemini streaming failure");
+  assert(calls.length === 1, "Expected exactly one Gemini streaming request");
+  assert(calls[0].includes("generativelanguage.googleapis.com"), "Expected Gemini only");
+  assert(calls[0].includes("gemini-3.8-flash"), "Expected Gemini Flash");
 });
