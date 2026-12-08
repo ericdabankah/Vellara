@@ -9,12 +9,12 @@ Set these as Supabase Edge Function secrets. Never put provider keys in frontend
 | Secret | Default | Purpose |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | required | Primary conversation and fast-task credential |
-| `CEREBRAS_API_KEY` | optional until paid access is enabled | Qwen fallback credential |
+| `GEMINI_API_KEY` | required | Gemini Flash credential for conversation and fast tasks |
 | `VELLARA_LLM_PRIMARY_PROVIDER` | `gemini` | Main conversation provider |
-| `VELLARA_LLM_FALLBACK_PROVIDER` | `cerebras` | Provider used after retryable main-provider failures when its key is configured |
+| `VELLARA_LLM_FALLBACK_PROVIDER` | `gemini` | No alternate provider is enabled; conversation failures are returned to the caller |
 | `VELLARA_LLM_FAST_PROVIDER` | `gemini` | Fast classification and extraction provider |
 | `VELLARA_LLM_MAIN_MODEL` | `gemini-3.8-flash` | Main conversational model |
-| `VELLARA_LLM_FALLBACK_MODEL` | `qwen-3.8-27b` | Backup conversational model |
+| `VELLARA_LLM_FALLBACK_MODEL` | `gemini-3.8-flash` | Matches the primary model, preventing an alternate-provider retry |
 | `VELLARA_LLM_FAST_MODEL` | `gemini-3.5-flash-lite` | Lightweight classification/extraction model |
 
 Provider and model choices are configuration, not application logic. The same request contract supports messages, function tools, JSON-object responses, streaming text deltas, and streamed tool-call deltas.
@@ -33,11 +33,11 @@ The model layer is stateless and receives only the messages and tool definitions
 
 ## First verification
 
-1. Configure `GEMINI_API_KEY` in Supabase Edge Function secrets. Add `CEREBRAS_API_KEY` only when paid Cerebras access is available.
+1. Configure `GEMINI_API_KEY` in Supabase Edge Function secrets. Gemini Flash is the only enabled provider.
 2. Call the model router from an authenticated engine test endpoint with a short text prompt.
 3. Confirm the response metadata identifies Gemini and `gemini-3.8-flash`.
 4. Test streaming and confirm text deltas arrive before completion.
-5. When Cerebras access is enabled, trigger a controlled Gemini rate-limit test and confirm Cerebras responds with `fell_back: true`. If the optional Cerebras key is absent, the router preserves the original Gemini error rather than attempting a missing credential.
+5. Trigger a controlled Gemini rate-limit test and confirm the original Gemini error is returned. No Cerebras or Qwen failover is enabled.
 6. Repeat a tool-call request and confirm the provider returns a structured tool call. Do not execute the tool in Step 1.
 
 No provider key is included in this repository. The existing Groq-based owner-desk path remains unchanged while the engine is built separately.
