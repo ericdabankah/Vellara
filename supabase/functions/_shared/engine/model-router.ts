@@ -15,10 +15,10 @@ type Fetcher = typeof fetch;
 
 const DEFAULTS = {
   primaryProvider: "gemini",
-  fallbackProvider: "cerebras",
+  fallbackProvider: "gemini",
   fastProvider: "gemini",
   mainModel: "gemini-3.8-flash",
-  fallbackModel: "qwen-3.8-27b",
+  fallbackModel: "gemini-3.8-flash",
   fastModel: "gemini-3.5-flash-lite",
 } as const;
 
@@ -27,8 +27,10 @@ function clean(value: string | undefined, fallback: string): string {
   return result ? result : fallback;
 }
 
-function providerName(value: string | undefined, fallback: ModelProvider): ModelProvider {
-  return value === "cerebras" || value === "gemini" ? value : fallback;
+function providerName(_value: string | undefined, _fallback: ModelProvider): ModelProvider {
+  // VELLARA has selected Gemini Flash as its only enabled model provider.
+  // Keep the provider-neutral contract, but do not activate unapproved providers via env overrides.
+  return "gemini";
 }
 
 function hasProviderKey(provider: ModelProvider, env: EnvReader): boolean {
