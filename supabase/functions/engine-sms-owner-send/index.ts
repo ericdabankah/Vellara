@@ -41,14 +41,21 @@ Deno.serve(async (request: Request) => {
     const raw = await request.text();
     if (raw.length > 6000) return response({ error: "Request is too large." }, 413);
     body = JSON.parse(raw);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return response({ error: "Invalid request body." }, 400);
+    }
   } catch {
     return response({ error: "Invalid request body." }, 400);
   }
 
-  const organizationId = body.organization_id?.trim() ?? "";
-  const conversationId = body.conversation_id?.trim() ?? "";
-  const messageText = body.message_text?.trim() ?? "";
-  const clientMessageId = body.client_message_id?.trim().toLowerCase() ?? "";
+  if (typeof body.organization_id !== "string" || typeof body.conversation_id !== "string" ||
+    typeof body.message_text !== "string" || typeof body.client_message_id !== "string") {
+    return response({ error: "Required SMS message fields are missing." }, 400);
+  }
+  const organizationId = body.organization_id.trim();
+  const conversationId = body.conversation_id.trim();
+  const messageText = body.message_text.trim();
+  const clientMessageId = body.client_message_id.trim().toLowerCase();
 
   if (!/^[0-9a-f-]{36}$/i.test(organizationId) ||
     !/^[0-9a-f-]{36}$/i.test(conversationId) ||
