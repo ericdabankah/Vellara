@@ -18,6 +18,8 @@ declare
   v_outbox_id uuid;
   v_message_id uuid;
   v_status text;
+  v_existing_conversation_id uuid;
+  v_existing_message_text text;
   v_phone_number_id uuid;
   v_recipient_e164 text;
   v_sender_id text;
@@ -48,12 +50,17 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(p_organization_id::text || ':' || p_idempotency_key, 0));
 
-  select o.id, o.message_id, o.status
-    into v_outbox_id, v_message_id, v_status
+  select o.id, o.message_id, o.status, o.conversation_id, m.content
+    into v_outbox_id, v_message_id, v_status, v_existing_conversation_id, v_existing_message_text
   from public.sms_outbox o
+  join public.receptionist_conversation_messages m
+    on m.id = o.message_id and m.organization_id = o.organization_id
   where o.organization_id = p_organization_id
     and o.idempotency_key = p_idempotency_key;
   if v_outbox_id is not null then
+    if v_existing_conversation_id <> p_conversation_id or v_existing_message_text <> btrim(p_message_text) then
+      raise exception 'SMS idempotency key was already used for a different request' using errcode = '23505';
+    end if;
     outbox_id := v_outbox_id;
     message_id := v_message_id;
     outbox_status := v_status;
@@ -71,10 +78,10 @@ begin
     v_recipient_e164,
     v_sender_id,
     v_provider_code
-  from public.receptionist_conversations conversation
+  from public.receptionist_conversations conv
   join public.guests g
-    on g.organization_id = conversation.organization_id
-   and g.id = conversation.guest_id
+    on g.organization_id = conv.organization_id
+   and g.id = conv.guest_id
   join public.receptionist_number_routes r
     on r.organization_id = conversation.organization_id
    and r.channel = 'sms'
@@ -95,11 +102,11 @@ begin
     on ri.organization_id = r.organization_id
    and ri.id = r.receptionist_instance_id
    and ri.status = 'active'
-  where conversation.id = p_conversation_id
+  where conv.id = p_conversation_id
     and conversation.organization_id = p_organization_id
-    and conversation.channel = 'sms'
-    and conversation.actor_type = 'guest'
-    and conversation.status in ('open','escalated')
+    and conv.channel = 'sms'
+    and conv.actor_type = 'guest'
+    and conv.status in ('open','escalated')
     and g.phone_e164 is not null
   order by r.priority asc
   limit 1;
