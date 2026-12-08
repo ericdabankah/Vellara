@@ -13,9 +13,16 @@ type DbError = { message?: string } | null;
 
 type InboundRouteRow = {
   organization_id: string;
+  phone_number_id: string;
   receptionist_instance_id: string;
   channel: string;
   is_enabled: boolean;
+};
+
+type InboundChannelRow = {
+  organization_id: string;
+  phone_number_id: string;
+  provider_phone_number_ref: string | null;
 };
 
 function failOnError(error: DbError, operation: string): void {
@@ -157,7 +164,7 @@ export function createUserTenantRepository(client: DbClient): TenantRepository {
  */
 export function createInboundTenantRepository(serviceClient: DbClient): InboundTenantRepository {
   return {
-    async findActiveRoute(provider: string, normalizedDestination: string): Promise<InboundRoute | null> {
+    async findActiveRoute(provider: string, normalizedDestination: string, providerDestinationId?: string): Promise<InboundRoute | null> {
       const { data, error } = await serviceClient
         .from("receptionist_number_routes")
         .select([
@@ -168,7 +175,6 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
           "priority",
           "is_enabled",
           "organization_phone_numbers!inner(phone_e164,status,verification_status)",
-          "phone_number_channels!inner(status)",
           "receptionist_instances!inner(id,status)",
         ].join(","))
         .eq("channel", provider)
@@ -176,17 +182,36 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
         .eq("organization_phone_numbers.phone_e164", normalizedDestination)
         .eq("organization_phone_numbers.status", "active")
         .eq("organization_phone_numbers.verification_status", "verified")
-        .eq("phone_number_channels.status", "active")
         .eq("receptionist_instances.status", "active")
         .order("priority", { ascending: true });
 
       failOnError(error, "inbound route lookup");
-      // PostgREST embedded-select strings are not inferred by the generic client type.
       const rows = (data ?? []) as unknown as InboundRouteRow[];
       if (rows.length === 0) return null;
 
+      // phone_number_channels references organization_phone_numbers, not routes.
+      // Resolve it separately rather than assuming a PostgREST relationship exists.
+      const phoneNumberIds = [...new Set(rows.map((row) => row.phone_number_id))];
+      let channelQuery = serviceClient
+        .from("phone_number_channels")
+        .select("organization_id,phone_number_id,provider_phone_number_ref")
+        .eq("channel", provider)
+        .eq("status", "active")
+        .in("phone_number_id", phoneNumberIds);
+      if (providerDestinationId) {
+        channelQuery = channelQuery.eq("provider_phone_number_ref", providerDestinationId);
+      }
+      const { data: channelData, error: channelError } = await channelQuery;
+      failOnError(channelError, "inbound channel binding lookup");
+      const channels = (channelData ?? []) as InboundChannelRow[];
+      const channelKey = (organizationId: string, phoneNumberId: string) =>
+        organizationId + ":" + phoneNumberId;
+      const activeChannelKeys = new Set(channels.map((row) => channelKey(row.organization_id, row.phone_number_id)));
+      const matchedRows = rows.filter((row) => activeChannelKeys.has(channelKey(row.organization_id, row.phone_number_id)));
+      if (matchedRows.length === 0) return null;
+
       const activeRows: InboundRouteRow[] = [];
-      for (const row of rows) {
+      for (const row of matchedRows) {
         const { data: organization, error: organizationError } = await serviceClient
           .from("organizations")
           .select("id")
@@ -204,6 +229,10 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
       }
 
       const selected = activeRows[0];
+      const selectedChannel = channels.find((row) =>
+        row.organization_id === selected.organization_id &&
+        row.phone_number_id === selected.phone_number_id
+      );
       return {
         organizationId: selected.organization_id,
         propertyId: null,
@@ -211,6 +240,8 @@ export function createInboundTenantRepository(serviceClient: DbClient): InboundT
         destination: normalizedDestination,
         provider: selected.channel,
         receptionistInstanceId: selected.receptionist_instance_id,
+        phoneNumberId: selected.phone_number_id,
+        providerPhoneNumberRef: selectedChannel?.provider_phone_number_ref ?? null,
       };
     },
 

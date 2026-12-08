@@ -1,0 +1,14 @@
+project_id = "vellara"
+
+# Meta cannot provide a Supabase JWT. The webhook verifies Meta's raw-body
+# HMAC signature itself and validates the GET subscription challenge.
+[functions.engine-whatsapp-webhook]
+verify_jwt = false
+
+# The retry worker authenticates with WHATSAPP_RETRY_WORKER_SECRET.
+[functions.engine-whatsapp-retry]
+verify_jwt = false
+
+# The connection endpoint requires an authenticated Supabase user JWT.
+[functions.engine-whatsapp-connect]
+verify_jwt = true
