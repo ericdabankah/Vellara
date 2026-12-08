@@ -1,0 +1,54 @@
+# VELLARA provider-neutral SMS architecture
+
+## Design boundary
+
+The receptionist engine calls only the shared `sendSms` dispatcher. It does not call MNotify, Twilio, Hubtel, Termii, or any SMS vendor directly. Provider credentials and API details remain inside vetted server-side adapters.
+
+Every adapter implements `SmsProviderAdapter` with a stable code, credential validation and a send method that maps VELLARA's normalized request to the provider API and maps the provider response back to `SmsSendResult`.
+
+## Supported adapters
+
+### MNotify (Ghana-first)
+
+- Adapter code: `mnotify`
+- Endpoint: `POST https://api.mnotify.com/api/sms/quick`
+- Authentication: API key in the query parameter, as required by the published BMS API.
+- Request body: one local-format recipient, sender ID, message, and non-scheduled flags.
+- VELLARA E.164 Ghana numbers (`+233XXXXXXXXX`) are converted to the local `0XXXXXXXXX` format expected by the documented quick-send examples.
+- This quick-send endpoint does not support arbitrary international destinations. The adapter rejects non-Ghana numbers rather than silently accepting a partial send. International destinations require a separately reviewed provider capability/approved template.
+
+### Twilio
+
+- Adapter code: `twilio`
+- Endpoint: Twilio Programmable Messaging Messages resource.
+- Authentication: HTTP Basic using Account SID and Auth Token.
+- Request: form-encoded `To`, `From`, and `Body` fields.
+- Supports E.164 destination numbers; sender availability and country-specific restrictions remain controlled by Twilio account configuration.
+
+## Error and duplicate-send policy
+
+- HTTP 429 and 5xx responses are retryable.
+- Provider validation/authentication 4xx responses are non-retryable.
+- Network failures after a request is transmitted have an ambiguous outcome. Adapters currently classify them as non-retryable to avoid blind duplicate messages. A later reconciliation workflow should check provider delivery status before any resend.
+- The VELLARA idempotency key is part of the normalized contract. The current provider APIs do not both guarantee native idempotency for this send operation; VELLARA must enforce idempotency in its own transactional outbox before calling an adapter.
+- Provider acceptance is not proof of handset delivery. Delivery receipts are a separate verified event flow.
+
+## Adding another provider
+
+1. Add an adapter under `supabase/functions/_shared/engine/sms-providers/`.
+2. Implement the same `SmsProviderAdapter` contract.
+3. Add it to `sms-provider-registry.ts`.
+4. Add mocked contract tests for success, permanent errors, retryable errors and ambiguous network outcomes.
+5. Add provider-specific credentials to the secure connection workflow. Never store secrets in browser storage, plain JSON configuration, migrations or logs.
+
+Hubtel, Termii, Arkesel, and other providers can be added without changing the receptionist engine. Provider support is a deployment capability; provider choice is per tenant.
+
+## Credential handling
+
+Provider credentials are serialized and encrypted with AES-256-GCM. The existing WhatsApp credential context remains compatible; SMS uses a separate authenticated-encryption context so ciphertext cannot be interchanged between WhatsApp and SMS. API keys, auth tokens and account passwords must remain encrypted at rest and readable only by trusted Edge Functions.
+
+The `provider_code` is non-secret. `provider_config` may contain non-secret settings only. Do not expose the encrypted credential column or secret values to authenticated browser clients.
+
+## Current scope
+
+This PR establishes the common contract, explicit registry, MNotify and Twilio outbound adapters, mocked adapter tests, channel-bound SMS credential encryption, and SMS channel schema support. It does not yet enable a tenant-facing provider connection screen, SMS outbound orchestration/outbox, inbound SMS webhook, delivery receipt processor, or durable SMS retry worker. No real SMS has been sent and no provider account credentials are configured.

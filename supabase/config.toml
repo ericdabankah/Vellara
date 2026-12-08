@@ -12,3 +12,26 @@ verify_jwt = false
 # The connection endpoint requires an authenticated Supabase user JWT.
 [functions.engine-whatsapp-connect]
 verify_jwt = true
+
+# SMS connection requires an authenticated Supabase user JWT.
+[functions.engine-sms-connect]
+verify_jwt = true
+
+# SMS dispatch authenticates with SMS_WORKER_SECRET.
+[functions.engine-sms-dispatch]
+verify_jwt = false
+
+# Twilio webhook verifies X-Twilio-Signature before accepting events.
+[functions.engine-sms-webhook]
+verify_jwt = false
+
+# Inbound event processing and provider report reconciliation use SMS_WORKER_SECRET.
+[functions.engine-sms-inbound]
+verify_jwt = false
+
+[functions.engine-sms-reconcile]
+verify_jwt = false
+
+# Authenticated Owner Desk SMS send endpoint.
+[functions.engine-sms-owner-send]
+verify_jwt = true
