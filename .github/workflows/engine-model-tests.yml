@@ -12,6 +12,7 @@ on:
       - "supabase/functions/engine-sms-webhook/**"
       - "supabase/functions/engine-sms-inbound/**"
       - "supabase/functions/engine-sms-reconcile/**"
+      - "supabase/functions/engine-sms-owner-send/**"
       - ".github/workflows/engine-model-tests.yml"
   push:
     paths:
@@ -50,5 +51,7 @@ jobs:
         run: deno check supabase/functions/engine-sms-inbound/index.ts
       - name: Type-check SMS delivery reconciler
         run: deno check supabase/functions/engine-sms-reconcile/index.ts
+      - name: Type-check authenticated Owner Desk SMS send endpoint
+        run: deno check supabase/functions/engine-sms-owner-send/index.ts
       - name: Run engine unit tests
         run: deno test supabase/functions/_shared/engine
