@@ -35,3 +35,7 @@ verify_jwt = false
 # Authenticated Owner Desk SMS send endpoint.
 [functions.engine-sms-owner-send]
 verify_jwt = true
+
+# Authenticated Owner Desk endpoint for audited SMS and WhatsApp delivery recovery.
+[functions.engine-delivery-recovery]
+verify_jwt = true
