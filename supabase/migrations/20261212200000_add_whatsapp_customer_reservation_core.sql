@@ -67,7 +67,7 @@ begin
     r.capacity,
     price.nightly_rate_minor,
     price.nightly_rate_minor * v_nights,
-    coalesce(p.currency_override, r.currency, 'GHS'),
+    coalesce(p.currency_override, r.currency, 'GHS')::text,
     p.name
   from public.rooms r
   join public.properties p
@@ -173,7 +173,7 @@ begin
 
   if v_existing_reservation_id is not null then
     return query
-    select r.id, r.confirmation_code, r.status, r.total_amount_minor, r.currency,
+    select r.id, r.confirmation_code, r.status, r.total_amount_minor, r.currency::text,
       p.name, room.room_number, r.arrival_date, r.departure_date
     from public.reservations r
     join public.properties p on p.organization_id = r.organization_id and p.id = r.property_id
