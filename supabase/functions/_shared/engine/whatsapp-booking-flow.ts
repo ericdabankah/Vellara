@@ -46,7 +46,8 @@ export type BookingTurn =
   | { type: "guests"; adults: number; children: number }
   | { type: "guest_name"; guestName: string }
   | { type: "room"; roomId: string }
-  | { type: "confirm"; confirmed: boolean };
+  | { type: "confirm"; confirmed: boolean }
+  | { type: "unknown" };
 
 export type BookingEffect =
   | { type: "check_availability"; propertyId: string; arrivalDate: string; departureDate: string; adults: number; children: number }
@@ -183,6 +184,14 @@ export function advanceBooking(
     };
   }
 
+  if (turn.type === "unknown") {
+    if (!session.propertyId) return { session, reply: "Please choose one of the listed hotels by name or number." };
+    if (!session.arrivalDate || !session.departureDate) return { session, reply: "Please send both check-in and check-out dates in YYYY-MM-DD format." };
+    if (session.adults === null || session.children === null) return { session, reply: "Please tell me how many adults and children will be staying, for example: 2 adults and 1 child." };
+    if (!session.guestName) return { session, reply: "What name should I put on the booking request?" };
+    if (session.phase === "choosing_room") return { session, reply: session.availableRooms.length ? "Please choose a room number from the list I sent." : "There are no rooms available for those details. Would you like to try different dates or guest numbers?" };
+    if (session.phase === "awaiting_confirmation") return { session, reply: "Please reply YES to submit this booking request or NO to cancel." };
+  }
   return { session, reply: "I can help with a hotel booking. Let's continue with the next missing detail." };
 }
 
