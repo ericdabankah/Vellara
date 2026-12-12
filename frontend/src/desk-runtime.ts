@@ -56,7 +56,11 @@ if (!root) {
 
   const motionStyles = document.createElement("style");
   motionStyles.textContent = `
-    .vellara-delivery-rail-button { position:relative; cursor:pointer; }\n    .vellara-delivery-rail-button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }\n    .vellara-command-nav > button { position:relative; border-radius:9px; padding-left:10px !important; padding-right:10px !important; cursor:pointer; transform:translateY(0); transition:color 180ms ease, background-color 180ms ease, transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, border-color 180ms ease; }
+    .vellara-delivery-rail-button { position:relative; cursor:pointer; }
+    .vellara-logout-rail-button { margin-top:auto !important; position:relative; cursor:pointer; }
+    .vellara-logout-rail-button:disabled { opacity:.55; cursor:wait; }
+    .vellara-delivery-rail-button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
+    .vellara-command-nav > button { position:relative; border-radius:9px; padding-left:10px !important; padding-right:10px !important; cursor:pointer; transform:translateY(0); transition:color 180ms ease, background-color 180ms ease, transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, border-color 180ms ease; }
     .vellara-command-nav > button:hover { color:#F0B43D !important; background:rgba(224,169,59,.12); transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.12); border-bottom-color:#E0A93B !important; }
     .vellara-command-nav > button:active { transform:translateY(-1px) scale(.985); }
     .vellara-command-nav > button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
@@ -96,7 +100,8 @@ if (!root) {
     .vellara-ops-gauge { width:42px; height:42px; flex:0 0 42px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(#D7A33D var(--occupancy),#EEE9DE 0); position:relative; }
     .vellara-ops-gauge:before { content:""; position:absolute; inset:5px; border-radius:50%; background:#fff; }
     .vellara-ops-gauge strong { position:relative; z-index:1; font:500 15px Fraunces,serif; color:#17382D; }
-    @media (max-width:1100px) { .vellara-ops-strip { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:18px; } .vellara-ops-strip > div:nth-child(3) { border-left:0 !important; } }\n    @media (max-width:760px) { .vellara-room-allocation { padding:16px !important; } .vellara-room-map-wrap { display:flex !important; width:100%; flex-direction:column; align-items:flex-start; justify-content:flex-start !important; gap:9px !important; } .vellara-room-legend { white-space:normal; } .vellara-ops-overview { margin:0 16px 20px; } .vellara-ops-strip { grid-template-columns:1fr 1fr; padding:16px 12px; gap:14px 0; } .vellara-ops-strip > div { padding:4px 12px !important; } .vellara-ops-strip > div:nth-child(3) { border-left:0 !important; } .vellara-ops-arrival-grid { display:flex; flex-wrap:wrap; } }
+    @media (max-width:1100px) { .vellara-ops-strip { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:18px; } .vellara-ops-strip > div:nth-child(3) { border-left:0 !important; } }
+    @media (max-width:760px) { .vellara-room-allocation { padding:16px !important; } .vellara-room-map-wrap { display:flex !important; width:100%; flex-direction:column; align-items:flex-start; justify-content:flex-start !important; gap:9px !important; } .vellara-room-legend { white-space:normal; } .vellara-ops-overview { margin:0 16px 20px; } .vellara-ops-strip { grid-template-columns:1fr 1fr; padding:16px 12px; gap:14px 0; } .vellara-ops-strip > div { padding:4px 12px !important; } .vellara-ops-strip > div:nth-child(3) { border-left:0 !important; } .vellara-ops-arrival-grid { display:flex; flex-wrap:wrap; } }
     .vellara-desk-card { transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease, border-color 220ms ease; will-change: transform; }
     .vellara-desk-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20,45,35,.09); border-color: #D69B2D !important; }
     .vellara-card-link { cursor:pointer; }
@@ -1203,6 +1208,27 @@ document.head.append(propertyFormThemeStyles);
     const settingsButton = primaryRail.querySelector<HTMLElement>('button[aria-label="Settings"], button[title="Settings"], button.set');
     if (settingsButton) primaryRail.insertBefore(railButton, settingsButton);
     else primaryRail.append(railButton);
+  }
+  if (primaryRail && !primaryRail.querySelector('[data-vellara-logout-rail="true"]')) {
+    const logoutButton = document.createElement("button");
+    logoutButton.type = "button";
+    logoutButton.dataset.vellaraLogoutRail = "true";
+    logoutButton.className = "vellara-logout-rail-button";
+    logoutButton.setAttribute("aria-label", "Log out");
+    logoutButton.dataset.vTooltip = "Log out";
+    logoutButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4.5A1.5 1.5 0 0 0 3 4.5v11A1.5 1.5 0 0 0 4.5 17H8"/><path d="M12 6l4 4-4 4M7 10h9"/></svg>';
+    logoutButton.addEventListener("click", async () => {
+      if (!db || logoutButton.disabled) return;
+      logoutButton.disabled = true;
+      try {
+        const { error } = await db.auth.signOut();
+        if (error) throw error;
+      } catch (error) {
+        logoutButton.disabled = false;
+        showConnectionError(error);
+      }
+    });
+    primaryRail.append(logoutButton);
   }
   if (commandNav) {
     commandNav.classList.add("vellara-command-nav");
