@@ -6,6 +6,7 @@
 create or replace function private.guard_reservation_room_availability()
 returns trigger
 language plpgsql
+security definer
 set search_path to ''
 as $function$
 declare
