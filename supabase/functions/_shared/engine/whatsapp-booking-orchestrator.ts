@@ -121,28 +121,28 @@ function turnFor(
   if (/^(cancel|stop|never mind|nevermind)$/i.test(trimmed)) return { type: "cancel" };
 
   if (!session.propertyId) {
-    return propertyTurn(trimmed, properties) ?? { type: "start" };
+    return propertyTurn(trimmed, properties) ?? { type: "unknown" };
   }
   if (!session.arrivalDate || !session.departureDate) {
     const dates = parseDates(trimmed);
-    return dates ? { type: "dates", ...dates } : { type: "start" };
+    return dates ? { type: "dates", ...dates } : { type: "unknown" };
   }
   if (session.adults === null || session.children === null) {
     const counts = parseGuestCounts(trimmed);
-    return counts ? { type: "guests", ...counts } : { type: "start" };
+    return counts ? { type: "guests", ...counts } : { type: "unknown" };
   }
   if (!session.guestName) {
     const name = trimmed.replace(/^(?:my name is|name is|i am|i'm)\s+/i, "").trim();
     return { type: "guest_name", guestName: name };
   }
   if (session.phase === "choosing_room") {
-    return roomTurn(trimmed, session.availableRooms) ?? { type: "start" };
+    return roomTurn(trimmed, session.availableRooms) ?? { type: "unknown" };
   }
   if (session.phase === "awaiting_confirmation") {
     if (YES.test(trimmed)) return { type: "confirm", confirmed: true };
     if (NO.test(trimmed)) return { type: "confirm", confirmed: false };
   }
-  return { type: "start" };
+  return { type: "unknown" };
 }
 
 function propertyListReply(properties: BookingProperty[]): string {
@@ -152,10 +152,6 @@ function propertyListReply(properties: BookingProperty[]): string {
     ...properties.map((property, index) => (index + 1) + ". " + property.name),
     "Reply with the hotel name or its number.",
   ].join("\n");
-}
-
-function isBookingSession(value: BookingSession | null): value is PersistedSession {
-  return value !== null;
 }
 
 async function commitState(args: {
@@ -289,6 +285,10 @@ export async function handleWhatsAppBookingTurn(args: OrchestrateArgs): Promise<
   let stored = await loadWhatsAppBookingSession(args.client, args.organizationId, args.conversationId);
   let current = stored.session as PersistedSession | null;
 
+  if (current?.phase === "completed") {
+    if (!BOOKING_INTENT.test(args.text)) return null;
+    current = null;
+  }
   if (!current && !BOOKING_INTENT.test(args.text)) return null;
 
   // Re-delivery after a state commit resumes any pending deterministic effect,
@@ -328,7 +328,7 @@ export async function handleWhatsAppBookingTurn(args: OrchestrateArgs): Promise<
     } else {
       const turn = turnFor(current, args.text, properties);
       transition = advanceBooking(current, turn, { properties, providerEventId: args.providerEventId });
-      if (turn.type === "start" && !current.propertyId) {
+      if (turn.type === "unknown" && !current.propertyId) {
         transition = { ...transition, reply: propertyListReply(properties) };
       }
     }
