@@ -1280,7 +1280,7 @@ document.head.append(propertyFormThemeStyles);
       .vellara-account-meta{padding:9px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:7px;min-width:0}
       .vellara-account-meta strong{display:block;font-size:12px;color:var(--tx);overflow-wrap:anywhere}
       .vellara-account-meta small{display:block;margin-top:4px;color:var(--mut);font-size:11px;overflow-wrap:anywhere}
-      .vellara-account-logout{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 11px;border:0;border-radius:11px;background:transparent;color:var(--tx);font:600 12px inherit;text-align:left;cursor:pointer}
+      .vellara-account-logout{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 11px;border:0;border-radius:11px;background:transparent;color:var(--tx);font:600 12px/1.2 Manrope,system-ui,sans-serif;text-align:left;cursor:pointer}
       .vellara-account-logout:hover{background:rgba(168,74,54,.09);color:#A84434}
       .vellara-account-logout:disabled{opacity:.55;cursor:wait}
       .vellara-account-logout svg{width:16px;height:16px;flex:none}
@@ -3119,7 +3119,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
         .vellara-delivery-safety{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border:1px solid rgba(185,139,58,.3);border-radius:13px;background:rgba(185,139,58,.075);color:var(--mut);font-size:11.5px;line-height:1.55}
         .vellara-delivery-safety svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--gold)}
         .vellara-delivery-tabs{display:inline-flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--s0)}
-        .vellara-delivery-tabs button{min-height:34px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--mut);font:650 11px inherit;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+        .vellara-delivery-tabs button{min-height:34px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--mut);font:650 11px/1.2 Manrope,system-ui,sans-serif;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
         .vellara-delivery-tabs button:hover{color:var(--tx);background:var(--glow)}
         .vellara-delivery-tabs button[aria-pressed=true]{background:var(--ink);color:var(--g1);box-shadow:0 4px 12px rgba(0,0,0,.12)}
         .vellara-delivery-review-grid{display:grid;grid-template-columns:minmax(290px,.92fr) minmax(0,1.35fr);gap:16px;align-items:start}
