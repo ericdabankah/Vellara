@@ -1,6 +1,10 @@
 import { advanceBooking, attachAvailability, completeReservationSubmission, emptyBookingSession } from "./whatsapp-booking-flow.ts";
 
-function assertEquals(actual: unknown, expected: unknown) {\n  if (actual !== expected) throw new Error("Expected " + String(expected) + ", received " + String(actual));\n}\n\nconst context = {
+function assertEquals(actual: unknown, expected: unknown) {
+  if (actual !== expected) throw new Error("Expected " + String(expected) + ", received " + String(actual));
+}
+
+const context = {
   properties: [{ id: "hotel-1", name: "Test Hotel", vertical: "hotel", status: "active" }],
   providerEventId: "wamid.test-confirm",
 };
@@ -46,5 +50,8 @@ Deno.test("reservation effect only follows explicit confirmation", () => {
   assertEquals(no.effect, undefined);
   const yes = advanceBooking(state, { type: "confirm", confirmed: true }, context);
   assertEquals(yes.effect?.type, "create_reservation");
-  assertEquals(yes.session?.phase, "submitting");\n  const completed = completeReservationSubmission(yes.session!, { confirmation_code: "VL-TEST", reservation_status: "pending" });\n  assertEquals(completed.session?.phase, "completed");\n  assertEquals(completed.reply.includes("pending property approval"), true);
+  assertEquals(yes.session?.phase, "submitting");
+  const completed = completeReservationSubmission(yes.session!, { confirmation_code: "VL-TEST", reservation_status: "pending" });
+  assertEquals(completed.session?.phase, "completed");
+  assertEquals(completed.reply.includes("pending property approval"), true);
 });
