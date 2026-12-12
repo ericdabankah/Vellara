@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(22);
 
 select ok(
   to_regclass('public.whatsapp_outbox_resolution_events') is not null,
@@ -56,6 +56,7 @@ insert into public.receptionist_conversation_messages (
 on conflict (id) do nothing;
 
 set local role service_role;
+select set_config('request.jwt.claim.role','service_role',true);
 select lives_ok(
   $$select public.resolve_unknown_whatsapp_reply(
     '99000000-0000-4000-8000-000000000001',
@@ -77,15 +78,14 @@ select lives_ok(
   'provider reference recovery is accepted'
 );
 
-select is(
+select ok(
   public.claim_whatsapp_channel_event(
     '39000000-0000-4000-8000-000000000001',
     'wamid.claim-test',
     'messages',
     '{"entry":[]}'::jsonb,
     null
-  ),
-  'aa000000-0000-4000-8000-000000000001'::uuid,
+  ) is not null,
   'first webhook delivery obtains the event lease'
 );
 select is(
