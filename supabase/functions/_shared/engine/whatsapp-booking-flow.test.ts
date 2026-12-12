@@ -55,3 +55,36 @@ Deno.test("reservation effect only follows explicit confirmation", () => {
   assertEquals(completed.session?.phase, "completed");
   assertEquals(completed.reply.includes("pending property approval"), true);
 });
+
+
+Deno.test("changing dates resets dependent booking details and room selection", () => {
+  const properties = [{ id: "hotel-1", name: "Test Hotel", vertical: "hospitality", status: "active" }];
+  let state = emptyBookingSession();
+  state = advanceBooking(state, { type: "property", propertyId: "hotel-1" }, {
+    properties, providerEventId: "wamid.change-property",
+  }).session!;
+  state = advanceBooking(state, { type: "dates", arrivalDate: "2027-01-10", departureDate: "2027-01-12" }, {
+    properties, providerEventId: "wamid.change-dates",
+  }).session!;
+  state = advanceBooking(state, { type: "guests", adults: 2, children: 0 }, {
+    properties, providerEventId: "wamid.change-guests",
+  }).session!;
+  state = advanceBooking(state, { type: "guest_name", guestName: "Guest One" }, {
+    properties, providerEventId: "wamid.change-name",
+  }).session!;
+  state = attachAvailability(state, [room]).session!;
+  state = advanceBooking(state, { type: "room", roomId: "room-1" }, {
+    properties, providerEventId: "wamid.change-room",
+  }).session!;
+
+  const revised = advanceBooking(state, {
+    type: "dates", arrivalDate: "2027-02-10", departureDate: "2027-02-13",
+  }, { properties, providerEventId: "wamid.revised-dates" });
+
+  assertEquals(revised.session?.phase, "collecting");
+  assertEquals(revised.session?.arrivalDate, "2027-02-10");
+  assertEquals(revised.session?.adults, null);
+  assertEquals(revised.session?.guestName, null);
+  assertEquals(revised.session?.selectedRoomId, null);
+  assertEquals(revised.session?.availableRooms.length, 0);
+});
