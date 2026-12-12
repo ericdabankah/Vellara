@@ -6,10 +6,11 @@ import {
   createInboundTenantRepository,
 } from "../_shared/engine/supabase-tenant-repository.ts";
 import { resolveInboundTenantContext } from "../_shared/engine/tenant-context.ts";
+import { handleWhatsAppBookingTurn } from "../_shared/engine/whatsapp-booking-orchestrator.ts";
 import {
   decryptProviderCredential,
   normalizeMetaDisplayNumber,
-  verifyMetaWebhookSignature,
+  readVerifiedMetaWebhookBody,
 } from "../_shared/engine/whatsapp-security.ts";
 
 type MetaMessage = {
@@ -107,17 +108,42 @@ async function ensureConversation(
   sender: string,
   guestId: string,
   guestName: string,
-): Promise<string> {
+): Promise<{ id: string; status: string }> {
+  async function reopenIfClosed(conversationId: string, status: string) {
+    if (status !== "closed") return status;
+    const reopened = await client.from("receptionist_conversations")
+      .update({ status: "open", updated_at: new Date().toISOString() })
+      .eq("id", conversationId)
+      .eq("organization_id", organizationId)
+      .eq("status", "closed")
+      .select("status")
+      .maybeSingle();
+    if (reopened.error) throw new Error("Conversation could not be reopened.");
+    if (reopened.data?.status) return reopened.data.status;
+    const latest = await client.from("receptionist_conversations")
+      .select("status")
+      .eq("id", conversationId)
+      .eq("organization_id", organizationId)
+      .single();
+    if (latest.error || !latest.data?.status) throw new Error("Conversation status could not be loaded.");
+    return latest.data.status;
+  }
+
   const existing = await client
     .from("receptionist_conversations")
-    .select("id")
+    .select("id,status")
     .eq("organization_id", organizationId)
     .eq("channel", "whatsapp")
     .eq("provider_thread_ref", sender)
     .maybeSingle();
   if (existing.error) throw new Error("Conversation lookup failed.");
 
-  if (existing.data?.id) return existing.data.id;
+  if (existing.data?.id) {
+    return {
+      id: existing.data.id,
+      status: await reopenIfClosed(existing.data.id, existing.data.status),
+    };
+  }
 
   const inserted = await client
     .from("receptionist_conversations")
@@ -130,22 +156,27 @@ async function ensureConversation(
       guest_id: guestId,
       title: guestName.slice(0, 120),
     })
-    .select("id")
+    .select("id,status")
     .single();
 
-  if (inserted.data?.id) return inserted.data.id;
+  if (inserted.data?.id) return { id: inserted.data.id, status: inserted.data.status };
+
   // A concurrent webhook may have created the same thread after our lookup.
   const raced = await client
     .from("receptionist_conversations")
-    .select("id")
+    .select("id,status")
     .eq("organization_id", organizationId)
     .eq("channel", "whatsapp")
     .eq("provider_thread_ref", sender)
     .maybeSingle();
-  if (raced.data?.id) return raced.data.id;
+  if (raced.data?.id) {
+    return {
+      id: raced.data.id,
+      status: await reopenIfClosed(raced.data.id, raced.data.status),
+    };
+  }
   throw new Error("Conversation could not be created.");
 }
-
 async function claimEvent(
   client: DbClient,
   organizationId: string,
@@ -209,6 +240,7 @@ async function processInboundMessage(args: {
   client: DbClient;
   context: Awaited<ReturnType<typeof resolveInboundTenantContext>>["context"];
   organizationId: string;
+  propertyId: string | null;
   providerPhoneNumberRef: string;
   accessToken: string;
   message: MetaMessage;
@@ -297,13 +329,14 @@ async function processInboundMessage(args: {
     }
     if (!guestId) throw new Error("Guest contact could not be saved.");
 
-    const conversationId = await ensureConversation(
+    const conversation = await ensureConversation(
       client,
       args.organizationId,
       sender,
       guestId,
       guestName,
     );
+    const conversationId = conversation.id;
 
     const savedMessage = await client
       .from("receptionist_conversation_messages")
@@ -428,37 +461,53 @@ async function processInboundMessage(args: {
       return;
     }
 
-    const history = await client
-      .from("receptionist_conversation_messages")
-      .select("role,content")
-      .eq("conversation_id", conversationId)
-      .in("role", ["user", "assistant"])
-      .order("created_at", { ascending: false })
-      .limit(12);
-    if (history.error) throw new Error("Conversation history could not be loaded.");
+    // Explicit hotel booking turns are handled deterministically. The model
+    // remains the fallback for ordinary guest enquiries and FAQs.
+    const bookingReply = conversation.status === "open" ? await handleWhatsAppBookingTurn({
+      client,
+      context: args.context,
+      organizationId: args.organizationId,
+      conversationId,
+      propertyId: args.propertyId,
+      providerEventId: message.id,
+      providerTimestamp: message.timestamp,
+      guestPhoneE164: sender,
+      text,
+    }) : null;
 
-    const messages: ModelMessage[] = [
-      { role: "system", content: buildSystemPrompt(args.context) },
-      ...(history.data ?? []).reverse().map((row: { role: "user" | "assistant"; content: string }) => ({
-        role: row.role,
-        content: row.content,
-      })),
-    ];
+    let reply = bookingReply ?? "";
+    if (bookingReply === null) {
+      const history = await client
+        .from("receptionist_conversation_messages")
+        .select("role,content")
+        .eq("conversation_id", conversationId)
+        .in("role", ["user", "assistant"])
+        .order("created_at", { ascending: false })
+        .limit(12);
+      if (history.error) throw new Error("Conversation history could not be loaded.");
 
-    let reply = "";
-    try {
-      const model = createModelRouter();
-      const result = await model.complete("conversation", {
-        messages,
-        temperature: 0.2,
-        max_output_tokens: 240,
-      });
-      reply = result.text.trim();
-    } catch {
-      reply = "Thanks for your message. I'm having trouble processing your request right now. Please try again shortly.";
-    }
-    if (!reply) {
-      reply = "Thanks for your message. Could you please tell me a little more about what you need?";
+      const messages: ModelMessage[] = [
+        { role: "system", content: buildSystemPrompt(args.context) },
+        ...(history.data ?? []).reverse().map((row: { role: "user" | "assistant"; content: string }) => ({
+          role: row.role,
+          content: row.content,
+        })),
+      ];
+
+      try {
+        const model = createModelRouter();
+        const result = await model.complete("conversation", {
+          messages,
+          temperature: 0.2,
+          max_output_tokens: 240,
+        });
+        reply = result.text.trim();
+      } catch {
+        reply = "Thanks for your message. I'm having trouble processing your request right now. Please try again shortly.";
+      }
+      if (!reply) {
+        reply = "Thanks for your message. Could you please tell me a little more about what you need?";
+      }
     }
 
     // Persist the reply intent before calling Meta. If the process dies after
@@ -587,20 +636,12 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
   if (!appSecret || !verifyToken) return json({ error: "WhatsApp webhook is not configured." }, 503);
 
-  const rawBody = new Uint8Array(await request.arrayBuffer());
-  const validSignature = await verifyMetaWebhookSignature(
-    rawBody,
-    request.headers.get("X-Hub-Signature-256"),
-    appSecret,
-  );
-  if (!validSignature) return json({ error: "Invalid webhook signature." }, 401);
-
-  let body: MetaWebhookBody;
-  try {
-    body = JSON.parse(new TextDecoder().decode(rawBody));
-  } catch {
-    return json({ error: "Invalid JSON payload." }, 400);
+  const verifiedBody = await readVerifiedMetaWebhookBody(request, appSecret);
+  if (!verifiedBody.ok) {
+    return json({ error: verifiedBody.error }, verifiedBody.status);
   }
+
+  const body = verifiedBody.body as MetaWebhookBody;
   if (body.object !== "whatsapp_business_account" || !Array.isArray(body.entry)) {
     return json({ received: true });
   }
@@ -667,6 +708,7 @@ Deno.serve(async (request: Request) => {
             client,
             context: resolved.context,
             organizationId: resolved.route.organizationId,
+            propertyId: resolved.route.propertyId,
             providerPhoneNumberRef,
             accessToken,
             message,
