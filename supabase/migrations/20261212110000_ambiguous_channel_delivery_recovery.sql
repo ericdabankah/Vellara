@@ -2,7 +2,9 @@
 -- Provider-ambiguous sends remain unknown until reconciled or explicitly resolved.
 
 alter table public.sms_outbox_resolution_events
-  add column if not exists actor_user_id uuid references auth.users(id);
+  add column if not exists actor_user_id uuid references auth.users(id),
+  add column if not exists previous_status text not null default 'unknown' check (previous_status = 'unknown'),
+  add column if not exists new_status text check (new_status in ('queued','sent'));
 
 drop function if exists public.resolve_unknown_sms_outbox(uuid,text,text,text);
 
@@ -93,9 +95,10 @@ begin
   end if;
 
   insert into public.sms_outbox_resolution_events (
-    outbox_id, organization_id, actor_user_id, action, provider_message_id, reason
+    outbox_id, organization_id, actor_user_id, action, provider_message_id, reason, previous_status, new_status
   ) values (
-    p_outbox_id, v_organization_id, p_operator_user_id, p_action, p_provider_message_id, btrim(p_reason)
+    p_outbox_id, v_organization_id, p_operator_user_id, p_action, p_provider_message_id, btrim(p_reason), 'unknown',
+    case when p_action = 'retry_authorized' then 'queued' else 'sent' end
   );
 end;
 $$;
@@ -108,6 +111,8 @@ create table if not exists public.whatsapp_outbox_resolution_events (
   message_id uuid not null references public.receptionist_conversation_messages(id) on delete cascade,
   organization_id uuid not null references public.organizations(id) on delete cascade,
   actor_user_id uuid not null references auth.users(id),
+  previous_status text not null default 'unknown' check (previous_status = 'unknown'),
+  new_status text not null check (new_status in ('queued','sent')),
   action text not null check (action in ('retry_authorized','provider_reference_recovered')),
   provider_message_id text,
   reason text not null check (char_length(btrim(reason)) between 8 and 1000),
@@ -248,9 +253,10 @@ begin
   end if;
 
   insert into public.whatsapp_outbox_resolution_events (
-    message_id, organization_id, actor_user_id, action, provider_message_id, reason
+    message_id, organization_id, actor_user_id, action, provider_message_id, reason, previous_status, new_status
   ) values (
-    p_message_id, v_organization_id, p_operator_user_id, p_action, p_provider_message_id, btrim(p_reason)
+    p_message_id, v_organization_id, p_operator_user_id, p_action, p_provider_message_id, btrim(p_reason), 'unknown',
+    case when p_action = 'retry_authorized' then 'queued' else 'sent' end
   );
 end;
 $$;
