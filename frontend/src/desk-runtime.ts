@@ -57,8 +57,6 @@ if (!root) {
   const motionStyles = document.createElement("style");
   motionStyles.textContent = `
     .vellara-delivery-rail-button { position:relative; cursor:pointer; }
-    .vellara-logout-rail-button { margin-top:auto !important; position:relative; cursor:pointer; }
-    .vellara-logout-rail-button:disabled { opacity:.55; cursor:wait; }
     .vellara-delivery-rail-button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
     .vellara-command-nav > button { position:relative; border-radius:9px; padding-left:10px !important; padding-right:10px !important; cursor:pointer; transform:translateY(0); transition:color 180ms ease, background-color 180ms ease, transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, border-color 180ms ease; }
     .vellara-command-nav > button:hover { color:#F0B43D !important; background:rgba(224,169,59,.12); transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.12); border-bottom-color:#E0A93B !important; }
@@ -1209,27 +1207,6 @@ document.head.append(propertyFormThemeStyles);
     if (settingsButton) primaryRail.insertBefore(railButton, settingsButton);
     else primaryRail.append(railButton);
   }
-  if (primaryRail && !primaryRail.querySelector('[data-vellara-logout-rail="true"]')) {
-    const logoutButton = document.createElement("button");
-    logoutButton.type = "button";
-    logoutButton.dataset.vellaraLogoutRail = "true";
-    logoutButton.className = "vellara-logout-rail-button";
-    logoutButton.setAttribute("aria-label", "Log out");
-    logoutButton.dataset.vTooltip = "Log out";
-    logoutButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4.5A1.5 1.5 0 0 0 3 4.5v11A1.5 1.5 0 0 0 4.5 17H8"/><path d="M12 6l4 4-4 4M7 10h9"/></svg>';
-    logoutButton.addEventListener("click", async () => {
-      if (!db || logoutButton.disabled) return;
-      logoutButton.disabled = true;
-      try {
-        const { error } = await db.auth.signOut();
-        if (error) throw error;
-      } catch (error) {
-        logoutButton.disabled = false;
-        showConnectionError(error);
-      }
-    });
-    primaryRail.append(logoutButton);
-  }
   if (commandNav) {
     commandNav.classList.add("vellara-command-nav");
     // Front Desk is one destination. Check-in, Check-out and Receipts live inside it.
@@ -1290,26 +1267,101 @@ document.head.append(propertyFormThemeStyles);
 
   const staffBar = document.querySelector<HTMLElement>(".tr");
   if (staffBar && !staffBar.querySelector("[data-vellara-staff-profile]")) {
+    const profileStyles = document.createElement("style");
+    profileStyles.textContent = `
+      .vellara-account-wrap{position:relative;display:inline-flex;align-items:center}
+      .vellara-account-trigger{display:inline-flex;align-items:center;gap:9px;min-height:40px;max-width:230px;padding:5px 12px 5px 6px;border:1px solid rgba(214,176,106,.28);border-radius:999px;background:rgba(255,255,255,.12);color:var(--tx);cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+      .vellara-account-trigger:hover,.vellara-account-trigger[aria-expanded=true]{background:var(--glow);border-color:rgba(168,129,47,.48);transform:translateY(-1px)}
+      .vellara-account-avatar{width:29px;height:29px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#F0D9A4,#A8761F);color:#17130A;font-size:11px;font-weight:800;overflow:hidden;flex:none}
+      .vellara-account-name{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:700}
+      .vellara-account-chevron{width:13px;height:13px;opacity:.65;flex:none}
+      .vellara-account-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:10020;width:min(260px,calc(100vw - 32px));padding:9px;border:1px solid var(--line);border-radius:18px;background:var(--s1);backdrop-filter:blur(24px);box-shadow:0 22px 55px -22px rgba(0,0,0,.38)}
+      .vellara-account-menu[hidden]{display:none!important}
+      .vellara-account-meta{padding:9px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:7px;min-width:0}
+      .vellara-account-meta strong{display:block;font-size:12px;color:var(--tx);overflow-wrap:anywhere}
+      .vellara-account-meta small{display:block;margin-top:4px;color:var(--mut);font-size:11px;overflow-wrap:anywhere}
+      .vellara-account-logout{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 11px;border:0;border-radius:11px;background:transparent;color:var(--tx);font:600 12px/1.2 Manrope,system-ui,sans-serif;text-align:left;cursor:pointer}
+      .vellara-account-logout:hover{background:rgba(168,74,54,.09);color:#A84434}
+      .vellara-account-logout:disabled{opacity:.55;cursor:wait}
+      .vellara-account-logout svg{width:16px;height:16px;flex:none}
+      @media(max-width:600px){.vellara-account-name{max-width:95px}.vellara-account-trigger{gap:6px;padding-right:8px}}
+    `;
+    document.head.append(profileStyles);
+
     const profile = document.createElement("div");
     profile.dataset.vellaraStaffProfile = "true";
-    profile.style.cssText = "display:flex;align-items:center;gap:9px;padding:5px 11px 5px 6px;border:1px solid rgba(214,176,106,.2);border-radius:999px;background:rgba(255,255,255,.035);min-height:38px;max-width:210px";
+    profile.className = "vellara-account-wrap";
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "vellara-account-trigger";
+    trigger.setAttribute("aria-haspopup", "menu");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("aria-label", "Open account menu");
     const avatar = document.createElement("span");
-    avatar.style.cssText = "width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#F0D9A4,#A8761F);color:#17130A;font-size:11px;font-weight:800;overflow:hidden;flex:none";
+    avatar.className = "vellara-account-avatar";
+    avatar.textContent = "•";
     const label = document.createElement("span");
-    label.style.cssText = "font-size:11px;font-weight:650;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px";
+    label.className = "vellara-account-name";
     label.textContent = "Staff";
-    profile.append(avatar,label);
+    const chevron = document.createElement("span");
+    chevron.className = "vellara-account-chevron";
+    chevron.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>';
+    trigger.append(avatar,label,chevron);
+
+    const menu = document.createElement("div");
+    menu.className = "vellara-account-menu";
+    menu.setAttribute("role","menu");
+    menu.hidden = true;
+    const accountMeta = document.createElement("div");
+    accountMeta.className = "vellara-account-meta";
+    const accountName = document.createElement("strong");
+    accountName.textContent = "Signed in";
+    const accountEmail = document.createElement("small");
+    accountMeta.append(accountName,accountEmail);
+    const logout = document.createElement("button");
+    logout.type = "button";
+    logout.className = "vellara-account-logout";
+    logout.setAttribute("role","menuitem");
+    logout.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H4.5A1.5 1.5 0 0 0 3 4.5v11A1.5 1.5 0 0 0 4.5 17H8"/><path d="m12 6 4 4-4 4M7 10h9"/></svg><span>Log out</span>';
+    menu.append(accountMeta,logout);
+    profile.append(trigger,menu);
     staffBar.append(profile);
+
+    const closeMenu = () => { menu.hidden = true; trigger.setAttribute("aria-expanded","false"); };
+    trigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      menu.hidden = !menu.hidden;
+      trigger.setAttribute("aria-expanded",String(!menu.hidden));
+    });
+    menu.addEventListener("click", event => event.stopPropagation());
+    document.addEventListener("click", closeMenu);
+    document.addEventListener("keydown", event => { if ((event as KeyboardEvent).key === "Escape") { closeMenu(); trigger.focus(); } });
+    logout.addEventListener("click", async () => {
+      if (!db || logout.disabled) return;
+      logout.disabled = true;
+      logout.querySelector("span")!.textContent = "Signing out…";
+      try {
+        const { error } = await db.auth.signOut();
+        if (error) throw error;
+      } catch (error) {
+        logout.disabled = false;
+        logout.querySelector("span")!.textContent = "Log out";
+        showConnectionError(error);
+      }
+    });
+
     void supabase?.auth.getUser().then(({data}) => {
       const user = data.user;
-      if (!user) { label.textContent = "Sign in"; avatar.textContent = "•"; return; }
+      if (!user) { label.textContent = "Sign in"; accountName.textContent = "No active session"; avatar.textContent = "•"; return; }
       const metadata = user.user_metadata || {};
-      const displayName = String(metadata.full_name || metadata.name || user.email?.split("@")[0] || "Staff");
+      const displayName = String(metadata.full_name || metadata.name || metadata.business_name || user.email?.split("@")[0] || "Staff");
       label.textContent = displayName;
+      accountName.textContent = displayName;
+      accountEmail.textContent = String(user.email || "");
       avatar.textContent = displayName.trim().split(/\s+/).slice(0,2).map((part:string)=>part[0]||"").join("").toUpperCase();
       const photo = String(metadata.avatar_url || metadata.picture || "");
       if (photo.startsWith("https://")) { const image=document.createElement("img");image.src=photo;image.alt="";image.referrerPolicy="no-referrer";image.style.cssText="width:100%;height:100%;object-fit:cover";avatar.replaceChildren(image); }
-      profile.setAttribute("aria-label","Signed in as "+displayName);
+      trigger.setAttribute("aria-label","Account menu for "+displayName);
     }).catch(()=>{label.textContent="Staff";});
   }
 
@@ -3054,72 +3106,153 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const style = document.createElement("style");
       style.id = styleId;
       style.textContent = `
-        .vellara-delivery-review{display:grid;gap:16px}
-        .vellara-delivery-review-grid{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(0,1.2fr);gap:16px;align-items:start}
-        .vellara-delivery-list,.vellara-delivery-detail{border:1px solid var(--line);border-radius:16px;background:var(--s0);overflow:hidden;min-width:0}
-        .vellara-delivery-list-head,.vellara-delivery-detail-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
-        .vellara-delivery-item{display:grid;width:100%;text-align:left;gap:6px;padding:15px 17px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--tx);cursor:pointer;transition:background .18s ease}
+        .vellara-delivery-review{display:grid;gap:18px;max-width:1380px;margin:0 auto}
+        .vellara-delivery-review .vellara-workspace-head{align-items:flex-end;margin-bottom:0}
+        .vellara-delivery-review .vellara-workspace-title{font-size:clamp(32px,3.4vw,42px);letter-spacing:-.025em}
+        .vellara-delivery-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+        .vellara-delivery-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+        .vellara-delivery-metric{position:relative;min-width:0;padding:17px 19px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,var(--s1),var(--s0));box-shadow:var(--sh);overflow:hidden}
+        .vellara-delivery-metric:before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 4px 4px 0;background:var(--g2)}
+        .vellara-delivery-metric small{display:block;color:var(--mut);font-size:10px;font-weight:750;letter-spacing:.13em;text-transform:uppercase}
+        .vellara-delivery-metric strong{display:block;margin-top:6px;font:400 34px/1.05 var(--serif,Georgia,serif);color:var(--tx)}
+        .vellara-delivery-metric span{display:block;margin-top:4px;color:var(--mut);font-size:11px}
+        .vellara-delivery-safety{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border:1px solid rgba(185,139,58,.3);border-radius:13px;background:rgba(185,139,58,.075);color:var(--mut);font-size:11.5px;line-height:1.55}
+        .vellara-delivery-safety svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--gold)}
+        .vellara-delivery-tabs{display:inline-flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--s0)}
+        .vellara-delivery-tabs button{min-height:34px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--mut);font:650 11px/1.2 Manrope,system-ui,sans-serif;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+        .vellara-delivery-tabs button:hover{color:var(--tx);background:var(--glow)}
+        .vellara-delivery-tabs button[aria-pressed=true]{background:var(--ink);color:var(--g1);box-shadow:0 4px 12px rgba(0,0,0,.12)}
+        .vellara-delivery-review-grid{display:grid;grid-template-columns:minmax(290px,.92fr) minmax(0,1.35fr);gap:16px;align-items:start}
+        .vellara-delivery-list,.vellara-delivery-detail{min-width:0;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,var(--s1),var(--s0));box-shadow:var(--sh);overflow:hidden}
+        .vellara-delivery-list-head,.vellara-delivery-detail-head{min-height:58px;padding:15px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+        .vellara-delivery-list-head strong,.vellara-delivery-detail-head strong{font-size:12px;font-weight:750;letter-spacing:.02em}
+        .vellara-delivery-item{display:grid;width:100%;text-align:left;gap:7px;padding:16px 18px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--tx);cursor:pointer;transition:background .18s ease,box-shadow .18s ease}
+        .vellara-delivery-item:last-child{border-bottom:0}
         .vellara-delivery-item:hover,.vellara-delivery-item.is-active{background:var(--glow)}
-        .vellara-delivery-item strong{font-size:13px}.vellara-delivery-item small{font-size:11px;color:var(--mut)}
-        .vellara-delivery-pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:3px 9px;font-size:10px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+        .vellara-delivery-item.is-active{box-shadow:inset 3px 0 var(--g2)}
+        .vellara-delivery-item strong{font-size:12px;font-weight:700;overflow-wrap:anywhere}
+        .vellara-delivery-item small{font-size:10.5px;color:var(--mut)}
+        .vellara-delivery-pill{display:inline-flex;align-items:center;width:max-content;border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);background:var(--glow)}
         .vellara-delivery-form{padding:18px;display:grid;gap:12px}
-        .vellara-delivery-form label{display:grid;gap:6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
-        .vellara-delivery-form input,.vellara-delivery-form select,.vellara-delivery-form textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:var(--s1);color:var(--tx);font:inherit;font-size:13px;min-width:0}
+        .vellara-delivery-form label{display:grid;gap:6px;font-size:10px;font-weight:750;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+        .vellara-delivery-form input,.vellara-delivery-form select,.vellara-delivery-form textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:var(--s1);color:var(--tx);font:inherit;font-size:12px;min-width:0}
         .vellara-delivery-form textarea{min-height:92px;resize:vertical}
-        .vellara-delivery-warning{padding:12px 14px;border:1px solid rgba(185,139,58,.35);border-radius:12px;background:var(--glow);font-size:12px;color:var(--tx);line-height:1.55}
-        .vellara-delivery-empty{padding:28px 18px;color:var(--mut);font-size:13px;line-height:1.6;text-align:center}
-        .vellara-delivery-preview{padding:14px;border-radius:12px;background:var(--s1);border:1px solid var(--line);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-        @media(max-width:780px){.vellara-delivery-review-grid{grid-template-columns:1fr}}
+        .vellara-delivery-warning{padding:11px 13px;border:1px solid rgba(185,139,58,.28);border-radius:12px;background:rgba(185,139,58,.07);font-size:11px;color:var(--mut);line-height:1.55}
+        .vellara-delivery-empty{padding:34px 22px;color:var(--mut);font-size:12px;line-height:1.65;text-align:center}
+        .vellara-delivery-empty strong{display:block;margin-bottom:5px;color:var(--tx);font-size:13px}
+        .vellara-delivery-preview{margin:16px 18px 0;padding:15px;border-radius:13px;background:var(--s1);border:1px solid var(--line);font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+        .vellara-delivery-detail .vellara-delivery-form{padding-top:14px}
+        @media(max-width:850px){.vellara-delivery-review-grid{grid-template-columns:1fr}}
+        @media(max-width:680px){.vellara-delivery-metrics{grid-template-columns:1fr}.vellara-delivery-toolbar{align-items:flex-start}.vellara-delivery-tabs{max-width:100%;overflow:auto}.vellara-delivery-tabs button{padding:0 12px}.vellara-delivery-review .vellara-workspace-head{align-items:flex-start;flex-direction:column}}
       `;
       document.head.append(style);
     }
 
+    const reviewRoot = el("div", undefined, "vellara-delivery-review");
     const header = el("div", undefined, "vellara-workspace-head");
     const title = el("div");
     title.append(
       el("div", "OPERATIONS CONTROL", "vellara-workspace-kicker"),
       el("h1", "Delivery review", "vellara-workspace-title"),
-      el("p", "Resolve uncertain SMS and WhatsApp sends only after checking the provider record.", "vellara-workspace-subtitle"),
+      el("p", "Review uncertain message outcomes before taking action.", "vellara-workspace-subtitle"),
     );
     const refresh = el("button", "Refresh queue", "vellara-desk-action secondary") as HTMLButtonElement;
     refresh.type = "button";
     header.append(title, refresh);
 
-    const warning = el("div", "A retry can send a customer a duplicate message if the provider accepted the original. Confirm non-acceptance in the provider account before authorizing any retry. If you find the original provider reference, record it instead.", "vellara-delivery-warning");
+    const metrics = el("div", undefined, "vellara-delivery-metrics");
+    const metric = (label: string, value: string, note: string) => {
+      const card = el("div", undefined, "vellara-delivery-metric");
+      card.append(el("small", label), el("strong", value), el("span", note));
+      return card;
+    };
+    metrics.append(
+      metric("Open reviews", "0", "Items needing a decision"),
+      metric("SMS outcomes", "0", "Uncertain provider responses"),
+      metric("WhatsApp outcomes", "0", "Replies with unknown status"),
+    );
+
+    const toolbar = el("div", undefined, "vellara-delivery-toolbar");
+    const tabs = el("div", undefined, "vellara-delivery-tabs");
+    tabs.setAttribute("role","group");
+    tabs.setAttribute("aria-label","Filter delivery queue");
+    const filterOptions = [["all","All"],["sms","SMS"],["whatsapp","WhatsApp"]];
+    let activeFilter = "all";
+    const filterButtons = new Map<string,HTMLButtonElement>();
+    filterOptions.forEach(([value,label]) => {
+      const button = el("button",label) as HTMLButtonElement;
+      button.type = "button";
+      button.setAttribute("aria-pressed",String(value===activeFilter));
+      button.addEventListener("click",() => {
+        activeFilter = value;
+        filterButtons.forEach((candidate,key)=>candidate.setAttribute("aria-pressed",String(key===activeFilter)));
+        const matching = visibleItems();
+        if (!matching.some(item=>item.target_id===selectedId)) selectedId = String(matching[0]?.target_id || "");
+        renderList();
+        const selected = matching.find(item=>item.target_id===selectedId);
+        if (selected) renderDetail(selected);
+      });
+      filterButtons.set(value,button);
+      tabs.append(button);
+    });
+    const safety = el("div",undefined,"vellara-delivery-safety");
+    safety.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5 17 15H3L10 2.5Z"/><path d="M10 7v3.5m0 2.2v.1"/></svg><span>Before authorizing a retry, confirm the provider did not accept the original send. This prevents duplicate messages.</span>';
+    toolbar.append(tabs,safety);
+
     const layout = el("div", undefined, "vellara-delivery-review-grid");
     const listPanel = el("section", undefined, "vellara-delivery-list");
     const listHead = el("div", undefined, "vellara-delivery-list-head");
-    listHead.append(el("strong", "Needs review"), el("span", "Loading…", "vellara-delivery-pill"));
+    const listTitle = el("strong","Needs review");
+    const listCount = el("span","Loading…","vellara-delivery-pill");
+    listHead.append(listTitle,listCount);
     const list = el("div");
-    listPanel.append(listHead, list);
+    listPanel.append(listHead,list);
     const detail = el("section", undefined, "vellara-delivery-detail");
-    detail.append(el("div", "Select an item to inspect its delivery state.", "vellara-delivery-empty"));
-    layout.append(listPanel, detail);
-    tabWorkspace.replaceChildren(header, warning, layout);
+    detail.append(el("div", "Select a delivery to inspect its provider outcome and review history.", "vellara-delivery-empty"));
+    layout.append(listPanel,detail);
+    reviewRoot.append(header,metrics,toolbar,layout);
+    tabWorkspace.replaceChildren(reviewRoot);
 
     let items: Row[] = [];
     let selectedId = "";
     let loading = false;
 
+    const visibleItems = () => items.filter(item => activeFilter === "all" || String(item.channel || "").toLowerCase() === activeFilter);
+    const renderMetrics = () => {
+      const smsCount = items.filter(item=>String(item.channel||"").toLowerCase()==="sms").length;
+      const whatsappCount = items.filter(item=>String(item.channel||"").toLowerCase()==="whatsapp").length;
+      const values = [String(items.length),String(smsCount),String(whatsappCount)];
+      Array.from(metrics.children).forEach((node,index)=>{const number=node.querySelector("strong");if(number)number.textContent=values[index];});
+    };
+
     const renderList = () => {
+      const filtered = visibleItems();
       list.replaceChildren();
-      listHead.lastElementChild!.textContent = String(items.length) + " open";
-      if (!items.length) {
-        list.append(el("div", "No ambiguous deliveries are waiting for review. This queue only includes SMS sends without a provider reference and WhatsApp replies with an unknown outcome.", "vellara-delivery-empty"));
-        detail.replaceChildren(el("div", "Nothing needs manual resolution.", "vellara-delivery-empty"));
+      listCount.textContent = String(filtered.length) + " open";
+      if (!filtered.length) {
+        const empty = el("div",undefined,"vellara-delivery-empty");
+        const heading = el("strong",activeFilter==="all"?"Queue is clear":activeFilter==="sms"?"No SMS reviews":"No WhatsApp reviews");
+        const message = activeFilter==="all"
+          ? "No ambiguous deliveries are waiting for manual resolution."
+          : "There are no open " + activeFilter.toUpperCase() + " delivery outcomes.";
+        empty.append(heading,document.createTextNode(message));
+        list.append(empty);
+        detail.replaceChildren(el("div",undefined,"vellara-delivery-empty"));
+        const detailEmpty = detail.firstElementChild!;
+        detailEmpty.append(el("strong","Nothing needs your attention"),document.createTextNode("When a provider outcome is uncertain, the delivery will appear here for a safe review."));
         return;
       }
-      items.forEach(item => {
-        const button = el("button", undefined, "vellara-delivery-item") as HTMLButtonElement;
+      filtered.forEach(item => {
+        const button = el("button",undefined,"vellara-delivery-item") as HTMLButtonElement;
         button.type = "button";
         if (item.target_id === selectedId) button.classList.add("is-active");
         button.append(
-          el("span", String(item.channel || "message").toUpperCase(), "vellara-delivery-pill"),
-          el("strong", String(item.guest_name || "Guest") + " · " + String(item.recipient || "Recipient unavailable")),
-          el("small", formatDate(item.created_at) + " · " + String(item.provider_code || "provider")),
+          el("span",String(item.channel||"message").toUpperCase(),"vellara-delivery-pill"),
+          el("strong",String(item.guest_name||"Guest")+" · "+String(item.recipient||"Recipient unavailable")),
+          el("small",formatDate(item.created_at)+" · "+String(item.provider_code||"provider")),
         );
-        button.addEventListener("click", () => {
-          selectedId = String(item.target_id);
+        button.addEventListener("click",()=>{
+          selectedId=String(item.target_id);
           renderList();
           renderDetail(item);
         });
@@ -3129,110 +3262,89 @@ const openRoomForm = (preferredPropertyId?:string) => {
 
     const renderDetail = (item: Row) => {
       detail.replaceChildren();
-      const detailHead = el("div", undefined, "vellara-delivery-detail-head");
+      const detailHead = el("div",undefined,"vellara-delivery-detail-head");
       const copy = el("div");
-      copy.append(el("strong", String(item.channel || "Message").toUpperCase() + " delivery"), el("div", String(item.guest_name || "Guest") + " · " + String(item.recipient || "Recipient unavailable"), "vellara-workspace-subtitle"));
-      detailHead.append(copy, el("span", "UNKNOWN", "vellara-delivery-pill"));
-      const preview = el("div", String(item.message_preview || "Message content unavailable."), "vellara-delivery-preview");
-      const form = el("form", undefined, "vellara-delivery-form");
-      const actionLabel = el("label", "Resolution action");
+      copy.append(el("strong",String(item.channel||"Message").toUpperCase()+" delivery"),el("div",String(item.guest_name||"Guest")+" · "+String(item.recipient||"Recipient unavailable"),"vellara-workspace-subtitle"));
+      detailHead.append(copy,el("span","UNKNOWN","vellara-delivery-pill"));
+      const preview = el("div",String(item.message_preview||"Message content unavailable."),"vellara-delivery-preview");
+      const form = el("form",undefined,"vellara-delivery-form");
+      const actionLabel = el("label","Resolution action");
       const action = el("select") as HTMLSelectElement;
       action.innerHTML = item.provider_message_id
         ? '<option value="provider_reference_recovered">Confirm existing provider reference</option>'
         : '<option value="retry_authorized">Authorize one retry</option><option value="provider_reference_recovered">Record recovered provider reference</option>';
       actionLabel.append(action);
-      const referenceLabel = el("label", "Provider message reference");
+      const referenceLabel = el("label","Provider message reference");
       const reference = el("input") as HTMLInputElement;
-      reference.type = "text";
-      reference.maxLength = 255;
-      reference.placeholder = "Paste the real provider message/campaign ID";
+      reference.type="text";reference.maxLength=255;reference.placeholder="Paste the real provider message/campaign ID";
       referenceLabel.append(reference);
-      const reasonLabel = el("label", "Review reason");
+      const reasonLabel = el("label","Review reason");
       const reason = el("textarea") as HTMLTextAreaElement;
-      reason.required = true;
-      reason.minLength = 8;
-      reason.maxLength = 1000;
-      reason.placeholder = "Record what you checked in Meta or MNotify and why this action is safe.";
+      reason.required=true;reason.minLength=8;reason.maxLength=1000;
+      reason.placeholder="Record what you checked in the provider account and why this action is safe.";
       reasonLabel.append(reason);
-      const guidance = el("div", "For a retry, first verify in the provider dashboard that the original request was not accepted. For reference recovery, use the exact provider ID from the provider record. This action is recorded against your signed-in account.", "vellara-delivery-warning");
-      const submit = el("button", "Save reviewed decision", "vellara-desk-action primary") as HTMLButtonElement;
-      submit.type = "submit";
+      const guidance = el("div","For a retry, first verify in the provider dashboard that the original request was not accepted. For reference recovery, use the exact provider ID from the provider record. This action is recorded against your signed-in account.","vellara-delivery-warning");
+      const submit = el("button","Save reviewed decision","vellara-desk-action primary") as HTMLButtonElement;
+      submit.type="submit";
       const sync = () => {
-        const needsReference = action.value === "provider_reference_recovered";
-        referenceLabel.hidden = !needsReference;
-        reference.required = needsReference;
-        reference.value = needsReference ? String(item.provider_message_id || "") : "";
+        const needsReference=action.value==="provider_reference_recovered";
+        referenceLabel.hidden=!needsReference;
+        reference.required=needsReference;
+        reference.value=needsReference?String(item.provider_message_id||""):"";
       };
-      action.addEventListener("change", sync);
-      sync();
-      form.append(actionLabel, referenceLabel, reasonLabel, guidance, submit);
-      form.addEventListener("submit", async event => {
+      action.addEventListener("change",sync);sync();
+      form.append(actionLabel,referenceLabel,reasonLabel,guidance,submit);
+      form.addEventListener("submit",async event=>{
         event.preventDefault();
-        const selectedAction = action.value;
-        const reviewReason = reason.value.trim();
-        const providerId = reference.value.trim();
-        if (reviewReason.length < 8) { reason.focus(); return; }
-        if (selectedAction === "provider_reference_recovered" && !providerId) { reference.focus(); return; }
-        const confirmation = selectedAction === "retry_authorized"
-          ? "Have you checked the provider account and confirmed the original send was NOT accepted? Authorizing this may send the message once."
-          : "Have you verified this exact provider reference belongs to the original message? This will mark the send accepted without resending.";
-        if (!window.confirm(confirmation)) return;
-        submit.disabled = true;
-        submit.textContent = "Saving decision…";
-        try {
-          const result = await db.functions.invoke("engine-delivery-recovery", {
-            body: {
-              channel: item.channel,
-              target_id: item.target_id,
-              action: selectedAction,
-              reason: reviewReason,
-              ...(selectedAction === "provider_reference_recovered" ? { provider_message_id: providerId } : {}),
-            },
-          });
-          if (result.error || !result.data?.resolved) throw new Error(result.data?.error || result.error?.message || "The recovery decision could not be saved.");
-          detail.replaceChildren(el("div", selectedAction === "retry_authorized"
-            ? "Retry authorization saved. The durable worker will process the existing message intent. No second assistant reply was created."
-            : "Provider reference recorded. The original send is marked accepted and will not be resent.", "vellara-delivery-empty"));
+        const selectedAction=action.value,reviewReason=reason.value.trim(),providerId=reference.value.trim();
+        if(reviewReason.length<8){reason.focus();return;}
+        if(selectedAction==="provider_reference_recovered"&&!providerId){reference.focus();return;}
+        const confirmation=selectedAction==="retry_authorized"
+          ?"Have you checked the provider account and confirmed the original send was NOT accepted? Authorizing this may send the message once."
+          :"Have you verified this exact provider reference belongs to the original message? This will mark the send accepted without resending.";
+        if(!window.confirm(confirmation))return;
+        submit.disabled=true;submit.textContent="Saving decision…";
+        try{
+          const result=await db.functions.invoke("engine-delivery-recovery",{body:{
+            channel:item.channel,target_id:item.target_id,action:selectedAction,reason:reviewReason,
+            ...(selectedAction==="provider_reference_recovered"?{provider_message_id:providerId}:{})
+          }});
+          if(result.error||!result.data?.resolved)throw new Error(result.data?.error||result.error?.message||"The recovery decision could not be saved.");
+          detail.replaceChildren(el("div",selectedAction==="retry_authorized"
+            ?"Retry authorization saved. The durable worker will process the existing message intent. No second assistant reply was created."
+            :"Provider reference recorded. The original send is marked accepted and will not be resent.","vellara-delivery-empty"));
           await load();
-        } catch (error) {
-          window.alert(error instanceof Error ? error.message : "Delivery recovery failed.");
-          submit.disabled = false;
-          submit.textContent = "Save reviewed decision";
+        }catch(error){
+          window.alert(error instanceof Error?error.message:"Delivery recovery failed.");
+          submit.disabled=false;submit.textContent="Save reviewed decision";
         }
       });
-      detail.append(detailHead, el("div", "MESSAGE", "vellara-workspace-kicker"), preview, form);
+      detail.append(detailHead,el("div","MESSAGE","vellara-workspace-kicker"),preview,form);
     };
 
     const load = async () => {
-      if (loading) return;
-      loading = true;
-      refresh.disabled = true;
-      refresh.textContent = "Refreshing…";
-      list.replaceChildren(el("div", "Loading review queue…", "vellara-delivery-empty"));
-      try {
-        if (!activeOrgId) throw new Error("Select a business workspace first.");
-        const result = await db.functions.invoke("engine-delivery-recovery-queue", {
-          body: { organization_id: activeOrgId },
-        });
-        if (result.error || !Array.isArray(result.data?.items)) {
-          throw new Error(result.data?.error || result.error?.message || "The delivery review queue could not be loaded.");
-        }
-        items = result.data.items as Row[];
-        if (!items.some(item => item.target_id === selectedId)) selectedId = String(items[0]?.target_id || "");
+      if(loading)return;
+      loading=true;refresh.disabled=true;refresh.textContent="Refreshing…";
+      list.replaceChildren(el("div","Loading review queue…","vellara-delivery-empty"));
+      try{
+        if(!activeOrgId)throw new Error("Select a business workspace first.");
+        const result=await db.functions.invoke("engine-delivery-recovery-queue",{body:{organization_id:activeOrgId}});
+        if(result.error||!Array.isArray(result.data?.items))throw new Error(result.data?.error||result.error?.message||"The delivery review queue could not be loaded.");
+        items=result.data.items as Row[];
+        renderMetrics();
+        if(!visibleItems().some(item=>item.target_id===selectedId))selectedId=String(visibleItems()[0]?.target_id||"");
         renderList();
-        const selected = items.find(item => item.target_id === selectedId);
-        if (selected) renderDetail(selected);
-      } catch (error) {
-        list.replaceChildren(el("div", error instanceof Error ? error.message : "Delivery review is unavailable.", "vellara-delivery-empty"));
-        listHead.lastElementChild!.textContent = "Unavailable";
-        detail.replaceChildren(el("div", "Check your workspace access and confirm the delivery recovery functions have been deployed.", "vellara-delivery-empty"));
-      } finally {
-        loading = false;
-        refresh.disabled = false;
-        refresh.textContent = "Refresh queue";
+        const selected=visibleItems().find(item=>item.target_id===selectedId);
+        if(selected)renderDetail(selected);
+      }catch(error){
+        list.replaceChildren(el("div",error instanceof Error?error.message:"Delivery review is unavailable.","vellara-delivery-empty"));
+        listCount.textContent="Unavailable";
+        detail.replaceChildren(el("div","Check your workspace access and confirm the delivery recovery functions have been deployed.","vellara-delivery-empty"));
+      }finally{
+        loading=false;refresh.disabled=false;refresh.textContent="Refresh queue";
       }
     };
-    refresh.addEventListener("click", () => void load());
+    refresh.addEventListener("click",()=>void load());
     await load();
   };
 
