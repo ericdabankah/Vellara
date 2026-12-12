@@ -69,11 +69,14 @@ Deno.serve(async (req: Request) => {
     const query = typeof payload?.query === "string" ? payload.query.trim() : "";
     const propertyId = payload?.property_id || null;
     const requestedConversationId = payload?.conversation_id || null;
-    const action = payload?.action === "record_turn" ? "record_turn" : "reply";
+    const action = ["record_turn", "history"].includes(payload?.action) ? payload.action : "reply";
     const responseMode = payload?.response_mode === "voice" ? "voice" : "text";
 
     if (typeof organizationId !== "string" || !uuidPattern.test(organizationId)) {
       return respond(400, { error: "A valid organization_id is required." }, origin);
+    }
+    if (action === "history" && !requestedConversationId) {
+      return respond(400, { error: "conversation_id is required to load conversation history." }, origin);
     }
     if (action === "reply" && (query.length < 2 || query.length > 500)) {
       return respond(400, { error: "Questions must be between 2 and 500 characters." }, origin);
@@ -125,6 +128,28 @@ Deno.serve(async (req: Request) => {
         .single();
       if (createError) throw createError;
       conversationId = created.id;
+    }
+
+    if (action === "history") {
+      const { data: history, error: historyError } = await client
+        .from("receptionist_conversation_messages")
+        .select("id,role,content,created_at")
+        .eq("conversation_id", conversationId)
+        .eq("organization_id", organizationId)
+        .in("role", ["user", "assistant"])
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .limit(100);
+      if (historyError) throw historyError;
+      return respond(200, {
+        ok: true,
+        conversation_id: conversationId,
+        messages: (history || []).map((item: any) => ({
+          role: item.role,
+          content: String(item.content || "").slice(0, 5000),
+          created_at: item.created_at
+        }))
+      }, origin);
     }
 
     if (action === "record_turn") {

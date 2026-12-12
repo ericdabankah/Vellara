@@ -104,6 +104,22 @@ const adapter = {
         return { ok: false, why: message(error, "Booking options could not be loaded.") };
       }
     },
+    async getHistory(conversationId: string): Promise<Result<{ messages: Row[]; conversation_id: string }>> {
+      try {
+        const ctx = await workspace();
+        if (!conversationId) throw new Error("A conversation is required to load history.");
+        const { data, error } = await db.functions.invoke("receptionist-ai-reply", {
+          body: { action: "history", organization_id: ctx.orgId, conversation_id: conversationId }
+        });
+        if (error) throw error;
+        if (!data?.ok || !Array.isArray(data.messages)) {
+          throw new Error(String(data?.error || "Conversation history could not be loaded."));
+        }
+        return { ok: true, conversation_id: String(data.conversation_id), messages: data.messages };
+      } catch (error) {
+        return { ok: false, why: message(error, "Conversation history could not be loaded.") };
+      }
+    },
     async recordTurn(userMessage: string, assistantMessage: string, conversationId: string | null = null): Promise<Result<{ conversation_id: string }>> {
       try {
         const ctx = await workspace();
