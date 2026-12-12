@@ -1505,7 +1505,7 @@ document.head.append(propertyFormThemeStyles);
     const total=rooms.length,occupiedCount=occupied.size;
     const unavailable=rooms.filter((r)=>["maintenance","out_of_service"].includes(String(r.status||"").toLowerCase())).length;
     const available=Math.max(0,total-occupiedCount-unavailable);
-    const arrivals=reservations.filter((r)=>r.arrival_date===dateKey&&!["cancelled","canceled","no_show"].includes(String(r.status||"").toLowerCase()));
+    const arrivals=reservations.filter((r)=>r.arrival_date===dateKey&&!["canceled","no_show"].includes(String(r.status||"").toLowerCase()));
     const call=recentCalls[0];
     const section=(heading:string,value:string,detail:string)=>{
       const cell=el("div",undefined,"min-width:0;flex:1;padding:4px 24px;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box");
@@ -3720,7 +3720,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const pageProperties=allPropertyRows.map(property=>{
         const roomsForProperty=allRoomRows.filter(room=>room.property_id===property.id);
         const propertyReservations=allReservationRows.filter(row=>row.property_id===property.id||roomsForProperty.some(room=>room.id===row.room_id));
-        const occupancyForDay=(date:string)=>roomsForProperty.filter(room=>propertyReservations.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=date&&String(row.departure_date||"")>date)).length;
+        const occupancyForDay=(date:string)=>roomsForProperty.filter(room=>propertyReservations.some(row=>row.room_id===room.id&&["confirmed","checked_in"].includes(String(row.status||"").toLowerCase())&&String(row.arrival_date||"")<=date&&String(row.departure_date||"")>date)).length;
         const occupancy=roomsForProperty.length?Math.round(occupancyForDay(todayDate)/roomsForProperty.length*100):0;
         const address=[property.city,property.region].filter(Boolean).join(" · ")||property.address_line_1||"Address not recorded";
         const trend=days.map(day=>roomsForProperty.length?Math.round(occupancyForDay(day.date)/roomsForProperty.length*10):0);
@@ -3734,7 +3734,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const avgPickup=pickupSamples.length?(pickupSamples.reduce((sum,value)=>sum+value,0)/pickupSamples.length).toFixed(1)+"s":"—";
       const guestIds=new Set(allReservationRows.map(row=>row.guest_id).filter(Boolean));
       const returningGuests=pageGuests.filter(guest=>guest.g==="ret").length;
-      const occupiedNow=allRoomRows.filter(room=>allReservationRows.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=todayDate&&String(row.departure_date||"")>todayDate)).length;
+      const occupiedNow=allRoomRows.filter(room=>allReservationRows.some(row=>row.room_id===room.id&&["confirmed","checked_in"].includes(String(row.status||"").toLowerCase())&&String(row.arrival_date||"")<=todayDate&&String(row.departure_date||"")>todayDate)).length;
       const awaitingPayment=pendingReservations.length;
       let businessDisplayName = "";
       try {
