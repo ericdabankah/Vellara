@@ -51,7 +51,7 @@ type OrchestrateArgs = {
 const HOTEL_INTENT = /\b(hotel|stay|check[- ]?in|check[- ]?out|accommodation)\b/i;
 const ROOM_BOOKING_INTENT = /\b(room availability|available rooms|(?:book|reserve|find) (?:me )?(?:a )?room|room booking)\b/i;
 const GENERIC_BOOKING_INTENT = /\b(book|booking|reserve|reservation)\b/i;
-const VIEWING_INTENT = /\b(viewing|property tour|inspection|view a property)\b/i;
+const VIEWING_INTENT = /\b(viewing|property tour|inspection|view a property|apartment|house|flat|real estate)\b/i;
 const YES = /^(yes|y|confirm|confirmed|okay|ok|go ahead|submit)$/i;
 const NO = /^(no|n|cancel|stop|don't|do not)$/i;
 
