@@ -123,14 +123,12 @@ function turnFor(
   if (!session.propertyId) {
     return propertyTurn(trimmed, properties) ?? { type: "unknown" };
   }
-  if (!session.arrivalDate || !session.departureDate) {
-    const dates = parseDates(trimmed);
-    return dates ? { type: "dates", ...dates } : { type: "unknown" };
-  }
-  if (session.adults === null || session.children === null) {
-    const counts = parseGuestCounts(trimmed);
-    return counts ? { type: "guests", ...counts } : { type: "unknown" };
-  }
+  const revisedDates = parseDates(trimmed);
+  if (revisedDates) return { type: "dates", ...revisedDates };
+  const revisedCounts = parseGuestCounts(trimmed);
+  if (revisedCounts) return { type: "guests", ...revisedCounts };
+  if (!session.arrivalDate || !session.departureDate) return { type: "unknown" };
+  if (session.adults === null || session.children === null) return { type: "unknown" };
   if (!session.guestName) {
     const name = trimmed.replace(/^(?:my name is|name is|i am|i'm)\s+/i, "").trim();
     return { type: "guest_name", guestName: name };
