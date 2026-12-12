@@ -1239,7 +1239,7 @@ document.head.append(propertyFormThemeStyles);
       deliveryButton = document.createElement("button");
       deliveryButton.type = "button";
       deliveryButton.dataset.deskTab = "delivery";
-      deliveryButton.innerHTML = "<svg width=\\"20\\" height=\\"20\\" viewBox=\\"0 0 20 20\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"1.6\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" aria-hidden=\\"true\\"><path d=\\"M10 2.5 16 5v4.2c0 4-2.6 6.6-6 8.3-3.4-1.7-6-4.3-6-8.3V5l6-2.5Z\\"/><path d=\\"m7.2 9.8 1.8 1.8 3.8-4\\"/></svg>";
+      deliveryButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5 16 5v4.2c0 4-2.6 6.6-6 8.3-3.4-1.7-6-4.3-6-8.3V5l6-2.5Z"/><path d="m7.2 9.8 1.8 1.8 3.8-4"/></svg>';
       deliveryButton.setAttribute("aria-label", "Delivery review");
       deliveryButton.dataset.vTooltip = "Delivery review";
       if (smsButton.nextSibling) commandNav.insertBefore(deliveryButton, smsButton.nextSibling);
