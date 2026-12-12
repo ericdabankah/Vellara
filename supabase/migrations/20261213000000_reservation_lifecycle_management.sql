@@ -314,7 +314,7 @@ begin
     'adults', v_adults,
     'children', v_children
   );
-  v_hash := encode(digest(
+  v_hash := encode(extensions.digest(
     coalesce(v_prev_hash,'') || '|' || v_res.organization_id::text || '|' ||
     v_res.property_id::text || '|' || v_actor::text || '|reservation_' ||
     p_action || '|' || v_detail::text || '|' || v_at::text,
