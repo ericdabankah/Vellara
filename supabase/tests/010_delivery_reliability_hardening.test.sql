@@ -1,6 +1,6 @@
 begin;
 
-select plan(17);
+select plan(19);
 
 select ok(
   to_regprocedure('public.claim_whatsapp_channel_event(uuid,text,text,jsonb,uuid)') is not null,
@@ -57,6 +57,14 @@ select ok(
 select ok(
   exists (select 1 from information_schema.columns where table_schema='public' and table_name='sms_outbox_resolution_events' and column_name='actor_user_id'),
   'SMS resolution audit records retain the operator identity'
+);
+select ok(
+  exists (select 1 from information_schema.columns where table_schema='public' and table_name='sms_outbox_resolution_events' and column_name='previous_status'),
+  'SMS resolution audit records retain the previous state'
+);
+select ok(
+  exists (select 1 from information_schema.columns where table_schema='public' and table_name='sms_outbox_resolution_events' and column_name='new_status'),
+  'SMS resolution audit records retain the resulting state'
 );
 select ok(
   not has_function_privilege('authenticated', 'public.resolve_unknown_sms_outbox(uuid,uuid,text,text,text)', 'EXECUTE'),
