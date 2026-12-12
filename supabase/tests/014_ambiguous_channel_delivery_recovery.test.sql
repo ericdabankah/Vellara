@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(26);
 
 select ok(
   to_regclass('public.whatsapp_outbox_resolution_events') is not null,
@@ -164,6 +164,26 @@ select is(
  (select actor_user_id from public.whatsapp_outbox_resolution_events where message_id='99000000-0000-4000-8000-000000000001'),
  '19000000-0000-4000-8000-000000000001'::uuid,
  'audit trail records the tenant operator who authorized the action'
+);
+select is(
+ (select previous_status from public.whatsapp_outbox_resolution_events where message_id='99000000-0000-4000-8000-000000000001'),
+ 'unknown',
+ 'retry audit records the original ambiguous state'
+);
+select is(
+ (select new_status from public.whatsapp_outbox_resolution_events where message_id='99000000-0000-4000-8000-000000000001'),
+ 'queued',
+ 'retry audit records the authorized queued state'
+);
+select is(
+ (select previous_status from public.whatsapp_outbox_resolution_events where message_id='99000000-0000-4000-8000-000000000002'),
+ 'unknown',
+ 'provider recovery audit records the original ambiguous state'
+);
+select is(
+ (select new_status from public.whatsapp_outbox_resolution_events where message_id='99000000-0000-4000-8000-000000000002'),
+ 'sent',
+ 'provider recovery audit records the accepted state'
 );
 select is(
  (select count(*)::integer from public.whatsapp_outbox_resolution_events where action='retry_authorized'),
