@@ -2227,8 +2227,9 @@ document.head.append(propertyFormThemeStyles);
         return button;
       };
       if(statusNow==="pending"){
-        const approve=addLifecycleButton("Approve booking","approve",{},"primary");
-        approve.addEventListener("click",()=>{if(!window.confirm("Approve this reservation and open its guest folio?"))return;}, {once:true});
+        const approve=actionButton("Approve booking",false,"primary");approve.style.minWidth="0";approve.style.flex="1 1 132px";
+        approve.addEventListener("click",async()=>{if(!window.confirm("Approve this reservation and open its guest folio?"))return;approve.disabled=true;try{await runLifecycle("approve");}catch(error){window.alert(error instanceof Error?error.message:"The reservation could not be approved.");}finally{if(approve.isConnected)approve.disabled=false;}});
+        actionWrap.append(approve);
         const reject=actionButton("Reject request",false,"secondary");reject.style.minWidth="0";reject.style.flex="1 1 132px";
         reject.addEventListener("click",async()=>{const reason=window.prompt("Reason for rejecting this request:");if(reason===null)return;if(reason.trim().length<3){window.alert("Please enter a reason of at least 3 characters.");return;}reject.disabled=true;try{await runLifecycle("reject",{p_reason:reason});}catch(error){window.alert(error instanceof Error?error.message:"The request could not be rejected.");}finally{if(reject.isConnected)reject.disabled=false;}});
         actionWrap.append(reject);
