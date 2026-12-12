@@ -31,6 +31,7 @@ declare
   v_currency text;
   v_folio_id uuid;
   v_folio_rows integer := 0;
+  v_lock_room_id uuid;
   v_prev_hash text;
   v_hash text;
   v_at timestamptz := clock_timestamp();
@@ -180,6 +181,14 @@ begin
       raise exception 'The selected room does not have a valid nightly rate.' using errcode = '23514';
     end if;
     v_total := v_rate * (v_departure - v_arrival);
+    for v_lock_room_id in
+      select distinct candidate.room_id
+      from (values (v_res.room_id), (p_room_id)) as candidate(room_id)
+      where candidate.room_id is not null
+      order by candidate.room_id
+    loop
+      perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_lock_room_id::text, 0));
+    end loop;
     update public.reservations
       set room_id = p_room_id,
           total_amount_minor = v_total,
@@ -239,6 +248,14 @@ begin
       v_currency := v_res.currency::text;
     end if;
 
+    for v_lock_room_id in
+      select distinct candidate.room_id
+      from (values (v_res.room_id), (v_room_id)) as candidate(room_id)
+      where candidate.room_id is not null
+      order by candidate.room_id
+    loop
+      perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_lock_room_id::text, 0));
+    end loop;
     update public.reservations
       set room_id = v_room_id,
           arrival_date = v_arrival,
