@@ -226,7 +226,7 @@ begin
     and m.role = 'assistant'
     and (
       (p_message_id is not null and m.id = p_message_id)
-      or m.provider_message_id = p_provider_message_id
+      or (p_message_id is null and m.provider_message_id = p_provider_message_id)
     )
     and (m.provider_message_id is null or m.provider_message_id = p_provider_message_id);
 end;
