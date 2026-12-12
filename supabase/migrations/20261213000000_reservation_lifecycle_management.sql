@@ -30,7 +30,7 @@ declare
   v_total bigint;
   v_currency text;
   v_folio_id uuid;
-  v_folio_created boolean := false;
+  v_folio_rows integer := 0;
   v_prev_hash text;
   v_hash text;
   v_at timestamptz := clock_timestamp();
@@ -98,7 +98,7 @@ begin
     end if;
 
     update public.reservations
-      set status = 'confirmed'
+      set status = 'confirmed', room_id = v_room_id
       where id = v_res.id and organization_id = v_res.organization_id;
 
     if v_res.total_amount_minor is null then
@@ -130,13 +130,13 @@ begin
     insert into public.folios(organization_id, property_id, stay_id, status, currency)
     values(v_res.organization_id, v_res.property_id, v_res.id, 'open', coalesce(v_currency,'GHS'))
     on conflict (stay_id) do nothing;
-    get diagnostics v_folio_created = row_count;
+    get diagnostics v_folio_rows = row_count;
 
     select f.id into v_folio_id
     from public.folios f
     where f.organization_id = v_res.organization_id and f.stay_id = v_res.id;
 
-    if v_folio_created then
+    if v_folio_rows > 0 then
       insert into public.folio_items(organization_id, property_id, folio_id, label, amount, item_type, metadata)
       values(
         v_res.organization_id, v_res.property_id, v_folio_id,
@@ -163,8 +163,27 @@ begin
     if v_res.status not in ('pending','confirmed') or p_room_id is null then
       raise exception 'A room can only be assigned to a pending or confirmed reservation.' using errcode = '23514';
     end if;
+    select coalesce(room.nightly_rate_minor, rt.default_nightly_rate_minor, property.nightly_price_minor)::bigint,
+           coalesce(property.currency_override, room.currency, 'GHS')::text
+      into v_rate, v_currency
+    from public.rooms room
+    join public.properties property
+      on property.organization_id = room.organization_id and property.id = room.property_id
+    left join public.room_types rt
+      on rt.organization_id = room.organization_id
+     and rt.property_id = room.property_id
+     and rt.id = room.room_type_id
+    where room.organization_id = v_res.organization_id
+      and room.property_id = v_res.property_id
+      and room.id = p_room_id;
+    if not found or v_rate is null or v_rate <= 0 then
+      raise exception 'The selected room does not have a valid nightly rate.' using errcode = '23514';
+    end if;
+    v_total := v_rate * (v_departure - v_arrival);
     update public.reservations
-      set room_id = p_room_id
+      set room_id = p_room_id,
+          total_amount_minor = v_total,
+          currency = v_currency
       where id = v_res.id and organization_id = v_res.organization_id;
     v_next_status := v_res.status;
 
@@ -198,11 +217,10 @@ begin
       if not found then
         raise exception 'The selected room does not belong to this property.' using errcode = '23503';
       end if;
-      if v_rate is not null and v_rate > 0 then
-        v_total := v_rate * (v_departure - v_arrival);
-      else
-        v_total := v_res.total_amount_minor;
+      if v_rate is null or v_rate <= 0 then
+        raise exception 'The selected room does not have a valid nightly rate.' using errcode = '23514';
       end if;
+      v_total := v_rate * (v_departure - v_arrival);
     else
       v_total := v_res.total_amount_minor;
       v_currency := v_res.currency::text;
@@ -230,7 +248,7 @@ begin
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(v_res.organization_id::text || ':' || v_res.property_id::text || ':audit', 2)
+    pg_catalog.hashtextextended(v_res.property_id::text || ':audit', 2)
   );
   select a.hash into v_prev_hash
   from public.audit_log a
@@ -290,7 +308,7 @@ create or replace function public.manage_reservation_lifecycle(
 )
 returns jsonb
 language sql
-security invoker
+security definer
 set search_path to ''
 as $function$
   select private.manage_reservation_lifecycle(
