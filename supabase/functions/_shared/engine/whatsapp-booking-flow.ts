@@ -46,7 +46,8 @@ export type BookingTurn =
   | { type: "guests"; adults: number; children: number }
   | { type: "guest_name"; guestName: string }
   | { type: "room"; roomId: string }
-  | { type: "confirm"; confirmed: boolean };
+  | { type: "confirm"; confirmed: boolean }
+  | { type: "unknown" };
 
 export type BookingEffect =
   | { type: "check_availability"; propertyId: string; arrivalDate: string; departureDate: string; adults: number; children: number }
@@ -109,6 +110,8 @@ export function advanceBooking(
       return { session, reply: "Those dates don't look valid. Please send a valid check-in and check-out date, with check-out after check-in." };
     }
     session.arrivalDate = turn.arrivalDate; session.departureDate = turn.departureDate;
+    session.adults = null; session.children = null; session.guestName = null;
+    session.selectedRoomId = null; session.availableRooms = []; session.phase = "collecting";
     return { session, reply: "How many adults and children will be staying?" };
   }
 
@@ -121,6 +124,8 @@ export function advanceBooking(
       return { session, reply: "Please provide at least one adult and a valid number of children (0 to 30)." };
     }
     session.adults = turn.adults; session.children = turn.children;
+    session.guestName = null; session.selectedRoomId = null; session.availableRooms = [];
+    session.phase = "collecting";
     return { session, reply: "What name should I put on the booking request?" };
   }
 
@@ -156,7 +161,7 @@ export function advanceBooking(
         session.arrivalDate + " to " + session.departureDate + " · " + nights + " night(s)\n" +
         session.adults + " adult(s), " + session.children + " child(ren)\n" +
         "Guest: " + session.guestName + "\nEstimated total: " + room.currency + " " + total +
-        "\n\nReply YES to submit this request, or NO to cancel. The room is not held until the property processes it.",
+        "\n\nReply YES to submit this request, or NO to cancel. The room is not held yet. After submission, it is held for up to 15 minutes while the property reviews the request.",
     };
   }
 
@@ -183,6 +188,14 @@ export function advanceBooking(
     };
   }
 
+  if (turn.type === "unknown") {
+    if (!session.propertyId) return { session, reply: "Please choose one of the listed hotels by name or number." };
+    if (!session.arrivalDate || !session.departureDate) return { session, reply: "Please send both check-in and check-out dates in YYYY-MM-DD format." };
+    if (session.adults === null || session.children === null) return { session, reply: "Please tell me how many adults and children will be staying, for example: 2 adults and 1 child." };
+    if (!session.guestName) return { session, reply: "What name should I put on the booking request?" };
+    if (session.phase === "choosing_room") return { session, reply: session.availableRooms.length ? "Please choose a room number from the list I sent." : "There are no rooms available for those details. Would you like to try different dates or guest numbers?" };
+    if (session.phase === "awaiting_confirmation") return { session, reply: "Please reply YES to submit this booking request or NO to cancel." };
+  }
   return { session, reply: "I can help with a hotel booking. Let's continue with the next missing detail." };
 }
 
@@ -194,14 +207,14 @@ export function completeReservationSubmission(
     return { session, reply: "Your request is still being processed. Please wait while the property checks it." };
   }
   session.phase = "completed";
-  return { session, reply: "Your booking request has been submitted. Reference: " + reservation.confirmation_code + ". Status: pending property approval. This is not yet a confirmed booking, and no payment has been taken." };
+  return { session, reply: "Your booking request has been submitted. Reference: " + reservation.confirmation_code + ". Status: pending property approval. The room is held for 15 minutes from submission. If the property does not approve it within that time, the request expires and the room is released. This is not yet a confirmed booking, and no payment has been taken." };
 }
 
 export function attachAvailability(session: BookingSession, rooms: BookingRoom[]): BookingTransition {
   if (session.phase !== "choosing_room") return { session, reply: "This availability result is no longer needed." };
   const safeRooms = rooms.filter(r => r.room_id && r.room_number && Number.isSafeInteger(r.total_amount_minor) &&
     r.total_amount_minor > 0 && Number.isInteger(r.capacity) && r.capacity >= (session.adults ?? 1) + (session.children ?? 0));
-  session.availableRooms = safeRooms;
+  session.availableRooms = safeRooms.slice(0, 5);
   if (!safeRooms.length) return { session, reply: "I couldn't find an available room for those dates and guest numbers. Would you like to try different dates or guest numbers?" };
   const lines = safeRooms.slice(0, 5).map((r, i) =>
     (i + 1) + ". " + r.room_type + " · " + r.room_number + " · " + r.currency + " " + (r.total_amount_minor / 100).toFixed(2) + " total"

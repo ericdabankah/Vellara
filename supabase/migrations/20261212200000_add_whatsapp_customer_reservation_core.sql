@@ -21,6 +21,39 @@ create index if not exists whatsapp_reservation_requests_reservation_idx
 
 alter table private.whatsapp_reservation_requests enable row level security;
 
+-- Expire only unapproved WhatsApp requests. Staff-created pending reservations are unaffected.
+create or replace function private.expire_whatsapp_pending_reservations(
+  p_organization_id uuid,
+  p_room_id uuid,
+  p_property_id uuid,
+  p_exclude_reservation_id uuid
+)
+returns integer
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_expired integer;
+begin
+  update public.reservations r
+  set status = 'canceled'
+  where r.organization_id = p_organization_id
+    and r.source = 'whatsapp'
+    and r.status = 'pending'
+    and r.created_at <= now() - interval '15 minutes'
+    and (p_room_id is null or r.room_id = p_room_id)
+    and (p_property_id is null or r.property_id = p_property_id)
+    and (p_exclude_reservation_id is null or r.id <> p_exclude_reservation_id);
+
+  get diagnostics v_expired = row_count;
+  return v_expired;
+end;
+$function$;
+
+revoke all on function private.expire_whatsapp_pending_reservations(uuid,uuid,uuid,uuid)
+  from public, anon, authenticated;
+
 create or replace function public.list_whatsapp_room_availability(
   p_organization_id uuid,
   p_property_id uuid,
@@ -56,6 +89,8 @@ begin
     or p_children is null or p_children not between 0 and 30 then
     raise exception 'invalid availability request' using errcode = '22023';
   end if;
+
+  perform private.expire_whatsapp_pending_reservations(p_organization_id, null, p_property_id, null);
 
   v_nights := p_departure_date - p_arrival_date;
 
@@ -94,7 +129,7 @@ begin
       from public.reservations existing
       where existing.organization_id = r.organization_id
         and existing.room_id = r.id
-        and existing.status in ('pending','confirmed','checked_in')
+        and (existing.status in ('confirmed','checked_in') or (existing.status = 'pending' and (existing.source <> 'whatsapp' or existing.created_at > now() - interval '15 minutes')))
         and existing.arrival_date < p_departure_date
         and existing.departure_date > p_arrival_date
     )
@@ -161,6 +196,9 @@ begin
     raise exception 'invalid customer reservation request' using errcode = '22023';
   end if;
 
+  -- Expire stale WhatsApp holds before handling retries or new submissions.
+  perform private.expire_whatsapp_pending_reservations(p_organization_id, null, null, null);
+
   -- Serialize retries of the same inbound provider event before checking the ledger.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_organization_id::text || ':wa-reservation:' || p_provider_event_id, 0)
@@ -222,7 +260,7 @@ begin
     select 1 from public.reservations existing
     where existing.organization_id = p_organization_id
       and existing.room_id = p_room_id
-      and existing.status in ('pending','confirmed','checked_in')
+      and (existing.status in ('confirmed','checked_in') or (existing.status = 'pending' and (existing.source <> 'whatsapp' or existing.created_at > now() - interval '15 minutes')))
       and existing.arrival_date < p_departure_date
       and existing.departure_date > p_arrival_date
   ) then
