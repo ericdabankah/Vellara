@@ -43,7 +43,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','11000000-0000-4000-8000-000000000001',true);
 
 select lives_ok(
-  $$$select public.manage_reservation_lifecycle(
+  $$select public.manage_reservation_lifecycle(
     'assign_room','71000000-0000-4000-8000-000000000001',null,null,null,null,null,
     '61000000-0000-4000-8000-000000000001'
   )$$,
@@ -63,7 +63,7 @@ select is(
 );
 
 select lives_ok(
-  $$$select public.manage_reservation_lifecycle('approve','71000000-0000-4000-8000-000000000001')$$,
+  $$select public.manage_reservation_lifecycle('approve','71000000-0000-4000-8000-000000000001')$$,
   'staff can approve a pending reservation'
 );
 
@@ -104,7 +104,7 @@ select is(
 );
 
 select lives_ok(
-  $$$select public.manage_reservation_lifecycle('cancel','71000000-0000-4000-8000-000000000001','Guest requested cancellation')$$,
+  $$select public.manage_reservation_lifecycle('cancel','71000000-0000-4000-8000-000000000001','Guest requested cancellation')$$,
   'staff can cancel a confirmed reservation with a reason'
 );
 
