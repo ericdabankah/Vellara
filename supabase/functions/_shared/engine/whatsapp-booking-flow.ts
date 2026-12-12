@@ -208,7 +208,10 @@ export function attachAvailability(session: BookingSession, rooms: BookingRoom[]
   );
   return {
     session,
-    reply: "These rooms are currently available:\n" + lines.join("\n") +
-      "\nPlease reply with the room number from this list. Availability can change until the property processes your request.",
+    reply: [
+      "These rooms are currently available:",
+      ...lines,
+      "Please reply with the room number from this list. Availability can change until the property processes your request.",
+    ].join("\n"),
   };
 }
