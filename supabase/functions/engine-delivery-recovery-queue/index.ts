@@ -91,8 +91,23 @@ Deno.serve(async (request: Request) => {
     return response({ error: "Delivery review records could not be loaded." }, 500);
   }
 
-  const whatsappRows: Row[] = (whatsappResult.data ?? []).filter((row: Row) =>
+  const ambiguousWhatsAppRows: Row[] = (whatsappResult.data ?? []).filter((row: Row) =>
     ["prepared", "outcome_unknown"].includes(String(row.metadata?.outbound_state ?? "")));
+  const sourceEventIds = [...new Set(ambiguousWhatsAppRows
+    .map((row: Row) => String(row.metadata?.source_provider_message_id ?? ""))
+    .filter(Boolean))];
+  const failedEventsResult = sourceEventIds.length
+    ? await serviceClient.from("receptionist_channel_events")
+      .select("provider_event_id")
+      .eq("organization_id", organizationId)
+      .eq("provider", "meta_whatsapp")
+      .eq("processing_status", "failed")
+      .in("provider_event_id", sourceEventIds)
+    : { data: [], error: null };
+  if (failedEventsResult.error) return response({ error: "WhatsApp retry eligibility could not be checked." }, 500);
+  const failedEventIds = new Set((failedEventsResult.data ?? []).map((row: Row) => row.provider_event_id));
+  const whatsappRows = ambiguousWhatsAppRows.filter((row: Row) =>
+    failedEventIds.has(String(row.metadata?.source_provider_message_id ?? "")));
   const allRows = [
     ...(smsResult.data ?? []).map((row: Row) => ({ ...row, channel: "sms" })),
     ...whatsappRows.map((row: Row) => ({ ...row, channel: "whatsapp" })),
