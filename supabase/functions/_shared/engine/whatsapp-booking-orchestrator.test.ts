@@ -47,4 +47,7 @@ Deno.test("hotel booking intent does not capture real-estate viewings", () => {
   if (isBookingIntent("How many rooms does the apartment have?", realEstateOnly)) {
     throw new Error("Ordinary real-estate room questions should not enter hotel booking.");
   }
+  if (isBookingIntent("I want to stay for two nights", realEstateOnly)) {
+    throw new Error("Generic stay language without hotel inventory should not enter hotel booking.");
+  }
 });
