@@ -51,4 +51,24 @@ The `provider_code` is non-secret. `provider_config` may contain non-secret sett
 
 ## Current scope
 
-This PR establishes the common contract, explicit registry, MNotify and Twilio outbound adapters, mocked adapter tests, channel-bound SMS credential encryption, and SMS channel schema support. It does not yet enable a tenant-facing provider connection screen, SMS outbound orchestration/outbox, inbound SMS webhook, delivery receipt processor, or durable SMS retry worker. No real SMS has been sent and no provider account credentials are configured.
+This PR establishes the common contract, explicit registry, MNotify and Twilio outbound adapters, mocked adapter tests, channel-bound SMS credential encryption, and SMS channel schema support. It does not yet enable a tenant-facing provider connection screen, SMS outbound orchestration, transactional outbox, inbound SMS webhook, delivery receipt processor, and durable retry worker. No real SMS has been sent and no provider account credentials are configured.
+
+
+## Ambiguous MNotify outcome recovery
+
+An SMS row with `status = unknown` and a real `provider_message_id` can be checked by the MNotify reconciliation worker. The worker polls the provider campaign report and applies a matching recipient status. Unknown rows without a provider campaign reference cannot be reconciled automatically.
+
+Those rows remain visible in the reconciliation worker's `unknown_without_provider_reference` count and require an operator to inspect the MNotify account before taking action. The service-role-only `resolve_unknown_sms_outbox` RPC supports two audited actions:
+
+- `retry_authorized`: re-queues the original outbox row only after an operator has verified in MNotify that the original send was not accepted.
+- `provider_reference_recovered`: records a real campaign reference recovered from MNotify so normal status polling can continue.
+
+The RPC requires a reason and writes a private audit record. Never retry an unknown send merely because a campaign reference is missing. This manual path is currently an operational backend control, not an Owner Desk UI.
+
+## WhatsApp inbound and outbound delivery reliability
+
+WhatsApp inbound event claiming now runs through a single row-locking database function. Duplicate deliveries cannot both reclaim the same stale event lease.
+
+Before a WhatsApp reply is sent, VELLARA persists the assistant reply intent with the inbound provider message ID. The Meta send request includes that assistant-message UUID as `biz_opaque_callback_data`. Meta can return that opaque value in status webhooks, allowing the status handler to correlate a delivery receipt even if the send response was accepted but the database update was interrupted.
+
+The persisted intent prevents an inbound retry from blindly sending the same reply again. A send whose outcome cannot be confirmed remains `unknown` and requires reconciliation or operator review; the system does not claim exactly-once delivery or automatically resend an ambiguous WhatsApp request.
