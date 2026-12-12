@@ -111,9 +111,19 @@ export function mountOwnerCommandPanel(): void {
   panel.append(header, messages, composer);
   root.append(panel);
   document.body.append(root);
-  const headerActions = document.querySelector("#owner-desk .top .tr");
-  if (headerActions) headerActions.append(launch);
-  else root.append(launch);
+  // The production desk header is a sibling of #owner-desk in the page shell,
+  // so do not scope this lookup to the desk content root.
+  const headerActions = document.querySelector(".top .tr");
+  if (headerActions) {
+    headerActions.append(launch);
+  } else {
+    console.warn("VELLARA Command: header actions were not found; using a fixed fallback launcher.");
+    launch.style.position = "fixed";
+    launch.style.top = "18px";
+    launch.style.right = "24px";
+    launch.style.zIndex = "100";
+    document.body.append(launch);
+  }
 
   let busy = false;
   let conversationId: string | null = null;
