@@ -6,6 +6,7 @@ import {
   createInboundTenantRepository,
 } from "../_shared/engine/supabase-tenant-repository.ts";
 import { resolveInboundTenantContext } from "../_shared/engine/tenant-context.ts";
+import { handleWhatsAppBookingTurn } from "../_shared/engine/whatsapp-booking-orchestrator.ts";
 import {
   decryptProviderCredential,
   normalizeMetaDisplayNumber,
@@ -209,6 +210,7 @@ async function processInboundMessage(args: {
   client: DbClient;
   context: Awaited<ReturnType<typeof resolveInboundTenantContext>>["context"];
   organizationId: string;
+  propertyId: string | null;
   providerPhoneNumberRef: string;
   accessToken: string;
   message: MetaMessage;
@@ -428,37 +430,53 @@ async function processInboundMessage(args: {
       return;
     }
 
-    const history = await client
-      .from("receptionist_conversation_messages")
-      .select("role,content")
-      .eq("conversation_id", conversationId)
-      .in("role", ["user", "assistant"])
-      .order("created_at", { ascending: false })
-      .limit(12);
-    if (history.error) throw new Error("Conversation history could not be loaded.");
+    // Explicit hotel booking turns are handled deterministically. The model
+    // remains the fallback for ordinary guest enquiries and FAQs.
+    const bookingReply = await handleWhatsAppBookingTurn({
+      client,
+      context: args.context,
+      organizationId: args.organizationId,
+      conversationId,
+      propertyId: args.propertyId,
+      providerEventId: message.id,
+      providerTimestamp: message.timestamp,
+      guestPhoneE164: sender,
+      text,
+    });
 
-    const messages: ModelMessage[] = [
-      { role: "system", content: buildSystemPrompt(args.context) },
-      ...(history.data ?? []).reverse().map((row: { role: "user" | "assistant"; content: string }) => ({
-        role: row.role,
-        content: row.content,
-      })),
-    ];
+    let reply = bookingReply ?? "";
+    if (bookingReply === null) {
+      const history = await client
+        .from("receptionist_conversation_messages")
+        .select("role,content")
+        .eq("conversation_id", conversationId)
+        .in("role", ["user", "assistant"])
+        .order("created_at", { ascending: false })
+        .limit(12);
+      if (history.error) throw new Error("Conversation history could not be loaded.");
 
-    let reply = "";
-    try {
-      const model = createModelRouter();
-      const result = await model.complete("conversation", {
-        messages,
-        temperature: 0.2,
-        max_output_tokens: 240,
-      });
-      reply = result.text.trim();
-    } catch {
-      reply = "Thanks for your message. I'm having trouble processing your request right now. Please try again shortly.";
-    }
-    if (!reply) {
-      reply = "Thanks for your message. Could you please tell me a little more about what you need?";
+      const messages: ModelMessage[] = [
+        { role: "system", content: buildSystemPrompt(args.context) },
+        ...(history.data ?? []).reverse().map((row: { role: "user" | "assistant"; content: string }) => ({
+          role: row.role,
+          content: row.content,
+        })),
+      ];
+
+      try {
+        const model = createModelRouter();
+        const result = await model.complete("conversation", {
+          messages,
+          temperature: 0.2,
+          max_output_tokens: 240,
+        });
+        reply = result.text.trim();
+      } catch {
+        reply = "Thanks for your message. I'm having trouble processing your request right now. Please try again shortly.";
+      }
+      if (!reply) {
+        reply = "Thanks for your message. Could you please tell me a little more about what you need?";
+      }
     }
 
     // Persist the reply intent before calling Meta. If the process dies after
@@ -667,6 +685,7 @@ Deno.serve(async (request: Request) => {
             client,
             context: resolved.context,
             organizationId: resolved.route.organizationId,
+            propertyId: resolved.route.propertyId,
             providerPhoneNumberRef,
             accessToken,
             message,
