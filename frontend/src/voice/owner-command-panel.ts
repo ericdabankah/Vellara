@@ -2,6 +2,7 @@ type OwnerAssistantAdapter = {
   assistant?: {
     answerOperational?: (question: string) => Promise<any>;
     recordTurn?: (question: string, answer: string, conversationId?: string | null) => Promise<any>;
+    getHistory?: (conversationId: string) => Promise<any>;
   };
   kb?: { ask?: (question: string, options?: any) => Promise<any> };
 };
@@ -137,8 +138,25 @@ export function mountOwnerCommandPanel(): void {
   const storageKey = () => "vellara.ownerConversationId:" + workspaceId();
   try { conversationId = localStorage.getItem(storageKey()); } catch { /* optional */ }
 
+  let historyLoadedFor: string | null = null;
+  async function loadHistory() {
+    if (!conversationId || historyLoadedFor === conversationId) return;
+    const adapter = (window as any).VellaraAdapter as OwnerAssistantAdapter | undefined;
+    if (!adapter?.assistant?.getHistory) return;
+    const requestedId = conversationId;
+    const result = await adapter.assistant.getHistory(requestedId);
+    if (!result?.ok || requestedId !== conversationId) return;
+    messages.querySelectorAll(".vc-msg").forEach(node => node.remove());
+    for (const item of result.messages || []) {
+      if (!["user", "assistant"].includes(String(item.role))) continue;
+      bubble(String(item.content || ""), item.role);
+    }
+    historyLoadedFor = requestedId;
+  }
+
   const open = () => {
     panel.classList.add("open");
+    void loadHistory();
     launch.setAttribute("aria-expanded", "true");
     window.setTimeout(() => input.focus(), 330);
   };
