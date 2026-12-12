@@ -52,7 +52,8 @@ begin
   if p_organization_id is null or p_property_id is null
     or p_arrival_date is null or p_departure_date is null
     or p_arrival_date < current_date or p_departure_date <= p_arrival_date
-    or p_adults not between 1 and 30 or p_children not between 0 and 30 then
+    or p_adults is null or p_adults not between 1 and 30
+    or p_children is null or p_children not between 0 and 30 then
     raise exception 'invalid availability request' using errcode = '22023';
   end if;
 
