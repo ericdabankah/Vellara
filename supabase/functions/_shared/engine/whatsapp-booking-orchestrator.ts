@@ -27,6 +27,7 @@ type DbClient = SupabaseClient<any, "public", any>;
 type PersistedSession = BookingSession & {
   lastReply?: string | null;
   lastProviderTimestamp?: number | null;
+  availabilityChecked?: boolean;
 };
 
 type PropertyRecord = Record<string, unknown>;
@@ -180,7 +181,10 @@ async function finishEffect(args: {
   revision: number;
 }): Promise<string> {
   let nextSession = args.transition.session as PersistedSession | null;
-  if (nextSession) nextSession.lastReply = args.transition.reply;
+  if (nextSession) {
+    nextSession.lastReply = args.transition.reply;
+    if (args.effectName === "availability") nextSession.availabilityChecked = true;
+  }
   const effectEventId = args.effectName + ":" + args.originalEventId;
   if (effectEventId.length > 255) throw new Error("WhatsApp provider event ID is too long.");
 
@@ -220,7 +224,7 @@ async function runPendingEffect(args: {
   revision: number;
 }): Promise<string> {
   const service = createCustomerReservationService(args.client);
-  if (args.session.phase === "choosing_room" && args.session.availableRooms.length === 0) {
+  if (args.session.phase === "choosing_room" && !args.session.availabilityChecked) {
     if (!args.session.propertyId || !args.session.arrivalDate || !args.session.departureDate ||
         args.session.adults === null || args.session.children === null) {
       return "I need a little more information before checking room availability.";
@@ -296,12 +300,19 @@ export async function handleWhatsAppBookingTurn(args: OrchestrateArgs): Promise<
   if (isOlderThanStoredTurn(current)) {
     return "I received that booking detail after a newer message. Please send your latest booking detail again.";
   }
+  if (current?.phase === "submitting" && current.lastProviderEventId !== args.providerEventId) {
+    return "Your booking request is already being submitted. Please wait for the result.";
+  }
+  if (current?.phase === "choosing_room" && !current.availabilityChecked &&
+      current.lastProviderEventId !== args.providerEventId) {
+    return "I'm checking live room availability for your dates. Please wait a moment.";
+  }
 
   // Re-delivery after a state commit resumes any pending deterministic effect,
   // or reuses the already-computed reply. It never reinterprets the same text.
   if (current?.lastProviderEventId === args.providerEventId) {
     if ((current.phase === "submitting") ||
-        (current.phase === "choosing_room" && current.availableRooms.length === 0)) {
+        (current.phase === "choosing_room" && !current.availabilityChecked)) {
       return await runPendingEffect({
         client: args.client,
         organizationId: args.organizationId,
@@ -341,6 +352,7 @@ export async function handleWhatsAppBookingTurn(args: OrchestrateArgs): Promise<
 
     const candidate = transition.session as PersistedSession | null;
     if (candidate) {
+      if (transition.effect?.type === "check_availability") candidate.availabilityChecked = false;
       candidate.lastProviderEventId = args.providerEventId;
       candidate.lastProviderTimestamp = args.providerTimestamp ? Number(args.providerTimestamp) || null : null;
       candidate.lastReply = transition.reply;
@@ -367,7 +379,7 @@ export async function handleWhatsAppBookingTurn(args: OrchestrateArgs): Promise<
     if (committed.outcome === "duplicate") {
       const latest = committed.session as PersistedSession | null;
       if (latest?.lastProviderEventId === args.providerEventId &&
-          ((latest.phase === "submitting") || (latest.phase === "choosing_room" && latest.availableRooms.length === 0))) {
+          ((latest.phase === "submitting") || (latest.phase === "choosing_room" && !latest.availabilityChecked))) {
         return await runPendingEffect({
           client: args.client,
           organizationId: args.organizationId,
