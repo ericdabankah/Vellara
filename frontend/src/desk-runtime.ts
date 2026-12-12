@@ -3097,7 +3097,9 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const form = el("form", undefined, "vellara-delivery-form");
       const actionLabel = el("label", "Resolution action");
       const action = el("select") as HTMLSelectElement;
-      action.innerHTML = '<option value="retry_authorized">Authorize one retry</option><option value="provider_reference_recovered">Record recovered provider reference</option>';
+      action.innerHTML = item.provider_message_id
+        ? '<option value="provider_reference_recovered">Confirm existing provider reference</option>'
+        : '<option value="retry_authorized">Authorize one retry</option><option value="provider_reference_recovered">Record recovered provider reference</option>';
       actionLabel.append(action);
       const referenceLabel = el("label", "Provider message reference");
       const reference = el("input") as HTMLInputElement;
@@ -3119,7 +3121,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
         const needsReference = action.value === "provider_reference_recovered";
         referenceLabel.hidden = !needsReference;
         reference.required = needsReference;
-        reference.value = "";
+        reference.value = needsReference ? String(item.provider_message_id || "") : "";
       };
       action.addEventListener("change", sync);
       sync();
