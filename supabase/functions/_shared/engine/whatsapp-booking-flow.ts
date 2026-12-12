@@ -110,6 +110,8 @@ export function advanceBooking(
       return { session, reply: "Those dates don't look valid. Please send a valid check-in and check-out date, with check-out after check-in." };
     }
     session.arrivalDate = turn.arrivalDate; session.departureDate = turn.departureDate;
+    session.adults = null; session.children = null; session.guestName = null;
+    session.selectedRoomId = null; session.availableRooms = []; session.phase = "collecting";
     return { session, reply: "How many adults and children will be staying?" };
   }
 
@@ -122,6 +124,8 @@ export function advanceBooking(
       return { session, reply: "Please provide at least one adult and a valid number of children (0 to 30)." };
     }
     session.adults = turn.adults; session.children = turn.children;
+    session.guestName = null; session.selectedRoomId = null; session.availableRooms = [];
+    session.phase = "collecting";
     return { session, reply: "What name should I put on the booking request?" };
   }
 
