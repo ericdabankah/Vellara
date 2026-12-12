@@ -115,14 +115,15 @@ as $$
 declare
   v_organization_id uuid;
   v_message_id uuid;
+  v_existing_provider_message_id text;
 begin
   if coalesce(p_action,'') not in ('retry_authorized','provider_reference_recovered')
     or char_length(btrim(coalesce(p_reason,''))) not between 8 and 1000 then
     raise exception 'invalid SMS resolution request' using errcode = '22023';
   end if;
 
-  select organization_id, message_id
-    into v_organization_id, v_message_id
+  select organization_id, message_id, provider_message_id
+    into v_organization_id, v_message_id, v_existing_provider_message_id
   from public.sms_outbox
   where id = p_outbox_id and status = 'unknown'
   for update;
@@ -131,6 +132,9 @@ begin
   end if;
 
   if p_action = 'retry_authorized' then
+    if v_existing_provider_message_id is not null then
+      raise exception 'known provider reference must be reconciled, not retried' using errcode = '23514';
+    end if;
     if p_provider_message_id is not null then
       raise exception 'provider reference must be empty when authorizing a retry' using errcode = '22023';
     end if;
@@ -147,6 +151,10 @@ begin
     if coalesce(p_provider_message_id,'') = ''
       or char_length(p_provider_message_id) > 255 then
       raise exception 'a real provider campaign reference is required' using errcode = '22023';
+    end if;
+    if v_existing_provider_message_id is not null
+      and v_existing_provider_message_id <> p_provider_message_id then
+      raise exception 'recovered provider reference conflicts with the saved reference' using errcode = '23514';
     end if;
     update public.sms_outbox
       set status = 'sent',
