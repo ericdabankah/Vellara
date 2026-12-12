@@ -12,7 +12,7 @@ export function mountOwnerCommandPanel(): void {
   const style = document.createElement("style");
   style.textContent = `
     [data-vellara-command-root]{font-family:inherit;color:var(--tx)}
-    .vc-launch{position:fixed;right:28px;top:22px;z-index:30;display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 16px;border:1px solid rgba(201,161,91,.55);border-radius:999px;background:linear-gradient(145deg,#24251d,#10120f);color:#F3E7CC;font:700 12px inherit;letter-spacing:.02em;box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+    .vc-launch{position:relative;z-index:30;display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 16px;border:1px solid rgba(201,161,91,.55);border-radius:999px;background:linear-gradient(145deg,#24251d,#10120f);color:#F3E7CC;font:700 12px inherit;letter-spacing:.02em;box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
     .vc-launch:hover{transform:translateY(-2px);border-color:#D6B06A;box-shadow:0 12px 30px rgba(0,0,0,.24)}
     .vc-spark{width:8px;height:8px;border-radius:50%;background:#C9A15B;box-shadow:0 0 12px #C9A15B}
     .vc-panel{position:fixed;z-index:40;inset:0 0 0 auto;width:min(520px,40vw);min-width:380px;height:100dvh;display:flex;flex-direction:column;background:var(--s1,#fffdf7);color:var(--tx,#15130e);border-left:1px solid var(--line,rgba(96,66,16,.16));box-shadow:-24px 0 70px rgba(12,13,10,.22);transform:translateX(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.75,.25,1),visibility .32s;overflow:hidden}
@@ -43,7 +43,7 @@ export function mountOwnerCommandPanel(): void {
     .vc-send{width:38px;height:38px;flex:none;border:0;border-radius:12px;background:linear-gradient(145deg,#EBD29D,#B98D48);color:#211A0C;font-size:17px;font-weight:800;cursor:pointer}
     .vc-send:disabled{opacity:.45;cursor:wait}
     .vc-note{margin:9px 3px 0;color:var(--mut,#756f61);font-size:10px;line-height:1.5}
-    @media(max-width:760px){.vc-launch{top:auto;right:16px;bottom:18px}.vc-panel{width:100%;min-width:0;border-left:0}.vc-head{padding-top:max(18px,env(safe-area-inset-top))}}
+    @media(max-width:760px){.vc-launch{min-height:40px;padding:0 12px}.vc-panel{width:100%;min-width:0;border-left:0}.vc-head{padding-top:max(18px,env(safe-area-inset-top))}}
     @media(prefers-reduced-motion:reduce){.vc-panel,.vc-launch{transition:none}}
   `;
   document.head.append(style);
@@ -109,8 +109,11 @@ export function mountOwnerCommandPanel(): void {
   note.textContent = "Workspace-aware answers. Actions that change bookings, payments or send messages will require secure workflows and confirmation.";
   composer.append(composebox, note);
   panel.append(header, messages, composer);
-  root.append(launch, panel);
+  root.append(panel);
   document.body.append(root);
+  const headerActions = document.querySelector("#owner-desk .top .tr");
+  if (headerActions) headerActions.append(launch);
+  else root.append(launch);
 
   let busy = false;
   let conversationId: string | null = null;
