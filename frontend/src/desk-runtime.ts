@@ -1234,6 +1234,17 @@ document.head.append(propertyFormThemeStyles);
       if (reference?.nextSibling) commandNav.insertBefore(smsButton, reference.nextSibling);
       else commandNav.append(smsButton);
     }
+    let deliveryButton = commandNav.querySelector<HTMLButtonElement>('[data-desk-tab="delivery"]');
+    if (!deliveryButton) {
+      deliveryButton = document.createElement("button");
+      deliveryButton.type = "button";
+      deliveryButton.dataset.deskTab = "delivery";
+      deliveryButton.innerHTML = "<svg width=\\"20\\" height=\\"20\\" viewBox=\\"0 0 20 20\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"1.6\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\" aria-hidden=\\"true\\"><path d=\\"M10 2.5 16 5v4.2c0 4-2.6 6.6-6 8.3-3.4-1.7-6-4.3-6-8.3V5l6-2.5Z\\"/><path d=\\"m7.2 9.8 1.8 1.8 3.8-4\\"/></svg>";
+      deliveryButton.setAttribute("aria-label", "Delivery review");
+      deliveryButton.dataset.vTooltip = "Delivery review";
+      if (smsButton.nextSibling) commandNav.insertBefore(deliveryButton, smsButton.nextSibling);
+      else commandNav.append(deliveryButton);
+    }
   }
 
   const staffBar = document.querySelector<HTMLElement>(".tr");
@@ -2996,6 +3007,193 @@ const openRoomForm = (preferredPropertyId?:string) => {
     document.head.append(style);
   }
 
+
+  const renderDeliveryReviewWorkspace = async () => {
+    const styleId = "vellara-delivery-review-style";
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement("style");
+      style.id = styleId;
+      style.textContent = `
+        .vellara-delivery-review{display:grid;gap:16px}
+        .vellara-delivery-review-grid{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(0,1.2fr);gap:16px;align-items:start}
+        .vellara-delivery-list,.vellara-delivery-detail{border:1px solid var(--line);border-radius:16px;background:var(--s0);overflow:hidden;min-width:0}
+        .vellara-delivery-list-head,.vellara-delivery-detail-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+        .vellara-delivery-item{display:grid;width:100%;text-align:left;gap:6px;padding:15px 17px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--tx);cursor:pointer;transition:background .18s ease}
+        .vellara-delivery-item:hover,.vellara-delivery-item.is-active{background:var(--glow)}
+        .vellara-delivery-item strong{font-size:13px}.vellara-delivery-item small{font-size:11px;color:var(--mut)}
+        .vellara-delivery-pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:3px 9px;font-size:10px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+        .vellara-delivery-form{padding:18px;display:grid;gap:12px}
+        .vellara-delivery-form label{display:grid;gap:6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+        .vellara-delivery-form input,.vellara-delivery-form select,.vellara-delivery-form textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:var(--s1);color:var(--tx);font:inherit;font-size:13px;min-width:0}
+        .vellara-delivery-form textarea{min-height:92px;resize:vertical}
+        .vellara-delivery-warning{padding:12px 14px;border:1px solid rgba(185,139,58,.35);border-radius:12px;background:var(--glow);font-size:12px;color:var(--tx);line-height:1.55}
+        .vellara-delivery-empty{padding:28px 18px;color:var(--mut);font-size:13px;line-height:1.6;text-align:center}
+        .vellara-delivery-preview{padding:14px;border-radius:12px;background:var(--s1);border:1px solid var(--line);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+        @media(max-width:780px){.vellara-delivery-review-grid{grid-template-columns:1fr}}
+      `;
+      document.head.append(style);
+    }
+
+    const header = el("div", undefined, "vellara-workspace-head");
+    const title = el("div");
+    title.append(
+      el("div", "OPERATIONS CONTROL", "vellara-workspace-kicker"),
+      el("h1", "Delivery review", "vellara-workspace-title"),
+      el("p", "Resolve uncertain SMS and WhatsApp sends only after checking the provider record.", "vellara-workspace-subtitle"),
+    );
+    const refresh = el("button", "Refresh queue", "vellara-desk-action secondary") as HTMLButtonElement;
+    refresh.type = "button";
+    header.append(title, refresh);
+
+    const warning = el("div", "A retry can send a customer a duplicate message if the provider accepted the original. Confirm non-acceptance in the provider account before authorizing any retry. If you find the original provider reference, record it instead.", "vellara-delivery-warning");
+    const layout = el("div", undefined, "vellara-delivery-review-grid");
+    const listPanel = el("section", undefined, "vellara-delivery-list");
+    const listHead = el("div", undefined, "vellara-delivery-list-head");
+    listHead.append(el("strong", "Needs review"), el("span", "Loading…", "vellara-delivery-pill"));
+    const list = el("div");
+    listPanel.append(listHead, list);
+    const detail = el("section", undefined, "vellara-delivery-detail");
+    detail.append(el("div", "Select an item to inspect its delivery state.", "vellara-delivery-empty"));
+    layout.append(listPanel, detail);
+    tabWorkspace.replaceChildren(header, warning, layout);
+
+    let items: Row[] = [];
+    let selectedId = "";
+    let loading = false;
+
+    const renderList = () => {
+      list.replaceChildren();
+      listHead.lastElementChild!.textContent = String(items.length) + " open";
+      if (!items.length) {
+        list.append(el("div", "No ambiguous deliveries are waiting for review. This queue only includes SMS sends without a provider reference and WhatsApp replies with an unknown outcome.", "vellara-delivery-empty"));
+        detail.replaceChildren(el("div", "Nothing needs manual resolution.", "vellara-delivery-empty"));
+        return;
+      }
+      items.forEach(item => {
+        const button = el("button", undefined, "vellara-delivery-item") as HTMLButtonElement;
+        button.type = "button";
+        if (item.target_id === selectedId) button.classList.add("is-active");
+        button.append(
+          el("span", String(item.channel || "message").toUpperCase(), "vellara-delivery-pill"),
+          el("strong", String(item.guest_name || "Guest") + " · " + String(item.recipient || "Recipient unavailable")),
+          el("small", formatDate(item.created_at) + " · " + String(item.provider_code || "provider")),
+        );
+        button.addEventListener("click", () => {
+          selectedId = String(item.target_id);
+          renderList();
+          renderDetail(item);
+        });
+        list.append(button);
+      });
+    };
+
+    const renderDetail = (item: Row) => {
+      detail.replaceChildren();
+      const detailHead = el("div", undefined, "vellara-delivery-detail-head");
+      const copy = el("div");
+      copy.append(el("strong", String(item.channel || "Message").toUpperCase() + " delivery"), el("div", String(item.guest_name || "Guest") + " · " + String(item.recipient || "Recipient unavailable"), "vellara-workspace-subtitle"));
+      detailHead.append(copy, el("span", "UNKNOWN", "vellara-delivery-pill"));
+      const preview = el("div", String(item.message_preview || "Message content unavailable."), "vellara-delivery-preview");
+      const form = el("form", undefined, "vellara-delivery-form");
+      const actionLabel = el("label", "Resolution action");
+      const action = el("select") as HTMLSelectElement;
+      action.innerHTML = '<option value="retry_authorized">Authorize one retry</option><option value="provider_reference_recovered">Record recovered provider reference</option>';
+      actionLabel.append(action);
+      const referenceLabel = el("label", "Provider message reference");
+      const reference = el("input") as HTMLInputElement;
+      reference.type = "text";
+      reference.maxLength = 255;
+      reference.placeholder = "Paste the real provider message/campaign ID";
+      referenceLabel.append(reference);
+      const reasonLabel = el("label", "Review reason");
+      const reason = el("textarea") as HTMLTextAreaElement;
+      reason.required = true;
+      reason.minLength = 8;
+      reason.maxLength = 1000;
+      reason.placeholder = "Record what you checked in Meta or MNotify and why this action is safe.";
+      reasonLabel.append(reason);
+      const guidance = el("div", "For a retry, first verify in the provider dashboard that the original request was not accepted. For reference recovery, use the exact provider ID from the provider record. This action is recorded against your signed-in account.", "vellara-delivery-warning");
+      const submit = el("button", "Save reviewed decision", "vellara-desk-action primary") as HTMLButtonElement;
+      submit.type = "submit";
+      const sync = () => {
+        const needsReference = action.value === "provider_reference_recovered";
+        referenceLabel.hidden = !needsReference;
+        reference.required = needsReference;
+        reference.value = "";
+      };
+      action.addEventListener("change", sync);
+      sync();
+      form.append(actionLabel, referenceLabel, reasonLabel, guidance, submit);
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const selectedAction = action.value;
+        const reviewReason = reason.value.trim();
+        const providerId = reference.value.trim();
+        if (reviewReason.length < 8) { reason.focus(); return; }
+        if (selectedAction === "provider_reference_recovered" && !providerId) { reference.focus(); return; }
+        const confirmation = selectedAction === "retry_authorized"
+          ? "Have you checked the provider account and confirmed the original send was NOT accepted? Authorizing this may send the message once."
+          : "Have you verified this exact provider reference belongs to the original message? This will mark the send accepted without resending.";
+        if (!window.confirm(confirmation)) return;
+        submit.disabled = true;
+        submit.textContent = "Saving decision…";
+        try {
+          const result = await db.functions.invoke("engine-delivery-recovery", {
+            body: {
+              channel: item.channel,
+              target_id: item.target_id,
+              action: selectedAction,
+              reason: reviewReason,
+              ...(selectedAction === "provider_reference_recovered" ? { provider_message_id: providerId } : {}),
+            },
+          });
+          if (result.error || !result.data?.resolved) throw new Error(result.data?.error || result.error?.message || "The recovery decision could not be saved.");
+          detail.replaceChildren(el("div", selectedAction === "retry_authorized"
+            ? "Retry authorization saved. The durable worker will process the existing message intent. No second assistant reply was created."
+            : "Provider reference recorded. The original send is marked accepted and will not be resent.", "vellara-delivery-empty"));
+          await load();
+        } catch (error) {
+          window.alert(error instanceof Error ? error.message : "Delivery recovery failed.");
+          submit.disabled = false;
+          submit.textContent = "Save reviewed decision";
+        }
+      });
+      detail.append(detailHead, el("div", "MESSAGE", "vellara-workspace-kicker"), preview, form);
+    };
+
+    const load = async () => {
+      if (loading) return;
+      loading = true;
+      refresh.disabled = true;
+      refresh.textContent = "Refreshing…";
+      list.replaceChildren(el("div", "Loading review queue…", "vellara-delivery-empty"));
+      try {
+        if (!activeOrgId) throw new Error("Select a business workspace first.");
+        const result = await db.functions.invoke("engine-delivery-recovery-queue", {
+          body: { organization_id: activeOrgId },
+        });
+        if (result.error || !Array.isArray(result.data?.items)) {
+          throw new Error(result.data?.error || result.error?.message || "The delivery review queue could not be loaded.");
+        }
+        items = result.data.items as Row[];
+        if (!items.some(item => item.target_id === selectedId)) selectedId = String(items[0]?.target_id || "");
+        renderList();
+        const selected = items.find(item => item.target_id === selectedId);
+        if (selected) renderDetail(selected);
+      } catch (error) {
+        list.replaceChildren(el("div", error instanceof Error ? error.message : "Delivery review is unavailable.", "vellara-delivery-empty"));
+        listHead.lastElementChild!.textContent = "Unavailable";
+        detail.replaceChildren(el("div", "Check your workspace access and confirm the delivery recovery functions have been deployed.", "vellara-delivery-empty"));
+      } finally {
+        loading = false;
+        refresh.disabled = false;
+        refresh.textContent = "Refresh queue";
+      }
+    };
+    refresh.addEventListener("click", () => void load());
+    await load();
+  };
+
   const setActiveTab = (tab: string) => {
     activeTab = tab;
     const isCommand = tab === "command";
@@ -3009,11 +3207,13 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const isKnowledge = tab === "knowledge";
       const isWhatsApp = tab === "whatsapp";
       const isSms = tab === "sms";
-      ownerPagesRoot.hidden = isCommand || isKnowledge || isWhatsApp || isSms;
-      tabWorkspace.hidden = !(isKnowledge || isWhatsApp || isSms);
+      const isDelivery = tab === "delivery";
+      ownerPagesRoot.hidden = isCommand || isKnowledge || isWhatsApp || isSms || isDelivery;
+      tabWorkspace.hidden = !(isKnowledge || isWhatsApp || isSms || isDelivery);
       if (isKnowledge) void renderKnowledgeWorkspace();
       else if (isWhatsApp) void renderWhatsAppWorkspace();
       else if (isSms) void renderSmsWorkspace();
+      else if (isDelivery) void renderDeliveryReviewWorkspace();
       else if (!isCommand) {
         const pagesApi = (window as any).VP;
         const page = tab === "inbox" ? "guests" : tab;
@@ -3029,6 +3229,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       if (tab === "properties") renderPropertiesWorkspace();
       if (tab === "whatsapp") void renderWhatsAppWorkspace();
       if (tab === "sms") void renderSmsWorkspace();
+      if (tab === "delivery") void renderDeliveryReviewWorkspace();
     }
     if (commandNav) Array.from(commandNav.querySelectorAll("[data-desk-tab]")).forEach((node)=>{
       const item=node as HTMLElement;
@@ -3040,7 +3241,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
 
   window.addEventListener("vellara:desk-navigate", (event: Event) => {
     const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab;
-    if (["command", "calls", "inbox", "bookings", "properties", "knowledge", "whatsapp", "sms"].includes(String(tab))) setActiveTab(String(tab));
+    if (["command", "calls", "inbox", "bookings", "properties", "knowledge", "whatsapp", "sms", "delivery"].includes(String(tab))) setActiveTab(String(tab));
   });
 
   Array.from(stats.children).forEach((node,index)=>{const item=node as HTMLElement;const targets=["calls","bookings","inbox","properties"];if(index<4)makeNavigable(item,"Open "+["AI call records","bookings","guest inbox","properties"][index],()=>setActiveTab(targets[index]));});
@@ -3072,7 +3273,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
 
   const syncHashRoute = () => {
     const key = (window.location.hash || "").slice(1).split("/")[0];
-    const routes: Record<string, string> = { calls: "calls", guests: "inbox", inbox: "inbox", bookings: "bookings", properties: "properties", whatsapp: "whatsapp", sms: "sms", settings: "settings", frontdesk: "frontdesk", checkin: "checkin", checkout: "checkout", receipts: "receipts" };
+    const routes: Record<string, string> = { calls: "calls", guests: "inbox", inbox: "inbox", bookings: "bookings", properties: "properties", whatsapp: "whatsapp", sms: "sms", settings: "settings", delivery: "delivery", frontdesk: "frontdesk", checkin: "checkin", checkout: "checkout", receipts: "receipts" };
     const target = routes[key];
     if (target) setActiveTab(target);
   };
