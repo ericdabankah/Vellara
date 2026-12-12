@@ -18,8 +18,8 @@ select ok(
 );
 
 select ok(
-  (select prosecdef from pg_proc where oid = 'public.manage_reservation_lifecycle(text,uuid,text,date,date,smallint,smallint,uuid)'::regprocedure),
-  'public wrapper is a definer boundary with restricted execute grants and an authenticated actor check'
+  not (select prosecdef from pg_proc where oid = 'public.manage_reservation_lifecycle(text,uuid,text,date,date,smallint,smallint,uuid)'::regprocedure),
+  'public RPC wrapper runs with invoker privileges'
 );
 
 select ok(
@@ -33,9 +33,10 @@ select ok(
 );
 
 select ok(
-  not has_function_privilege('anon', 'private.manage_reservation_lifecycle(text,uuid,text,date,date,smallint,smallint,uuid)', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'private.manage_reservation_lifecycle(text,uuid,text,date,date,smallint,smallint,uuid)', 'EXECUTE'),
-  'clients cannot execute the private lifecycle implementation directly'
+  has_schema_privilege('authenticated','private','USAGE')
+  and has_function_privilege('authenticated', 'private.manage_reservation_lifecycle(text,uuid,text,date,date,smallint,smallint,uuid)', 'EXECUTE')
+  and not has_function_privilege('anon', 'private.manage_reservation_lifecycle(text,uuid,text,date,date,smallint,smallint,uuid)', 'EXECUTE'),
+  'authenticated callers can reach the isolated implementation, while anonymous callers cannot'
 );
 
 select ok(
