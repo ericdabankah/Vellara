@@ -1,7 +1,6 @@
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { advanceBooking, attachAvailability, completeReservationSubmission, emptyBookingSession } from "./whatsapp-booking-flow.ts";
 
-const context = {
+function assertEquals(actual: unknown, expected: unknown) {\n  if (actual !== expected) throw new Error("Expected " + String(expected) + ", received " + String(actual));\n}\n\nconst context = {
   properties: [{ id: "hotel-1", name: "Test Hotel", vertical: "hotel", status: "active" }],
   providerEventId: "wamid.test-confirm",
 };
