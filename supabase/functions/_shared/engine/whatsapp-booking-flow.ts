@@ -26,7 +26,7 @@ export type BookingRoom = {
 
 export type BookingSession = {
   version: 1;
-  phase: "collecting" | "choosing_room" | "awaiting_confirmation" | "completed";
+  phase: "collecting" | "choosing_room" | "awaiting_confirmation" | "submitting" | "completed";
   propertyId: string | null;
   arrivalDate: string | null;
   departureDate: string | null;
@@ -90,7 +90,7 @@ export function advanceBooking(
   };
 
   const session = current ? { ...current, availableRooms: [...current.availableRooms] } : emptyBookingSession();
-  if (session.phase === "completed") return { session: null, reply: "That booking request is already complete. Would you like to make another booking?" };
+  if (session.phase === "completed") return { session: null, reply: "That booking request is already complete. Would you like to make another booking?" };\n  if (session.phase === "submitting") return { session, reply: "Your booking request is already being submitted. Please wait for the result." };
 
   if (turn.type === "property") {
     const property = context.properties.find(p => p.id === turn.propertyId && p.status === "active" && p.vertical === "hotel");
@@ -167,7 +167,7 @@ export function advanceBooking(
     }
     if (!turn.confirmed) return { session: null, reply: "Understood. I've cancelled this booking request." };
     if (!context.providerEventId.trim()) return { session, reply: "I couldn't safely submit this request. Please try again." };
-    session.phase = "completed";
+    session.phase = "submitting";
     session.lastProviderEventId = context.providerEventId;
     return {
       session,
@@ -185,7 +185,7 @@ export function advanceBooking(
   return { session, reply: "I can help with a hotel booking. Let's continue with the next missing detail." };
 }
 
-export function attachAvailability(session: BookingSession, rooms: BookingRoom[]): BookingTransition {
+export function completeReservationSubmission(\n  session: BookingSession,\n  reservation: { confirmation_code: string; reservation_status: "pending" },\n): BookingTransition {\n  if (session.phase !== "submitting" || reservation.reservation_status !== "pending" || !reservation.confirmation_code) {\n    return { session, reply: "Your request is still being processed. Please wait while the property checks it." };\n  }\n  session.phase = "completed";\n  return { session, reply: "Your booking request has been submitted. Reference: " + reservation.confirmation_code + ". Status: pending property approval. This is not yet a confirmed booking, and no payment has been taken." };\n}\n\nexport function attachAvailability(session: BookingSession, rooms: BookingRoom[]): BookingTransition {
   if (session.phase !== "choosing_room") return { session, reply: "This availability result is no longer needed." };
   const safeRooms = rooms.filter(r => r.room_id && r.room_number && Number.isSafeInteger(r.total_amount_minor) &&
     r.total_amount_minor > 0 && Number.isInteger(r.capacity) && r.capacity >= (session.adults ?? 1) + (session.children ?? 0));
