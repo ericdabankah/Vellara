@@ -154,7 +154,8 @@ begin
     or v_phone !~ '^\\+[1-9][0-9]{7,14}$'
     or p_arrival_date is null or p_departure_date is null
     or p_arrival_date < current_date or p_departure_date <= p_arrival_date
-    or p_adults not between 1 and 30 or p_children not between 0 and 30
+    or p_adults is null or p_adults not between 1 and 30
+    or p_children is null or p_children not between 0 and 30
     or coalesce(p_provider_event_id, '') = ''
     or char_length(p_provider_event_id) > 255 then
     raise exception 'invalid customer reservation request' using errcode = '22023';
