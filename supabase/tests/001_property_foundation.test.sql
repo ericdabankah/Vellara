@@ -39,8 +39,8 @@ select ok(has_column_privilege('authenticated', 'public.property_staff_assignmen
 select ok(not has_column_privilege('authenticated', 'public.property_staff_assignments', 'user_id', 'UPDATE'), 'authenticated cannot reassign an assigned user');
 
 -- RPC/helper execute grants must match the intended trust boundary.
-select ok(not has_function_privilege('anon', 'public.create_property(uuid,text,text,text,text,text,text,text,text)', 'EXECUTE'), 'anon cannot execute create_property');
-select ok(has_function_privilege('authenticated', 'public.create_property(uuid,text,text,text,text,text,text,text,text)', 'EXECUTE'), 'authenticated can execute create_property');
+select ok(not has_function_privilege('anon', 'public.create_property(uuid,text,text,text,text,text,text,text,text,text)', 'EXECUTE'), 'anon cannot execute create_property');
+select ok(has_function_privilege('authenticated', 'public.create_property(uuid,text,text,text,text,text,text,text,text,text)', 'EXECUTE'), 'authenticated can execute create_property');
 select ok(not has_function_privilege('anon', 'private.has_property_role(uuid,uuid,text[])', 'EXECUTE'), 'anon cannot execute property-role helper');
 select ok(has_function_privilege('authenticated', 'private.has_property_role(uuid,uuid,text[])', 'EXECUTE'), 'authenticated can execute property-role helper');
 
