@@ -178,3 +178,50 @@ comment on table public.sms_outbox_resolution_events is
   'Private audit trail for human-reviewed ambiguous SMS outcomes. A retry is only re-queued after an explicit operator attestation.';
 comment on function public.resolve_unknown_sms_outbox(uuid,text,text,text) is
   'Service-role-only manual recovery for ambiguous SMS outcomes; retry_authorized requires provider-side verification, while provider_reference_recovered requires a real campaign reference.';
+
+
+create or replace function public.apply_whatsapp_delivery_status(
+  p_organization_id uuid,
+  p_provider_message_id text,
+  p_provider_status text,
+  p_message_id uuid default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_status text;
+begin
+  if coalesce(p_provider_message_id,'') = ''
+    or char_length(p_provider_message_id) > 255
+    or lower(coalesce(p_provider_status,'')) not in ('sent','delivered','read','failed') then
+    raise exception 'invalid WhatsApp delivery status' using errcode = '22023';
+  end if;
+
+  v_status := case
+    when lower(p_provider_status) in ('delivered','read') then 'delivered'
+    when lower(p_provider_status) = 'failed' then 'failed'
+    else 'sent'
+  end;
+
+  update public.receptionist_conversation_messages m
+  set provider_message_id = coalesce(m.provider_message_id, p_provider_message_id),
+      delivery_status = case
+        when m.delivery_status in ('delivered','failed') then m.delivery_status
+        when v_status in ('delivered','failed') then v_status
+        else 'sent'
+      end
+  where m.organization_id = p_organization_id
+    and m.role = 'assistant'
+    and (p_message_id is null or m.id = p_message_id)
+    and (m.provider_message_id is null or m.provider_message_id = p_provider_message_id);
+end;
+$$;
+
+revoke all on function public.apply_whatsapp_delivery_status(uuid,text,text,uuid) from public, anon, authenticated;
+grant execute on function public.apply_whatsapp_delivery_status(uuid,text,text,uuid) to service_role;
+
+comment on function public.apply_whatsapp_delivery_status(uuid,text,text,uuid) is
+  'Correlates Meta WhatsApp status callbacks to prepared assistant replies and prevents delivery-state downgrades from out-of-order webhooks.';
