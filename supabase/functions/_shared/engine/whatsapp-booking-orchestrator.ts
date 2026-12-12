@@ -48,7 +48,8 @@ type OrchestrateArgs = {
   text: string;
 };
 
-const HOTEL_INTENT = /\b(hotel|stay|check[- ]?in|check[- ]?out|accommodation)\b/i;
+const HOTEL_INTENT = /\b(hotel|check[- ]?in|check[- ]?out|accommodation)\b/i;
+const STAY_INTENT = /\b(stay|overnight|nights?)\b/i;
 const ROOM_BOOKING_INTENT = /\b(room availability|available rooms|(?:book|reserve|find) (?:me )?(?:a )?room|room booking)\b/i;
 const GENERIC_BOOKING_INTENT = /\b(book|booking|reserve|reservation)\b/i;
 const VIEWING_INTENT = /\b(viewing|property tour|inspection|view a property|apartment|house|flat|real estate)\b/i;
@@ -150,7 +151,7 @@ function turnFor(
 export function isBookingIntent(text: string, properties: BookingProperty[]): boolean {
   if (VIEWING_INTENT.test(text) && !/\b(hotel room|guest room)\b/i.test(text)) return false;
   return HOTEL_INTENT.test(text) || ROOM_BOOKING_INTENT.test(text) ||
-    (properties.length > 0 && GENERIC_BOOKING_INTENT.test(text));
+    (properties.length > 0 && (GENERIC_BOOKING_INTENT.test(text) || STAY_INTENT.test(text)));
 }
 
 function propertyListReply(properties: BookingProperty[]): string {
