@@ -60,6 +60,9 @@ Deno.serve(async (request: Request) => {
     .eq("provider_code", "mnotify")
     .eq("status", "unknown")
     .is("provider_message_id", null);
+  if (unresolvedResult.error) {
+    return Response.json({ error: "Ambiguous MNotify outcomes could not be counted." }, { status: 500 });
+  }
   const unknownWithoutReference = unresolvedResult.count ?? 0;
   let checked = 0;
   let delivered = 0;
