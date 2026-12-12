@@ -1505,7 +1505,7 @@ document.head.append(propertyFormThemeStyles);
     const total=rooms.length,occupiedCount=occupied.size;
     const unavailable=rooms.filter((r)=>["maintenance","out_of_service"].includes(String(r.status||"").toLowerCase())).length;
     const available=Math.max(0,total-occupiedCount-unavailable);
-    const arrivals=reservations.filter((r)=>r.arrival_date===dateKey&&!["cancelled","canceled","no_show"].includes(String(r.status||"").toLowerCase()));
+    const arrivals=reservations.filter((r)=>r.arrival_date===dateKey&&!["canceled","no_show"].includes(String(r.status||"").toLowerCase()));
     const call=recentCalls[0];
     const section=(heading:string,value:string,detail:string)=>{
       const cell=el("div",undefined,"min-width:0;flex:1;padding:4px 24px;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box");
@@ -2178,7 +2178,7 @@ document.head.append(propertyFormThemeStyles);
     const search=el("input") as HTMLInputElement;search.className="vellara-workspace-input";search.placeholder="Search guest, confirmation or room";search.value=(tabWorkspace.querySelector("[data-booking-search]") as HTMLInputElement|null)?.value||"";search.setAttribute("data-booking-search","1");
     const filter=el("select") as HTMLSelectElement;filter.className="vellara-workspace-select";filter.setAttribute("data-booking-filter","1");filter.setAttribute("aria-label","Filter booking status");
     const oldFilter=(tabWorkspace.querySelector("[data-booking-filter]") as HTMLSelectElement|null)?.value||"all";
-    [["all","All bookings"],["inquiry","Inquiry"],["pending","Pending"],["confirmed","Confirmed"],["checked_in","Checked in"],["checked_out","Checked out"],["cancelled","Cancelled"],["rejected","Rejected"]].forEach(([v,l])=>{const o=el("option",l) as HTMLOptionElement;o.value=v;filter.append(o);});filter.value=oldFilter;tools.append(search,filter);header.append(title,tools);
+    [["all","All bookings"],["inquiry","Inquiry"],["pending","Pending"],["confirmed","Confirmed"],["checked_in","Checked in"],["checked_out","Checked out"],["canceled","Canceled"],["no_show","No-show"]].forEach(([v,l])=>{const o=el("option",l) as HTMLOptionElement;o.value=v;filter.append(o);});filter.value=oldFilter;tools.append(search,filter);header.append(title,tools);
     const rows=allReservationRows;
     const count=(s:string)=>rows.filter(r=>String(r.status||"").toLowerCase()===s).length;
     const metrics=el("div",undefined,"vellara-call-metrics");
@@ -2203,7 +2203,54 @@ document.head.append(propertyFormThemeStyles);
         passAction.title = passReady ? "Check the reservation in and issue its secure guest pass." : "Assign a guest and room before check-in.";
         passAction.addEventListener("click", () => { passAction.disabled = true; passAction.textContent = "Issuing pass…"; void openGuestPass({ ...selected, guest_name: g?.full_name || "Guest" }).finally(() => { if (passAction.isConnected) { passAction.disabled = false; passAction.textContent = String(selected.status).toLowerCase() === "checked_in" ? "Reissue guest pass" : "Check in & issue pass"; } }); });
         body.append(passAction);
-      }const fields=el("div",undefined,"vellara-data-fields");const field=(a:string,b:string)=>{const x=el("div",undefined,"vellara-data-field");x.append(el("label",a),el("span",b));fields.append(x);};field("Arrival",String(selected.arrival_date||"Not set"));field("Departure",String(selected.departure_date||"Not set"));field("Adults",String(selected.adults??"Not recorded"));field("Children",String(selected.children??"Not recorded"));field("Room",room?String(room.room_number)+" · "+String(room.room_type||""):"Not assigned");field("Booking source",String(selected.source||"Not recorded"));field("Total amount",selected.total_amount_minor==null?"Not recorded":String(selected.currency||"")+" "+(Number(selected.total_amount_minor)/100).toFixed(2));field("Created",formatDate(selected.created_at));body.append(fields);const guestNote=el("div","Guest contact: "+String(g?.phone_e164||"Not recorded")+(g?.email?" · "+g.email:""),"vellara-call-detail-note");body.append(guestNote);if(g){const guestLink=actionButton("Open guest profile",false,"secondary");guestLink.style.marginTop="10px";guestLink.addEventListener("click",()=>{selectedGuestId=g.id;setActiveTab("inbox");});body.append(guestLink);}if(room){const roomLink=actionButton("View assigned room",false,"secondary");roomLink.style.marginTop="10px";roomLink.addEventListener("click",()=>{selectedRoomId=room.id;setActiveTab("properties");});body.append(roomLink);}const request=el("div",selected.special_requests||"No special requests were recorded.","vellara-call-summary");request.prepend(el("label","Special requests"));body.append(request);}else body.append(el("div",undefined,"vellara-data-empty").appendChild(el("span",rows.length?"Choose a reservation to inspect its details.":"Booking details will appear here when reservations are recorded.")));
+      }const fields=el("div",undefined,"vellara-data-fields");const field=(a:string,b:string)=>{const x=el("div",undefined,"vellara-data-field");x.append(el("label",a),el("span",b));fields.append(x);};field("Arrival",String(selected.arrival_date||"Not set"));field("Departure",String(selected.departure_date||"Not set"));field("Adults",String(selected.adults??"Not recorded"));field("Children",String(selected.children??"Not recorded"));field("Room",room?String(room.room_number)+" · "+String(room.room_type||""):"Not assigned");field("Booking source",String(selected.source||"Not recorded"));field("Total amount",selected.total_amount_minor==null?"Not recorded":String(selected.currency||"")+" "+(Number(selected.total_amount_minor)/100).toFixed(2));field("Created",formatDate(selected.created_at));body.append(fields);const guestNote=el("div","Guest contact: "+String(g?.phone_e164||"Not recorded")+(g?.email?" · "+g.email:""),"vellara-call-detail-note");body.append(guestNote);
+      const statusNow=String(selected.status||"").toLowerCase();
+      const actionWrap=el("div",undefined,"vellara-booking-actions");
+      actionWrap.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid #E8E1D5";
+      const runLifecycle=async(action:string,args:Record<string,unknown>={})=>{
+        const {data,error}=await db.rpc("manage_reservation_lifecycle",{p_action:action,p_reservation_id:selected.id,...args});
+        if(error)throw error;
+        await refreshDesk();
+        if(activeTab==="bookings")renderBookingsWorkspace();
+        return data;
+      };
+      if(statusNow==="pending"){
+        const approve=actionButton("Approve booking",false,"primary");approve.style.minWidth="0";approve.style.flex="1 1 132px";
+        approve.addEventListener("click",async()=>{if(!window.confirm("Approve this reservation and open its guest folio?"))return;approve.disabled=true;try{await runLifecycle("approve");}catch(error){window.alert(error instanceof Error?error.message:"The reservation could not be approved.");}finally{if(approve.isConnected)approve.disabled=false;}});
+        actionWrap.append(approve);
+        const reject=actionButton("Reject request",false,"secondary");reject.style.minWidth="0";reject.style.flex="1 1 132px";
+        reject.addEventListener("click",async()=>{const reason=window.prompt("Reason for rejecting this request:");if(reason===null)return;if(reason.trim().length<3){window.alert("Please enter a reason of at least 3 characters.");return;}reject.disabled=true;try{await runLifecycle("reject",{p_reason:reason});}catch(error){window.alert(error instanceof Error?error.message:"The request could not be rejected.");}finally{if(reject.isConnected)reject.disabled=false;}});
+        actionWrap.append(reject);
+      }
+      if(statusNow==="pending"||statusNow==="confirmed"){
+        const roomSelect=el("select") as HTMLSelectElement;roomSelect.className="vellara-workspace-select";roomSelect.style.cssText="flex:1 1 100%;min-width:0";
+        const roomPlaceholder=el("option","Assign or change room") as HTMLOptionElement;roomPlaceholder.value="";roomSelect.append(roomPlaceholder);
+        allRoomRows.filter(item=>item.property_id===selected.property_id&&String(item.status||"").toLowerCase()==="available").forEach(item=>{const option=el("option",String(item.room_number)+" · "+String(item.room_type||"Room")) as HTMLOptionElement;option.value=String(item.id);roomSelect.append(option);});
+        actionWrap.append(roomSelect);
+        const assign=actionButton("Save room assignment",false,"secondary");assign.style.minWidth="0";assign.style.flex="1 1 100%";
+        assign.addEventListener("click",async()=>{if(!roomSelect.value){window.alert("Choose an available room first.");return;}if(!window.confirm("Assign the selected room? Availability will be checked again before saving."))return;assign.disabled=true;try{await runLifecycle("assign_room",{p_room_id:roomSelect.value});}catch(error){window.alert(error instanceof Error?error.message:"The room could not be assigned.");}finally{if(assign.isConnected)assign.disabled=false;}});
+        actionWrap.append(assign);
+        const modify=actionButton("Edit stay details",false,"secondary");modify.style.minWidth="0";modify.style.flex="1 1 132px";
+        modify.addEventListener("click",async()=>{
+          const arrival=window.prompt("Check-in date (YYYY-MM-DD):",String(selected.arrival_date||""));if(arrival===null)return;
+          const departure=window.prompt("Check-out date (YYYY-MM-DD):",String(selected.departure_date||""));if(departure===null)return;
+          const adults=window.prompt("Number of adults:",String(selected.adults??1));if(adults===null)return;
+          const children=window.prompt("Number of children:",String(selected.children??0));if(children===null)return;
+          const a=Number(adults),ch=Number(children);
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(arrival)||!/^\d{4}-\d{2}-\d{2}$/.test(departure)||!Number.isInteger(a)||!Number.isInteger(ch)){window.alert("Enter valid dates and whole-number guest counts.");return;}
+          modify.disabled=true;try{await runLifecycle("modify",{p_arrival_date:arrival,p_departure_date:departure,p_adults:a,p_children:ch});}catch(error){window.alert(error instanceof Error?error.message:"The stay details could not be changed.");}finally{if(modify.isConnected)modify.disabled=false;}
+        });
+        actionWrap.append(modify);
+        const cancel=actionButton("Cancel reservation",false,"secondary");cancel.style.minWidth="0";cancel.style.flex="1 1 132px";
+        cancel.addEventListener("click",async()=>{const reason=window.prompt("Reason for cancellation:");if(reason===null)return;if(reason.trim().length<3){window.alert("Please enter a reason of at least 3 characters.");return;}if(!window.confirm("Cancel this reservation? This does not automatically refund any payment."))return;cancel.disabled=true;try{await runLifecycle("cancel",{p_reason:reason});}catch(error){window.alert(error instanceof Error?error.message:"The reservation could not be canceled.");}finally{if(cancel.isConnected)cancel.disabled=false;}});
+        actionWrap.append(cancel);
+      }
+      if(statusNow==="confirmed"&&String(selected.arrival_date||"")<new Date().toISOString().slice(0,10)){
+        const noShow=actionButton("Mark no-show",false,"secondary");noShow.style.minWidth="0";noShow.style.flex="1 1 132px";
+        noShow.addEventListener("click",async()=>{if(!window.confirm("Mark this reservation as a no-show?"))return;noShow.disabled=true;try{await runLifecycle("no_show");}catch(error){window.alert(error instanceof Error?error.message:"The reservation could not be marked no-show.");}finally{if(noShow.isConnected)noShow.disabled=false;}});
+        actionWrap.append(noShow);
+      }
+      body.append(actionWrap);if(g){const guestLink=actionButton("Open guest profile",false,"secondary");guestLink.style.marginTop="10px";guestLink.addEventListener("click",()=>{selectedGuestId=g.id;setActiveTab("inbox");});body.append(guestLink);}if(room){const roomLink=actionButton("View assigned room",false,"secondary");roomLink.style.marginTop="10px";roomLink.addEventListener("click",()=>{selectedRoomId=room.id;setActiveTab("properties");});body.append(roomLink);}const request=el("div",selected.special_requests||"No special requests were recorded.","vellara-call-summary");request.prepend(el("label","Special requests"));body.append(request);}else body.append(el("div",undefined,"vellara-data-empty").appendChild(el("span",rows.length?"Choose a reservation to inspect its details.":"Booking details will appear here when reservations are recorded.")));
     detail.append(body);layout.append(list,detail);tabWorkspace.replaceChildren(header,metrics,layout);
     const si=tabWorkspace.querySelector("[data-booking-search]") as HTMLInputElement|null,fi=tabWorkspace.querySelector("[data-booking-filter]") as HTMLSelectElement|null;
     if(si)si.addEventListener("input",()=>{const pos=si.selectionStart;renderBookingsWorkspace();const next=tabWorkspace.querySelector("[data-booking-search]") as HTMLInputElement|null;if(next){next.focus();if(pos!==null)next.setSelectionRange(pos,pos);}});
@@ -3673,7 +3720,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const pageProperties=allPropertyRows.map(property=>{
         const roomsForProperty=allRoomRows.filter(room=>room.property_id===property.id);
         const propertyReservations=allReservationRows.filter(row=>row.property_id===property.id||roomsForProperty.some(room=>room.id===row.room_id));
-        const occupancyForDay=(date:string)=>roomsForProperty.filter(room=>propertyReservations.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=date&&String(row.departure_date||"")>date)).length;
+        const occupancyForDay=(date:string)=>roomsForProperty.filter(room=>propertyReservations.some(row=>row.room_id===room.id&&["confirmed","checked_in"].includes(String(row.status||"").toLowerCase())&&String(row.arrival_date||"")<=date&&String(row.departure_date||"")>date)).length;
         const occupancy=roomsForProperty.length?Math.round(occupancyForDay(todayDate)/roomsForProperty.length*100):0;
         const address=[property.city,property.region].filter(Boolean).join(" · ")||property.address_line_1||"Address not recorded";
         const trend=days.map(day=>roomsForProperty.length?Math.round(occupancyForDay(day.date)/roomsForProperty.length*10):0);
@@ -3687,7 +3734,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const avgPickup=pickupSamples.length?(pickupSamples.reduce((sum,value)=>sum+value,0)/pickupSamples.length).toFixed(1)+"s":"—";
       const guestIds=new Set(allReservationRows.map(row=>row.guest_id).filter(Boolean));
       const returningGuests=pageGuests.filter(guest=>guest.g==="ret").length;
-      const occupiedNow=allRoomRows.filter(room=>allReservationRows.some(row=>row.room_id===room.id&&String(row.arrival_date||"")<=todayDate&&String(row.departure_date||"")>todayDate)).length;
+      const occupiedNow=allRoomRows.filter(room=>allReservationRows.some(row=>row.room_id===room.id&&["confirmed","checked_in"].includes(String(row.status||"").toLowerCase())&&String(row.arrival_date||"")<=todayDate&&String(row.departure_date||"")>todayDate)).length;
       const awaitingPayment=pendingReservations.length;
       let businessDisplayName = "";
       try {
