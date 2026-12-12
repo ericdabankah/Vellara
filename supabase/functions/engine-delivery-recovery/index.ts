@@ -111,8 +111,6 @@ Deno.serve(async (request: Request) => {
       return response({ error: "Only an active business owner or manager can resolve this delivery." }, 403);
     }
     if (message.includes("not awaiting manual resolution") ||
-      message.includes("not awaiting manual resolution") ||
-      message.includes("must be failed before manual resolution") ||
       message.includes("must be failed before manual resolution")) {
       return response({ error: "This delivery is no longer eligible for manual resolution. Refresh the queue." }, 409);
     }
