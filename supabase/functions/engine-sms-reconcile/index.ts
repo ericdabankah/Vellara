@@ -48,13 +48,19 @@ Deno.serve(async (request: Request) => {
   const rowsResult = await client.from("sms_outbox")
     .select("id,organization_id,phone_number_id,recipient_e164,provider_message_id")
     .eq("provider_code", "mnotify")
-    .eq("status", "sent")
+    .in("status", ["sent", "unknown"])
     .not("provider_message_id", "is", null)
     .or("delivery_checked_at.is.null,delivery_checked_at.lt." + staleBefore)
     .order("accepted_at", { ascending: true })
     .limit(25);
   if (rowsResult.error) return Response.json({ error: "MNotify delivery candidates could not be loaded." }, { status: 500 });
 
+  const unresolvedResult = await client.from("sms_outbox")
+    .select("id", { count: "exact", head: true })
+    .eq("provider_code", "mnotify")
+    .eq("status", "unknown")
+    .is("provider_message_id", null);
+  const unknownWithoutReference = unresolvedResult.count ?? 0;
   let checked = 0;
   let delivered = 0;
   let failed = 0;
@@ -111,5 +117,5 @@ Deno.serve(async (request: Request) => {
     else if (normalizedStatus === "failed") failed++;
     else pending++;
   }
-  return Response.json({ candidates: rowsResult.data?.length ?? 0, checked, delivered, failed, pending });
+  return Response.json({ candidates: rowsResult.data?.length ?? 0, checked, delivered, failed, pending, unknown_without_provider_reference: unknownWithoutReference, manual_review_required: unknownWithoutReference });
 });
