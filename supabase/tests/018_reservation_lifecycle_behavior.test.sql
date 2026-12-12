@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(12);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values ('11000000-0000-4000-8000-000000000001','authenticated','authenticated','vellara-lifecycle-owner@example.invalid','',now(),'{}','{}',now(),now())
@@ -85,9 +85,9 @@ select is(
 );
 
 select lives_ok(
-  $$select public.manage_reservation_lifecycle(
-    'modify','71000000-0000-4000-8000-000000000001',null,null,current_date+13,2,1,null
-  )$$,
+  $select public.manage_reservation_lifecycle(
+    'modify','71000000-0000-4000-8000-000000000001',null,null,current_date+13,2::smallint,1::smallint,null
+  )$,
   'staff can modify dates and guest counts on a confirmed reservation'
 );
 
@@ -114,12 +114,12 @@ select is(
   'cancellation releases the reservation from active inventory'
 );
 
+reset role;
+
 select is(
   (select count(*) from public.audit_log where detail->>'reservation_id'='71000000-0000-4000-8000-000000000001'),
   4::bigint,
   'assignment, approval, modification and cancellation are all audited'
 );
-
-reset role;
 select * from finish();
 rollback;
