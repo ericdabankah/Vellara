@@ -62,7 +62,7 @@ declare
   v_state jsonb;
   v_expiry timestamptz;
 begin
-  if auth.role() <> 'service_role' then
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     raise exception 'service role required' using errcode = '42501';
   end if;
   if p_organization_id is null or p_conversation_id is null then
@@ -121,7 +121,7 @@ declare
   v_state jsonb;
   v_expires_at timestamptz;
 begin
-  if auth.role() <> 'service_role' then
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     raise exception 'service role required' using errcode = '42501';
   end if;
 
