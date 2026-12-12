@@ -186,7 +186,18 @@ export function advanceBooking(
   return { session, reply: "I can help with a hotel booking. Let's continue with the next missing detail." };
 }
 
-export function completeReservationSubmission(\n  session: BookingSession,\n  reservation: { confirmation_code: string; reservation_status: "pending" },\n): BookingTransition {\n  if (session.phase !== "submitting" || reservation.reservation_status !== "pending" || !reservation.confirmation_code) {\n    return { session, reply: "Your request is still being processed. Please wait while the property checks it." };\n  }\n  session.phase = "completed";\n  return { session, reply: "Your booking request has been submitted. Reference: " + reservation.confirmation_code + ". Status: pending property approval. This is not yet a confirmed booking, and no payment has been taken." };\n}\n\nexport function attachAvailability(session: BookingSession, rooms: BookingRoom[]): BookingTransition {
+export function completeReservationSubmission(
+  session: BookingSession,
+  reservation: { confirmation_code: string; reservation_status: "pending" },
+): BookingTransition {
+  if (session.phase !== "submitting" || reservation.reservation_status !== "pending" || !reservation.confirmation_code) {
+    return { session, reply: "Your request is still being processed. Please wait while the property checks it." };
+  }
+  session.phase = "completed";
+  return { session, reply: "Your booking request has been submitted. Reference: " + reservation.confirmation_code + ". Status: pending property approval. This is not yet a confirmed booking, and no payment has been taken." };
+}
+
+export function attachAvailability(session: BookingSession, rooms: BookingRoom[]): BookingTransition {
   if (session.phase !== "choosing_room") return { session, reply: "This availability result is no longer needed." };
   const safeRooms = rooms.filter(r => r.room_id && r.room_number && Number.isSafeInteger(r.total_amount_minor) &&
     r.total_amount_minor > 0 && Number.isInteger(r.capacity) && r.capacity >= (session.adults ?? 1) + (session.children ?? 0));
@@ -197,7 +208,10 @@ export function completeReservationSubmission(\n  session: BookingSession,\n  re
   );
   return {
     session,
-    reply: "These rooms are currently available:\n" + lines.join("\n") +
-      "\nPlease reply with the room number from this list. Availability can change until the property processes your request.",
+    reply: "These rooms are currently available:
+" + lines.join("
+") +
+      "
+Please reply with the room number from this list. Availability can change until the property processes your request.",
   };
 }
