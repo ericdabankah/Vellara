@@ -2214,18 +2214,6 @@ document.head.append(propertyFormThemeStyles);
         if(activeTab==="bookings")renderBookingsWorkspace();
         return data;
       };
-      const addLifecycleButton=(label:string,action:string,args:Record<string,unknown>={},variant="secondary")=>{
-        const button=actionButton(label,false,variant);
-        button.style.minWidth="0";button.style.flex="1 1 132px";
-        button.addEventListener("click",async()=>{
-          button.disabled=true;const original=button.textContent||label;button.textContent="Saving…";
-          try{await runLifecycle(action,args);}
-          catch(error){window.alert(error instanceof Error?error.message:"The reservation could not be updated.");}
-          finally{if(button.isConnected){button.disabled=false;button.textContent=original;}}
-        });
-        actionWrap.append(button);
-        return button;
-      };
       if(statusNow==="pending"){
         const approve=actionButton("Approve booking",false,"primary");approve.style.minWidth="0";approve.style.flex="1 1 132px";
         approve.addEventListener("click",async()=>{if(!window.confirm("Approve this reservation and open its guest folio?"))return;approve.disabled=true;try{await runLifecycle("approve");}catch(error){window.alert(error instanceof Error?error.message:"The reservation could not be approved.");}finally{if(approve.isConnected)approve.disabled=false;}});
