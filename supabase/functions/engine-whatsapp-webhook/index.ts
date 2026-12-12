@@ -321,10 +321,11 @@ async function processInboundMessage(args: {
       throw new Error("Inbound message could not be saved.");
     }
 
-    // On a Meta retry, reuse the already-persisted inbound turn. If a prior
-    // attempt also persisted its assistant reply, do not send a duplicate.
+    // A persisted reply normally blocks automatic resend because the prior
+    // provider request may have been accepted. Only an explicit, audited
+    // operator authorization can move it back into the send path.
     const priorReply = await client.from("receptionist_conversation_messages")
-      .select("id")
+      .select("id,content,metadata")
       .eq("organization_id", args.organizationId)
       .eq("conversation_id", conversationId)
       .eq("role", "assistant")
@@ -332,14 +333,84 @@ async function processInboundMessage(args: {
       .maybeSingle();
     if (priorReply.error) throw new Error("Prior assistant reply lookup failed.");
     if (priorReply.data?.id) {
-      await client.from("receptionist_channel_events")
+      const priorMetadata = priorReply.data.metadata as Record<string, unknown> | null;
+      if (priorMetadata?.outbound_state === "retry_authorized") {
+        // Consume the one-time authorization before making the external call.
+        const retryIntent = await client.from("receptionist_conversation_messages")
+          .update({
+            delivery_status: "unknown",
+            metadata: {
+              source_provider_message_id: message.id,
+              outbound_state: "prepared",
+            },
+          })
+          .eq("id", priorReply.data.id)
+          .eq("organization_id", args.organizationId)
+          .contains("metadata", { outbound_state: "retry_authorized" })
+          .select("id,content")
+          .maybeSingle();
+        if (retryIntent.error || !retryIntent.data?.id) {
+          throw new Error("Authorized WhatsApp retry could not be claimed.");
+        }
+
+        let retryProviderMessageId: string;
+        try {
+          retryProviderMessageId = await sendWhatsAppText({
+            phoneNumberRef: args.providerPhoneNumberRef,
+            accessToken: args.accessToken,
+            recipient: sender.slice(1),
+            text: retryIntent.data.content,
+            callbackData: retryIntent.data.id,
+          });
+        } catch (sendError) {
+          await client.from("receptionist_conversation_messages")
+            .update({
+              delivery_status: "unknown",
+              metadata: {
+                source_provider_message_id: message.id,
+                outbound_state: "outcome_unknown",
+              },
+            })
+            .eq("id", retryIntent.data.id)
+            .eq("organization_id", args.organizationId);
+          throw sendError;
+        }
+
+        const recordedRetry = await client.from("receptionist_conversation_messages")
+          .update({
+            provider_message_id: retryProviderMessageId,
+            delivery_status: "sent",
+            metadata: {
+              source_provider_message_id: message.id,
+              outbound_state: "accepted",
+            },
+          })
+          .eq("id", retryIntent.data.id)
+          .eq("organization_id", args.organizationId)
+          .eq("delivery_status", "unknown")
+          .select("id")
+          .maybeSingle();
+        if (recordedRetry.error || !recordedRetry.data?.id) {
+          throw new Error("Meta accepted the authorized retry but VELLARA could not persist its message ID.");
+        }
+      }
+
+      // Unknown/prepared/accepted replies are never resent automatically.
+      const completedPrior = await client.from("receptionist_channel_events")
         .update({
           processing_status: "processed",
           conversation_id: conversationId,
           processed_at: new Date().toISOString(),
+          next_retry_at: null,
           last_error: null,
         })
-        .eq("id", eventRowId);
+        .eq("id", eventRowId)
+        .eq("organization_id", args.organizationId)
+        .select("id")
+        .maybeSingle();
+      if (completedPrior.error || !completedPrior.data?.id) {
+        throw new Error("Prior WhatsApp reply event completion could not be recorded.");
+      }
       return;
     }
 
