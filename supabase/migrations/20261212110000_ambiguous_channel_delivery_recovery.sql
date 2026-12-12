@@ -46,9 +46,9 @@ begin
     where organization_id = v_organization_id
       and user_id = p_operator_user_id
       and status = 'active'
-      and role in ('owner','admin')
+      and role in ('owner','manager')
   ) then
-    raise exception 'active tenant owner or admin membership required' using errcode = '42501';
+    raise exception 'active tenant owner or manager membership required' using errcode = '42501';
   end if;
 
   if p_action = 'retry_authorized' then
@@ -170,9 +170,9 @@ begin
     where organization_id = v_organization_id
       and user_id = p_operator_user_id
       and status = 'active'
-      and role in ('owner','admin')
+      and role in ('owner','manager')
   ) then
-    raise exception 'active tenant owner or admin membership required' using errcode = '42501';
+    raise exception 'active tenant owner or manager membership required' using errcode = '42501';
   end if;
 
   v_source_provider_message_id := v_metadata ->> 'source_provider_message_id';
