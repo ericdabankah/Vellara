@@ -31,8 +31,8 @@ select ok(
   'WhatsApp callbacks with opaque IDs target one exact assistant message'
 );
 select ok(
-  position('m.provider_message_id = p_provider_message_id' in pg_get_functiondef('public.apply_whatsapp_delivery_status(uuid,text,text,uuid)'::regprocedure)) > 0,
-  'WhatsApp callbacks without opaque IDs only update an already correlated provider message'
+  position('(p_message_id IS NULL) AND (m.provider_message_id = p_provider_message_id)' in upper(pg_get_functiondef('public.apply_whatsapp_delivery_status(uuid,text,text,uuid)'::regprocedure))) > 0,
+  'provider-reference fallback is used only when no exact callback message ID is supplied'
 );
 select ok(
   to_regclass('public.sms_outbox_resolution_events') is not null,
