@@ -141,6 +141,7 @@ begin
     update public.sms_outbox
       set status = 'queued', next_attempt_at = now(),
           processing_started_at = null,
+          attempt_count = 0,
           last_error = 'Manual retry authorized after provider-side verification.',
           updated_at = now()
     where id = p_outbox_id and status = 'unknown';
