@@ -107,7 +107,8 @@ async function metaSignature(body: Uint8Array, secret: string): Promise<string> 
     "raw", new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
   );
-  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, body));
+  const bodyBuffer = new Uint8Array(body).buffer;
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, bodyBuffer));
   return "sha256=" + [...digest].map((v) => v.toString(16).padStart(2, "0")).join("");
 }
 
