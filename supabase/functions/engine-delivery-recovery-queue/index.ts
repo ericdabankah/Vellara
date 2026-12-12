@@ -69,7 +69,7 @@ Deno.serve(async (request: Request) => {
 
   const [smsResult, whatsappResult] = await Promise.all([
     serviceClient.from("sms_outbox")
-      .select("id,conversation_id,message_id,recipient_e164,message_text,status,provider_code,provider_message_id,last_error,created_at")
+      .select("id,conversation_id,message_id,recipient_e164,message_text,status,provider_code,provider_message_id,created_at")
       .eq("organization_id", organizationId)
       .eq("status", "unknown")
       .is("provider_message_id", null)
@@ -145,7 +145,6 @@ Deno.serve(async (request: Request) => {
       message_preview: String(row.channel === "sms" ? row.message_text : row.content || "").slice(0, 500),
       provider_code: row.provider_code || "meta_whatsapp",
       provider_message_id: row.provider_message_id || null,
-      last_error: row.last_error || null,
     };
   }).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 
