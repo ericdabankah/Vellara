@@ -20,12 +20,6 @@ export type BookingTurnCommit =
   | { outcome: "conflict"; revision: number; session: BookingSession | null }
   | { outcome: "duplicate"; revision: number; session: BookingSession | null };
 
-type SessionRow = {
-  session_state: BookingSession | null;
-  revision: number;
-  expires_at: string;
-};
-
 function isBookingSession(value: unknown): value is BookingSession {
   if (!value || typeof value !== "object") return false;
   const session = value as Record<string, unknown>;
