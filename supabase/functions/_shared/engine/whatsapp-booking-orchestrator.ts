@@ -176,7 +176,7 @@ async function finishEffect(args: {
   organizationId: string;
   conversationId: string;
   originalEventId: string;
-  effectName: "availability" | "reservation";
+  effectName: "availability" | "reservation" | "reservation_conflict";
   transition: BookingTransition;
   revision: number;
 }): Promise<string> {
@@ -255,18 +255,50 @@ async function runPendingEffect(args: {
         !args.session.guestName) {
       return "I couldn't safely submit that request. Please contact the property team.";
     }
-    const reservation = await service.createReservation({
-      organizationId: args.organizationId,
-      propertyId: args.session.propertyId,
-      roomId: args.session.selectedRoomId,
-      arrivalDate: args.session.arrivalDate,
-      departureDate: args.session.departureDate,
-      adults: args.session.adults,
-      children: args.session.children,
-      guestName: args.session.guestName,
-      guestPhoneE164: args.guestPhoneE164,
-      providerEventId: args.providerEventId,
-    });
+    let reservation;
+    try {
+      reservation = await service.createReservation({
+        organizationId: args.organizationId,
+        propertyId: args.session.propertyId,
+        roomId: args.session.selectedRoomId,
+        arrivalDate: args.session.arrivalDate,
+        departureDate: args.session.departureDate,
+        adults: args.session.adults,
+        children: args.session.children,
+        guestName: args.session.guestName,
+        guestPhoneE164: args.guestPhoneE164,
+        providerEventId: args.providerEventId,
+      });
+    } catch (error) {
+      if (!(error instanceof Error) || !error.message.includes("no longer available")) throw error;
+      // Availability may change between the list and explicit confirmation.
+      // Recover to room selection instead of leaving the conversation stuck in submitting.
+      const retrySession: PersistedSession = {
+        ...args.session,
+        phase: "choosing_room",
+        selectedRoomId: null,
+        availableRooms: [],
+        availabilityChecked: false,
+      };
+      const refreshedRooms = await service.listAvailability({
+        organizationId: args.organizationId,
+        propertyId: retrySession.propertyId!,
+        arrivalDate: retrySession.arrivalDate!,
+        departureDate: retrySession.departureDate!,
+        adults: retrySession.adults!,
+        children: retrySession.children!,
+      });
+      const refreshed = attachAvailability(retrySession, refreshedRooms);
+      return await finishEffect({
+        client: args.client,
+        organizationId: args.organizationId,
+        conversationId: args.conversationId,
+        originalEventId: args.providerEventId,
+        effectName: "reservation_conflict",
+        transition: refreshed,
+        revision: args.revision,
+      });
+    }
     const transition = completeReservationSubmission(args.session, reservation);
     return await finishEffect({
       client: args.client,
