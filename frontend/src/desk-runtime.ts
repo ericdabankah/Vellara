@@ -2237,7 +2237,7 @@ document.head.append(propertyFormThemeStyles);
           const adults=window.prompt("Number of adults:",String(selected.adults??1));if(adults===null)return;
           const children=window.prompt("Number of children:",String(selected.children??0));if(children===null)return;
           const a=Number(adults),ch=Number(children);
-          if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(arrival)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(departure)||!Number.isInteger(a)||!Number.isInteger(ch)){window.alert("Enter valid dates and whole-number guest counts.");return;}
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(arrival)||!/^\d{4}-\d{2}-\d{2}$/.test(departure)||!Number.isInteger(a)||!Number.isInteger(ch)){window.alert("Enter valid dates and whole-number guest counts.");return;}
           modify.disabled=true;try{await runLifecycle("modify",{p_arrival_date:arrival,p_departure_date:departure,p_adults:a,p_children:ch});}catch(error){window.alert(error instanceof Error?error.message:"The stay details could not be changed.");}finally{if(modify.isConnected)modify.disabled=false;}
         });
         actionWrap.append(modify);
