@@ -41,7 +41,7 @@ begin
     raise exception 'Sign in to manage reservations.' using errcode = '28000';
   end if;
 
-  if p_action not in ('approve','reject','cancel','modify','assign_room','no_show') then
+  if p_action is null or p_action not in ('approve','reject','cancel','modify','assign_room','no_show') then
     raise exception 'Unsupported reservation action.' using errcode = '22023';
   end if;
 
@@ -185,6 +185,19 @@ begin
           total_amount_minor = v_total,
           currency = v_currency
       where id = v_res.id and organization_id = v_res.organization_id;
+    if v_res.status = 'confirmed' and v_total is distinct from v_res.total_amount_minor then
+      select f.id into v_folio_id from public.folios f
+      where f.organization_id = v_res.organization_id and f.stay_id = v_res.id;
+      if v_folio_id is not null then
+        insert into public.folio_items(organization_id, property_id, folio_id, label, amount, item_type, metadata)
+        values(v_res.organization_id, v_res.property_id, v_folio_id,
+          'Room reassignment · ' || coalesce(v_res.confirmation_code, v_res.id::text),
+          (v_total - coalesce(v_res.total_amount_minor,0))::numeric / 100,
+          'adjustment',
+          jsonb_build_object('source','reservation_room_reassignment','reservation_id',v_res.id,
+            'previous_total_minor',v_res.total_amount_minor,'new_total_minor',v_total));
+      end if;
+    end if;
     v_next_status := v_res.status;
 
   elsif p_action = 'modify' then
@@ -235,6 +248,21 @@ begin
           total_amount_minor = v_total,
           currency = coalesce(v_currency, v_res.currency::text)
       where id = v_res.id and organization_id = v_res.organization_id;
+    if v_res.status = 'confirmed' and v_total is distinct from v_res.total_amount_minor then
+      select f.id into v_folio_id from public.folios f
+      where f.organization_id = v_res.organization_id and f.stay_id = v_res.id;
+      if v_folio_id is not null then
+        insert into public.folio_items(organization_id, property_id, folio_id, label, amount, item_type, metadata)
+        values(v_res.organization_id, v_res.property_id, v_folio_id,
+          'Stay modification · ' || coalesce(v_res.confirmation_code, v_res.id::text),
+          (v_total - coalesce(v_res.total_amount_minor,0))::numeric / 100,
+          'adjustment',
+          jsonb_build_object('source','reservation_modification','reservation_id',v_res.id,
+            'previous_total_minor',v_res.total_amount_minor,'new_total_minor',v_total,
+            'previous_arrival_date',v_res.arrival_date,'new_arrival_date',v_arrival,
+            'previous_departure_date',v_res.departure_date,'new_departure_date',v_departure));
+      end if;
+    end if;
     v_next_status := v_res.status;
 
   elsif p_action = 'no_show' then
