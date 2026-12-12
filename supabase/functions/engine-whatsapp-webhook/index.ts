@@ -579,20 +579,18 @@ Deno.serve(async (request: Request) => {
             status.status === "delivered" || status.status === "read" ? "delivered" :
             status.status === "sent" ? "sent" : null;
           if (!deliveryStatus) continue;
-          if (status.biz_opaque_callback_data &&
-            /^[0-9a-f-]{36}$/i.test(status.biz_opaque_callback_data)) {
-            await client.from("receptionist_conversation_messages")
-              .update({
-                provider_message_id: status.id,
-                delivery_status: deliveryStatus,
-              })
-              .eq("organization_id", resolved.route.organizationId)
-              .eq("id", status.biz_opaque_callback_data);
-          } else {
-            await client.from("receptionist_conversation_messages")
-              .update({ delivery_status: deliveryStatus })
-              .eq("organization_id", resolved.route.organizationId)
-              .eq("provider_message_id", status.id);
+          const callbackMessageId = status.biz_opaque_callback_data &&
+            /^[0-9a-f-]{36}$/i.test(status.biz_opaque_callback_data)
+            ? status.biz_opaque_callback_data
+            : null;
+          const appliedStatus = await client.rpc("apply_whatsapp_delivery_status", {
+            p_organization_id: resolved.route.organizationId,
+            p_provider_message_id: status.id,
+            p_provider_status: status.status,
+            p_message_id: callbackMessageId,
+          });
+          if (appliedStatus.error) {
+            throw new Error("WhatsApp delivery status could not be recorded.");
           }
         }
       }
