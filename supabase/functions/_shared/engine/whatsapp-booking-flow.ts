@@ -90,7 +90,8 @@ export function advanceBooking(
   };
 
   const session = current ? { ...current, availableRooms: [...current.availableRooms] } : emptyBookingSession();
-  if (session.phase === "completed") return { session: null, reply: "That booking request is already complete. Would you like to make another booking?" };\n  if (session.phase === "submitting") return { session, reply: "Your booking request is already being submitted. Please wait for the result." };
+  if (session.phase === "completed") return { session: null, reply: "That booking request is already complete. Would you like to make another booking?" };
+  if (session.phase === "submitting") return { session, reply: "Your booking request is already being submitted. Please wait for the result." };
 
   if (turn.type === "property") {
     const property = context.properties.find(p => p.id === turn.propertyId && p.status === "active" && p.vertical === "hotel");
