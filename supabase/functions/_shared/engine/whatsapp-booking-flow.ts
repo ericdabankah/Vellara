@@ -214,7 +214,7 @@ export function attachAvailability(session: BookingSession, rooms: BookingRoom[]
   if (session.phase !== "choosing_room") return { session, reply: "This availability result is no longer needed." };
   const safeRooms = rooms.filter(r => r.room_id && r.room_number && Number.isSafeInteger(r.total_amount_minor) &&
     r.total_amount_minor > 0 && Number.isInteger(r.capacity) && r.capacity >= (session.adults ?? 1) + (session.children ?? 0));
-  session.availableRooms = safeRooms;
+  session.availableRooms = safeRooms.slice(0, 5);
   if (!safeRooms.length) return { session, reply: "I couldn't find an available room for those dates and guest numbers. Would you like to try different dates or guest numbers?" };
   const lines = safeRooms.slice(0, 5).map((r, i) =>
     (i + 1) + ". " + r.room_type + " · " + r.room_number + " · " + r.currency + " " + (r.total_amount_minor / 100).toFixed(2) + " total"
