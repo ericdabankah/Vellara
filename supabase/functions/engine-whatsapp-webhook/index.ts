@@ -10,7 +10,7 @@ import { handleWhatsAppBookingTurn } from "../_shared/engine/whatsapp-booking-or
 import {
   decryptProviderCredential,
   normalizeMetaDisplayNumber,
-  verifyMetaWebhookSignature,
+  readVerifiedMetaWebhookBody,
 } from "../_shared/engine/whatsapp-security.ts";
 
 type MetaMessage = {
@@ -636,20 +636,12 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
   if (!appSecret || !verifyToken) return json({ error: "WhatsApp webhook is not configured." }, 503);
 
-  const rawBody = new Uint8Array(await request.arrayBuffer());
-  const validSignature = await verifyMetaWebhookSignature(
-    rawBody,
-    request.headers.get("X-Hub-Signature-256"),
-    appSecret,
-  );
-  if (!validSignature) return json({ error: "Invalid webhook signature." }, 401);
-
-  let body: MetaWebhookBody;
-  try {
-    body = JSON.parse(new TextDecoder().decode(rawBody));
-  } catch {
-    return json({ error: "Invalid JSON payload." }, 400);
+  const verifiedBody = await readVerifiedMetaWebhookBody(request, appSecret);
+  if (!verifiedBody.ok) {
+    return json({ error: verifiedBody.error }, verifiedBody.status);
   }
+
+  const body = verifiedBody.body as MetaWebhookBody;
   if (body.object !== "whatsapp_business_account" || !Array.isArray(body.entry)) {
     return json({ received: true });
   }
