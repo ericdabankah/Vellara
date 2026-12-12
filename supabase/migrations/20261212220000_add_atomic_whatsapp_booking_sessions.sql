@@ -13,8 +13,8 @@ create table if not exists private.whatsapp_booking_sessions (
   constraint whatsapp_booking_sessions_state_check check (
     session_state is null or (
       jsonb_typeof(session_state) = 'object'
-      and session_state ->> 'version' = '1'
-      and session_state ->> 'phase' in (
+      and session_state ->> 'version' is not distinct from '1'
+      and coalesce(session_state ->> 'phase', '') in (
         'collecting', 'choosing_room', 'awaiting_confirmation', 'submitting', 'completed'
       )
       and octet_length(session_state::text) <= 65536
@@ -43,6 +43,62 @@ revoke all on private.whatsapp_booking_sessions from public, anon, authenticated
 revoke all on private.whatsapp_booking_session_events from public, anon, authenticated;
 grant all on private.whatsapp_booking_sessions to service_role;
 grant all on private.whatsapp_booking_session_events to service_role;
+
+create or replace function public.get_whatsapp_booking_session(
+  p_organization_id uuid,
+  p_conversation_id uuid
+)
+returns table (
+  current_revision bigint,
+  current_session_state jsonb,
+  expires_at timestamptz
+)
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_revision bigint;
+  v_state jsonb;
+  v_expiry timestamptz;
+begin
+  if auth.role() <> 'service_role' then
+    raise exception 'service role required' using errcode = '42501';
+  end if;
+  if p_organization_id is null or p_conversation_id is null then
+    raise exception 'organization and conversation are required' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.receptionist_conversations c
+    where c.id = p_conversation_id
+      and c.organization_id = p_organization_id
+      and c.channel = 'whatsapp'
+      and c.status = 'open'
+  ) then
+    raise exception 'WhatsApp conversation not found or not open' using errcode = 'P0002';
+  end if;
+
+  select s.revision, s.session_state, s.expires_at
+  into v_revision, v_state, v_expiry
+  from private.whatsapp_booking_sessions s
+  where s.organization_id = p_organization_id
+    and s.conversation_id = p_conversation_id;
+
+  if not found then
+    return query select 0::bigint, null::jsonb, now() + interval '30 minutes';
+    return;
+  end if;
+
+  return query select v_revision,
+    case when v_expiry > now() then v_state else null end,
+    v_expiry;
+end;
+$function$;
+
+revoke all on function public.get_whatsapp_booking_session(uuid,uuid)
+  from public, anon, authenticated;
+grant execute on function public.get_whatsapp_booking_session(uuid,uuid)
+  to service_role;
 
 create or replace function public.commit_whatsapp_booking_turn(
   p_organization_id uuid,
@@ -77,8 +133,8 @@ begin
     or p_expected_revision < 0
     or (p_session_state is not null and (
       jsonb_typeof(p_session_state) <> 'object'
-      or p_session_state ->> 'version' <> '1'
-      or p_session_state ->> 'phase' not in (
+      or p_session_state ->> 'version' is distinct from '1'
+      or coalesce(p_session_state ->> 'phase', '') not in (
         'collecting', 'choosing_room', 'awaiting_confirmation', 'submitting', 'completed'
       )
       or octet_length(p_session_state::text) > 65536
