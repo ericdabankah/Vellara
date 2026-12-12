@@ -376,10 +376,17 @@ async function processInboundMessage(args: {
           throw sendError;
         }
 
-        const recordedRetry = await client.from("receptionist_conversation_messages")
+        const recordedRetry = await client.rpc("apply_whatsapp_delivery_status", {
+          p_organization_id: args.organizationId,
+          p_provider_message_id: retryProviderMessageId,
+          p_provider_status: "sent",
+          p_message_id: retryIntent.data.id,
+        });
+        if (recordedRetry.error) {
+          throw new Error("Meta accepted the authorized retry but VELLARA could not persist its message ID.");
+        }
+        const retryMetadata = await client.from("receptionist_conversation_messages")
           .update({
-            provider_message_id: retryProviderMessageId,
-            delivery_status: "sent",
             metadata: {
               source_provider_message_id: message.id,
               outbound_state: "accepted",
@@ -387,11 +394,10 @@ async function processInboundMessage(args: {
           })
           .eq("id", retryIntent.data.id)
           .eq("organization_id", args.organizationId)
-          .eq("delivery_status", "unknown")
           .select("id")
           .maybeSingle();
-        if (recordedRetry.error || !recordedRetry.data?.id) {
-          throw new Error("Meta accepted the authorized retry but VELLARA could not persist its message ID.");
+        if (retryMetadata.error || !retryMetadata.data?.id) {
+          throw new Error("Meta accepted the authorized retry but VELLARA could not persist its reply state.");
         }
       }
 
@@ -489,11 +495,21 @@ async function processInboundMessage(args: {
       throw sendError;
     }
 
-    const recordedSend = await client
-      .from("receptionist_conversation_messages")
+    // Use the same monotonic callback applicator for the synchronous send
+    // response. A fast Meta status webhook may already have advanced this row
+    // to delivered before this response is persisted.
+    const recordedSend = await client.rpc("apply_whatsapp_delivery_status", {
+      p_organization_id: args.organizationId,
+      p_provider_message_id: outboundId,
+      p_provider_status: "sent",
+      p_message_id: assistantMessage.data.id,
+    });
+    if (recordedSend.error) {
+      // The prepared row remains durable. A retry must never send it again.
+      throw new Error("Meta accepted the reply but VELLARA could not record its message ID.");
+    }
+    const acceptedMetadata = await client.from("receptionist_conversation_messages")
       .update({
-        provider_message_id: outboundId,
-        delivery_status: "sent",
         metadata: {
           source_provider_message_id: message.id,
           outbound_state: "accepted",
@@ -501,10 +517,10 @@ async function processInboundMessage(args: {
       })
       .eq("id", assistantMessage.data.id)
       .eq("organization_id", args.organizationId)
-      .in("delivery_status", ["unknown", "queued"]);
-    if (recordedSend.error) {
-      // The prepared row remains durable. A retry must never send it again.
-      throw new Error("Meta accepted the reply but VELLARA could not record its message ID.");
+      .select("id")
+      .maybeSingle();
+    if (acceptedMetadata.error || !acceptedMetadata.data?.id) {
+      throw new Error("Meta accepted the reply but VELLARA could not record its accepted state.");
     }
 
     await client.from("receptionist_conversations")
