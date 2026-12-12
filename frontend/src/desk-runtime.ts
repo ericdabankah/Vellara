@@ -491,6 +491,52 @@ if (!root) {
       .vellara-desk-card { transition:none !important; }
     }
   `;
+  motionStyles.textContent += `
+    /* Shared interaction polish across every Owner Desk workspace. */
+    #owner-desk .card,
+    #owner-desk .vellara-desk-card,
+    #owner-desk .vellara-delivery-metric,
+    #owner-desk .vellara-delivery-list,
+    #owner-desk .vellara-delivery-detail,
+    #owner-desk .vellara-workspace-card,
+    #owner-desk .vellara-ops-strip > div,
+    #owner-desk .vellara-property-card,
+    #owner-desk .vellara-booking-card,
+    #owner-desk .vellara-guest-card {
+      transform:translateY(0);
+      transition:transform 220ms cubic-bezier(.2,.75,.25,1),box-shadow 220ms ease,border-color 220ms ease,background-color 220ms ease;
+      will-change:transform;
+    }
+    #owner-desk .card:hover,
+    #owner-desk .vellara-desk-card:hover,
+    #owner-desk .vellara-delivery-metric:hover,
+    #owner-desk .vellara-delivery-list:hover,
+    #owner-desk .vellara-delivery-detail:hover,
+    #owner-desk .vellara-workspace-card:hover,
+    #owner-desk .vellara-ops-strip > div:hover,
+    #owner-desk .vellara-property-card:hover,
+    #owner-desk .vellara-booking-card:hover,
+    #owner-desk .vellara-guest-card:hover {
+      transform:translateY(-3px);
+      border-color:color-mix(in srgb,var(--gold) 48%,var(--line));
+      box-shadow:0 14px 30px rgba(0,0,0,.13),0 0 0 1px color-mix(in srgb,var(--gold) 10%,transparent);
+    }
+    #owner-desk .vellara-delivery-item{transition:background .2s ease,box-shadow .2s ease,transform .2s ease}
+    #owner-desk .vellara-delivery-item:hover{transform:translateX(3px)}
+    #owner-desk .vellara-delivery-metric small,
+    #owner-desk .vellara-delivery-metric span{color:var(--mut)}
+    #owner-desk .vellara-delivery-metric strong{color:var(--tx)}
+    #owner-desk .vellara-workspace-kicker{color:var(--gold)}
+    #owner-desk button:not(:disabled){transition:transform 180ms ease,box-shadow 180ms ease,background-color 180ms ease,border-color 180ms ease}
+    #owner-desk button:not(:disabled):active{transform:translateY(0) scale(.985)}
+    @media(prefers-reduced-motion:reduce){
+      #owner-desk .card,#owner-desk .vellara-desk-card,#owner-desk .vellara-delivery-metric,
+      #owner-desk .vellara-delivery-list,#owner-desk .vellara-delivery-detail,
+      #owner-desk .vellara-workspace-card,#owner-desk .vellara-ops-strip > div,
+      #owner-desk .vellara-property-card,#owner-desk .vellara-booking-card,#owner-desk .vellara-guest-card,
+      #owner-desk .vellara-delivery-item{transition:none!important;transform:none!important}
+    }
+  `;
   document.head.append(motionStyles);
   const workspaceSwitchStyles = document.createElement("style");
   workspaceSwitchStyles.textContent = `
@@ -3121,7 +3167,16 @@ const openRoomForm = (preferredPropertyId?:string) => {
         .vellara-delivery-tabs{display:inline-flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--s0)}
         .vellara-delivery-tabs button{min-height:34px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--mut);font:650 11px/1.2 Manrope,system-ui,sans-serif;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
         .vellara-delivery-tabs button:hover{color:var(--tx);background:var(--glow)}
-        .vellara-delivery-tabs button[aria-pressed=true]{background:var(--ink);color:var(--g1);box-shadow:0 4px 12px rgba(0,0,0,.12)}
+        .vellara-delivery-tabs button[aria-pressed=true]{background:linear-gradient(135deg,var(--gg1),var(--gg2));color:#17140D;border:1px solid color-mix(in srgb,var(--gold) 72%,transparent);box-shadow:0 5px 14px rgba(0,0,0,.16),0 0 0 2px color-mix(in srgb,var(--gold) 18%,transparent);font-weight:800}
+        .vellara-delivery-review .vellara-workspace-title{color:var(--tx)!important}
+        .vellara-delivery-review .vellara-workspace-subtitle{color:var(--mut)!important}
+        .vellara-delivery-tabs button{color:var(--tx);opacity:.82}
+        .vellara-delivery-tabs button:hover{opacity:1;transform:translateY(-1px)}
+        .vellara-delivery-tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+        :root[data-theme="light"] .vellara-delivery-tabs{background:rgba(255,253,247,.9);border-color:rgba(96,66,16,.22)}
+        :root[data-theme="dark"] .vellara-delivery-tabs{background:rgba(255,255,255,.045);border-color:rgba(240,217,164,.2)}
+        :root[data-theme="light"] .vellara-delivery-tabs button[aria-pressed=true]{color:#17140D}
+        :root[data-theme="dark"] .vellara-delivery-tabs button[aria-pressed=true]{color:#17140D}
         .vellara-delivery-review-grid{display:grid;grid-template-columns:minmax(290px,.92fr) minmax(0,1.35fr);gap:16px;align-items:start}
         .vellara-delivery-list,.vellara-delivery-detail{min-width:0;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,var(--s1),var(--s0));box-shadow:var(--sh);overflow:hidden}
         .vellara-delivery-list-head,.vellara-delivery-detail-head{min-height:58px;padding:15px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
