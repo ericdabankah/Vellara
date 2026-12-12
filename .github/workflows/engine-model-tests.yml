@@ -42,6 +42,8 @@ jobs:
         run: deno check supabase/functions/_shared/engine/supabase-tenant-repository.ts
       - name: Type-check WhatsApp webhook
         run: deno check supabase/functions/engine-whatsapp-webhook/index.ts
+      - name: Type-check atomic WhatsApp booking session adapter
+        run: deno check supabase/functions/_shared/engine/whatsapp-booking-session-store.ts
       - name: Type-check WhatsApp connection endpoint
         run: deno check supabase/functions/engine-whatsapp-connect/index.ts
       - name: Type-check WhatsApp retry worker
