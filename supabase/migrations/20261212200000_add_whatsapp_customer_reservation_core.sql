@@ -151,7 +151,7 @@ begin
 
   if p_organization_id is null or p_property_id is null or p_room_id is null
     or char_length(v_name) not between 2 and 160
-    or v_phone !~ '^\\+[1-9][0-9]{7,14}$'
+    or v_phone !~ '^\+[1-9][0-9]{7,14}$'
     or p_arrival_date is null or p_departure_date is null
     or p_arrival_date < current_date or p_departure_date <= p_arrival_date
     or p_adults is null or p_adults not between 1 and 30
