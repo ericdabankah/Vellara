@@ -5,7 +5,7 @@ function assertEquals(actual: unknown, expected: unknown) {
 }
 
 const context = {
-  properties: [{ id: "hotel-1", name: "Test Hotel", vertical: "hotel", status: "active" }],
+  properties: [{ id: "hotel-1", name: "Test Hotel", vertical: "hospitality", status: "active" }],
   providerEventId: "wamid.test-confirm",
 };
 const room = {
