@@ -161,7 +161,7 @@ export function advanceBooking(
         session.arrivalDate + " to " + session.departureDate + " · " + nights + " night(s)\n" +
         session.adults + " adult(s), " + session.children + " child(ren)\n" +
         "Guest: " + session.guestName + "\nEstimated total: " + room.currency + " " + total +
-        "\n\nReply YES to submit this request, or NO to cancel. The room is not held until the property processes it.",
+        "\n\nReply YES to submit this request, or NO to cancel. The room is not held yet. After submission, it is held for up to 15 minutes while the property reviews the request.",
     };
   }
 
@@ -207,7 +207,7 @@ export function completeReservationSubmission(
     return { session, reply: "Your request is still being processed. Please wait while the property checks it." };
   }
   session.phase = "completed";
-  return { session, reply: "Your booking request has been submitted. Reference: " + reservation.confirmation_code + ". Status: pending property approval. This is not yet a confirmed booking, and no payment has been taken." };
+  return { session, reply: "Your booking request has been submitted. Reference: " + reservation.confirmation_code + ". Status: pending property approval. The room is held for 15 minutes from submission. If the property does not approve it within that time, the request expires and the room is released. This is not yet a confirmed booking, and no payment has been taken." };
 }
 
 export function attachAvailability(session: BookingSession, rooms: BookingRoom[]): BookingTransition {
