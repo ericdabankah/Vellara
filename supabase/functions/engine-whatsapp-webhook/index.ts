@@ -108,17 +108,42 @@ async function ensureConversation(
   sender: string,
   guestId: string,
   guestName: string,
-): Promise<string> {
+): Promise<{ id: string; status: string }> {
+  async function reopenIfClosed(conversationId: string, status: string) {
+    if (status !== "closed") return status;
+    const reopened = await client.from("receptionist_conversations")
+      .update({ status: "open", updated_at: new Date().toISOString() })
+      .eq("id", conversationId)
+      .eq("organization_id", organizationId)
+      .eq("status", "closed")
+      .select("status")
+      .maybeSingle();
+    if (reopened.error) throw new Error("Conversation could not be reopened.");
+    if (reopened.data?.status) return reopened.data.status;
+    const latest = await client.from("receptionist_conversations")
+      .select("status")
+      .eq("id", conversationId)
+      .eq("organization_id", organizationId)
+      .single();
+    if (latest.error || !latest.data?.status) throw new Error("Conversation status could not be loaded.");
+    return latest.data.status;
+  }
+
   const existing = await client
     .from("receptionist_conversations")
-    .select("id")
+    .select("id,status")
     .eq("organization_id", organizationId)
     .eq("channel", "whatsapp")
     .eq("provider_thread_ref", sender)
     .maybeSingle();
   if (existing.error) throw new Error("Conversation lookup failed.");
 
-  if (existing.data?.id) return existing.data.id;
+  if (existing.data?.id) {
+    return {
+      id: existing.data.id,
+      status: await reopenIfClosed(existing.data.id, existing.data.status),
+    };
+  }
 
   const inserted = await client
     .from("receptionist_conversations")
@@ -131,22 +156,27 @@ async function ensureConversation(
       guest_id: guestId,
       title: guestName.slice(0, 120),
     })
-    .select("id")
+    .select("id,status")
     .single();
 
-  if (inserted.data?.id) return inserted.data.id;
+  if (inserted.data?.id) return { id: inserted.data.id, status: inserted.data.status };
+
   // A concurrent webhook may have created the same thread after our lookup.
   const raced = await client
     .from("receptionist_conversations")
-    .select("id")
+    .select("id,status")
     .eq("organization_id", organizationId)
     .eq("channel", "whatsapp")
     .eq("provider_thread_ref", sender)
     .maybeSingle();
-  if (raced.data?.id) return raced.data.id;
+  if (raced.data?.id) {
+    return {
+      id: raced.data.id,
+      status: await reopenIfClosed(raced.data.id, raced.data.status),
+    };
+  }
   throw new Error("Conversation could not be created.");
 }
-
 async function claimEvent(
   client: DbClient,
   organizationId: string,
@@ -299,13 +329,14 @@ async function processInboundMessage(args: {
     }
     if (!guestId) throw new Error("Guest contact could not be saved.");
 
-    const conversationId = await ensureConversation(
+    const conversation = await ensureConversation(
       client,
       args.organizationId,
       sender,
       guestId,
       guestName,
     );
+    const conversationId = conversation.id;
 
     const savedMessage = await client
       .from("receptionist_conversation_messages")
@@ -432,7 +463,7 @@ async function processInboundMessage(args: {
 
     // Explicit hotel booking turns are handled deterministically. The model
     // remains the fallback for ordinary guest enquiries and FAQs.
-    const bookingReply = await handleWhatsAppBookingTurn({
+    const bookingReply = conversation.status === "open" ? await handleWhatsAppBookingTurn({
       client,
       context: args.context,
       organizationId: args.organizationId,
@@ -442,7 +473,7 @@ async function processInboundMessage(args: {
       providerTimestamp: message.timestamp,
       guestPhoneE164: sender,
       text,
-    });
+    }) : null;
 
     let reply = bookingReply ?? "";
     if (bookingReply === null) {
