@@ -1,4 +1,4 @@
-import { parseGuestCounts } from "./whatsapp-booking-orchestrator.ts";
+import { isBookingIntent, parseGuestCounts } from "./whatsapp-booking-orchestrator.ts";
 import { advanceBooking, emptyBookingSession } from "./whatsapp-booking-flow.ts";
 
 function equal(actual: unknown, expected: unknown, label: string) {
@@ -30,4 +30,18 @@ Deno.test("unrecognized booking reply preserves selected hotel and collected dat
   equal(result.session?.arrivalDate, "2027-02-10", "arrival date");
   equal(result.session?.departureDate, "2027-02-12", "departure date");
   if (!result.reply.includes("adults and children")) throw new Error("Expected a guest-count clarification.");
+});
+
+Deno.test("hotel booking intent does not capture real-estate viewings", () => {
+  const hotels = [{ id: "hotel-1", name: "Hotel One", vertical: "hospitality", status: "active" }];
+  const realEstateOnly: Array<{ id: string; name: string; vertical: string; status: string }> = [];
+  if (!isBookingIntent("I want to book a room", hotels)) {
+    throw new Error("Explicit hotel room booking should enter the booking flow.");
+  }
+  if (isBookingIntent("I want to book a viewing", realEstateOnly)) {
+    throw new Error("Real-estate viewing should remain on the general receptionist path.");
+  }
+  if (isBookingIntent("Please reserve a viewing appointment", hotels)) {
+    throw new Error("Viewing intent should not be misrouted to hotel booking.");
+  }
 });
