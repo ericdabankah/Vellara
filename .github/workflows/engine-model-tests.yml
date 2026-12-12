@@ -25,6 +25,7 @@ on:
       - "supabase/functions/engine-sms-reconcile/**"
       - "supabase/functions/engine-sms-owner-send/**"
       - "supabase/functions/engine-delivery-recovery/**"
+      - "supabase/functions/engine-delivery-recovery-queue/**"
       - ".github/workflows/engine-model-tests.yml"
 
 jobs:
