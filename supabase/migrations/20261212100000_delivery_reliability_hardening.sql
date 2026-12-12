@@ -223,7 +223,10 @@ begin
       end
   where m.organization_id = p_organization_id
     and m.role = 'assistant'
-    and (p_message_id is null or m.id = p_message_id)
+    and (
+      (p_message_id is not null and m.id = p_message_id)
+      or m.provider_message_id = p_provider_message_id
+    )
     and (m.provider_message_id is null or m.provider_message_id = p_provider_message_id);
 end;
 $$;
