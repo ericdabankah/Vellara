@@ -72,3 +72,14 @@ WhatsApp inbound event claiming now runs through a single row-locking database f
 Before a WhatsApp reply is sent, VELLARA persists the assistant reply intent with the inbound provider message ID. The Meta send request includes that assistant-message UUID as `biz_opaque_callback_data`. Meta can return that opaque value in status webhooks, allowing the status handler to correlate a delivery receipt even if the send response was accepted but the database update was interrupted.
 
 The persisted intent prevents an inbound retry from blindly sending the same reply again. A send whose outcome cannot be confirmed remains `unknown` and requires reconciliation or operator review; the system does not claim exactly-once delivery or automatically resend an ambiguous WhatsApp request.
+
+
+## Manual recovery identity and WhatsApp ambiguity
+
+Manual SMS and WhatsApp resolution is restricted to the service role and requires the ID of an active tenant owner or admin. The audit rows retain that actor, action, provider reference where applicable, reason and timestamp. A service-role caller must authenticate the operator and verify their active tenant membership before invoking the recovery RPC; the database repeats the membership check.
+
+For WhatsApp, an ambiguous assistant reply is not automatically resent. The operator can either:
+- authorize one retry only after confirming in Meta that the original message was not accepted; the existing reply intent is marked for one-time retry and its inbound event is returned to the durable retry queue; or
+- record a real Meta message reference recovered from provider records, which marks the original send accepted and closes the inbound event without another send.
+
+The Owner Desk resolution UI is not part of this change. Until that UI or an authenticated operator endpoint exists, this remains a controlled backend operations procedure. Do not expose the service-role key or allow a browser to invoke the RPC directly.
