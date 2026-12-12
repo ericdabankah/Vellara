@@ -289,6 +289,14 @@ export async function handleWhatsAppBookingTurn(args: OrchestrateArgs): Promise<
   }
   if (!current && !BOOKING_INTENT.test(args.text)) return null;
 
+  const incomingTimestamp = args.providerTimestamp ? Number(args.providerTimestamp) : 0;
+  const isOlderThanStoredTurn = (session: PersistedSession | null) =>
+    Boolean(incomingTimestamp && session?.lastProviderTimestamp &&
+      incomingTimestamp < session.lastProviderTimestamp);
+  if (isOlderThanStoredTurn(current)) {
+    return "I received that booking detail after a newer message. Please send your latest booking detail again.";
+  }
+
   // Re-delivery after a state commit resumes any pending deterministic effect,
   // or reuses the already-computed reply. It never reinterprets the same text.
   if (current?.lastProviderEventId === args.providerEventId) {
@@ -350,6 +358,9 @@ export async function handleWhatsAppBookingTurn(args: OrchestrateArgs): Promise<
     if (committed.outcome === "conflict") {
       stored = await loadWhatsAppBookingSession(args.client, args.organizationId, args.conversationId);
       current = stored.session as PersistedSession | null;
+      if (isOlderThanStoredTurn(current)) {
+        return "I received that booking detail after a newer message. Please send your latest booking detail again.";
+      }
       continue;
     }
 
