@@ -113,3 +113,36 @@ export function normalizeMetaDisplayNumber(value: string): string | null {
   const normalized = "+" + trimmed.slice(1).replace(/[\s().-]/g, "");
   return /^\+[1-9][0-9]{7,14}$/.test(normalized) ? normalized : null;
 }
+
+
+export type VerifiedMetaWebhookBody =
+  | { ok: true; rawBody: Uint8Array; body: unknown }
+  | { ok: false; status: 400 | 401; error: string };
+
+/**
+ * Read and authenticate a Meta webhook request using the exact raw bytes.
+ * Parsing happens only after the HMAC has been verified.
+ */
+export async function readVerifiedMetaWebhookBody(
+  request: Request,
+  appSecret: string,
+): Promise<VerifiedMetaWebhookBody> {
+  const rawBody = new Uint8Array(await request.arrayBuffer());
+  const validSignature = await verifyMetaWebhookSignature(
+    rawBody,
+    request.headers.get("X-Hub-Signature-256"),
+    appSecret,
+  );
+  if (!validSignature) {
+    return { ok: false, status: 401, error: "Invalid webhook signature." };
+  }
+  try {
+    return {
+      ok: true,
+      rawBody,
+      body: JSON.parse(new TextDecoder().decode(rawBody)),
+    };
+  } catch {
+    return { ok: false, status: 400, error: "Invalid JSON payload." };
+  }
+}
