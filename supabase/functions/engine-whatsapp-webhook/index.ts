@@ -29,7 +29,7 @@ type MetaChangeValue = {
   metadata?: { display_phone_number?: string; phone_number_id?: string };
   contacts?: Array<{ wa_id?: string; profile?: { name?: string } }>;
   messages?: MetaMessage[];
-  statuses?: Array<{ id?: string; status?: string }>;
+  statuses?: Array<{ id?: string; status?: string; biz_opaque_callback_data?: string }>;
 };
 
 type MetaWebhookBody = {
@@ -170,6 +170,7 @@ async function sendWhatsAppText(args: {
   accessToken: string;
   recipient: string;
   text: string;
+  callbackData: string;
 }): Promise<string> {
   const version = (Deno.env.get("WHATSAPP_GRAPH_API_VERSION") || "v27.0").trim();
   if (!/^v[0-9]+\.[0-9]+$/.test(version)) throw new Error("WhatsApp Graph API version is invalid.");
@@ -188,6 +189,7 @@ async function sendWhatsAppText(args: {
         to: args.recipient,
         type: "text",
         text: { preview_url: false, body: args.text.slice(0, 4096) },
+        biz_opaque_callback_data: args.callbackData,
       }),
       signal: AbortSignal.timeout(15000),
     },
@@ -403,6 +405,7 @@ async function processInboundMessage(args: {
         accessToken: args.accessToken,
         recipient: sender.slice(1),
         text: reply,
+        callbackData: assistantMessage.data.id,
       });
     } catch (sendError) {
       await client.from("receptionist_conversation_messages")
@@ -426,7 +429,8 @@ async function processInboundMessage(args: {
         },
       })
       .eq("id", assistantMessage.data.id)
-      .eq("organization_id", args.organizationId);
+      .eq("organization_id", args.organizationId)
+      .in("delivery_status", ["unknown", "queued"]);
     if (recordedSend.error) {
       // The prepared row remains durable. A retry must never send it again.
       throw new Error("Meta accepted the reply but VELLARA could not record its message ID.");
@@ -575,10 +579,21 @@ Deno.serve(async (request: Request) => {
             status.status === "delivered" || status.status === "read" ? "delivered" :
             status.status === "sent" ? "sent" : null;
           if (!deliveryStatus) continue;
-          await client.from("receptionist_conversation_messages")
-            .update({ delivery_status: deliveryStatus })
-            .eq("organization_id", resolved.route.organizationId)
-            .eq("provider_message_id", status.id);
+          if (status.biz_opaque_callback_data &&
+            /^[0-9a-f-]{36}$/i.test(status.biz_opaque_callback_data)) {
+            await client.from("receptionist_conversation_messages")
+              .update({
+                provider_message_id: status.id,
+                delivery_status: deliveryStatus,
+              })
+              .eq("organization_id", resolved.route.organizationId)
+              .eq("id", status.biz_opaque_callback_data);
+          } else {
+            await client.from("receptionist_conversation_messages")
+              .update({ delivery_status: deliveryStatus })
+              .eq("organization_id", resolved.route.organizationId)
+              .eq("provider_message_id", status.id);
+          }
         }
       }
     }
