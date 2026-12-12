@@ -575,10 +575,8 @@ Deno.serve(async (request: Request) => {
 
         for (const status of value.statuses ?? []) {
           if (!status.id || !status.status) continue;
-          const deliveryStatus = status.status === "failed" ? "failed" :
-            status.status === "delivered" || status.status === "read" ? "delivered" :
-            status.status === "sent" ? "sent" : null;
-          if (!deliveryStatus) continue;
+          const supportedDeliveryStatus = ["sent", "delivered", "read", "failed"].includes(status.status);
+          if (!supportedDeliveryStatus) continue;
           const callbackMessageId = status.biz_opaque_callback_data &&
             /^[0-9a-f-]{36}$/i.test(status.biz_opaque_callback_data)
             ? status.biz_opaque_callback_data
