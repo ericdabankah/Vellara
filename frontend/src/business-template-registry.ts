@@ -4,13 +4,14 @@ export type BusinessTypeKey =
   | "restaurant"
   | "retail"
   | "beauty"
-  | "appointments";
+  | "appointments"
+  | "company";
 
 export type TemplateLaunchState = "live" | "foundation" | "planned";
 
 export type BusinessTemplate = {
   key: BusinessTypeKey;
-  moduleKey: string;
+  moduleKey: string | null;
   label: string;
   shortLabel: string;
   description: string;
@@ -93,6 +94,18 @@ export const BUSINESS_TEMPLATES: Record<BusinessTypeKey, BusinessTemplate> = {
     coreRecords: ["Service types", "Providers", "Availability rules", "Appointments", "Clients"],
     workflows: ["Appointment booking", "Provider scheduling", "Rescheduling", "Cancellations", "Reminders"],
     receptionistSkills: ["Service enquiries", "Provider availability", "Appointment booking", "Rescheduling", "Reminders"],
+  },
+  company: {
+    key: "company",
+    moduleKey: null,
+    label: "Company / Software Business",
+    shortLabel: "Company",
+    description: "Handle company enquiries, product information, sales leads and service requests.",
+    launchState: "foundation",
+    navigation: ["Overview", "Enquiries", "Leads", "Products", "AI Receptionist", "Knowledge", "Reports"],
+    coreRecords: ["Enquiries", "Leads", "Products", "Service requests"],
+    workflows: ["Company enquiries", "Product information", "Lead capture", "Demo requests", "Setup requests", "Human handover"],
+    receptionistSkills: ["Company information", "Product enquiries", "Lead qualification", "Demo requests", "Setup enquiries", "Human handover"],
   },
 };
 

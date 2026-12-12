@@ -1,0 +1,66 @@
+name: Engine model layer and tenant isolation tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/engine/**"
+      - "supabase/functions/engine-whatsapp-webhook/**"
+      - "supabase/functions/engine-whatsapp-connect/**"
+      - "supabase/functions/engine-whatsapp-retry/**"
+      - "supabase/functions/engine-sms-connect/**"
+      - "supabase/functions/engine-sms-dispatch/**"
+      - "supabase/functions/engine-sms-webhook/**"
+      - "supabase/functions/engine-sms-inbound/**"
+      - "supabase/functions/engine-sms-reconcile/**"
+      - "supabase/functions/engine-sms-owner-send/**"
+      - "supabase/functions/engine-delivery-recovery/**"
+      - "supabase/functions/engine-delivery-recovery-queue/**"
+      - ".github/workflows/engine-model-tests.yml"
+  push:
+    paths:
+      - "supabase/functions/_shared/engine/**"
+      - "supabase/functions/engine-sms-dispatch/**"
+      - "supabase/functions/engine-sms-webhook/**"
+      - "supabase/functions/engine-sms-inbound/**"
+      - "supabase/functions/engine-sms-reconcile/**"
+      - "supabase/functions/engine-sms-owner-send/**"
+      - "supabase/functions/engine-delivery-recovery/**"
+      - "supabase/functions/engine-delivery-recovery-queue/**"
+      - ".github/workflows/engine-model-tests.yml"
+
+jobs:
+  model-router:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase tenant repository adapter
+        run: deno check supabase/functions/_shared/engine/supabase-tenant-repository.ts
+      - name: Type-check WhatsApp webhook
+        run: deno check supabase/functions/engine-whatsapp-webhook/index.ts
+      - name: Type-check WhatsApp connection endpoint
+        run: deno check supabase/functions/engine-whatsapp-connect/index.ts
+      - name: Type-check WhatsApp retry worker
+        run: deno check supabase/functions/engine-whatsapp-retry/index.ts
+      - name: Type-check SMS connection endpoint
+        run: deno check supabase/functions/engine-sms-connect/index.ts
+      - name: Type-check SMS dispatch worker
+        run: deno check supabase/functions/engine-sms-dispatch/index.ts
+      - name: Type-check SMS webhook
+        run: deno check supabase/functions/engine-sms-webhook/index.ts
+      - name: Type-check SMS inbound worker
+        run: deno check supabase/functions/engine-sms-inbound/index.ts
+      - name: Type-check SMS delivery reconciler
+        run: deno check supabase/functions/engine-sms-reconcile/index.ts
+      - name: Type-check authenticated Owner Desk SMS send endpoint
+        run: deno check supabase/functions/engine-sms-owner-send/index.ts
+      - name: Type-check authenticated delivery recovery endpoint
+        run: deno check supabase/functions/engine-delivery-recovery/index.ts
+      - name: Type-check authenticated delivery review queue endpoint
+        run: deno check supabase/functions/engine-delivery-recovery-queue/index.ts
+      - name: Run engine unit tests
+        run: deno test supabase/functions/_shared/engine
