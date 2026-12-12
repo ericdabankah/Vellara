@@ -17,6 +17,10 @@ export function mountOwnerCommandPanel(): void {
     .vc-spark{width:8px;height:8px;border-radius:50%;background:#C9A15B;box-shadow:0 0 12px #C9A15B}
     .vc-panel{position:fixed;z-index:40;inset:0 0 0 auto;width:min(520px,40vw);min-width:380px;height:100dvh;display:flex;flex-direction:column;background:var(--s1,#fffdf7);color:var(--tx,#15130e);border-left:1px solid var(--line,rgba(96,66,16,.16));box-shadow:-24px 0 70px rgba(12,13,10,.22);transform:translateX(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.75,.25,1),visibility .32s;overflow:hidden}
     .vc-panel.open{transform:translateX(0);visibility:visible}
+    /* Keep the drawer fully opaque; desk surface tokens are intentionally translucent. */
+    :root[data-theme="light"] .vc-panel{background:#fffdf7}
+    :root[data-theme="dark"] .vc-panel{background:#11140f}
+    @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .vc-panel{background:#11140f}}
     .vc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 22px 18px;border-bottom:1px solid var(--line,rgba(96,66,16,.16));background:linear-gradient(120deg,rgba(201,161,91,.12),transparent 65%)}
     .vc-brand{display:flex;align-items:center;gap:12px;min-width:0}
     .vc-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#29291f,#10120e);border:1px solid rgba(201,161,91,.5);color:#E8CD94;font-size:17px}
