@@ -385,6 +385,14 @@ async function processInboundMessage(args: {
         if (recordedRetry.error) {
           throw new Error("Meta accepted the authorized retry but VELLARA could not persist its message ID.");
         }
+        const retryAcceptance = await client.from("receptionist_conversation_messages")
+          .select("provider_message_id")
+          .eq("id", retryIntent.data.id)
+          .eq("organization_id", args.organizationId)
+          .maybeSingle();
+        if (retryAcceptance.error || retryAcceptance.data?.provider_message_id !== retryProviderMessageId) {
+          throw new Error("Meta accepted the authorized retry but the provider reference did not match the saved reply.");
+        }
         const retryMetadata = await client.from("receptionist_conversation_messages")
           .update({
             metadata: {
@@ -507,6 +515,14 @@ async function processInboundMessage(args: {
     if (recordedSend.error) {
       // The prepared row remains durable. A retry must never send it again.
       throw new Error("Meta accepted the reply but VELLARA could not record its message ID.");
+    }
+    const acceptanceCheck = await client.from("receptionist_conversation_messages")
+      .select("provider_message_id")
+      .eq("id", assistantMessage.data.id)
+      .eq("organization_id", args.organizationId)
+      .maybeSingle();
+    if (acceptanceCheck.error || acceptanceCheck.data?.provider_message_id !== outboundId) {
+      throw new Error("Meta accepted the reply but the provider reference did not match the saved reply.");
     }
     const acceptedMetadata = await client.from("receptionist_conversation_messages")
       .update({
