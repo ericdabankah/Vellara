@@ -145,7 +145,7 @@ function grantAndOpen(workspaceName: string) {
   setKey("ACCESS GRANTED", workspaceName, "Opening your desk…");
   $("gl").textContent = "Welcome in";
   $("ar").textContent = "✓";
-  window.setTimeout(() => window.location.replace("/desk.html"), 850);
+  window.setTimeout(() => window.location.replace("/desk"), 850);
 }
 async function openWorkspace(user: { id: string; user_metadata?: Record<string, unknown> }) {
   let workspaces = await loadWorkspaces(user.id);
