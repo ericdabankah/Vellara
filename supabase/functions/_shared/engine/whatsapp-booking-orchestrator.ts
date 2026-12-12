@@ -146,7 +146,7 @@ function turnFor(
   return { type: "unknown" };
 }
 
-function isBookingIntent(text: string, properties: BookingProperty[]): boolean {
+export function isBookingIntent(text: string, properties: BookingProperty[]): boolean {
   if (VIEWING_INTENT.test(text) && !/\b(hotel room|guest room)\b/i.test(text)) return false;
   return HOTEL_INTENT.test(text) || (properties.length > 0 && GENERIC_BOOKING_INTENT.test(text));
 }
