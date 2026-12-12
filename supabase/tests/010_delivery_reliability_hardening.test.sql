@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(14);
 
 select ok(
   to_regprocedure('public.claim_whatsapp_channel_event(uuid,text,text,jsonb,uuid)') is not null,
@@ -17,6 +17,14 @@ select ok(
 select ok(
   position('FOR UPDATE' in upper(pg_get_functiondef('public.claim_whatsapp_channel_event(uuid,text,text,jsonb,uuid)'::regprocedure))) > 0,
   'WhatsApp claim RPC serializes access with a row lock'
+);
+select ok(
+  has_function_privilege('service_role', 'public.apply_whatsapp_delivery_status(uuid,text,text,uuid)', 'EXECUTE'),
+  'service role can apply WhatsApp delivery callbacks'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.apply_whatsapp_delivery_status(uuid,text,text,uuid)', 'EXECUTE'),
+  'authenticated users cannot apply WhatsApp delivery callbacks'
 );
 select ok(
   to_regclass('public.sms_outbox_resolution_events') is not null,
