@@ -48,7 +48,9 @@ type OrchestrateArgs = {
   text: string;
 };
 
-const BOOKING_INTENT = /\b(book|booking|reserve|reservation|room availability|available rooms)\b/i;
+const HOTEL_INTENT = /\b(hotel|room|stay|check[- ]?in|check[- ]?out|accommodation|room availability|available rooms)\b/i;
+const GENERIC_BOOKING_INTENT = /\b(book|booking|reserve|reservation)\b/i;
+const VIEWING_INTENT = /\b(viewing|property tour|inspection|view a property)\b/i;
 const YES = /^(yes|y|confirm|confirmed|okay|ok|go ahead|submit)$/i;
 const NO = /^(no|n|cancel|stop|don't|do not)$/i;
 
@@ -142,6 +144,11 @@ function turnFor(
     if (NO.test(trimmed)) return { type: "confirm", confirmed: false };
   }
   return { type: "unknown" };
+}
+
+function isBookingIntent(text: string, properties: BookingProperty[]): boolean {
+  if (VIEWING_INTENT.test(text) && !/\b(hotel room|guest room)\b/i.test(text)) return false;
+  return HOTEL_INTENT.test(text) || (properties.length > 0 && GENERIC_BOOKING_INTENT.test(text));
 }
 
 function propertyListReply(properties: BookingProperty[]): string {
@@ -320,10 +327,10 @@ export async function handleWhatsAppBookingTurn(args: OrchestrateArgs): Promise<
   let current = stored.session as PersistedSession | null;
 
   if (current?.phase === "completed") {
-    if (!BOOKING_INTENT.test(args.text)) return null;
+    if (!isBookingIntent(args.text, properties)) return null;
     current = null;
   }
-  if (!current && !BOOKING_INTENT.test(args.text)) return null;
+  if (!current && !isBookingIntent(args.text, properties)) return null;
 
   const incomingTimestamp = args.providerTimestamp ? Number(args.providerTimestamp) : 0;
   const isOlderThanStoredTurn = (session: PersistedSession | null) =>
