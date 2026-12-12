@@ -54,6 +54,8 @@ Deno.test("reservation effect only follows explicit confirmation", () => {
   const completed = completeReservationSubmission(yes.session!, { confirmation_code: "VL-TEST", reservation_status: "pending" });
   assertEquals(completed.session?.phase, "completed");
   assertEquals(completed.reply.includes("pending property approval"), true);
+  assertEquals(completed.reply.includes("held for 15 minutes"), true);
+  assertEquals(completed.reply.includes("request expires"), true);
 });
 
 
