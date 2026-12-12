@@ -154,102 +154,15 @@ async function claimEvent(
   retryPayload: Record<string, unknown>,
   preclaimedEventId?: string,
 ): Promise<string | null> {
-  if (preclaimedEventId) {
-    const preclaimed = await client.from("receptionist_channel_events")
-      .select("id,provider_event_id,organization_id,processing_status")
-      .eq("id", preclaimedEventId)
-      .eq("provider", "meta_whatsapp")
-      .eq("organization_id", organizationId)
-      .eq("provider_event_id", eventId)
-      .eq("processing_status", "processing")
-      .maybeSingle();
-    if (preclaimed.error || !preclaimed.data?.id) {
-      throw new Error("Preclaimed WhatsApp retry event could not be verified.");
-    }
-    return preclaimed.data.id;
-  }
-
-  const existing = await client
-    .from("receptionist_channel_events")
-    .select("id,processing_status,processing_started_at,attempt_count")
-    .eq("provider", "meta_whatsapp")
-    .eq("provider_event_id", eventId)
-    .maybeSingle();
-  if (existing.error) throw new Error("Webhook event lookup failed.");
-
-  if (existing.data) {
-    if (existing.data.processing_status === "processed" ||
-      existing.data.processing_status === "ignored") return null;
-    const leaseStarted = existing.data.processing_started_at
-      ? Date.parse(existing.data.processing_started_at)
-      : 0;
-    if (existing.data.processing_status === "processing" &&
-      Number.isFinite(leaseStarted) && Date.now() - leaseStarted < 5 * 60 * 1000) return null;
-
-    const retry = await client
-      .from("receptionist_channel_events")
-      .update({
-        processing_status: "processing",
-        processing_started_at: new Date().toISOString(),
-        next_retry_at: null,
-        attempt_count: Number(existing.data.attempt_count ?? 0) + 1,
-        last_error: null,
-      })
-      .eq("id", existing.data.id)
-      .select("id")
-      .single();
-    if (retry.error || !retry.data) throw new Error("Webhook event retry could not be claimed.");
-    return retry.data.id;
-  }
-
-  const inserted = await client
-    .from("receptionist_channel_events")
-    .insert({
-      organization_id: organizationId,
-      channel: "whatsapp",
-      provider: "meta_whatsapp",
-      provider_event_id: eventId,
-      event_type: eventType,
-      retry_payload: retryPayload,
-      processing_status: "processing",
-      processing_started_at: new Date().toISOString(),
-      attempt_count: 1,
-    })
-    .select("id")
-    .single();
-
-  if (inserted.data?.id) return inserted.data.id;
-  if (inserted.error && inserted.error.code !== "23505") {
-    throw new Error("Webhook event could not be recorded.");
-  }
-
-  // Resolve a concurrent insert by re-reading its processing state.
-  const raced = await client
-    .from("receptionist_channel_events")
-    .select("id,processing_status,processing_started_at,attempt_count")
-    .eq("provider", "meta_whatsapp")
-    .eq("provider_event_id", eventId)
-    .maybeSingle();
-  if (raced.error) throw new Error("Webhook event retry lookup failed.");
-  if (raced.data?.id && raced.data.processing_status !== "processed" &&
-    raced.data.processing_status !== "ignored" &&
-    (raced.data.processing_status !== "processing" ||
-      (raced.data.processing_started_at && Date.now() - Date.parse(raced.data.processing_started_at) >= 5 * 60 * 1000))) {
-    const retry = await client.from("receptionist_channel_events")
-      .update({
-        processing_status: "processing",
-        processing_started_at: new Date().toISOString(),
-        next_retry_at: null,
-        attempt_count: Number(raced.data.attempt_count ?? 0) + 1,
-        last_error: null,
-      })
-      .eq("id", raced.data.id)
-      .select("id")
-      .single();
-    if (retry.error || !retry.data?.id) throw new Error("Webhook event retry could not be claimed.");
-    return retry.data.id;
-  }
-  return null;
+  const claimed = await client.rpc("claim_whatsapp_channel_event", {
+    p_organization_id: organizationId,
+    p_event_id: eventId,
+    p_event_type: eventType,
+    p_retry_payload: retryPayload,
+    p_preclaimed_event_id: preclaimedEventId ?? null,
+  });
+  if (claimed.error) throw new Error("Webhook event could not be claimed.");
+  return typeof claimed.data === "string" ? claimed.data : null;
 }
 
 async function sendWhatsAppText(args: {
@@ -461,13 +374,9 @@ async function processInboundMessage(args: {
       reply = "Thanks for your message. Could you please tell me a little more about what you need?";
     }
 
-    const outboundId = await sendWhatsAppText({
-      phoneNumberRef: args.providerPhoneNumberRef,
-      accessToken: args.accessToken,
-      recipient: sender.slice(1),
-      text: reply,
-    });
-
+    // Persist the reply intent before calling Meta. If the process dies after
+    // Meta accepts the request, a retry sees this row and will not send again.
+    // "unknown" is deliberately conservative until Meta acceptance is recorded.
     const assistantMessage = await client
       .from("receptionist_conversation_messages")
       .insert({
@@ -475,11 +384,53 @@ async function processInboundMessage(args: {
         conversation_id: conversationId,
         role: "assistant",
         content: reply,
+        delivery_status: "unknown",
+        metadata: {
+          source_provider_message_id: message.id,
+          outbound_state: "prepared",
+        },
+      })
+      .select("id")
+      .single();
+    if (assistantMessage.error || !assistantMessage.data?.id) {
+      throw new Error("Assistant reply intent could not be recorded.");
+    }
+
+    let outboundId: string;
+    try {
+      outboundId = await sendWhatsAppText({
+        phoneNumberRef: args.providerPhoneNumberRef,
+        accessToken: args.accessToken,
+        recipient: sender.slice(1),
+        text: reply,
+      });
+    } catch (sendError) {
+      await client.from("receptionist_conversation_messages")
+        .update({ delivery_status: "unknown", metadata: {
+          source_provider_message_id: message.id,
+          outbound_state: "outcome_unknown",
+        } })
+        .eq("id", assistantMessage.data.id)
+        .eq("organization_id", args.organizationId);
+      throw sendError;
+    }
+
+    const recordedSend = await client
+      .from("receptionist_conversation_messages")
+      .update({
         provider_message_id: outboundId,
         delivery_status: "sent",
-        metadata: { source_provider_message_id: message.id },
-      });
-    if (assistantMessage.error) throw new Error("Assistant reply could not be recorded.");
+        metadata: {
+          source_provider_message_id: message.id,
+          outbound_state: "accepted",
+        },
+      })
+      .eq("id", assistantMessage.data.id)
+      .eq("organization_id", args.organizationId);
+    if (recordedSend.error) {
+      // The prepared row remains durable. A retry must never send it again.
+      throw new Error("Meta accepted the reply but VELLARA could not record its message ID.");
+    }
 
     await client.from("receptionist_conversations")
       .update({ last_message_at: new Date().toISOString(), updated_at: new Date().toISOString() })
