@@ -1,6 +1,6 @@
 begin;
 
-select plan(16);
+select plan(17);
 
 select ok(
   to_regprocedure('public.claim_whatsapp_channel_event(uuid,text,text,jsonb,uuid)') is not null,
@@ -51,15 +51,19 @@ select ok(
   'service role can inspect SMS resolution audit records'
 );
 select ok(
-  has_function_privilege('service_role', 'public.resolve_unknown_sms_outbox(uuid,text,text,text)', 'EXECUTE'),
+  has_function_privilege('service_role', 'public.resolve_unknown_sms_outbox(uuid,uuid,text,text,text)', 'EXECUTE'),
   'service role can resolve ambiguous SMS outcomes'
 );
 select ok(
-  not has_function_privilege('authenticated', 'public.resolve_unknown_sms_outbox(uuid,text,text,text)', 'EXECUTE'),
+  exists (select 1 from information_schema.columns where table_schema='public' and table_name='sms_outbox_resolution_events' and column_name='actor_user_id'),
+  'SMS resolution audit records retain the operator identity'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.resolve_unknown_sms_outbox(uuid,uuid,text,text,text)', 'EXECUTE'),
   'authenticated users cannot resolve ambiguous SMS outcomes'
 );
 select ok(
-  position('FOR UPDATE' in upper(pg_get_functiondef('public.resolve_unknown_sms_outbox(uuid,text,text,text)'::regprocedure))) > 0,
+  position('FOR UPDATE' in upper(pg_get_functiondef('public.resolve_unknown_sms_outbox(uuid,uuid,text,text,text)'::regprocedure))) > 0,
   'SMS resolution locks the unknown outbox row before changing its state'
 );
 select ok(
