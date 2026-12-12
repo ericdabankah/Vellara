@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { advanceBooking, attachAvailability, emptyBookingSession } from "./whatsapp-booking-flow.ts";
+import { advanceBooking, attachAvailability, completeReservationSubmission, emptyBookingSession } from "./whatsapp-booking-flow.ts";
 
 const context = {
   properties: [{ id: "hotel-1", name: "Test Hotel", vertical: "hotel", status: "active" }],
@@ -47,5 +47,5 @@ Deno.test("reservation effect only follows explicit confirmation", () => {
   assertEquals(no.effect, undefined);
   const yes = advanceBooking(state, { type: "confirm", confirmed: true }, context);
   assertEquals(yes.effect?.type, "create_reservation");
-  assertEquals(yes.session?.phase, "completed");
+  assertEquals(yes.session?.phase, "submitting");\n  const completed = completeReservationSubmission(yes.session!, { confirmation_code: "VL-TEST", reservation_status: "pending" });\n  assertEquals(completed.session?.phase, "completed");\n  assertEquals(completed.reply.includes("pending property approval"), true);
 });
