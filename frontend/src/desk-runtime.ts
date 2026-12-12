@@ -3186,7 +3186,11 @@ const openRoomForm = (preferredPropertyId?:string) => {
       button.addEventListener("click",() => {
         activeFilter = value;
         filterButtons.forEach((candidate,key)=>candidate.setAttribute("aria-pressed",String(key===activeFilter)));
+        const matching = visibleItems();
+        if (!matching.some(item=>item.target_id===selectedId)) selectedId = String(matching[0]?.target_id || "");
         renderList();
+        const selected = matching.find(item=>item.target_id===selectedId);
+        if (selected) renderDetail(selected);
       });
       filterButtons.set(value,button);
       tabs.append(button);
