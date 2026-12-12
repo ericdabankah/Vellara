@@ -56,7 +56,7 @@ if (!root) {
 
   const motionStyles = document.createElement("style");
   motionStyles.textContent = `
-    .vellara-command-nav > button { position:relative; border-radius:9px; padding-left:10px !important; padding-right:10px !important; cursor:pointer; transform:translateY(0); transition:color 180ms ease, background-color 180ms ease, transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, border-color 180ms ease; }
+    .vellara-delivery-rail-button { position:relative; cursor:pointer; }\n    .vellara-delivery-rail-button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }\n    .vellara-command-nav > button { position:relative; border-radius:9px; padding-left:10px !important; padding-right:10px !important; cursor:pointer; transform:translateY(0); transition:color 180ms ease, background-color 180ms ease, transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, border-color 180ms ease; }
     .vellara-command-nav > button:hover { color:#F0B43D !important; background:rgba(224,169,59,.12); transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.12); border-bottom-color:#E0A93B !important; }
     .vellara-command-nav > button:active { transform:translateY(-1px) scale(.985); }
     .vellara-command-nav > button:focus-visible { outline:2px solid #E0A93B; outline-offset:4px; }
@@ -1189,6 +1189,21 @@ document.head.append(propertyFormThemeStyles);
   Array.from(stats.children).forEach((item) => item.classList.add("vellara-desk-stat"));
 
   const commandNav = root.querySelector("#tabs") as HTMLElement | null;
+  // Delivery review belongs in the always-visible primary rail, not the secondary command tabs.
+  const primaryRail = document.querySelector<HTMLElement>(".rail");
+  if (primaryRail && !primaryRail.querySelector('[data-vellara-delivery-rail="true"]')) {
+    const railButton = document.createElement("button");
+    railButton.type = "button";
+    railButton.dataset.vellaraDeliveryRail = "true";
+    railButton.className = "vellara-delivery-rail-button";
+    railButton.setAttribute("aria-label", "Delivery review");
+    railButton.dataset.vTooltip = "Delivery review";
+    railButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5 16 5v4.2c0 4-2.6 6.6-6 8.3-3.4-1.7-6-4.3-6-8.3V5l6-2.5Z"/><path d="m7.2 9.8 1.8 1.8 3.8-4"/></svg>';
+    railButton.addEventListener("click", () => window.dispatchEvent(new CustomEvent("vellara:desk-navigate", { detail: { tab: "delivery" } })));
+    const settingsButton = primaryRail.querySelector<HTMLElement>('button[aria-label="Settings"], button[title="Settings"], button.set');
+    if (settingsButton) primaryRail.insertBefore(railButton, settingsButton);
+    else primaryRail.append(railButton);
+  }
   if (commandNav) {
     commandNav.classList.add("vellara-command-nav");
     // Front Desk is one destination. Check-in, Check-out and Receipts live inside it.
@@ -1449,7 +1464,7 @@ document.head.append(propertyFormThemeStyles);
       : "No pending reservation requests";
     const detail = reservation
       ? (reservation.arrival_date ? "Arrival " + formatDate(reservation.arrival_date) : "Received " + formatDate(reservation.created_at))
-      : "New guest requests will appear here when they are saved to your workspace.";
+      : "No new requests.";
     content.append(
       eyebrow,
       el("div", title, "font-size:18px;font-weight:650;color:#14201C;margin-top:6px;overflow-wrap:anywhere"),
@@ -1470,8 +1485,8 @@ document.head.append(propertyFormThemeStyles);
     const content = el("div", undefined, "flex:1;min-width:0");
     content.append(
       el("div", "NEEDS A HUMAN", "font-size:10px;font-weight:700;letter-spacing:.8px;color:#8A5A00"),
-      el("div", event?.summary || "No requests need a human", "font-size:17px;font-weight:650;color:#14201C;margin-top:6px;overflow-wrap:anywhere"),
-      el("div", event ? formatDate(event.created_at) : "Owner handoffs and escalations will appear here when recorded.", "font-size:13px;color:#5E675F;margin-top:3px;line-height:1.4")
+      el("div", event?.summary || "No handoffs", "font-size:17px;font-weight:650;color:#14201C;margin-top:6px;overflow-wrap:anywhere"),
+      ...(event ? [el("div", formatDate(event.created_at), "font-size:12px;color:#68736B;margin-top:3px")] : [])
     );
     const destination=event?.entity_type==="reservation"?"bookings":event?.entity_type==="guest"?"inbox":"calls";
     const review=actionButton(event?"Review "+(destination==="calls"?"calls":destination==="inbox"?"guest":"booking"):"Review calls",!event);
@@ -1490,8 +1505,7 @@ document.head.append(propertyFormThemeStyles);
     top.append(el("span", "PAYMENT CHECK", "font-size:10px;font-weight:700;letter-spacing:.8px;color:#8A5A00"), pill("Not connected", "red"));
     content.append(
       top,
-      el("div", "Payment verification is not connected", "font-size:17px;font-weight:650;color:#14201C;margin-top:6px"),
-      el("div", "No payment status will be shown until a verification record exists.", "font-size:13px;color:#5E675F;margin-top:3px;line-height:1.4")
+      el("div", "Payment verification unavailable", "font-size:17px;font-weight:650;color:#14201C;margin-top:6px")
     );
     layout.append(content, actionButton("Check with provider"));
     card.append(layout);
@@ -1518,7 +1532,7 @@ document.head.append(propertyFormThemeStyles);
     heading.append(status);
     const viewCalls=actionButton("View calls",false);viewCalls.addEventListener("click",()=>{if(call)selectedCallId=call.id;setActiveTab("calls");});top.append(heading,viewCalls);
     const detailTitle = call ? (call.summary || "Live guest conversation") : number ? (number.label || number.phone_e164 || "Phone line ready") : "No phone line configured";
-    const detail = call ? (call.guest_name || call.caller_e164 || "Guest on the line") : number ? (channels.length ? channels.map((x) => x.channel + " · " + x.status).join(" / ") : "Connect a channel to start receiving guest conversations.") : "Add a business number to activate this line.";
+    const detail = call ? (call.guest_name || call.caller_e164 || "Guest on the line") : number ? (channels.length ? channels.map((x) => x.channel + " · " + x.status).join(" / ") : "No channel connected.") : "Not configured";
     card.append(top, waveform(), el("div", detailTitle, "font-size:14px;font-weight:650;color:#14201C"), el("div", detail, "font-size:13px;color:#68736B;margin-top:3px;line-height:1.35"));
     makeNavigable(card,"Open AI call records for "+title,()=>{if(call)selectedCallId=call.id;setActiveTab("calls");});
     return card;
@@ -1533,7 +1547,7 @@ document.head.append(propertyFormThemeStyles);
     for (let i = 0; i < 10; i++) bar.append(el("span", undefined, `height:11px;flex:1;border-radius:3px;background:${i < Math.min(events.length, 10) ? "#243B2B" : "#E3DED2"}`));
     const summary = events.length
       ? events.slice(0, 3).map((event) => event.summary || String(event.event_type || "").replaceAll("_", " ")).join(" · ")
-      : "Automated confirmations and updates will appear here when recorded.";
+      : "No recent activity.";
     card.append(header, bar, el("div", summary, "font-size:13px;color:#68736B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"));
     const latest=events[0];
     if(latest){const destination=latest.entity_type==="reservation"?"bookings":latest.entity_type==="guest"?"inbox":latest.entity_type==="call"?"calls":"";if(destination)makeNavigable(card,"Open related "+destination+" record",()=>{if(destination==="bookings")selectedReservationId=String(latest.entity_id||"");if(destination==="inbox")selectedGuestId=String(latest.entity_id||"");if(destination==="calls")selectedCallId=String(latest.entity_id||"");setActiveTab(destination);});}
