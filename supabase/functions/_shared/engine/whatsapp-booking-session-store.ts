@@ -39,26 +39,21 @@ export async function loadWhatsAppBookingSession(
   organizationId: string,
   conversationId: string,
 ): Promise<StoredBookingSession> {
-  const { data, error } = await client
-    .schema("private")
-    .from("whatsapp_booking_sessions")
-    .select("session_state,revision,expires_at")
-    .eq("organization_id", organizationId)
-    .eq("conversation_id", conversationId)
-    .maybeSingle();
+  const { data, error } = await client.rpc("get_whatsapp_booking_session", {
+    p_organization_id: organizationId,
+    p_conversation_id: conversationId,
+  });
 
   if (error) throw new Error("WhatsApp booking session could not be loaded.");
-  if (!data) return { revision: 0, session: null };
-
-  const row = data as SessionRow;
-  const active = Date.parse(row.expires_at) > Date.now();
-  if (row.session_state !== null && !isBookingSession(row.session_state)) {
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new Error("WhatsApp booking session returned no state.");
+  const revision = Number(row.current_revision);
+  const session = row.current_session_state ?? null;
+  if (!Number.isSafeInteger(revision) || revision < 0 ||
+      (session !== null && !isBookingSession(session))) {
     throw new Error("Stored WhatsApp booking session has an invalid shape.");
   }
-  return {
-    revision: Number(row.revision),
-    session: active ? row.session_state : null,
-  };
+  return { revision, session };
 }
 
 export async function commitWhatsAppBookingTurn(input: {
