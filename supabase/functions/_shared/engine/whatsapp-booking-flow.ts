@@ -84,7 +84,7 @@ export function advanceBooking(
   if (turn.type === "cancel") return { session: null, reply: "No problem. I've stopped the booking request. Message me whenever you'd like to start again." };
   if (turn.type === "start") return {
     session: emptyBookingSession(),
-    reply: context.properties.filter(p => p.status === "active" && p.vertical === "hotel").length
+    reply: context.properties.filter(p => p.status === "active" && p.vertical === "hospitality").length
       ? "Certainly. Which hotel would you like to stay at?"
       : "I can't take a hotel booking here yet because no active hotel property is connected.",
   };
@@ -94,7 +94,7 @@ export function advanceBooking(
   if (session.phase === "submitting") return { session, reply: "Your booking request is already being submitted. Please wait for the result." };
 
   if (turn.type === "property") {
-    const property = context.properties.find(p => p.id === turn.propertyId && p.status === "active" && p.vertical === "hotel");
+    const property = context.properties.find(p => p.id === turn.propertyId && p.status === "active" && p.vertical === "hospitality");
     if (!property) return { session, reply: "I couldn't match that to an active hotel. Please choose one of the hotels listed here." };
     session.propertyId = property.id;
     session.arrivalDate = null; session.departureDate = null;
