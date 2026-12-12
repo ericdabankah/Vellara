@@ -1,6 +1,6 @@
 begin;
 
-select plan(12);
+select plan(15);
 
 select ok(
   to_regclass('private.whatsapp_booking_sessions') is not null,
@@ -40,6 +40,22 @@ select ok(
 select ok(
   not has_table_privilege('authenticated', 'private.whatsapp_booking_session_events', 'SELECT'),
   'authenticated users cannot read booking event ledger'
+);
+
+select ok(
+  has_function_privilege('service_role', 'public.get_whatsapp_booking_session(uuid,uuid)', 'EXECUTE'),
+  'service role can load a WhatsApp booking session'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.get_whatsapp_booking_session(uuid,uuid)', 'EXECUTE'),
+  'anonymous users cannot load a WhatsApp booking session'
+);
+
+select ok(
+  (select prosecdef from pg_proc
+   where oid = 'public.get_whatsapp_booking_session(uuid,uuid)'::regprocedure),
+  'booking session read RPC runs as security definer'
 );
 
 select ok(
