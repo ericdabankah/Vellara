@@ -183,7 +183,7 @@ async function finishEffect(args: {
   let nextSession = args.transition.session as PersistedSession | null;
   if (nextSession) {
     nextSession.lastReply = args.transition.reply;
-    if (args.effectName === "availability") nextSession.availabilityChecked = true;
+    if (args.effectName === "availability" || args.effectName === "reservation_conflict") nextSession.availabilityChecked = true;
   }
   const effectEventId = args.effectName + ":" + args.originalEventId;
   if (effectEventId.length > 255) throw new Error("WhatsApp provider event ID is too long.");
