@@ -587,7 +587,53 @@ if (!root) {
       #owner-desk .vellara-guest-card { transition:none !important; transform:none !important; }
     }
   `;
+  motionStyles.textContent += `
+    /* During active scrolling, suspend decorative motion and shadows to protect frame time. */
+    body.vellara-is-scrolling #owner-desk .card,
+    body.vellara-is-scrolling #owner-desk .vellara-desk-card,
+    body.vellara-is-scrolling #owner-desk .vellara-delivery-metric,
+    body.vellara-is-scrolling #owner-desk .vellara-delivery-list,
+    body.vellara-is-scrolling #owner-desk .vellara-delivery-detail,
+    body.vellara-is-scrolling #owner-desk .vellara-workspace-card,
+    body.vellara-is-scrolling #owner-desk .vellara-ops-strip > div,
+    body.vellara-is-scrolling #owner-desk .vellara-property-card,
+    body.vellara-is-scrolling #owner-desk .vellara-booking-card,
+    body.vellara-is-scrolling #owner-desk .vellara-guest-card {
+      transition:none !important;
+      transform:none !important;
+      box-shadow:none !important;
+      filter:none !important;
+    }
+    @media(hover:hover) and (pointer:fine) {
+      #owner-desk .vellara-data-table-wrap,
+      #owner-desk .vellara-guest-list-body,
+      #owner-desk .vellara-property-list-body {
+        overscroll-behavior:auto !important;
+      }
+    }
+  `;
   document.head.append(motionStyles);
+  if (!document.documentElement.dataset.vellaraScrollPerf) {
+    document.documentElement.dataset.vellaraScrollPerf = "1";
+    let scrollEndTimer: number | undefined;
+    let scrollFrame = 0;
+    const markDeskScrolling = () => {
+      if (!scrollFrame) {
+        scrollFrame = window.requestAnimationFrame(() => {
+          scrollFrame = 0;
+          document.body.classList.add("vellara-is-scrolling");
+        });
+      }
+      window.clearTimeout(scrollEndTimer);
+      scrollEndTimer = window.setTimeout(() => {
+        document.body.classList.remove("vellara-is-scrolling");
+      }, 130);
+    };
+    window.addEventListener("scroll", markDeskScrolling, { capture: true, passive: true });
+    window.addEventListener("wheel", markDeskScrolling, { passive: true });
+    window.addEventListener("touchmove", markDeskScrolling, { passive: true });
+  }
+
   const workspaceSwitchStyles = document.createElement("style");
   workspaceSwitchStyles.textContent = `
     .vellara-workspace-switcher{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;margin:0}
