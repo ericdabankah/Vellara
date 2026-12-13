@@ -38,6 +38,7 @@ if (!root) {
   let bookingDetailOpen = false;
   let bookingModalOverlay: HTMLDivElement | null = null;
   let bookingPreviousOverflow = "";
+  let bookingScrollLocked = false;
   let selectedRoomId = "";
   const isNativeConcierge = root.hasAttribute("data-concierge-native");
   const callExperience = mountCallExperience(hero, summary, (callId) => {
@@ -2271,7 +2272,7 @@ document.head.append(propertyFormThemeStyles);
     if (activeTab === "bookings") renderBookingsWorkspace();
   };
 
-  const closeBookingModal = () => { bookingDetailOpen=false; if(bookingModalOverlay){bookingModalOverlay.remove();bookingModalOverlay=null;} document.documentElement.style.overflow=bookingPreviousOverflow; bookingPreviousOverflow=""; };
+  const closeBookingModal = () => { bookingDetailOpen=false; if(bookingModalOverlay){bookingModalOverlay.remove();bookingModalOverlay=null;} document.documentElement.style.overflow=bookingPreviousOverflow; bookingPreviousOverflow=""; bookingScrollLocked=false; };
 
   const renderBookingsWorkspace = () => {
     const header=el("div",undefined,"vellara-workspace-head"),title=el("div"),tools=el("div",undefined,"vellara-workspace-tools");
@@ -2376,9 +2377,9 @@ document.head.append(propertyFormThemeStyles);
       if(detailBody) detailBody.style.cssText="padding:20px;max-height:none;overflow:visible;";
       dialog.append(modalHead,detail);overlay.append(dialog);document.body.append(overlay);
       bookingModalOverlay=overlay;
-      if(!bookingPreviousOverflow) bookingPreviousOverflow=document.documentElement.style.overflow;
+      if(!bookingScrollLocked){bookingPreviousOverflow=document.documentElement.style.overflow;bookingScrollLocked=true;}
       document.documentElement.style.overflow="hidden";
-      const closeBookingModal=()=>{bookingDetailOpen=false;overlay.remove();if(bookingModalOverlay===overlay)bookingModalOverlay=null;document.documentElement.style.overflow=bookingPreviousOverflow;bookingPreviousOverflow="";};
+      const closeBookingModal=()=>{bookingDetailOpen=false;overlay.remove();if(bookingModalOverlay===overlay)bookingModalOverlay=null;document.documentElement.style.overflow=bookingPreviousOverflow;bookingPreviousOverflow="";bookingScrollLocked=false;};
       close.addEventListener("click",closeBookingModal);
       overlay.addEventListener("click",event=>{if(event.target===overlay)closeBookingModal();});
       dialog.addEventListener("keydown",event=>{if((event as KeyboardEvent).key==="Escape"){event.preventDefault();closeBookingModal();}});
