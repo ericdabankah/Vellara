@@ -537,6 +537,56 @@ if (!root) {
       #owner-desk .vellara-delivery-item{transition:none!important;transform:none!important}
     }
   `;
+  motionStyles.textContent += `
+    /* Scroll performance: keep the main document on native wheel scrolling. */
+    html, #owner-desk {
+      scroll-behavior:auto !important;
+      overscroll-behavior-y:auto !important;
+    }
+    /* The fixed SVG turbulence layer forces expensive full-viewport compositing. */
+    body::before { display:none !important; }
+    /* Cards already have opaque gradient surfaces; blurring everything underneath is wasteful. */
+    #owner-desk .card,
+    #owner-desk .vellara-desk-card,
+    #owner-desk .vellara-delivery-metric,
+    #owner-desk .vellara-delivery-list,
+    #owner-desk .vellara-delivery-detail,
+    #owner-desk .vellara-workspace-card,
+    #owner-desk .vellara-ops-strip > div,
+    #owner-desk .vellara-property-card,
+    #owner-desk .vellara-booking-card,
+    #owner-desk .vellara-guest-card {
+      -webkit-backdrop-filter:none !important;
+      backdrop-filter:none !important;
+      will-change:auto !important;
+      transition:transform 160ms ease,border-color 160ms ease,box-shadow 160ms ease,background-color 160ms ease !important;
+    }
+    /* Promote only the item currently under the pointer, never every card at once. */
+    #owner-desk .card:hover,
+    #owner-desk .vellara-desk-card:hover,
+    #owner-desk .vellara-delivery-metric:hover,
+    #owner-desk .vellara-delivery-list:hover,
+    #owner-desk .vellara-delivery-detail:hover,
+    #owner-desk .vellara-workspace-card:hover,
+    #owner-desk .vellara-ops-strip > div:hover,
+    #owner-desk .vellara-property-card:hover,
+    #owner-desk .vellara-booking-card:hover,
+    #owner-desk .vellara-guest-card:hover {
+      transform:translateY(-2px);
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #owner-desk .card,
+      #owner-desk .vellara-desk-card,
+      #owner-desk .vellara-delivery-metric,
+      #owner-desk .vellara-delivery-list,
+      #owner-desk .vellara-delivery-detail,
+      #owner-desk .vellara-workspace-card,
+      #owner-desk .vellara-ops-strip > div,
+      #owner-desk .vellara-property-card,
+      #owner-desk .vellara-booking-card,
+      #owner-desk .vellara-guest-card { transition:none !important; transform:none !important; }
+    }
+  `;
   document.head.append(motionStyles);
   const workspaceSwitchStyles = document.createElement("style");
   workspaceSwitchStyles.textContent = `
