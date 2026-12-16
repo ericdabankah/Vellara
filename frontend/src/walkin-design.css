@@ -51,3 +51,16 @@ dialog[data-vellara-walkin] .wk-go{min-height:54px;border-radius:14px}
  dialog[data-vellara-walkin] .wk-f{grid-template-columns:minmax(0,1fr)}
  dialog[data-vellara-walkin] .wk .card{padding:16px}
 }
+
+/* Final walk-in modal spacing pass. */
+dialog[data-vellara-walkin] .wk{padding-top:34px;padding-bottom:42px}
+dialog[data-vellara-walkin] .wk-h{padding-top:12px;padding-bottom:20px;margin-bottom:20px}
+dialog[data-vellara-walkin] .wk-sec{padding-top:17px;padding-bottom:17px}
+dialog[data-vellara-walkin] .wk-rm button{min-height:82px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+dialog[data-vellara-walkin] .wk-rm button small{line-height:1.45}
+dialog[data-vellara-walkin] .wk-sm{padding:20px}
+dialog[data-vellara-walkin] .wk-sm .wk-ul{padding-left:18px;margin:16px 0}
+dialog[data-vellara-walkin] .wk-sm .wk-ul li{margin:7px 0}
+dialog[data-vellara-walkin] .wk-rq{display:grid;gap:10px;margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--s0)}
+dialog[data-vellara-walkin] .wk-rq .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:900px){dialog[data-vellara-walkin] .wk{padding-top:22px}}
