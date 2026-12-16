@@ -26,8 +26,10 @@ Deno.serve(async(req:Request)=>{
   const admin=createClient(url,key("SUPABASE_SECRET_KEYS","SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:stay,error:stayError}=await admin.from("reservations").select("id,organization_id,property_id,guest_id,status,source,currency").eq("id",stayId).maybeSingle();
   if(stayError)throw stayError;if(!stay)return reply(404,{error:"Stay not found."},origin);
-  const isWalkinAwaitingPayment=stay.status==="confirmed"&&stay.source==="walk_in";
-  if(stay.status!=="checked_in"&&!isWalkinAwaitingPayment)return reply(409,{error:"Only a checked-in stay or a confirmed walk-in booking can be settled."},origin);
+  const isWalkinAwaitingPayment=stay.status==="pending"&&stay.source==="walk_in";
+  const isWalkinConfirmed=stay.status==="confirmed"&&stay.source==="walk_in";
+  if(stay.status!=="checked_in"&&!isWalkinAwaitingPayment&&!isWalkinConfirmed)return reply(409,{error:"Only a checked-in stay or an eligible walk-in booking can be settled."},origin);
+  if(isWalkinAwaitingPayment&&method!=="momo")return reply(409,{error:"A pending walk-in booking can only continue through its Mobile Money checkout."},origin);
   const {data:membership,error:membershipError}=await admin.from("organization_memberships").select("role").eq("organization_id",stay.organization_id).eq("user_id",auth.user.id).eq("status","active").maybeSingle();
   if(membershipError)throw membershipError;if(!membership)return reply(403,{error:"You are not authorized for this property."},origin);
   if(membership.role!=="owner"){
