@@ -24,9 +24,10 @@ Deno.serve(async(req:Request)=>{
   const clientKey=req.headers.get("idempotency-key")??"";
   if(!/^[A-Za-z0-9._:-]{8,120}$/.test(clientKey))return reply(400,{error:"A valid payment idempotency key is required."},origin);
   const admin=createClient(url,key("SUPABASE_SECRET_KEYS","SUPABASE_SERVICE_ROLE_KEY"),{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data:stay,error:stayError}=await admin.from("reservations").select("id,organization_id,property_id,guest_id,status,currency").eq("id",stayId).maybeSingle();
+  const {data:stay,error:stayError}=await admin.from("reservations").select("id,organization_id,property_id,guest_id,status,source,currency").eq("id",stayId).maybeSingle();
   if(stayError)throw stayError;if(!stay)return reply(404,{error:"Stay not found."},origin);
-  if(stay.status!=="checked_in")return reply(409,{error:"Only a checked-in stay can be settled."},origin);
+  const isWalkinAwaitingPayment=stay.status==="confirmed"&&stay.source==="walk_in";
+  if(stay.status!=="checked_in"&&!isWalkinAwaitingPayment)return reply(409,{error:"Only a checked-in stay or a confirmed walk-in booking can be settled."},origin);
   const {data:membership,error:membershipError}=await admin.from("organization_memberships").select("role").eq("organization_id",stay.organization_id).eq("user_id",auth.user.id).eq("status","active").maybeSingle();
   if(membershipError)throw membershipError;if(!membership)return reply(403,{error:"You are not authorized for this property."},origin);
   if(membership.role!=="owner"){
