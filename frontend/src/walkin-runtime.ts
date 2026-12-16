@@ -51,7 +51,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
        <div class="card">
         <div class="wk-sec"><h2 class="serif"><i>1</i>Guest</h2><div class="wk-f">
          <div><label for="wk-phone">Phone number</label><input id="wk-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0244 000 000" value="${esc(state.phone)}"></div>
-         <div><label for="wk-name">Full name</label><input id="wk-name" autocomplete="name" placeholder="Guest's full name" value="${esc(state.name)}"></div>
+         <div><label for="wk-name">Full name</label><input id="wk-name" type="text" autocomplete="name" placeholder="Guest's full name" value="${esc(state.name)}"></div>
         </div><span class="h">Returning guests are matched by phone number.</span></div>
         <div class="wk-sec"><h2 class="serif"><i>2</i>Stay</h2>
          <div class="wk-f">
@@ -73,12 +73,12 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
         </div>
        </div>
        <div class="card wk-sm"><h3 class="serif">Summary</h3><p class="sub">Review the details before confirming.</p>
-        <div class="row"><span>Guest</span><b>${esc(state.name)||"Not entered"}</b></div><div class="row"><span>Room</span><b>${selected()?esc(selected()!.room_number):"Not chosen"}</b></div>
-        <div class="row"><span>Stay</span><b>${state.arrival} to ${c.departure}</b></div><div class="row"><span>${state.nights} night(s)</span><b>${money(c.sub,p?.currency_override||"GHS")}</b></div>
+        <div class="row"><span>Guest</span><b>${esc(state.name)||"Not entered"}</b></div><div class="row"><span>Room</span><b>${selected()?esc(selected()!.room_number):"Choose a room"}</b></div>
+        <div class="row"><span>Stay</span><b>${state.arrival} to ${c.departure}</b></div><div class="row"><span>${state.nights} night(s)</span><b>${selected()?(rate(selected()!)>0?money(c.sub,p?.currency_override||"GHS"):"Rate not configured"):"Select a room first"}</b></div>
         ${c.discount?`<div class="row"><span>Discount</span><b>− ${money(c.discount,p?.currency_override||"GHS")}</b></div>`:""}
-        <div class="row"><span>Total</span><b class="serif tot">${money(c.total,p?.currency_override||"GHS")}</b></div><div class="row"><span>Payment</span><span class="wk-t ${state.payment==="later"?"q":""}">${state.payment==="cash"?"Cash":"Pay later"}</span></div>
+        <div class="row"><span>Total</span><b class="serif tot">${selected()&&rate(selected()!)>0?money(c.total,p?.currency_override||"GHS"):"Not calculated"}</b></div><div class="row"><span>Payment</span><span class="wk-t ${state.payment==="later"?"q":""}">${state.payment==="cash"?"Cash":"Pay later"}</span></div>
         <ul class="wk-ul"><li>Creates the walk-in booking and guest record together</li><li>Blocks the room for the selected dates</li><li>${state.payment==="cash"?"Records cash against the staff member":"Leaves the booking unpaid"}</li><li>Writes an audit entry</li></ul>
-        <button type="button" class="btn wk-go" id="wk-save" ${saving||!selected()?"disabled":""}>${saving?"Saving…":"Confirm walk-in booking"}</button><div class="er" id="wk-error" role="alert"></div>
+        <button type="button" class="btn wk-go" id="wk-save" ${saving||!selected()||rate(selected()!)<=0?"disabled":""}>${saving?"Saving…":"Confirm walk-in booking"}</button><div class="er" id="wk-error" role="alert"></div>
        </div>
       </div>
     </div>`;
@@ -102,6 +102,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
     if(state.name.trim().length<2){setError("Enter the guest's full name.");return;}
     if(state.phone.replace(/\D/g,"").length<9){setError("Enter a valid phone number.");return;}
     if(!selected()){setError("Choose an available room.");return;}
+    if(rate(selected()!)<=0){setError("This room has no configured nightly rate. Add a valid room rate before confirming the booking.");return;}
     if(c.discount>0&&state.reason.trim().length<3){setError("A reason is required for the discount.");return;}
     if(state.checkin&&(!canCheckinNow()||state.payment!=="cash")){setError("Immediate check-in requires today's arrival and cash payment.");return;}
     saving=true;render();
