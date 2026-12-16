@@ -2349,7 +2349,55 @@ document.head.append(propertyFormThemeStyles);
         passAction.title = passReady ? "Check the reservation in and issue its secure guest pass." : "Assign a guest and room before check-in.";
         passAction.addEventListener("click", () => { passAction.disabled = true; passAction.textContent = "Issuing pass…"; void openGuestPass({ ...selected, guest_name: g?.full_name || "Guest" }).finally(() => { if (passAction.isConnected) { passAction.disabled = false; passAction.textContent = String(selected.status).toLowerCase() === "checked_in" ? "Reissue guest pass" : "Check in & issue pass"; } }); });
         body.append(passAction);
-      }const fields=el("div",undefined,"vellara-data-fields");const field=(a:string,b:string)=>{const x=el("div",undefined,"vellara-data-field");x.append(el("label",a),el("span",b));fields.append(x);};field("Arrival",String(selected.arrival_date||"Not set"));field("Departure",String(selected.departure_date||"Not set"));field("Adults",String(selected.adults??"Not recorded"));field("Children",String(selected.children??"Not recorded"));field("Room",room?String(room.room_number)+" · "+String(room.room_type||""):"Not assigned");field("Booking source",String(selected.source||"Not recorded"));field("Total amount",selected.total_amount_minor==null?"Not recorded":String(selected.currency||"")+" "+(Number(selected.total_amount_minor)/100).toFixed(2));field("Created",formatDate(selected.created_at));body.append(fields);const guestNote=el("div","Guest contact: "+String(g?.phone_e164||"Not recorded")+(g?.email?" · "+g.email:""),"vellara-call-detail-note");body.append(guestNote);
+      }const fields=el("div",undefined,"vellara-data-fields");const field=(a:string,b:string)=>{const x=el("div",undefined,"vellara-data-field");x.append(el("label",a),el("span",b));fields.append(x);};
+      const dateValue=(value:unknown)=>String(value||"");
+      const dateUtc=(value:unknown)=>{const raw=dateValue(value);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(raw))return null;const parts=raw.split("-").map(Number);return Date.UTC(parts[0],parts[1]-1,parts[2]);};
+      const arrivalDate=dateValue(selected.arrival_date),departureDate=dateValue(selected.departure_date),arrivalUtc=dateUtc(arrivalDate),departureUtc=dateUtc(departureDate);
+      const nights=arrivalUtc!==null&&departureUtc!==null?Math.max(0,Math.round((departureUtc-arrivalUtc)/86400000)):null;
+      field("Check-in",arrivalDate||"Not set");field("Check-out",departureDate||"Not set");field("Length of stay",nights===null?"Not available":nights+" night"+(nights===1?"":"s"));field("Adults",String(selected.adults??"Not recorded"));field("Children",String(selected.children??"Not recorded"));field("Room",room?String(room.room_number)+" · "+String(room.room_type||""):"Not assigned");field("Booking source",String(selected.source||"Not recorded"));field("Booking reference",String(selected.confirmation_code||"Not recorded"));field("Booked on",formatDate(selected.created_at));body.append(fields);
+      const guestNote=el("div","Guest contact: "+String(g?.phone_e164||"Not recorded")+(g?.email?" · "+g.email:""),"vellara-call-detail-note");body.append(guestNote);
+      const finance=el("section",undefined,"vellara-reservation-financials");finance.style.cssText="margin-top:16px;padding:16px;border:1px solid rgba(185,154,98,.32);border-radius:14px;background:rgba(185,154,98,.07);";
+      const financeTitle=el("div","PAYMENT & BALANCE","vellara-workspace-kicker");financeTitle.style.marginBottom="12px";
+      const financeGrid=el("div",undefined,"vellara-data-fields");financeGrid.style.marginTop="0";
+      const financeField=(label:string,value:string)=>{const item=el("div",undefined,"vellara-data-field");item.append(el("label",label),el("span",value));financeGrid.append(item);};
+      finance.append(financeTitle,financeGrid);
+      const paymentRows=el("div",undefined,"vellara-reservation-payment-rows");paymentRows.style.cssText="display:grid;gap:8px;margin-top:12px;";
+      paymentRows.append(el("div","Loading payment records…","vellara-call-detail-note"));finance.append(paymentRows);body.append(finance);
+      void (async()=>{
+        try{
+          const {data:folios,error:folioError}=await db.from("folios").select("id,status,currency").eq("stay_id",selected.id);
+          if(folioError)throw folioError;
+          const folioIds=(folios||[]).map((item:any)=>String(item.id));
+          let payments:any[]=[];
+          if(folioIds.length){const {data,error}=await db.from("payments").select("id,method,amount,status,provider,provider_ref,created_at").in("folio_id",folioIds).order("created_at",{ascending:true});if(error)throw error;payments=data||[];}
+          if(!finance.isConnected||selectedReservationId!==String(selected.id))return;
+          const currency=String((folios||[]).find((item:any)=>item.currency)?.currency||selected.currency||"GHS").trim();
+          const total=selected.total_amount_minor==null?null:Number(selected.total_amount_minor)/100;
+          const paid=payments.filter((item:any)=>String(item.status||"").toLowerCase()==="paid").reduce((sum:number,item:any)=>sum+Number(item.amount||0),0);
+          const pending=payments.filter((item:any)=>["pending","processing","initiated"].includes(String(item.status||"").toLowerCase()));
+          const failed=payments.filter((item:any)=>["failed","abandoned","cancelled","canceled"].includes(String(item.status||"").toLowerCase()));
+          const money=(value:number|null)=>value===null?"Not available":currency+" "+value.toFixed(2);
+          financeGrid.replaceChildren();
+          financeField("Total booking amount",money(total));
+          financeField("Amount paid",money(paid));
+          financeField("Outstanding balance",money(total===null?null:Math.max(0,total-paid)));
+          const methodLabel=(item:any)=>{const raw=String(item.provider||item.method||"").toLowerCase();return raw==="cash"||raw==="desk"?"Cash":raw==="momo"||raw==="paystack"?"Mobile Money":raw==="pay_later"?"Pay later":String(item.method||item.provider||"Not recorded").replaceAll("_"," ");};
+          paymentRows.replaceChildren();
+          if(!payments.length){paymentRows.append(el("div","No payment transaction has been recorded yet.","vellara-call-detail-note"));}
+          payments.forEach((item:any)=>{
+            const row=el("div",undefined,"vellara-data-field");row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;";
+            const copy=el("div");copy.append(el("label",methodLabel(item)+" · "+String(item.status||"unknown").replaceAll("_"," ")),el("span",money(Number(item.amount||0))));
+            row.append(copy);
+            if(item.provider_ref){const ref=el("span","Ref: "+String(item.provider_ref),"vellara-call-detail-note");ref.style.overflowWrap="anywhere";row.append(ref);}
+            paymentRows.append(row);
+          });
+          if(pending.length)paymentRows.append(el("div",pending.length+" payment attempt"+(pending.length===1?"":"s")+" still pending. Booking confirmation depends on verified settlement.","vellara-call-detail-note"));
+          if(failed.length)paymentRows.append(el("div",failed.length+" payment attempt"+(failed.length===1?"":"s")+" failed or abandoned. These are not counted as paid.","vellara-call-detail-note"));
+        }catch(error){
+          if(!finance.isConnected||selectedReservationId!==String(selected.id))return;
+          paymentRows.replaceChildren(el("div","Payment details could not be loaded. Refresh the desk and try again.","vellara-call-detail-note"));
+        }
+      })();
       const statusNow=String(selected.status||"").toLowerCase();
       const actionWrap=el("div",undefined,"vellara-booking-actions");
       actionWrap.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid #E8E1D5";
