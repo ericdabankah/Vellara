@@ -15,7 +15,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
   if(!client||!isSupabaseConfigured){host.innerHTML='<div class="wk"><div class="card">Workspace connection is unavailable.</div></div>';return;}
   const orgId=localStorage.getItem("vellara.activeWorkspaceId")||"";
   if(!orgId){host.innerHTML='<div class="wk"><div class="card">Select a workspace before creating a booking.</div></div>';return;}
-  const state={propertyId:"",roomId:"",name:"",phone:"",arrival:todayLocal(),nights:1,adults:1,children:0,discount:"",reason:"",payment:"cash",checkin:false};
+  const state={propertyId:"",roomId:"",name:"",phone:"",arrival:todayLocal(),nights:1,adults:1,children:0,discount:"",reason:"",payment:"cash",email:"",checkin:false};
   let properties:Property[]=[];
   let rooms:Room[]=[];
   let reservations:Reservation[]=[];
@@ -63,8 +63,8 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
          </div>
          <span class="lb" style="margin-top:14px">Available rooms</span><div class="wk-rm" id="wk-rooms">${av.map(r=>`<button type="button" data-room="${r.id}" class="${state.roomId===r.id?"a":""}"><b>${esc(r.room_number)} · ${esc(r.room_type)}</b><small>${money(rate(r),p?.currency_override||r.currency)} per night · up to ${r.capacity}</small></button>`).join("")||'<p class="sub">No available rooms match these dates and guest count.</p>'}</div>
         </div>
-        <div class="wk-sec"><h2 class="serif"><i>3</i>Payment</h2><div class="wk-seg" id="wk-payment"><button type="button" data-payment="cash" class="${state.payment==="cash"?"a":""}">Cash</button><button type="button" data-payment="later" class="${state.payment==="later"?"a":""}">Pay later</button></div>
-         <p class="h">Mobile money and card are withheld until provider verification is connected. Unpaid bookings do not count as revenue.</p>
+        <div class="wk-sec"><h2 class="serif"><i>3</i>Payment</h2><div class="wk-seg" id="wk-payment"><button type="button" data-payment="cash" class="${state.payment==="cash"?"a":""}">Cash</button><button type="button" data-payment="momo" class="${state.payment==="momo"?"a":""}">Mobile Money</button><button type="button" data-payment="later" class="${state.payment==="later"?"a":""}">Pay later</button></div>
+         ${state.payment==="momo"?'<div class="wk-f"><div class="w"><label for="wk-email">Guest email address</label><input id="wk-email" type="email" autocomplete="email" placeholder="guest@example.com" value="'+esc(state.email)+'" required><span class="h">Paystack sends the secure Mobile Money checkout to this email. The guest completes payment on the hosted page.</span></div></div>':'<p class="h">Mobile Money payments are verified by Paystack before VELLARA marks the booking as paid.</p>'}
          <div class="wk-f"><div><label for="wk-discount">Discount (GHS)</label><input id="wk-discount" type="number" min="0" step="0.01" value="${esc(state.discount)}" placeholder="0.00"></div>${c.discount>0?`<div><label for="wk-reason">Reason for discount</label><input id="wk-reason" value="${esc(state.reason)}" placeholder="Required"></div>`:""}</div>
         </div>
         <div class="wk-sec"><h2 class="serif"><i>4</i>After booking</h2>
@@ -76,21 +76,21 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
         <div class="row"><span>Guest</span><b>${esc(state.name)||"Not entered"}</b></div><div class="row"><span>Room</span><b>${selected()?esc(selected()!.room_number):"Choose a room"}</b></div>
         <div class="row"><span>Stay</span><b>${state.arrival} to ${c.departure}</b></div><div class="row"><span>${state.nights} night(s)</span><b>${selected()?(rate(selected()!)>0?money(c.sub,p?.currency_override||"GHS"):"Rate not configured"):"Select a room first"}</b></div>
         ${c.discount?`<div class="row"><span>Discount</span><b>− ${money(c.discount,p?.currency_override||"GHS")}</b></div>`:""}
-        <div class="row"><span>Total</span><b class="serif tot">${selected()&&rate(selected()!)>0?money(c.total,p?.currency_override||"GHS"):"Not calculated"}</b></div><div class="row"><span>Payment</span><span class="wk-t ${state.payment==="later"?"q":""}">${state.payment==="cash"?"Cash":"Pay later"}</span></div>
-        <ul class="wk-ul"><li>Creates the walk-in booking and guest record together</li><li>Blocks the room for the selected dates</li><li>${state.payment==="cash"?"Records cash against the staff member":"Leaves the booking unpaid"}</li><li>Writes an audit entry</li></ul>
+        <div class="row"><span>Total</span><b class="serif tot">${selected()&&rate(selected()!)>0?money(c.total,p?.currency_override||"GHS"):"Not calculated"}</b></div><div class="row"><span>Payment</span><span class="wk-t ${state.payment==="later"||state.payment==="momo"?"q":""}">${state.payment==="cash"?"Cash":state.payment==="momo"?"Mobile Money":"Pay later"}</span></div>
+        <ul class="wk-ul"><li>Creates the walk-in booking and guest record together</li><li>Blocks the room for the selected dates</li><li>${state.payment==="cash"?"Records cash against the staff member":state.payment==="momo"?"Starts secure Paystack Mobile Money checkout":"Leaves the booking unpaid"}</li><li>Writes an audit entry</li></ul>
         <button type="button" class="btn wk-go" id="wk-save" ${saving||!selected()||rate(selected()!)<=0?"disabled":""}>${saving?"Saving…":"Confirm walk-in booking"}</button><div class="er" id="wk-error" role="alert"></div>
        </div>
       </div>
     </div>`;
     const bind=(id:string,key:keyof typeof state)=>{const input=$(host,"#"+id) as HTMLInputElement|null;if(input)input.addEventListener("input",()=>{(state as any)[key]=input.value;if(key==="discount"||key==="name"){const pos=input.selectionStart;render();const next=$(host,"#"+id) as HTMLInputElement|null;next?.focus();if(pos!==null)next?.setSelectionRange(pos,pos);}else if(key==="phone"){} });};
     $(host,"#wk-close")?.addEventListener("click",()=>{const dialog=host.closest("dialog");if(dialog instanceof HTMLDialogElement)dialog.close();});
-    bind("wk-name","name");bind("wk-phone","phone");bind("wk-discount","discount");
+    bind("wk-name","name");bind("wk-phone","phone");bind("wk-discount","discount");bind("wk-email","email");
     $(host,"#wk-property")?.addEventListener("change",async e=>{state.propertyId=(e.target as HTMLSelectElement).value;state.roomId="";await loadReservations();render();});
     $(host,"#wk-arrival")?.addEventListener("change",async e=>{state.arrival=(e.target as HTMLInputElement).value;state.roomId="";await loadReservations();render();});
     $$(host,"[data-step]").forEach(button=>button.addEventListener("click",()=>{const key=(button as HTMLElement).dataset.step as "nights"|"adults"|"children";const delta=button===button.parentElement?.firstElementChild?-1:1;state[key]=Math.max(key==="children"?0:1,Math.min(30,state[key]+delta));state.roomId="";void loadReservations().then(render);}));
     $(host,"#wk-rooms")?.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-room]");if(b){state.roomId=b.dataset.room||"";render();}});
     $(host,"#wk-reason")?.addEventListener("input",e=>{state.reason=(e.target as HTMLInputElement).value;});
-    $(host,"#wk-payment")?.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-payment]");if(b){state.payment=b.dataset.payment as "cash"|"later";if(state.payment==="later")state.checkin=false;render();}});
+    $(host,"#wk-payment")?.addEventListener("click",e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>("[data-payment]");if(b){state.payment=b.dataset.payment as "cash"|"later"|"momo";if(state.payment!=="cash")state.checkin=false;render();}});
     $(host,"#wk-checkin")?.addEventListener("click",()=>{state.checkin=!state.checkin;render();});
     $(host,"#wk-save")?.addEventListener("click",()=>void save());
   };
@@ -101,6 +101,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
     const setError=(message:string)=>{if(error)error.textContent=message;};
     if(state.name.trim().length<2){setError("Enter the guest's full name.");return;}
     if(state.phone.replace(/\D/g,"").length<9){setError("Enter a valid phone number.");return;}
+    if(state.payment==="momo"&&!/^\S+@\S+\.\S+$/.test(state.email.trim())){setError("Enter a valid guest email address for Mobile Money checkout.");return;}
     if(!selected()){setError("Choose an available room.");return;}
     if(rate(selected()!)<=0){setError("This room has no configured nightly rate. Add a valid room rate before confirming the booking.");return;}
     if(c.discount>0&&state.reason.trim().length<3){setError("A reason is required for the discount.");return;}
@@ -110,7 +111,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
       const {data,error:rpcError}=await (client as any).rpc("create_walkin_booking",{
         p_property_id:state.propertyId,p_room_id:state.roomId,p_guest_name:state.name.trim(),p_guest_phone:(()=>{const digits=state.phone.replace(/\\D/g,"");return digits.length===10&&digits.startsWith("0")?"+233"+digits.slice(1):digits.startsWith("233")?"+"+digits:state.phone.trim();})(),
         p_arrival_date:state.arrival,p_departure_date:c.departure,p_adults:state.adults,p_children:state.children,
-        p_discount_amount_minor:c.discount,p_discount_reason:state.reason.trim(),p_payment_method:state.payment,p_checkin_now:state.checkin
+        p_discount_amount_minor:c.discount,p_discount_reason:state.reason.trim(),p_payment_method:state.payment,p_checkin_now:state.checkin,p_guest_email:state.payment==="momo"?state.email.trim():null
       });
       if(rpcError)throw rpcError;
       const result=data as any;
