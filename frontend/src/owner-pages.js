@@ -148,7 +148,7 @@ P.bookings=el=>{
    });
    grid.append(column);
   });
-  const missingDates=filtered.filter(r=>!r.arrival_date||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(r.arrival_date).slice(0,10)));
+  const missingDates=filtered.filter(r=>!r.arrival_date||!/^\d{4}-\d{2}-\d{2}$/.test(String(r.arrival_date).slice(0,10)));
   const active=reservations.filter(r=>!["canceled","checked_out","no_show"].includes(String(r.status||"").toLowerCase()));
   const occupancy=days.map(day=>rooms.length?Math.round(rooms.filter(room=>active.some(r=>r.room_id===room.id&&String(r.arrival_date||"").slice(0,10)<=day&&String(r.departure_date||"").slice(0,10)>day)).length/rooms.length*100):0);
   const averageOccupancy=occupancy.length?Math.round(occupancy.reduce((sum,value)=>sum+value,0)/occupancy.length):0;
