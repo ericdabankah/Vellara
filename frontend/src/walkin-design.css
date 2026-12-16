@@ -21,3 +21,33 @@
 .wk-rc{max-width:400px;margin:0 auto;border-radius:26px;overflow:hidden;background:var(--s1);border:1px solid var(--line);box-shadow:var(--sh)}.wk-rh{padding:22px 24px;background:radial-gradient(120% 140% at 90% 0,rgba(255,236,190,.55),transparent 60%),linear-gradient(135deg,#6B4A10,#C9A15B);color:#FFF8E6}.wk-rh b{display:block;font-size:22px}.wk-ra{padding:18px 24px 4px;text-align:center}.wk-ra b{display:block;font-size:36px}.wk-ra small{color:var(--mut)}.wk-rr{padding:6px 24px}.wk-rr div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px dashed var(--line);font-size:13.5px}.wk-rr span{color:var(--mut)}.wk-rq{display:grid;place-items:center;padding:16px 24px 20px}.wk-rq .qr{background:#fff;padding:12px;border-radius:18px;line-height:0}.wk-rq .qr svg{width:170px;height:170px}.wk-rq code{margin-top:12px;font:700 20px ui-monospace,Menlo,monospace;letter-spacing:.12em}.wk-rq small{color:var(--mut);margin-top:6px;text-align:center}
 .wk-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--g1);padding:12px 20px;border-radius:99px;font-weight:600;font-size:13.5px;transition:.3s;z-index:9;max-width:92vw}.wk-toast.on{transform:translate(-50%,0)}
 @media print{body *{visibility:hidden}.wk-rc,.wk-rc *{visibility:visible}.wk-rc{position:absolute;left:0;top:0;box-shadow:none}}
+
+/* Walk-in booking modal refinement: one scroll surface, one close control, consistent fields. */
+dialog[data-vellara-walkin]::backdrop{background:rgba(12,15,12,.72);backdrop-filter:blur(5px)}
+dialog[data-vellara-walkin]::-webkit-scrollbar{width:0}
+dialog[data-vellara-walkin]>div{scrollbar-gutter:stable}
+dialog[data-vellara-walkin] .wk{box-sizing:border-box;max-width:1240px;padding:24px clamp(18px,3vw,36px) 36px}
+dialog[data-vellara-walkin] .wk *{box-sizing:border-box}
+dialog[data-vellara-walkin] .wk-h{position:sticky;top:-1px;z-index:6;align-items:center;padding:12px 0 18px;margin:0 0 18px;background:var(--bg);border-bottom:1px solid var(--line)}
+dialog[data-vellara-walkin] .wk-h h1{font-size:clamp(28px,3vw,38px)}
+dialog[data-vellara-walkin] .wk-h .btn{flex:none;min-width:92px}
+dialog[data-vellara-walkin] .wk-g{grid-template-columns:minmax(0,1.35fr) minmax(310px,.85fr);gap:16px;align-items:start}
+dialog[data-vellara-walkin] .wk-g>.card{min-width:0;border:1px solid var(--line);border-radius:20px;background:var(--s1);box-shadow:0 12px 34px rgba(0,0,0,.08)}
+dialog[data-vellara-walkin] .wk-g>.wk-sm{position:sticky;top:14px;max-height:calc(100dvh - 180px);overflow-y:auto}
+dialog[data-vellara-walkin] .wk-f{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+dialog[data-vellara-walkin] .wk-f>div{min-width:0}
+dialog[data-vellara-walkin] .wk input:not([type=checkbox]):not([type=radio]),dialog[data-vellara-walkin] .wk select{display:block;width:100%;min-width:0;max-width:100%;min-height:48px;padding:12px 14px;border-radius:12px;font:inherit;font-size:14px}
+dialog[data-vellara-walkin] .wk .wk-sm .tot{font-size:clamp(22px,2.4vw,30px)}
+dialog[data-vellara-walkin] .wk-go{min-height:54px;border-radius:14px}
+@media(max-width:900px){
+ dialog[data-vellara-walkin]{width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;max-height:calc(100dvh - 16px)!important}
+ dialog[data-vellara-walkin] .wk-g{grid-template-columns:minmax(0,1fr)}
+ dialog[data-vellara-walkin] .wk-g>.wk-sm{position:static;max-height:none;overflow:visible}
+}
+@media(max-width:560px){
+ dialog[data-vellara-walkin] .wk{padding:14px 12px 24px}
+ dialog[data-vellara-walkin] .wk-h{align-items:flex-start}
+ dialog[data-vellara-walkin] .wk-h h1{font-size:29px}
+ dialog[data-vellara-walkin] .wk-f{grid-template-columns:minmax(0,1fr)}
+ dialog[data-vellara-walkin] .wk .card{padding:16px}
+}
