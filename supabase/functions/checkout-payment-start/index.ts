@@ -64,6 +64,7 @@ Deno.serve(async(req:Request)=>{
   const {data:pending,error:pendingError}=await admin.from("payments").select("provider_ref,amount,method,status,metadata").eq("folio_id",folio.id).eq("provider","paystack").eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(pendingError)throw pendingError;
   if(pending){
+   if(pending.method!==method)return reply(409,{error:"A different payment method already has a pending Paystack session for this stay. Complete or resolve that payment before switching methods.",ref:pending.provider_ref},origin);
    const pendingUrl=typeof pending.metadata?.authorization_url==="string"?pending.metadata.authorization_url:null;
    if(pendingUrl)return reply(200,{ref:pending.provider_ref,authorization_url:pendingUrl,amount:pending.amount,currency:"GHS",reused:true,method:pending.method},origin);
    return reply(409,{error:"A previous Paystack payment is still pending. Check its status before creating another payment.",ref:pending.provider_ref},origin);
