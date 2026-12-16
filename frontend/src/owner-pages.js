@@ -148,13 +148,39 @@ P.bookings=el=>{
    });
    grid.append(column);
   });
-  wrap.append(toolbar,filters);
-  if(errorText){const error=document.createElement("div");error.className="vp-state error";error.textContent=errorText;wrap.append(error)}
-  if(!filtered.length){const empty=document.createElement("div");empty.className="vp-state";empty.textContent=reservations.length?"No bookings match these filters.":"No reservations have been recorded yet.";wrap.append(empty)}
-  wrap.append(grid);
-  const missingDates=filtered.filter(r=>!r.arrival_date||!/^\d{4}-\d{2}-\d{2}$/.test(String(r.arrival_date).slice(0,10)));
-  if(missingDates.length){const needs=document.createElement("section");needs.className="card";needs.style.cssText="padding:16px";needs.innerHTML='<strong style="font-size:11px;letter-spacing:.12em;color:var(--gold)">NEEDS DATES · '+missingDates.length+'</strong>';missingDates.forEach(row=>{const item=document.createElement("div");item.textContent=(row.confirmation_code||"Reservation")+" · "+String(row.status||"unknown").replaceAll("_"," ");item.style.cssText="padding:8px 0;font-size:12px;border-top:1px solid var(--line)";needs.append(item)});wrap.append(needs)}
-  el.replaceChildren(wrap);
+  const missingDates=filtered.filter(r=>!r.arrival_date||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(r.arrival_date).slice(0,10)));
+  const active=reservations.filter(r=>!["canceled","checked_out","no_show"].includes(String(r.status||"").toLowerCase()));
+  const occupancy=days.map(day=>rooms.length?Math.round(rooms.filter(room=>active.some(r=>r.room_id===room.id&&String(r.arrival_date||"").slice(0,10)<=day&&String(r.departure_date||"").slice(0,10)>day)).length/rooms.length*100):0);
+  const averageOccupancy=occupancy.length?Math.round(occupancy.reduce((sum,value)=>sum+value,0)/occupancy.length):0;
+  const aiSources=["whatsapp","voice","receptionist","ai","ai_receptionist"];
+  const aiBookings=reservations.filter(r=>aiSources.includes(String(r.source||"").toLowerCase())).length;
+  const summary=document.createElement("div");summary.className="vp-k";
+  const metrics=[["Revenue · 7 days","Not tracked","Paid payment totals are not available in this view"],["Occupancy",rooms.length?averageOccupancy+"%":"—",rooms.length?"Average room occupancy across this week":"No room inventory is available"],["Booked by AI",String(aiBookings),aiBookings?"Recorded AI-sourced reservations":"No AI-sourced reservations recorded"],["Awaiting payment","Not tracked","Payment status is not available in this view"]];
+  metrics.forEach(([title,value,note])=>{const card=document.createElement("div");card.className="card";card.style.cssText="padding:18px 20px;min-width:0;position:relative;overflow:hidden";card.innerHTML='<small style="color:var(--mut);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600">'+title+'</small><b class="serif" style="display:block;font-size:30px;margin:6px 0 2px">'+value+'</b><i style="font-style:normal;font-size:12px;color:var(--gold);font-weight:700;line-height:1.4">'+note+'</i>';summary.append(card)});
+  const calendarPanel=document.createElement("section");calendarPanel.className="card";calendarPanel.id="vp-booking-calendar";calendarPanel.style.cssText="padding:20px;min-width:0";
+  const calendarHeading=document.createElement("div");calendarHeading.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px";
+  const calendarTitle=document.createElement("div");calendarTitle.innerHTML='<h3 class="serif" style="margin:0 0 4px;font-size:23px">Arrival calendar</h3><small style="color:var(--mut)">Reservations are grouped by arrival date</small>';
+  calendarHeading.append(calendarTitle,controls);
+  calendarPanel.append(calendarHeading,filters);
+  if(errorText){const error=document.createElement("div");error.className="vp-state error";error.textContent=errorText;calendarPanel.append(error)}
+  if(!filtered.length){const empty=document.createElement("div");empty.className="vp-state";empty.textContent=reservations.length?"No bookings match these filters.":"No reservations have been recorded yet.";calendarPanel.append(empty)}
+  grid.style.cssText="display:grid;grid-template-columns:repeat(7,minmax(105px,1fr));gap:8px;overflow-x:auto;padding:2px 2px 10px;align-items:stretch";
+  days.forEach((day,index)=>{const column=grid.children[index];if(column){column.style.minWidth="105px";column.style.minHeight="210px";column.style.borderRadius="14px";column.style.background="var(--s0)";column.style.borderColor=day===dateToday?"var(--gold)":"var(--line)";column.style.padding="10px"}});
+  calendarPanel.append(grid);
+  const legend=document.createElement("div");legend.className="vp-lg";legend.innerHTML='<span><i></i>Reservation</span><span><i class="ai"></i>AI / receptionist</span><span><i class="p"></i>Pending or inquiry</span>';calendarPanel.append(legend);
+  if(missingDates.length){const needs=document.createElement("section");needs.className="card";needs.style.cssText="margin-top:14px;padding:14px;border:1px dashed var(--gold)";needs.innerHTML='<strong style="font-size:11px;letter-spacing:.12em;color:var(--gold)">NEEDS DATES · '+missingDates.length+'</strong>';missingDates.forEach(row=>{const item=document.createElement("div");item.textContent=(row.confirmation_code||"Reservation")+" · "+String(row.status||"unknown").replaceAll("_"," ");item.style.cssText="padding:8px 0;font-size:12px;border-top:1px solid var(--line)";needs.append(item)});calendarPanel.append(needs)}
+  const attentionPanel=document.createElement("aside");attentionPanel.className="card";attentionPanel.style.cssText="padding:20px;min-width:0";
+  const attention=reservations.filter(r=>["pending","inquiry"].includes(String(r.status||"").toLowerCase())||String(r.arrival_date||"").slice(0,10)===dateToday);
+  const attentionHeading=document.createElement("div");attentionHeading.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px";attentionHeading.innerHTML='<h3 class="serif" style="margin:0;font-size:22px">Needs attention</h3><span class="vp-t">'+attention.length+'</span>';attentionPanel.append(attentionHeading);
+  if(attention.length){attention.forEach(row=>{const guest=Array.isArray(row.guest)?row.guest[0]:row.guest,room=Array.isArray(row.room)?row.room[0]:row.room;const item=document.createElement("button");item.type="button";item.className="vp-attn";item.style.cssText="display:block;width:100%;padding:13px 0;text-align:left;border:0;border-top:1px solid var(--line);background:transparent;color:var(--tx);cursor:pointer";const reason=row.status==="pending"?"Awaiting confirmation":row.status==="inquiry"?"Booking inquiry":"Arrives today";item.innerHTML='<b style="font-size:12px">'+esc(guest?.full_name||"Guest details unavailable")+' · '+esc(room?.room_number||"Unassigned")+'</b><small style="display:block;color:var(--mut);margin-top:5px;font-size:11px">'+reason+' · '+esc(row.arrival_date||"Date not set")+'</small>';item.addEventListener("click",()=>openDetails(row,rooms,reservations));attentionPanel.append(item)})}
+  else{const empty=document.createElement("div");empty.className="ck-em";empty.textContent="Nothing needs attention right now.";attentionPanel.append(empty)}
+  const layout=document.createElement("div");layout.className="vp-bl";layout.style.cssText="display:grid;grid-template-columns:minmax(0,2.2fr) minmax(250px,1fr);gap:18px;align-items:start";
+  layout.append(calendarPanel,attentionPanel);
+  const page=document.createElement("div");page.style.cssText="display:grid;gap:0;min-width:0";
+  page.innerHTML=hd("Revenue","Bookings","A live seven-day view of arrivals",'<button class="btn" type="button" data-new-walkin>+ New booking</button>');
+  page.append(summary,layout);
+  page.querySelector("[data-new-walkin]")?.addEventListener("click",()=>VP.openWalkinBooking(()=>load()));
+  el.replaceChildren(page);
  };
  const openDetails=(row,rooms,reservations)=>{
   const guest=Array.isArray(row.guest)?row.guest[0]:row.guest,room=Array.isArray(row.room)?row.room[0]:row.room;
