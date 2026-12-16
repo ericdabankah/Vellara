@@ -2369,7 +2369,7 @@ document.head.append(propertyFormThemeStyles);
           if(folioError)throw folioError;
           const folioIds=(folios||[]).map((item:any)=>String(item.id));
           let payments:any[]=[];
-          if(folioIds.length){const {data,error}=await db.from("payments").select("id,method,amount,status,provider,provider_ref,created_at,currency").in("folio_id",folioIds).order("created_at",{ascending:true});if(error)throw error;payments=data||[];}
+          if(folioIds.length){const {data,error}=await db.from("payments").select("id,method,amount,status,provider,provider_ref,created_at").in("folio_id",folioIds).order("created_at",{ascending:true});if(error)throw error;payments=data||[];}
           if(!finance.isConnected||selectedReservationId!==String(selected.id))return;
           const currency=String((folios||[]).find((item:any)=>item.currency)?.currency||selected.currency||"GHS").trim();
           const total=selected.total_amount_minor==null?null:Number(selected.total_amount_minor)/100;
