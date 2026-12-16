@@ -97,8 +97,9 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
   const $$=(root:ParentNode,selector:string)=>Array.from(root.querySelectorAll<HTMLElement>(selector));
   const save=async()=>{
     if(saving)return;
-    const c=calc();const error=$(host,"#wk-error");
-    const setError=(message:string)=>{if(error)error.textContent=message;};
+    const setError=(message:string)=>{const currentError=$(host,"#wk-error");if(currentError)currentError.textContent=message;};
+    let c:ReturnType<typeof calc>;
+    try{c=calc();}catch(e){setError((e as any)?.message||"Could not calculate this booking. Check the stay dates and room rate.");return;}
     if(state.name.trim().length<2){setError("Enter the guest's full name.");return;}
     if(state.phone.replace(/\D/g,"").length<9){setError("Enter a valid phone number.");return;}
     if(state.payment==="momo"&&!/^\S+@\S+\.\S+$/.test(state.email.trim())){setError("Enter a valid guest email address for Mobile Money checkout.");return;}
