@@ -183,7 +183,6 @@ P.bookings=el=>{
   else{const empty=document.createElement("div");empty.className="ck-em";empty.textContent="Nothing needs attention right now.";attentionList.append(empty)}
   attentionPanel.append(attentionList);
   const page=document.createElement("div");page.style.cssText="display:grid;gap:18px;min-width:0";
-  const page=document.createElement("div");page.style.cssText="display:grid;gap:0;min-width:0";
   page.innerHTML=hd("Revenue","Bookings","A live seven-day view of arrivals",'<button class="btn" type="button" data-new-walkin>+ New booking</button>');
   page.append(summary,calendarPanel,attentionPanel);
   page.querySelector("[data-new-walkin]")?.addEventListener("click",()=>VP.openWalkinBooking(()=>load()));
