@@ -2290,7 +2290,7 @@ document.head.append(propertyFormThemeStyles);
     const dayMs=86400000;
     const dateOnly=(value:string)=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)?new Date(value+"T12:00:00"):null;
     const weekControl=tabWorkspace.querySelector("[data-booking-week]") as HTMLElement|null;
-    const weekValue=weekControl?.getAttribute("data-week-start")||"";
+    const weekValue=weekControl?.getAttribute("data-week-start")||tabWorkspace.getAttribute("data-booking-week-start")||"";
     const today=new Date();today.setHours(12,0,0,0);
     const monday=weekValue?dateOnly(weekValue)||new Date(today):new Date(today);
     if(!weekValue)monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
