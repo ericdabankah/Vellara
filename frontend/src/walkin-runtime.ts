@@ -94,7 +94,6 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
     $(host,"#wk-checkin")?.addEventListener("click",()=>{state.checkin=!state.checkin;render();});
     $(host,"#wk-save")?.addEventListener("click",()=>void save());
   };
-  const $$=(root:ParentNode,selector:string)=>Array.from(root.querySelectorAll<HTMLElement>(selector));
   const save=async()=>{
     if(saving)return;
     const c=calc();const error=$(host,"#wk-error");
