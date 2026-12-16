@@ -121,7 +121,8 @@ P.bookings=el=>{
   prev.addEventListener("click",()=>{st.bookings.weekStart=shift(weekStart,-7);render(rooms,reservations,errorText)});
   todayButton.addEventListener("click",()=>{st.bookings.weekStart=mondayOf(dateToday);render(rooms,reservations,errorText)});
   next.addEventListener("click",()=>{st.bookings.weekStart=shift(weekStart,7);render(rooms,reservations,errorText)});
-  controls.append(prev,todayButton,next);toolbar.append(range,controls);
+  const jump=document.createElement("input");jump.type="date";jump.className="vp-q";jump.setAttribute("aria-label","Jump to arrival date");jump.title="Jump to a specific date";jump.style.cssText="width:150px;min-width:140px;padding:9px 10px";jump.addEventListener("change",()=>{if(!jump.value)return;st.bookings.weekStart=mondayOf(jump.value);render(rooms,reservations,errorText)});
+  controls.append(prev,todayButton,next,jump);toolbar.append(range,controls);
   const filters=document.createElement("div");filters.style.cssText="display:flex;gap:10px;align-items:center;flex-wrap:wrap";
   const search=document.createElement("input");search.className="vp-q";search.type="search";search.placeholder="Search guest or booking reference";search.setAttribute("aria-label","Search bookings");search.value=st.bookings.q||"";search.style.maxWidth="360px";
   search.addEventListener("input",()=>{const pos=search.selectionStart;st.bookings.q=search.value;render(rooms,reservations,errorText);const fresh=el.querySelector(".vp-q");if(fresh){fresh.focus();fresh.setSelectionRange(pos,pos)}});
@@ -132,9 +133,10 @@ P.bookings=el=>{
   const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(7,minmax(145px,1fr));gap:10px;overflow-x:auto;padding:2px 2px 10px;align-items:stretch";
   days.forEach(day=>{
    const column=document.createElement("section");column.style.cssText="min-width:145px;min-height:230px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--s0)";
-   const heading=document.createElement("div");heading.textContent=label(day);heading.style.cssText="padding-bottom:11px;margin-bottom:10px;border-bottom:1px solid var(--line);font-size:12px;font-weight:800;color:"+ (day===dateToday?"var(--gold)":"var(--tx)");
-   column.append(heading);
    const dayRows=filtered.filter(r=>String(r.arrival_date||"").slice(0,10)===day).sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||"")));
+   const heading=document.createElement("div");heading.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:11px;margin-bottom:10px;border-bottom:1px solid var(--line);font-size:12px;font-weight:800;color:"+(day===dateToday?"var(--gold)":"var(--tx)");
+   const dayName=document.createElement("span");dayName.textContent=label(day);heading.append(dayName);
+   const count=document.createElement("span");count.textContent=String(dayRows.length);count.title=dayRows.length+" arrivals";count.style.cssText="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:"+(dayRows.length?"var(--gold)":"var(--s1)")+";color:"+(dayRows.length?"#20190D":"var(--mut)")+";font-size:10px;font-weight:800";heading.append(count);column.append(heading);
    if(!dayRows.length){const empty=document.createElement("div");empty.textContent="No arrivals";empty.style.cssText="padding:12px 2px;color:var(--mut);font-size:11px";column.append(empty)}
    dayRows.forEach(row=>{
     const guest=Array.isArray(row.guest)?row.guest[0]:row.guest,statusText=String(row.status||"unknown").replaceAll("_"," ");
@@ -173,6 +175,13 @@ P.bookings=el=>{
   grid.style.cssText="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;min-width:1100px;align-items:stretch";
   days.forEach((day,index)=>{const column=grid.children[index];if(column){column.style.minWidth="0";column.style.minHeight="230px";column.style.borderRadius="16px";column.style.background="var(--s0)";column.style.borderColor=day===dateToday?"var(--gold)":"var(--line)";column.style.padding="12px"}});
   gridViewport.append(grid);calendarPanel.append(gridViewport);
+  const upcoming=document.createElement("section");upcoming.className="card";upcoming.style.cssText="padding:18px 22px;min-width:0";
+  const upcomingTitle=document.createElement("div");upcomingTitle.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px";upcomingTitle.innerHTML='<div><small style="display:block;color:var(--gold);font-size:10px;letter-spacing:.14em;font-weight:800">QUICK LOOK</small><h3 class="serif" style="margin:2px 0 0;font-size:23px">Upcoming arrivals</h3></div><span style="font-size:11px;color:var(--mut)">Next 5 reservations</span>';upcoming.append(upcomingTitle);
+  const upcomingList=document.createElement("div");upcomingList.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px";
+  const upcomingRows=reservations.filter(r=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(r.arrival_date||"").slice(0,10))&&String(r.arrival_date).slice(0,10)>=dateToday&&!['canceled','checked_out','no_show'].includes(String(r.status||"").toLowerCase())).sort((a,b)=>String(a.arrival_date).localeCompare(String(b.arrival_date))).slice(0,5);
+  if(upcomingRows.length){upcomingRows.forEach(row=>{const guest=Array.isArray(row.guest)?row.guest[0]:row.guest,room=Array.isArray(row.room)?row.room[0]:row.room;const item=document.createElement("button");item.type="button";item.style.cssText="display:grid;gap:5px;min-width:0;padding:12px 14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--s0);color:var(--tx);cursor:pointer";const dateText=new Date(String(row.arrival_date).slice(0,10)+"T12:00:00Z").toLocaleDateString("en-GH",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});item.innerHTML='<span style="font-size:10px;color:var(--gold);font-weight:800;letter-spacing:.06em">'+esc(dateText)+'</span><strong style="font-size:12px;overflow-wrap:anywhere">'+esc(guest?.full_name||row.confirmation_code||"Guest")+'</strong><span style="font-size:10px;color:var(--mut)">'+esc(row.confirmation_code||"No reference")+' · '+esc(String(row.status||"unknown").replaceAll("_"," "))+' · '+esc(room?.room_number||"Unassigned")+'</span>';item.addEventListener("click",()=>openDetails(row,rooms,reservations));upcomingList.append(item)})}
+  else{const empty=document.createElement("div");empty.className="ck-em";empty.textContent="No upcoming arrivals are recorded.";upcomingList.append(empty)}
+  upcoming.append(upcomingList);
   const legend=document.createElement("div");legend.className="vp-lg";legend.style.cssText="padding-top:8px;margin-top:4px;border-top:1px solid var(--line)";legend.innerHTML='<span><i></i>Reservation</span><span><i class="ai"></i>AI / receptionist</span><span><i class="p"></i>Pending or inquiry</span>';calendarPanel.append(legend);
   if(missingDates.length){const needs=document.createElement("section");needs.className="card";needs.style.cssText="padding:16px 20px;border:1px dashed var(--gold)";needs.innerHTML='<strong style="font-size:11px;letter-spacing:.12em;color:var(--gold)">NEEDS DATES · '+missingDates.length+'</strong><p style="font-size:12px;color:var(--mut);margin:5px 0 8px">These reservations need a valid arrival date before they can appear on the calendar.</p>';missingDates.forEach(row=>{const item=document.createElement("div");item.textContent=(row.confirmation_code||"Reservation")+" · "+String(row.status||"unknown").replaceAll("_"," ");item.style.cssText="padding:9px 0;font-size:12px;border-top:1px solid var(--line)";needs.append(item)});calendarPanel.append(needs)}
   const attentionPanel=document.createElement("section");attentionPanel.className="card";attentionPanel.style.cssText="padding:18px 22px;min-width:0;width:100%";
@@ -184,7 +193,7 @@ P.bookings=el=>{
   attentionPanel.append(attentionList);
   const page=document.createElement("div");page.style.cssText="display:grid;gap:18px;min-width:0";
   page.innerHTML=hd("Revenue","Bookings","A live seven-day view of arrivals",'<button class="btn" type="button" data-new-walkin>+ New booking</button>');
-  page.append(summary,calendarPanel,attentionPanel);
+  page.append(summary,calendarPanel,upcoming,attentionPanel);
   page.querySelector("[data-new-walkin]")?.addEventListener("click",()=>VP.openWalkinBooking(()=>load()));
   el.replaceChildren(page);
  };
