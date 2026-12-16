@@ -160,7 +160,7 @@ P.bookings=el=>{
   const calendarPanel=document.createElement("section");calendarPanel.className="card";calendarPanel.id="vp-booking-calendar";calendarPanel.style.cssText="padding:20px;min-width:0";
   const calendarHeading=document.createElement("div");calendarHeading.style.cssText="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px";
   const calendarTitle=document.createElement("div");calendarTitle.innerHTML='<h3 class="serif" style="margin:0 0 4px;font-size:23px">Arrival calendar</h3><small style="color:var(--mut)">Reservations are grouped by arrival date</small>';
-  calendarHeading.append(calendarTitle,controls);
+  calendarHeading.append(calendarTitle,range,controls);
   calendarPanel.append(calendarHeading,filters);
   if(errorText){const error=document.createElement("div");error.className="vp-state error";error.textContent=errorText;calendarPanel.append(error)}
   if(!filtered.length){const empty=document.createElement("div");empty.className="vp-state";empty.textContent=reservations.length?"No bookings match these filters.":"No reservations have been recorded yet.";calendarPanel.append(empty)}
