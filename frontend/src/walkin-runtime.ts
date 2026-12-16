@@ -115,9 +115,46 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
       });
       if(rpcError)throw rpcError;
       const result=data as any;
-      host.innerHTML=`<div class="wk"><div class="wk-rc"><div class="wk-rh"><small>${esc(properties.find(x=>x.id===state.propertyId)?.name||"Property")}</small><b class="serif">Booking confirmation</b></div><div class="wk-ra"><small>${result.payment_status==="paid"?"Amount paid":"Amount due"}</small><b class="serif">${money(result.total_amount_minor,result.currency)}</b><span class="wk-t ${result.payment_status==="paid"?"":"x"}" style="margin-top:8px">${result.payment_status==="paid"?"Paid · Cash":"Unpaid"}</span></div><div class="wk-rr"><div><span>Guest</span><b>${esc(state.name)}</b></div><div><span>Room</span><b>${esc(selected()?.room_number||"")}</b></div><div><span>Stay</span><b>${state.arrival} to ${c.departure}</b></div><div><span>Booking</span><b>${esc(result.confirmation_code)} · Walk-in</b></div><div><span>Status</span><b>${esc(String(result.status).replaceAll("_"," "))}</b></div></div>${result.guest_pass?.manual_code?`<div class="wk-rq"><code>${esc(result.guest_pass.manual_code)}</code><small>Secure guest pass code. Keep this for check-in verification.</small></div>`:""}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="btn" type="button" id="wk-done">Done</button><button class="btn o" type="button" id="wk-print">Print confirmation</button></div></div></div>`;
-      $(host,"#wk-done")?.addEventListener("click",()=>{const dialog=host.closest("dialog");if(dialog instanceof HTMLDialogElement)dialog.close();});
-      $(host,"#wk-print")?.addEventListener("click",()=>window.print());
+      let checkoutUrl:string|null=null;
+      let paymentRef:string|null=null;
+      let checkoutError:string|null=null;
+      const startMobileMoney=async()=>{
+        const {data:checkout,error}=await client.functions.invoke("checkout-payment-start",{
+          body:{stayId:result.reservation_id,method:"momo"},
+          headers:{"Idempotency-Key":"walkin:"+result.reservation_id}
+        });
+        if(error)throw error;
+        if(!checkout?.authorization_url||!checkout?.ref)throw new Error(checkout?.error||"Paystack did not return a secure checkout link.");
+        checkoutUrl=String(checkout.authorization_url);paymentRef=String(checkout.ref);checkoutError=null;
+      };
+      if(state.payment==="momo"){
+        try{await startMobileMoney();}catch(e){checkoutError=(e as any)?.message||"The booking was created, but Mobile Money checkout could not start. Retry below.";}
+      }
+      const renderConfirmation=(paymentState:string)=>{
+        const isPaid=paymentState==="paid";
+        host.innerHTML=`<div class="wk"><div class="wk-rc"><div class="wk-rh"><small>${esc(properties.find(x=>x.id===state.propertyId)?.name||"Property")}</small><b class="serif">Booking confirmation</b></div><div class="wk-ra"><small>${isPaid?"Amount paid":"Amount due"}</small><b class="serif">${money(result.total_amount_minor,result.currency)}</b><span class="wk-t ${isPaid?"":"x"}" style="margin-top:8px">${isPaid?(state.payment==="momo"?"Paid · Mobile Money":"Paid · Cash"):state.payment==="momo"?"Awaiting Mobile Money payment":"Unpaid"}</span></div><div class="wk-rr"><div><span>Guest</span><b>${esc(state.name)}</b></div><div><span>Room</span><b>${esc(selected()?.room_number||"")}</b></div><div><span>Stay</span><b>${state.arrival} to ${c.departure}</b></div><div><span>Booking</span><b>${esc(result.confirmation_code)} · Walk-in</b></div><div><span>Status</span><b>${esc(String(result.status).replaceAll("_"," "))}</b></div></div>${result.guest_pass?.manual_code?`<div class="wk-rq"><code>${esc(result.guest_pass.manual_code)}</code><small>Secure guest pass code. Keep this for check-in verification.</small></div>`:""}${state.payment==="momo"&&!isPaid?`<div class="wk-rq"><b>Mobile Money checkout</b><small>${checkoutError?esc(checkoutError):"Payment is not complete until Paystack confirms it."}</small>${checkoutUrl?`<a class="btn wk-go" id="wk-open-pay" href="${esc(checkoutUrl)}" target="_blank" rel="noopener noreferrer">Open secure Paystack checkout</a>`:""}${paymentRef?`<small>Payment reference: ${esc(paymentRef)}</small><button class="btn o" type="button" id="wk-verify-pay">Verify payment status</button>`:""}${!checkoutUrl?'<button class="btn o" type="button" id="wk-retry-pay">Retry Mobile Money checkout</button>':""}<div class="er" id="wk-pay-error" role="status"></div></div>`:""}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button class="btn" type="button" id="wk-done">Done</button><button class="btn o" type="button" id="wk-print">Print confirmation</button></div></div></div>`;
+        $(host,"#wk-done")?.addEventListener("click",()=>{const dialog=host.closest("dialog");if(dialog instanceof HTMLDialogElement)dialog.close();});
+        $(host,"#wk-print")?.addEventListener("click",()=>window.print());
+        $(host,"#wk-verify-pay")?.addEventListener("click",()=>void verifyPayment());
+        $(host,"#wk-retry-pay")?.addEventListener("click",async()=>{
+          const button=$(host,"#wk-retry-pay") as HTMLButtonElement|null;if(button)button.disabled=true;
+          try{await startMobileMoney();renderConfirmation("pending");}
+          catch(e){const el=$(host,"#wk-pay-error");if(el)el.textContent=(e as any)?.message||"Unable to start checkout.";if(button)button.disabled=false;}
+        });
+      };
+      const verifyPayment=async()=>{
+        const button=$(host,"#wk-verify-pay") as HTMLButtonElement|null;if(button)button.disabled=true;
+        const errorEl=$(host,"#wk-pay-error");if(errorEl)errorEl.textContent="Checking with Paystack…";
+        try{
+          if(!paymentRef)throw new Error("No Paystack payment reference is available.");
+          const {data:status,error}=await client.functions.invoke("checkout-payment-status",{body:{ref:paymentRef}});
+          if(error)throw error;
+          if(status?.status==="paid"){renderConfirmation("paid");}
+          else if(status?.status==="failed"){if(errorEl)errorEl.textContent="Paystack reports that this payment was not completed. You can retry checkout.";if(button)button.disabled=false;}
+          else{if(errorEl)errorEl.textContent="Payment is still pending. Complete the Mobile Money prompt, then check again.";if(button)button.disabled=false;}
+        }catch(e){if(errorEl)errorEl.textContent=(e as any)?.message||"Could not verify payment yet.";if(button)button.disabled=false;}
+      };
+      renderConfirmation(result.payment_status==="paid"?"paid":"pending");
       onSaved?.(result);
     }catch(e){
       saving=false;render();
