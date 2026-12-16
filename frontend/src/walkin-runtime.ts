@@ -10,7 +10,7 @@ const todayLocal = () => { const d=new Date(); return [d.getFullYear(),String(d.
 const plusDays = (date:string,n:number) => { const d=new Date(date+"T12:00:00");d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
 const money = (minor:number,currency="GHS") => new Intl.NumberFormat("en-GH",{style:"currency",currency,maximumFractionDigits:2}).format(minor/100);
 const normalizeGhanaPhone = (input:string):string|null => {
-  const digits=input.replace(/\\D/g,"");
+  const digits=input.replace(/\D/g,"");
   if(digits.length===10&&/^0[25]/.test(digits))return "+233"+digits.slice(1);
   if(digits.length===12&&digits.startsWith("233")&&/^233[25]/.test(digits))return "+"+digits;
   return null;
