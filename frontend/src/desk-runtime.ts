@@ -2282,20 +2282,64 @@ document.head.append(propertyFormThemeStyles);
     const oldFilter=(tabWorkspace.querySelector("[data-booking-filter]") as HTMLSelectElement|null)?.value||"all";
     [["all","All bookings"],["inquiry","Inquiry"],["pending","Pending"],["confirmed","Confirmed"],["checked_in","Checked in"],["checked_out","Checked out"],["canceled","Canceled"],["no_show","No-show"]].forEach(([v,l])=>{const o=el("option",l) as HTMLOptionElement;o.value=v;filter.append(o);});filter.value=oldFilter;tools.append(search,filter);header.append(title,tools);
     const rows=allReservationRows;
-    const count=(s:string)=>rows.filter(r=>String(r.status||"").toLowerCase()===s).length;
-    const metrics=el("div",undefined,"vellara-call-metrics");
-    [["All reservations",rows.length,"Records saved"],["Needs review",count("inquiry")+count("pending"),"Inquiry and pending"],["Confirmed",count("confirmed"),"Confirmed reservations"],["Currently staying",count("checked_in"),"Checked-in guests"]].forEach(([a,b,d])=>{const m=el("div",undefined,"vellara-call-metric");m.append(el("div",String(a),"vellara-call-metric-label"),el("div",String(b),"vellara-call-metric-value"),el("div",String(d),"vellara-call-metric-note"));metrics.append(m);});
-    const layout=el("div",undefined,"vellara-data-layout"),list=el("section",undefined,"vellara-data-panel"),listHead=el("div",undefined,"vellara-panel-heading");listHead.append(el("strong","Reservation register"),el("span",rows.length+" records"));
-    const wrap=el("div",undefined,"vellara-data-table-wrap"),table=el("table",undefined,"vellara-data-table"),thead=el("thead"),hr=el("tr");
-    ["Guest / reference","Stay dates","Guests","Status"].forEach(x=>hr.append(el("th",x)));thead.append(hr);
-    const tbody=el("tbody"),q=search.value.trim().toLowerCase(),statusFilter=filter.value;
     const roomById=new Map(allRoomRows.map(r=>[r.id,r]));
     const guestById=new Map(allGuestRows.map(g=>[g.id,g]));
-    const filtered=rows.filter(r=>{const g=guestById.get(r.guest_id),room=roomById.get(r.room_id);const hay=[g?.full_name,g?.phone_e164,r.confirmation_code,r.source,r.status,room?.room_number,room?.room_type].join(" ").toLowerCase();return (!q||hay.includes(q))&&(statusFilter==="all"||r.status===statusFilter);}).sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime());
-    const selected=filtered.find(r=>r.id===selectedReservationId)||filtered[0]||null;if(selected&&!selectedReservationId)selectedReservationId=selected.id;
-    filtered.forEach(r=>{const g=guestById.get(r.guest_id),tr=el("tr");if(r.id===selected?.id)tr.classList.add("is-selected");const guestCell=el("td");guestCell.append(el("strong",g?.full_name||"Guest details unavailable","vellara-call-primary"),el("span",r.confirmation_code||"No confirmation code","vellara-call-secondary"));tr.append(guestCell,el("td",String(r.arrival_date||"Arrival TBD")+" → "+String(r.departure_date||"Departure TBD")),el("td",String(r.adults??0)+" adults · "+String(r.children??0)+" children"),el("td").appendChild(pill(String(r.status||"unknown").replaceAll("_"," "),/cancel|reject/i.test(String(r.status))?"gold":"green")));tr.tabIndex=0;tr.setAttribute("role","button");tr.setAttribute("aria-label","View reservation "+String(r.confirmation_code||""));const openBooking=()=>{selectedReservationId=r.id;bookingDetailOpen=true;renderBookingsWorkspace();};tr.addEventListener("click",openBooking);tr.addEventListener("keydown",event=>{if((event as KeyboardEvent).key==="Enter"||(event as KeyboardEvent).key===" "){event.preventDefault();openBooking();}});tbody.append(tr);});
-    table.append(thead,tbody);wrap.append(table);if(!filtered.length){const empty=el("div",undefined,"vellara-data-empty");empty.append(el("strong",rows.length?"No matching bookings":"No bookings recorded yet"),el("span",rows.length?"Try another search or status filter.":"New reservations will appear here when a guest makes a request or the team records a booking. No sample bookings are being shown."));wrap.replaceChildren(empty);}list.append(listHead,wrap);
-    const detail=el("aside",undefined,"vellara-data-panel"),dh=el("div",undefined,"vellara-panel-heading");dh.append(el("strong","Booking details"),el("span",selected?"Selected reservation":"No selection"));detail.append(dh);
+    const q=search.value.trim().toLowerCase(),statusFilter=filter.value;
+    const filtered=rows.filter(r=>{const g=guestById.get(r.guest_id),room=roomById.get(r.room_id);const hay=[g?.full_name,g?.phone_e164,r.confirmation_code,r.source,r.status,room?.room_number,room?.room_type].join(" ").toLowerCase();return (!q||hay.includes(q))&&(statusFilter==="all"||String(r.status||"").toLowerCase()===statusFilter);});
+    const selected=filtered.find(r=>r.id===selectedReservationId)||null;
+    const dayMs=86400000;
+    const dateOnly=(value:string)=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)?new Date(value+"T12:00:00"):null;
+    const weekControl=tabWorkspace.querySelector("[data-booking-week]") as HTMLElement|null;
+    const weekValue=weekControl?.getAttribute("data-week-start")||"";
+    const today=new Date();today.setHours(12,0,0,0);
+    const monday=weekValue?dateOnly(weekValue)||new Date(today):new Date(today);
+    if(!weekValue)monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+    const weekStartKey=monday.getFullYear()+"-"+String(monday.getMonth()+1).padStart(2,"0")+"-"+String(monday.getDate()).padStart(2,"0");
+    const calendar=el("section",undefined,"vellara-booking-calendar");
+    calendar.style.cssText="background:rgba(20,26,21,.72);border:1px solid rgba(185,154,98,.32);border-radius:18px;padding:16px;min-width:0;";
+    const calendarHead=el("div",undefined,"vellara-booking-calendar-head");
+    calendarHead.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;";
+    const weekTitle=el("strong",monday.toLocaleDateString("en-GH",{day:"numeric",month:"long"})+" · Week view");
+    const nav=el("div",undefined,"vellara-booking-calendar-nav");nav.style.cssText="display:flex;gap:8px;";
+    const moveWeek=(delta:number)=>{const next=new Date(monday);next.setDate(next.getDate()+delta*7);const key=next.getFullYear()+"-"+String(next.getMonth()+1).padStart(2,"0")+"-"+String(next.getDate()).padStart(2,"0");calendar.setAttribute("data-next-week",key);};
+    const previous=el("button","‹") as HTMLButtonElement;previous.type="button";previous.setAttribute("aria-label","Previous week");
+    const next=el("button","›") as HTMLButtonElement;next.type="button";next.setAttribute("aria-label","Next week");
+    [previous,next].forEach(button=>button.style.cssText="width:36px;height:36px;border:1px solid rgba(185,154,98,.4);border-radius:10px;background:#202820;color:#F4EBDD;font-size:22px;cursor:pointer;");
+    previous.addEventListener("click",()=>{moveWeek(-1);const key=calendar.getAttribute("data-next-week")!;tabWorkspace.setAttribute("data-booking-week-start",key);renderBookingsWorkspace();});
+    next.addEventListener("click",()=>{moveWeek(1);const key=calendar.getAttribute("data-next-week")!;tabWorkspace.setAttribute("data-booking-week-start",key);renderBookingsWorkspace();});
+    nav.append(previous,next);calendarHead.append(weekTitle,nav);
+    const grid=el("div",undefined,"vellara-booking-week-grid");
+    grid.style.cssText="display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:9px;overflow-x:auto;padding-bottom:6px;";
+    const dayKeys:string[]=[];
+    for(let index=0;index<7;index++){
+      const date=new Date(monday.getTime()+index*dayMs),key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");dayKeys.push(key);
+      const column=el("section",undefined,"vellara-booking-day");column.style.cssText="min-height:210px;min-width:0;padding:10px;border:1px solid rgba(185,154,98,.2);border-radius:13px;background:rgba(255,255,255,.025);";
+      const label=el("div",undefined,"vellara-booking-day-label");label.style.cssText="font-size:12px;font-weight:750;letter-spacing:.3px;color:#E8C77D;padding-bottom:10px;border-bottom:1px solid rgba(185,154,98,.2);margin-bottom:9px;";
+      label.textContent=date.toLocaleDateString("en-GH",{weekday:"long",day:"numeric"});
+      const dayRows=filtered.filter(row=>String(row.arrival_date||"")===key).sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||"")));
+      column.append(label);
+      if(!dayRows.length){const empty=el("div","No reservations","vellara-booking-day-empty");empty.style.cssText="font-size:11px;color:rgba(240,236,225,.38);padding:12px 2px;";column.append(empty);}
+      dayRows.forEach(row=>{
+        const guest=guestById.get(row.guest_id),status=String(row.status||"unknown").toLowerCase();
+        const card=el("button",undefined,"vellara-booking-event") as HTMLButtonElement;card.type="button";
+        card.style.cssText="display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;margin:0 0 8px;padding:10px;border:1px solid rgba(185,154,98,.34);border-left:3px solid "+(status==="pending"||status==="inquiry"?"#D9A441":status==="canceled"||status==="no_show"?"#A86B63":"#43866D")+";border-radius:10px;background:#202820;color:#F4F0E7;text-align:left;cursor:pointer;";
+        const ref=el("strong",String(row.confirmation_code||"Reservation"));ref.style.cssText="font-size:11px;line-height:1.3;overflow-wrap:anywhere;";
+        const guestName=el("span",String(guest?.full_name||"Guest details unavailable"));guestName.style.cssText="font-size:12px;font-weight:650;";
+        const meta=el("span",String(row.source||"Reservation").replaceAll("_"," ")+" · "+status.replaceAll("_"," "));meta.style.cssText="font-size:10px;color:#DCCDAA;";
+        const time=el("span",row.created_at?"Booked "+new Date(row.created_at).toLocaleString("en-GH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Accra"}):"Booking time not recorded");time.style.cssText="font-size:10px;color:rgba(240,236,225,.62);";
+        card.append(ref,guestName,meta,time);
+        card.addEventListener("click",()=>{selectedReservationId=String(row.id);bookingDetailOpen=true;renderBookingsWorkspace();});
+        column.append(card);
+      });
+      grid.append(column);
+    }
+    calendarHead.setAttribute("data-week-start",weekStartKey);
+    calendar.append(calendarHead,grid);
+    const noDate=filtered.filter(row=>!dateOnly(String(row.arrival_date||"")));
+    if(noDate.length){const unscheduled=el("div",undefined,"vellara-booking-unscheduled");unscheduled.style.cssText="margin-top:12px;padding:12px;border:1px dashed rgba(185,154,98,.35);border-radius:12px;";unscheduled.append(el("strong","Needs dates · "+noDate.length,"vellara-workspace-kicker"));noDate.forEach(row=>{const btn=el("button",String(row.confirmation_code||"Reservation")+" · "+String(row.status||"").replaceAll("_"," " )) as HTMLButtonElement;btn.type="button";btn.style.cssText="margin:8px 8px 0 0;padding:8px 10px;border-radius:9px;border:1px solid rgba(185,154,98,.35);background:#202820;color:#F4F0E7;cursor:pointer;";btn.addEventListener("click",()=>{selectedReservationId=String(row.id);bookingDetailOpen=true;renderBookingsWorkspace();});unscheduled.append(btn);});calendar.append(unscheduled);}
+    const emptyCalendar=filtered.length===0; if(emptyCalendar)calendar.append(el("div",rows.length?"No bookings match these filters.":"No reservations have been recorded yet.","vellara-data-empty"));
+    const storedWeek=tabWorkspace.getAttribute("data-booking-week-start");if(storedWeek&&storedWeek!==weekStartKey){calendar.setAttribute("data-week-start",storedWeek);}
+    const detail=el("aside",undefined,"vellara-data-panel"),dh=el("div",undefined,"vellara-panel-heading");ed,"vellara-data-panel"),dh=el("div",undefined,"vellara-panel-heading");dh.append(el("strong","Booking details"),el("span",selected?"Selected reservation":"No selection"));detail.append(dh);
     const body=el("div",undefined,"vellara-data-detail");
     if(selected){const g=guestById.get(selected.guest_id),room=roomById.get(selected.room_id);body.append(el("div",g?.full_name||"Guest details unavailable","vellara-data-detail-title"),el("div",selected.confirmation_code||"No confirmation reference","vellara-data-detail-meta"),pill(String(selected.status||"unknown").replaceAll("_"," "),"green"));
       if (["confirmed", "checked_in"].includes(String(selected.status || "").toLowerCase())) {
@@ -2352,10 +2396,9 @@ document.head.append(propertyFormThemeStyles);
         noShow.addEventListener("click",async()=>{if(!window.confirm("Mark this reservation as a no-show?"))return;noShow.disabled=true;try{await runLifecycle("no_show");}catch(error){window.alert(error instanceof Error?error.message:"The reservation could not be marked no-show.");}finally{if(noShow.isConnected)noShow.disabled=false;}});
         actionWrap.append(noShow);
       }
-      body.append(actionWrap);if(g){const guestLink=actionButton("Open guest profile",false,"secondary");guestLink.style.marginTop="10px";guestLink.addEventListener("click",()=>{closeBookingModal();selectedGuestId=g.id;setActiveTab("inbox");});body.append(guestLink);}if(room){const roomLink=actionButton("View assigned room",false,"secondary");roomLink.style.marginTop="10px";roomLink.addEventListener("click",()=>{closeBookingModal();selectedRoomId=room.id;setActiveTab("properties");});body.append(roomLink);}const request=el("div",selected.special_requests||"No special requests were recorded.","vellara-call-summary");request.prepend(el("label","Special requests"));body.append(request);}else body.append(el("div",undefined,"vellara-data-empty").appendChild(el("span",rows.length?"Choose a reservation to inspect its details.":"Booking details will appear here when reservations are recorded.")));
+      body.append(actionWrap);if(g){const guestLink=actionButton("Open guest profile",false,"secondary");guestLink.style.marginTop="10px";guestLink.addEventListener("click",()=>{closeBookingModal();selectedGuestId=g.id;setActiveTab("inbox");});body.append(guestLink);}if(room){const roomLink=actionButton("View assigned room",false,"secondary");roomLink.style.marginTop="10px";roomLink.addEventListener("click",()=>{closeBookingModal();selectedRoomId=room.id;setActiveTab("properties");});body.append(roomLink);}const request=el("div",selected.special_requests||"No special requests were recorded.","vellara-call-summary");request.prepend(el("label","Special requests"));body.append(request);}else body.append(el("div",undefined,"vellara-data-empty").appendChild(el("span","Select a reservation card on its arrival date to inspect its details.")));
     detail.append(body);
-    layout.append(list);
-    tabWorkspace.replaceChildren(header,metrics,layout);
+    tabWorkspace.replaceChildren(header,calendar);
     if (bookingModalOverlay) { bookingModalOverlay.remove(); bookingModalOverlay = null; }
     if (bookingDetailOpen && selected) {
       const overlay = el("div", undefined, "vellara-booking-modal-overlay") as HTMLDivElement;
