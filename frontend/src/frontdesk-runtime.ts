@@ -105,7 +105,7 @@ export function mountCheckinPage(host: HTMLElement): void {
 
       const [guestResult, roomResult] = await Promise.all([
         db.from("guests").select("full_name,phone_e164,email").eq("id", reservation.guest_id).maybeSingle(),
-        db.from("rooms").select("room_number,room_type,status").eq("id", reservation.room_id).maybeSingle(),
+        db.from("rooms").select("room_number,room_type,status").eq("id", reservation.room_id).eq("organization_id", orgId).eq("property_id", reservation.property_id).maybeSingle(),
       ]);
       if (guestResult.error) throw guestResult.error;
       if (roomResult.error) throw roomResult.error;
