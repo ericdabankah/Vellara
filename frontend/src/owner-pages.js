@@ -276,7 +276,7 @@ P.bookings=el=>{
     if(ids.length){const result=await supabase.from("payments").select("id,method,amount,status,provider,provider_ref,created_at").in("folio_id",ids).order("created_at",{ascending:true});if(result.error)throw result.error;payments=result.data||[]}
     if(!sheet.isConnected)return;
     const currency=String(folios?.[0]?.currency||row.currency||"GHS"),total=row.total_amount_minor==null?null:Number(row.total_amount_minor);
-    const paid=payments.filter(p=>String(p.status||"").toLowerCase()==="paid").reduce((sum,p)=>sum+Number(p.amount||0),0);
+    const paid=payments.filter(p=>String(p.status||"").toLowerCase()==="paid").reduce((sum,p)=>sum+Math.round(Number(p.amount||0)*100),0);
     const balance=total===null?null:Math.max(0,total-paid),pending=payments.filter(p=>["pending","processing","initiated"].includes(String(p.status||"").toLowerCase())).length,failed=payments.filter(p=>["failed","abandoned","cancelled","canceled"].includes(String(p.status||"").toLowerCase())).length;
     dueValue.textContent=balance===null?"Not available":money(balance,currency);
     progressFill.style.width=total&&total>0?Math.min(100,Math.max(0,paid/total*100))+"%":"0%";
