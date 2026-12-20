@@ -167,7 +167,7 @@ async function openWorkspace(user: User) {
   let workspaces = await loadWorkspaces(user.id);
   if (!workspaces.length) {
     const metadata = user.user_metadata ?? {};
-    const name = String(metadata.full_name ?? metadata.name ?? "").trim();
+    const name = String(metadata.business_name ?? metadata.full_name ?? metadata.name ?? "").trim();
     const businessType = String(metadata.business_type ?? "");
     if (name.length < 2 || !isBusinessType(businessType)) {
       throw new Error("Your account is signed in, but its business setup is incomplete. Return to signup or contact VELLARA support.");
@@ -178,7 +178,14 @@ async function openWorkspace(user: User) {
   if (!workspaces.length) {
     throw new Error("Your account is authenticated, but no active workspace is available yet.");
   }
-  const workspace = workspaces[0];
+  // Prefer the live VELLARA hospitality workspace over alphabetically earlier
+  // development/foundation workspaces. Remembered selection is only a fallback.
+  const defaultWorkspace = workspaces.find((item) =>
+    item.name.trim().toLowerCase() === "vellara developer workspace"
+  ) ?? workspaces.find((item) => item.businessType === "hotel");
+  const rememberedWorkspaceId = window.localStorage.getItem("vellara.activeWorkspaceId");
+  const rememberedWorkspace = workspaces.find((item) => item.id === rememberedWorkspaceId);
+  const workspace = defaultWorkspace ?? rememberedWorkspace ?? workspaces[0];
   window.localStorage.setItem("vellara.activeWorkspaceId", workspace.id);
   const template = getBusinessTemplate(workspace.businessType);
   if (!template || template.launchState !== "live") {
@@ -188,11 +195,12 @@ async function openWorkspace(user: User) {
   byId("stage").classList.add("granted");
   byId("go").classList.add("ok");
   byId("ks").textContent = "ACCESS GRANTED";
-  byId("kr").textContent = workspaces[0].name;
+  byId("kr").textContent = workspace.name;
   byId("kl").textContent = "Opening your desk…";
   byId("gl").textContent = "Welcome in";
   byId("ar").textContent = "✓";
-  window.setTimeout(() => window.location.replace("/desk.html"), 850);
+  // /desk is the canonical production route mapped to desk-production.html.
+  window.setTimeout(() => window.location.replace("/desk"), 850);
 }
 
 

@@ -145,22 +145,32 @@ function grantAndOpen(workspaceName: string) {
   setKey("ACCESS GRANTED", workspaceName, "Opening your desk…");
   $("gl").textContent = "Welcome in";
   $("ar").textContent = "✓";
-  window.setTimeout(() => window.location.replace("/desk.html"), 850);
+  window.setTimeout(() => window.location.replace("/desk"), 850);
 }
 async function openWorkspace(user: { id: string; user_metadata?: Record<string, unknown> }) {
   let workspaces = await loadWorkspaces(user.id);
   if (!workspaces.length) {
     const metadata = user.user_metadata ?? {};
-    const name = String(metadata.full_name ?? metadata.name ?? "").trim();
+    const name = String(metadata.business_name ?? metadata.full_name ?? metadata.name ?? "").trim();
     const businessType = String(metadata.business_type ?? "");
-    if (!name || !["hotel", "real_estate", "other"].includes(businessType)) {
+    const supportedBusinessTypes = ["hotel", "real_estate", "restaurant", "retail", "beauty", "appointments", "company"];
+    if (!name || !supportedBusinessTypes.includes(businessType)) {
       throw new Error("Your account is signed in, but it has no active VELLARA workspace. Ask your workspace owner for an invitation or complete account setup.");
     }
     await createWorkspace(name, businessType);
     workspaces = await loadWorkspaces(user.id);
   }
   if (!workspaces.length) throw new Error("Your account is authenticated, but no active workspace is available yet.");
-  const workspace = workspaces[0];
+  // The owner login should always open the VELLARA hospitality test desk first.
+  // Workspace switching remains available inside the Desk; alphabetical ordering
+  // must never make Dark Dev the accidental default on sign-in.
+  const defaultWorkspace = workspaces.find((item) => item.name.trim().toLowerCase() === "vellara developer workspace")
+    ?? workspaces.find((item) => item.businessType === "hotel");
+  const rememberedWorkspaceId = window.localStorage.getItem("vellara.activeWorkspaceId");
+  const rememberedWorkspace = workspaces.find((item) => item.id === rememberedWorkspaceId);
+  // Sign-in always opens the VELLARA test workspace when it exists. The active
+  // workspace preference is used only for accounts without that default.
+  const workspace = defaultWorkspace ?? rememberedWorkspace ?? workspaces[0];
   window.localStorage.setItem("vellara.activeWorkspaceId", workspace.id);
   grantAndOpen(workspace.name);
 }
@@ -236,8 +246,8 @@ $("f2").addEventListener("submit", async (event) => {
   const email = ($("se") as HTMLInputElement).value.trim();
   const password = ($("sp") as HTMLInputElement).value;
   const plan = selectedPlan();
-  if (name.length < 2) return status("serr", "Enter your business or property name.");
-  if (!["hotel", "real_estate", "other"].includes(businessType)) return status("serr", "Choose your business type.");
+  if (name.length < 2) return status("serr", "Enter your business name.");
+  if (!["hotel", "real_estate", "restaurant", "retail", "beauty", "appointments"].includes(businessType)) return status("serr", "Choose a supported business type.");
   if (!validEmail(email)) return status("serr", "Enter a valid email address.");
   if (password.length < 8) return status("serr", "Use a password with at least 8 characters.");
   if (!plan) return status("serr", "Choose an available plan before creating your account.");

@@ -160,18 +160,26 @@ export function mountCheckoutPage(host: HTMLElement): void {
   }
   const style = document.createElement("style");
   style.id = "vlr-checkout-scoped-style";
-  style.textContent = scopeCss(sourceStyle.textContent || "");
+  style.textContent = scopeCss(sourceStyle.textContent || "") + `\n.vlr-checkout{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0;background:var(--bg);border-radius:20px;overflow:visible}\n.vlr-checkout main{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;padding:22px clamp(14px,2vw,28px) 34px}\n.vlr-checkout .grid{display:grid!important;width:100%!important;max-width:none!important;min-width:0!important;grid-template-columns:minmax(280px,0.38fr) minmax(0,0.62fr)!important;gap:22px!important;align-items:start!important}.vlr-checkout .grid>.card{min-width:0!important;width:100%!important}.vlr-checkout .stage{width:100%!important;max-width:none!important;min-width:0!important;overflow-wrap:anywhere}\n.vlr-checkout #folio{width:100%;table-layout:fixed}\n.vlr-checkout #folio td:first-child{overflow-wrap:anywhere}\n.vlr-checkout #folio td:last-child{white-space:nowrap}\n@media(max-width:1000px){.vlr-checkout .grid{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}}\n@media(max-width:560px){.vlr-checkout main{padding:14px 10px 28px}.vlr-checkout .grid{gap:12px}.vlr-checkout .card{padding:15px}}`;
   document.head.append(style);
 
   const wrapper = document.createElement("div");
   wrapper.className = "vlr-checkout";
+  wrapper.style.width = "100%";
+  wrapper.style.minWidth = "0";
   wrapper.dataset.theme = document.documentElement.dataset.theme || "dark";
   const main = document.createElement("main");
+  main.style.width = "100%";
+  main.style.minWidth = "0";
   main.innerHTML = sourceMain.innerHTML;
   main.querySelector("#menu")?.remove();
   wrapper.append(main);
   const toast = parsed.querySelector("#toast");
   if (toast) wrapper.append(toast.cloneNode(true));
+  host.style.width = "100%";
+  host.style.maxWidth = "none";
+  host.style.minWidth = "0";
+  host.style.display = "block";
   host.replaceChildren(wrapper);
   host.dataset.checkoutMounted = "true";
   (window as any).__vellaraCheckoutApi = checkoutApi;
