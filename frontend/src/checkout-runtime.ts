@@ -136,6 +136,21 @@ const checkoutApi = {
   }
 };
 
+
+function checkoutIdempotencyKey(stayId: string): string {
+  const storageKey = "vellara.checkout.idempotency." + stayId;
+  try {
+    const existing = sessionStorage.getItem(storageKey);
+    if (existing && /^[A-Za-z0-9._:-]{8,120}$/.test(existing)) return existing;
+    const created = crypto.randomUUID();
+    sessionStorage.setItem(storageKey, created);
+    return created;
+  } catch {
+    const keys = (checkoutIdempotencyKey as any)._fallback || ((checkoutIdempotencyKey as any)._fallback = {});
+    return keys[stayId] || (keys[stayId] = crypto.randomUUID());
+  }
+}
+
 function ensureQrCode(): Promise<void> {
   if ((window as any).qrcode) return Promise.resolve();
   return new Promise(resolve => {
@@ -183,6 +198,7 @@ export function mountCheckoutPage(host: HTMLElement): void {
   host.replaceChildren(wrapper);
   host.dataset.checkoutMounted = "true";
   (window as any).__vellaraCheckoutApi = checkoutApi;
+  (window as any).__vellaraCheckoutIdempotencyKey = checkoutIdempotencyKey;
 
   const themeObserver = new MutationObserver(() => { wrapper.dataset.theme = document.documentElement.dataset.theme || "dark"; });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
