@@ -351,7 +351,7 @@ async function complete() {
   const b = $('#done'); b.disabled = true;
   if ($('#dmg').checked) { $('#doneSt').textContent = 'Sent to the manager. The room stays blocked and the stay stays open until they resolve it.'; return; }
   try {
-    const r = await api.complete(S.stay.id, crypto.randomUUID(), { keyReturned: $('#key').checked, roomChecked: $('#room').checked }); S.receiptUrl = r.receipt.url; setStep(4);
+    const r = await api.complete(S.stay.id, window.__vellaraCheckoutIdempotencyKey(S.stay.id), { keyReturned: $('#key').checked, roomChecked: $('#room').checked }); S.receiptUrl = r.receipt.url; setStep(4);
     $('#tl').innerHTML = r.events.map(e => `<li><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5"/><path d="M6.5 11.5l3.2 3.2 6-6.4"/></svg>${esc(e)}</li>`).join('');
     $('#rd').innerHTML = [['Receipt', r.receipt.no], ['Guest', S.stay.guest], ['Unit', S.stay.unit], ['Paid in full', 'Yes']].map(([a, c]) => `<dt>${a}</dt><dd>${esc(c)}</dd>`).join('');
     $('#rseal').innerHTML = sealSVG(r.receipt.seal, 104); $('#rqr').innerHTML = qrSVG(r.receipt.url);
