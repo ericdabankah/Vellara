@@ -9,6 +9,12 @@ const esc = (value:unknown) => String(value??"").replace(/[&<>"']/g,c=>({"&":"&a
 const todayLocal = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
 const plusDays = (date:string,n:number) => { const d=new Date(date+"T12:00:00");d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
 const money = (minor:number,currency="GHS") => new Intl.NumberFormat("en-GH",{style:"currency",currency,maximumFractionDigits:2}).format(minor/100);
+const normalizeGhanaPhone = (input:string):string|null => {
+  const digits=input.replace(/\D/g,"");
+  if(digits.length===10&&/^0[25]/.test(digits))return "+233"+digits.slice(1);
+  if(digits.length===12&&digits.startsWith("233")&&/^233[25]/.test(digits))return "+"+digits;
+  return null;
+};
 
 export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=>void):Promise<void>{
   const client=supabase;
@@ -96,10 +102,12 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
   };
   const save=async()=>{
     if(saving)return;
-    const c=calc();const error=$(host,"#wk-error");
-    const setError=(message:string)=>{if(error)error.textContent=message;};
+    const setError=(message:string)=>{const currentError=$(host,"#wk-error");if(currentError)currentError.textContent=message;};
+    let c:ReturnType<typeof calc>;
+    try{c=calc();}catch(e){setError((e as any)?.message||"Could not calculate this booking. Check the stay dates and room rate.");return;}
     if(state.name.trim().length<2){setError("Enter the guest's full name.");return;}
-    if(state.phone.replace(/\D/g,"").length<9){setError("Enter a valid phone number.");return;}
+    const normalizedPhone=normalizeGhanaPhone(state.phone);
+    if(!normalizedPhone){setError("Enter a valid Ghana mobile number, e.g. 0593068102 or 0243123456.");return;}
     if(state.payment==="momo"&&!/^\S+@\S+\.\S+$/.test(state.email.trim())){setError("Enter a valid guest email address for Mobile Money checkout.");return;}
     if(!selected()){setError("Choose an available room.");return;}
     if(rate(selected()!)<=0){setError("This room has no configured nightly rate. Add a valid room rate before confirming the booking.");return;}
@@ -108,7 +116,7 @@ export async function mountWalkinBooking(host:HTMLElement,onSaved?:(result:any)=
     saving=true;render();
     try{
       const {data,error:rpcError}=await (client as any).rpc("create_walkin_booking",{
-        p_property_id:state.propertyId,p_room_id:state.roomId,p_guest_name:state.name.trim(),p_guest_phone:(()=>{const digits=state.phone.replace(/\\D/g,"");return digits.length===10&&digits.startsWith("0")?"+233"+digits.slice(1):digits.startsWith("233")?"+"+digits:state.phone.trim();})(),
+        p_property_id:state.propertyId,p_room_id:state.roomId,p_guest_name:state.name.trim(),p_guest_phone:normalizedPhone,
         p_arrival_date:state.arrival,p_departure_date:c.departure,p_adults:state.adults,p_children:state.children,
         p_discount_amount_minor:c.discount,p_discount_reason:state.reason.trim(),p_payment_method:state.payment,p_checkin_now:state.checkin,p_guest_email:state.payment==="momo"?state.email.trim():null
       });
