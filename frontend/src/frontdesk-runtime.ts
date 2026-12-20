@@ -25,6 +25,21 @@ function showMessage(host: HTMLElement, message: string, error = false): void {
   status.style.color = error ? "#D87970" : "var(--mut)";
 }
 
+async function ensurePassQrCode(): Promise<void> {
+  if ((window as any).qrcode) return;
+  await new Promise<void>(resolve => {
+    const existing = document.querySelector<HTMLScriptElement>('script[data-vellara-qr]');
+    if (existing) { existing.addEventListener("load", () => resolve(), { once: true }); existing.addEventListener("error", () => resolve(), { once: true }); return; }
+    const script = document.createElement("script");
+    script.dataset.vellaraQr = "true";
+    script.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => resolve();
+    document.head.append(script);
+  });
+}
+
 function formatDate(value: string | null | undefined): string {
   if (!value) return "Not recorded";
   const date = new Date(value.length === 10 ? value + "T12:00:00" : value);
@@ -172,7 +187,7 @@ export function mountCheckinPage(host: HTMLElement): void {
               body: { reservation_id: reservation.id },
             });
             if (error) throw error;
-            if (!data?.pass?.manual_code || !data?.pass?.expires_at) {
+            if (!data?.pass?.manual_code || !data?.pass?.token || !data?.pass?.expires_at) {
               throw new Error(data?.error || "The check-in service returned an incomplete guest pass.");
             }
 
@@ -203,8 +218,34 @@ export function mountCheckinPage(host: HTMLElement): void {
                 copy.textContent = "Copy unavailable";
               }
             });
-            pass.append(passHeading, title, codeLabel, manualCode, expiry, copy, note);
+            const qrSection = node("div");
+            qrSection.className = "ck-live-pass-qr";
+            const qrTitle = node("small", "SCAN TO VERIFY AT CHECK-OUT");
+            const qrFrame = node("div");
+            qrFrame.className = "ck-live-pass-qr-frame";
+            qrFrame.setAttribute("aria-label", "Guest access pass QR code");
+            const qrHint = node("p", "This QR contains a private, expiring access credential. Share it only with the checked-in guest.");
+            qrHint.className = "sub";
+            qrSection.append(qrTitle, qrFrame, qrHint);
+            pass.append(passHeading, title, qrSection, codeLabel, manualCode, expiry, copy, note);
             card.append(pass);
+            void ensurePassQrCode().then(() => {
+              const makeQr = (window as any).qrcode;
+              if (!makeQr || !qrFrame.isConnected) {
+                qrFrame.textContent = "QR display is unavailable. Use the secure manual access code below.";
+                return;
+              }
+              try {
+                const qr = makeQr(0, "M");
+                qr.addData(String(data.pass.token));
+                qr.make();
+                qrFrame.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+                const svg = qrFrame.querySelector("svg");
+                if (svg) { svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Private guest pass QR code"); }
+              } catch {
+                qrFrame.textContent = "QR display is unavailable. Use the secure manual access code below.";
+              }
+            });
             action.remove();
             showMessage(host, "Guest checked in and a new access pass was issued.");
           } catch (error) {
