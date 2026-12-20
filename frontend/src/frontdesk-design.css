@@ -81,3 +81,13 @@
 .ck-sec ul{margin:10px 0 0;padding-left:18px}
 .ck-sec li{margin-bottom:6px}
 @media print{body *{visibility:hidden}.ck-r,.ck-r *{visibility:visible}.ck-r{position:absolute;left:0;top:0;box-shadow:none}}
+
+.ck-pass-result{border-color:rgba(201,161,91,.55)!important;background:linear-gradient(180deg,var(--s1),var(--glow))!important}
+.ck-pass-result .ck-kicker{font-size:10px;letter-spacing:.15em;font-weight:800;color:var(--gold)}
+.ck-pass-result h3{margin:8px 0 0;font:400 27px "Instrument Serif",Georgia,serif}
+.ck-pass-code{display:block;padding:16px 14px;margin:8px 0 12px;border:1px dashed var(--gold);border-radius:14px;background:var(--s0);color:var(--tx);font:700 clamp(19px,3vw,27px) ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-align:center;overflow-wrap:anywhere}
+.ck-pass-result .sub{line-height:1.55;margin:10px 0;color:var(--mut)}
+.ck-pass-result button{margin-top:4px}
+.ck .ck-sec{margin-top:10px;line-height:1.5}
+@media(max-width:760px){.ck-g{grid-template-columns:minmax(0,1fr)}.ck .card{padding:18px}.ck-in{display:grid;grid-template-columns:1fr 1fr}.ck-in input{grid-column:1/-1;min-width:0}.ck-in button{width:100%}}
+@media(prefers-reduced-motion:reduce){.ck-vw .fr::after{animation:none}}
