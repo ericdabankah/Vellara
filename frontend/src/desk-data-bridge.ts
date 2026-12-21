@@ -1,6 +1,6 @@
 type DeskRow = { id?: string; name?: string; detail?: string; tag?: string; time?: string; button?: string; kind?: string };
 type DeskUpdate = {
-  kpis?: { calls?: string | number; answered?: string | number; booked?: string | number; pickup?: string | number; trends?: { calls?: number[]; guests?: number[]; bookings?: number[] } };
+  kpis?: { calls?: string | number; answered?: string | number; booked?: string | number; pickup?: string | number; trends?: { calls?: number[]; guests?: number[]; bookings?: number[]; pickup?: number[] } };
   occupancy?: { rate?: number | null; rooms?: string; adr?: string; arrivals?: string | number };
   volume?: number[];
   live?: DeskRow[];
@@ -82,7 +82,7 @@ const update = (payload: DeskUpdate = {}) => {
   const k = payload.kpis;
   if (k) {
     setText("kc", k.calls); setText("ka", k.answered); setText("kr", k.booked); setText("kp", k.pickup);
-    drawTrend("s1", k.trends?.calls); drawTrend("s2", undefined); drawTrend("s3", k.trends?.bookings); drawTrend("s4", undefined);
+    drawTrend("s1", k.trends?.calls); drawTrend("s2", undefined); drawTrend("s3", undefined); drawTrend("s4", k.trends?.pickup);
   }
   const occupancy = payload.occupancy;
   if (occupancy) {
