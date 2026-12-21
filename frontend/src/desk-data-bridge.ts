@@ -96,7 +96,7 @@ const update = (payload: DeskUpdate = {}) => {
   if (payload.volume) drawVolume(payload.volume);
   if (payload.live) {
     const host = node("lines");
-    if (host) { host.replaceChildren(); payload.live.length ? payload.live.slice(0, 3).forEach(item => host.append(makeRow(String(item.name || "Unknown caller"), String(item.detail || "Call status unavailable"), "Live", String(item.id || "")))) : host.append(makeRow("No active calls", "Live call records will appear here")); }
+    if (host) { host.replaceChildren(); payload.live.length ? payload.live.slice(0, 3).forEach(item => host.append(makeRow(String(item.name || "Unknown caller"), String(item.detail || "Call status unavailable"), String(item.tag || "Recorded"), String(item.id || "")))) : host.append(makeRow("No active calls", "Live call records will appear here")); }
     setText("ln", payload.live.length ? payload.live.length + " active" : "");
   }
   if (payload.need) {
