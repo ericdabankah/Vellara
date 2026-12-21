@@ -60,14 +60,17 @@ addWorkflowNav("receipts", "Receipts", '<svg width="20" height="20" viewBox="0 0
 addWorkflowNav("knowledge", "AI Knowledge", '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h8M8 15h5"/></svg>');
 
 
-const settingsButton = document.createElement("button");
-settingsButton.type = "button";
-settingsButton.className = "vellara-settings-nav";
-settingsButton.title = "Settings";
-settingsButton.setAttribute("aria-label", "Settings");
+let settingsButton = nav.querySelector<HTMLButtonElement>('button[title="Settings"], button[aria-label="Settings"]');
+if (!settingsButton) {
+  settingsButton = document.createElement("button");
+  settingsButton.type = "button";
+  settingsButton.title = "Settings";
+  settingsButton.setAttribute("aria-label", "Settings");
+  settingsButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 15 .06.06a1.8 1.8 0 0 1-2.55 2.55l-.06-.06a1.8 1.8 0 0 0-3.07 1.27v.18a1.8 1.8 0 0 1-3.6 0v-.09a1.8 1.8 0 0 0-3.07-1.27l-.06.06a1.8 1.8 0 1 1-2.55-2.55l.06-.06a1.8 1.8 0 0 0-1.27-3.07h-.18a1.8 1.8 0 0 1 0-3.6h.09a1.8 1.8 0 0 0 1.27-3.07l-.06-.06a1.8 1.8 0 1 1 2.55-2.55l.06.06a1.8 1.8 0 0 0 3.07-1.27v-.18a1.8 1.8 0 0 1 3.6 0v.09a1.8 1.8 0 0 0 3.07 1.27l.06-.06a1.8 1.8 0 1 1 2.55 2.55l-.06.06a1.8 1.8 0 0 0 1.27 3.07h.18a1.8 1.8 0 0 1 0 3.6h-.09A1.8 1.8 0 0 0 19.4 15Z"/></svg>';
+  nav.append(settingsButton);
+}
+settingsButton.classList.add("vellara-settings-nav");
 settingsButton.dataset.deskTab = "settings";
-settingsButton.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 15 .06.06a1.8 1.8 0 0 1-2.55 2.55l-.06-.06a1.8 1.8 0 0 0-3.07 1.27v.18a1.8 1.8 0 0 1-3.6 0v-.09a1.8 1.8 0 0 0-3.07-1.27l-.06.06a1.8 1.8 0 1 1-2.55-2.55l.06-.06a1.8 1.8 0 0 0-1.27-3.07h-.18a1.8 1.8 0 0 1 0-3.6h.09a1.8 1.8 0 0 0 1.27-3.07l-.06-.06a1.8 1.8 0 1 1 2.55-2.55l.06.06a1.8 1.8 0 0 0 3.07-1.27v-.18a1.8 1.8 0 0 1 3.6 0v.09a1.8 1.8 0 0 0 3.07 1.27l.06-.06a1.8 1.8 0 1 1 2.55 2.55l-.06.06a1.8 1.8 0 0 0 1.27 3.07h.18a1.8 1.8 0 0 1 0 3.6h-.09A1.8 1.8 0 0 0 19.4 15Z"/></svg>';
-nav.append(settingsButton);
 
 const conciergeStyle = document.createElement("style");
 conciergeStyle.textContent = fragmentMode ? `
