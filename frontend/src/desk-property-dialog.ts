@@ -84,6 +84,7 @@ if (dialog && publishButton && window.APanel) {
     let valid = true;
     if (!input.name.trim()) { if (nameInput) nameInput.classList.add("bad"); if (nameError) nameError.textContent = "Give the property a name."; valid = false; }
     if (!(Number(input.price) > 0)) { if (priceInput) priceInput.classList.add("bad"); if (priceError) priceError.textContent = "Add a price per night."; valid = false; }
+    if (!(Number(input.cap) > 0)) { if (status) status.textContent = "Set guest capacity before publishing."; valid = false; }
     if (!valid) return;
     publishButton.disabled = true;
     const previous = publishButton.textContent || "Publish property";
