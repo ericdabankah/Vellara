@@ -84,7 +84,7 @@ async function invoke<T>(name: string, body: Record<string, unknown>, headers?: 
   return data as T;
 }
 
-const checkoutApi = {
+export const checkoutApi = {
   async verifyToken(token: string) {
     const value = String(token || "").trim();
     const split = value.lastIndexOf(":");
@@ -137,7 +137,7 @@ const checkoutApi = {
 };
 
 
-function checkoutIdempotencyKey(stayId: string): string {
+export function checkoutIdempotencyKey(stayId: string): string {
   const storageKey = "vellara.checkout.idempotency." + stayId;
   try {
     const existing = sessionStorage.getItem(storageKey);

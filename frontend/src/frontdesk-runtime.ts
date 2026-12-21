@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import "./frontdesk-design.css";
+import { deskMoney, readDeskStays, renderDeskStayRow, deskElement, deskInitials } from "./native-desk-stays";
 
 let activeStream: MediaStream | null = null;
 let activeFrame = 0;
@@ -60,22 +61,24 @@ export function mountCheckinPage(host: HTMLElement): void {
     <section class="vlr-checkin ck">
       <div class="ck-g">
         <div class="card">
-          <h3 class="serif">Verify reservation</h3>
-          <p class="sub">Scan a reservation QR code or enter its confirmation reference.</p>
+          <h3 class="serif">Find by confirmation code</h3>
+          <p class="sub">Scan the reservation QR with the camera or a handheld scanner, or type the code.</p>
           <div class="ck-vw" data-camera-view>
             <video data-camera-video playsinline muted></video>
             <div class="fr"></div>
             <div class="tx" data-camera-label>Camera is off</div>
           </div>
           <form class="ck-in" data-checkin-form>
-            <input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter reservation confirmation code" aria-label="Reservation confirmation code" required>
-            <button class="btn" type="submit">Verify booking</button>
+            <input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Confirmation code" aria-label="Confirmation code" required>
+            <button class="btn" type="submit">Find</button>
             <button class="btn o" type="button" data-camera-toggle>Use camera</button>
           </form>
           <p class="sub" data-checkin-status aria-live="polite"></p>
+          <h3 class="serif" style="margin-top:20px">Arrivals today</h3>
+          <div data-checkin-arrivals class="ck-arrivals" aria-live="polite"><div class="ck-em">Loading arrivals…</div></div>
         </div>
         <div class="card" data-checkin-result aria-live="polite">
-          <div class="ck-em">Reservation details will appear here after verification.</div>
+          <h3 class="serif">Reservation</h3><p class="sub">Details appear here after you find a reservation.</p><div class="ck-em">Waiting for a code…</div>
         </div>
       </div>
     </section>`;
@@ -89,9 +92,20 @@ export function mountCheckinPage(host: HTMLElement): void {
   const cameraView = host.querySelector<HTMLElement>("[data-camera-view]")!;
   const cameraLabel = host.querySelector<HTMLElement>("[data-camera-label]")!;
 
+  const arrivals = host.querySelector<HTMLElement>("[data-checkin-arrivals]")!;
+  let selectedId = "";
+  const refreshArrivals = async () => {
+    try {
+      const stays = await readDeskStays("confirmed");
+      if (!host.isConnected) return;
+      arrivals.replaceChildren(...(stays.length ? stays.map(stay => renderDeskStayRow(stay, stay.id === selectedId, stay.room + " · " + stay.code, () => { if (verify.disabled) return; input.value = stay.code; void lookup(stay.code); })) : [deskElement("div", "No confirmed arrivals.", "ck-em")]));
+    } catch (error) {
+      if (host.isConnected) arrivals.replaceChildren(deskElement("div", error instanceof Error ? error.message : "Arrivals could not be loaded.", "ck-em"));
+    }
+  };
   const lookup = async (raw: string) => {
     const code = raw.trim();
-    if (!code) return;
+    if (!code || verify.disabled) return;
     if (!supabase || !isSupabaseConfigured) {
       showMessage(host, "Workspace connection unavailable.", true);
       return;
@@ -113,7 +127,7 @@ export function mountCheckinPage(host: HTMLElement): void {
       const { data: reservation, error } = await db.from("reservations")
         .select("id,confirmation_code,status,arrival_date,departure_date,guest_id,room_id,total_amount_minor,currency,property_id")
         .eq("organization_id", orgId)
-        .ilike("confirmation_code", code)
+        .ilike("confirmation_code", code.replace(/[\\%_]/g, c => "\\" + c))
         .maybeSingle();
       if (error) throw error;
       if (!reservation) throw new Error("No reservation matches that confirmation code.");
@@ -125,6 +139,8 @@ export function mountCheckinPage(host: HTMLElement): void {
       if (guestResult.error) throw guestResult.error;
       if (roomResult.error) throw roomResult.error;
 
+      selectedId = String(reservation.id);
+      void refreshArrivals();
       const guest = guestResult.data;
       const room = roomResult.data;
       const status = String(reservation.status || "").toLowerCase();
@@ -132,19 +148,28 @@ export function mountCheckinPage(host: HTMLElement): void {
       card.className = "ck-guest-card";
       const heading = node("div");
       heading.className = "ck-gh";
-      const avatar = node("div", (guest?.full_name || "G").trim().slice(0, 1).toUpperCase());
+      const avatar = node("div", deskInitials(guest?.full_name || "Guest"));
       avatar.className = "ck-av";
       const identity = node("div");
       identity.append(node("b", guest?.full_name || "Guest"), node("small", reservation.confirmation_code || code));
-      heading.append(avatar, identity);
+      const statusBadge = node("span", status.replaceAll("_", " ") || "Unknown");
+      statusBadge.className = "vp-t";
+      heading.append(avatar, identity, statusBadge);
 
       const meta = node("div");
       meta.className = "ck-kv";
-      addFact(meta, "Assigned room", room?.room_number ? String(room.room_number) : "Not assigned");
-      addFact(meta, "Room status", room?.status ? String(room.status).replaceAll("_", " ") : "Unavailable");
-      addFact(meta, "Arrival", formatDate(reservation.arrival_date));
-      addFact(meta, "Departure", formatDate(reservation.departure_date));
-      addFact(meta, "Booking status", status.replaceAll("_", " ") || "Unknown");
+      addFact(meta, "Room", room?.room_number ? String(room.room_number) : "Not assigned");
+      addFact(meta, "Stay", formatDate(reservation.arrival_date) + " to " + formatDate(reservation.departure_date));
+      addFact(meta, "Total", deskMoney(reservation.total_amount_minor == null ? null : Number(reservation.total_amount_minor) / 100, reservation.currency || "GHS"));
+      let amountPaid: number | null = null;
+      try {
+        const f = await db.from("folios").select("id,deposit_held").eq("stay_id", reservation.id).maybeSingle();
+        if (!f.error && f.data) {
+          const payments = await db.from("payments").select("amount").eq("folio_id", f.data.id).eq("status", "paid");
+          if (!payments.error) amountPaid = Number(f.data.deposit_held || 0) + (payments.data || []).reduce((sum: number, item: any) => sum + Number(item.amount || 0), 0);
+        }
+      } catch { /* Never infer paid status from a reservation total. */ }
+      addFact(meta, "Paid", deskMoney(amountPaid, reservation.currency || "GHS"));
 
       const contact = node("div");
       contact.className = "ck-sec";
@@ -176,11 +201,18 @@ export function mountCheckinPage(host: HTMLElement): void {
         blocked.className = "ck-al";
         card.append(blocked);
       } else {
-        const action = node("button", "Confirm check-in");
+        const verifyBox = node("div"); verifyBox.className = "ck-vf";
+        const label = node("label"); label.className = "ck-ck";
+        const idCheck = node("input"); idCheck.type = "checkbox";
+        label.append(idCheck, document.createTextNode(" Photo ID shows the name " + (guest.full_name || "Guest")));
+        const action = node("button", "Check in and issue guest pass");
         action.className = "btn ck-act";
-        action.type = "button";
+        action.type = "button"; action.disabled = true;
+        idCheck.addEventListener("change", () => { action.disabled = !idCheck.checked; });
+        verifyBox.append(label, action);
         action.addEventListener("click", async () => {
-          action.disabled = true;
+          if (!idCheck.checked || action.disabled || !host.isConnected) return;
+          action.disabled = true; idCheck.disabled = true; verify.disabled = true; input.disabled = true;
           action.textContent = "Issuing guest pass…";
           try {
             const { data, error } = await supabase!.functions.invoke("issue-guest-pass", {
@@ -192,7 +224,7 @@ export function mountCheckinPage(host: HTMLElement): void {
             }
 
             const pass = node("section");
-            pass.className = "card ck-pass-result";
+            pass.className = "ck-pass-result";
             pass.style.marginTop = "16px";
             const passHeading = node("div");
             passHeading.className = "ck-kicker";
@@ -213,17 +245,17 @@ export function mountCheckinPage(host: HTMLElement): void {
             copy.addEventListener("click", async () => {
               try {
                 await navigator.clipboard.writeText(String(data.pass.manual_code));
-                copy.textContent = "Copied";
+                showMessage(host, "Copied");
                 showMessage(host, "Guest access code copied. Share it privately with the checked-in guest.");
               } catch {
                 copy.textContent = "Copy unavailable";
               }
             });
             const qrSection = node("div");
-            qrSection.className = "ck-live-pass-qr";
+            qrSection.className = "ck-rq";
             const qrTitle = node("small", "SCAN TO VERIFY AT CHECK-OUT");
             const qrFrame = node("div");
-            qrFrame.className = "ck-live-pass-qr-frame";
+            qrFrame.className = "qr";
             qrFrame.setAttribute("aria-label", "Guest access pass QR code");
             const qrHint = node("p", "This QR contains a private, expiring access credential. Share it only with the checked-in guest.");
             qrHint.className = "sub";
@@ -247,15 +279,16 @@ export function mountCheckinPage(host: HTMLElement): void {
                 qrFrame.textContent = "QR display is unavailable. Use the secure manual access code below.";
               }
             });
-            action.remove();
+            verifyBox.remove();
+            void refreshArrivals();
             showMessage(host, "Guest checked in and a new access pass was issued.");
           } catch (error) {
-            action.disabled = false;
+            action.disabled = !idCheck.checked; idCheck.disabled = false;
             action.textContent = "Try again";
             showMessage(host, error instanceof Error ? error.message : "Check-in could not be completed.", true);
-          }
+          } finally { verify.disabled = false; input.disabled = false; }
         });
-        card.append(action);
+        card.append(verifyBox);
       }
 
       result.replaceChildren(card);
@@ -265,7 +298,7 @@ export function mountCheckinPage(host: HTMLElement): void {
       showMessage(host, error instanceof Error ? error.message : "Verification failed.", true);
     } finally {
       verify.disabled = false;
-      verify.textContent = "Verify booking";
+      verify.textContent = "Find";
       input.disabled = false;
     }
   };
@@ -297,6 +330,7 @@ export function mountCheckinPage(host: HTMLElement): void {
       let last = 0;
       const tick = async (time: number) => {
         if (!activeStream) return;
+        if (!host.isConnected || host.closest("[hidden]")) { stopCamera(); return; }
         if (time - last > 220) {
           last = time;
           try {
@@ -327,4 +361,6 @@ export function mountCheckinPage(host: HTMLElement): void {
   });
 
   host.dataset.frontdeskCheckinMounted = "true";
+  host.addEventListener("vellara:frontdesk-refresh", () => { void refreshArrivals(); });
+  void refreshArrivals();
 }

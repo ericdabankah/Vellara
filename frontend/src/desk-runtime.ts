@@ -49,6 +49,8 @@ if (!root) {
     setActiveTab("calls");
   });
   mountOwnerVoiceAssistant(hero, summary);
+  const ownerVoicePanel = hero.querySelector<HTMLElement>(".vellara-owner-voice");
+  if (isNativeConcierge && ownerVoicePanel) ownerVoicePanel.hidden = true;
 
   const setMetric = (index: number, value: string, label: string) => {
     const item = stats.children[index] as HTMLElement | undefined;
@@ -1342,7 +1344,7 @@ document.head.append(propertyFormThemeStyles);
   const commandNav = root.querySelector("#tabs") as HTMLElement | null;
   // Delivery review belongs in the always-visible primary rail, not the secondary command tabs.
   const primaryRail = document.querySelector<HTMLElement>(".rail");
-  if (primaryRail && !primaryRail.querySelector('[data-vellara-delivery-rail="true"]')) {
+  if (!isNativeConcierge && primaryRail && !primaryRail.querySelector('[data-vellara-delivery-rail="true"]')) {
     const railButton = document.createElement("button");
     railButton.type = "button";
     railButton.dataset.vellaraDeliveryRail = "true";
@@ -1375,6 +1377,7 @@ document.head.append(propertyFormThemeStyles);
       if (reference?.nextSibling) commandNav.insertBefore(frontDeskButton, reference.nextSibling);
       else commandNav.append(frontDeskButton);
     }
+    if (!isNativeConcierge) {
     let whatsappButton = commandNav.querySelector<HTMLButtonElement>('[data-desk-tab="whatsapp"]');
     if (!whatsappButton) {
       whatsappButton = document.createElement("button");
@@ -1410,6 +1413,7 @@ document.head.append(propertyFormThemeStyles);
       deliveryButton.dataset.vTooltip = "Delivery review";
       if (smsButton.nextSibling) commandNav.insertBefore(deliveryButton, smsButton.nextSibling);
       else commandNav.append(deliveryButton);
+    }
     }
   }
 
@@ -1510,6 +1514,14 @@ document.head.append(propertyFormThemeStyles);
       const photo = String(metadata.avatar_url || metadata.picture || "");
       if (photo.startsWith("https://")) { const image=document.createElement("img");image.src=photo;image.alt="";image.referrerPolicy="no-referrer";image.style.cssText="width:100%;height:100%;object-fit:cover";avatar.replaceChildren(image); }
       trigger.setAttribute("aria-label","Account menu for "+displayName);
+      if (isNativeConcierge) {
+        const actions = [["WhatsApp","whatsapp"],["SMS","sms"],["Delivery review","delivery"],["Voice assistant","voice"]];
+        actions.forEach(([name, destination]) => {
+          const action = document.createElement("button"); action.type = "button"; action.className = "vellara-account-logout"; action.setAttribute("role", "menuitem"); action.textContent = name;
+          action.addEventListener("click", () => { closeMenu(); if (!activeOrgId) return; if (destination === "voice") { window.dispatchEvent(new CustomEvent("vellara:desk-navigate", {detail:{tab:"command"}})); if (ownerVoicePanel) ownerVoicePanel.hidden = false; } else window.dispatchEvent(new CustomEvent("vellara:desk-navigate", {detail:{tab:destination}})); });
+          menu.insertBefore(action, logout);
+        });
+      }
     }).catch(()=>{label.textContent="Staff";});
   }
 
@@ -1950,6 +1962,8 @@ document.head.append(propertyFormThemeStyles);
   const ownerPagesRoot = (document.getElementById("pg-vp") as HTMLElement | null) || document.createElement("section");
   if (!ownerPagesRoot.id) ownerPagesRoot.id = "pg-vp";
   const ownerPagesMountRoot = (ownerPagesRoot.querySelector("#vp-root") as HTMLElement | null) || document.createElement("div");
+  const deskPageSection = document.getElementById("pg-dk");
+  const deskPageMount = document.getElementById("dk-v");
   if (!ownerPagesMountRoot.id) ownerPagesMountRoot.id = "vp-root";
   ownerPagesMountRoot.classList.add("vp");
   if (!ownerPagesMountRoot.parentElement) ownerPagesRoot.append(ownerPagesMountRoot);
@@ -3721,7 +3735,13 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const isWhatsApp = tab === "whatsapp";
       const isSms = tab === "sms";
       const isDelivery = tab === "delivery";
-      ownerPagesRoot.hidden = isCommand || isWhatsApp || isSms || isDelivery;
+      const isDeskPage = ["inbox", "bookings", "frontdesk"].includes(tab) && !!deskPageSection && !!deskPageMount;
+      if (deskPageSection) deskPageSection.hidden = !isDeskPage;
+      if (isDeskPage && deskPageMount && ownerPagesMountRoot.parentElement !== deskPageMount) deskPageMount.append(ownerPagesMountRoot);
+      else if (!isDeskPage && !ownerPagesRoot.contains(ownerPagesMountRoot)) {
+        if (knowledgeRoot) knowledgeRoot.before(ownerPagesMountRoot); else ownerPagesRoot.append(ownerPagesMountRoot);
+      }
+      ownerPagesRoot.hidden = isCommand || isWhatsApp || isSms || isDelivery || isDeskPage;
       ownerPagesMountRoot.hidden = isKnowledge;
       if (knowledgeRoot) knowledgeRoot.hidden = !isKnowledge;
       if (portfolioBar) portfolioBar.hidden = !(tab === "properties" || isKnowledge);
@@ -3754,7 +3774,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     }
     if (commandNav) Array.from(commandNav.querySelectorAll("[data-desk-tab]")).forEach((node)=>{
       const item=node as HTMLElement;
-      const active = item.dataset.deskTab === tab;
+      const active = item.dataset.deskTab === tab || (isNativeConcierge && item.dataset.deskTab === "calls" && ["whatsapp", "sms", "delivery"].includes(tab)) || (isNativeConcierge && item.dataset.deskTab === "properties" && tab === "knowledge");
       item.classList.toggle("on", active);
       if (active) item.setAttribute("aria-current","page"); else item.removeAttribute("aria-current");
     });
