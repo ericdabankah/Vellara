@@ -4077,7 +4077,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const tag = status === "checked_in" || status === "in_house" ? "In house"
         : paymentNeedsCheck || /payment/.test(status) ? "Check payment"
         : status === "confirmed" ? (hasPaidPayment ? "Arriving" : "Confirmed")
-        : status.replaceAll("_", " ") || "Status unavailable";
+        : status ? status.replaceAll("_", " ") : "Status unavailable";
       const guest = allGuestRows.find(item => item.id === row.guest_id);
       const room = allRoomRows.find(item => item.id === row.room_id);
       return {
@@ -4103,7 +4103,8 @@ const openRoomForm = (preferredPropertyId?:string) => {
       volume: hourVolume,
       live: callRows.map(row => ({
         id: String(row.id || ""), name: String(row.guest_name || row.caller_e164 || "Unknown caller"),
-        detail: String(row.status || "active").replaceAll("_", " ") + " · " + formatDate(row.started_at)
+        detail: String(row.status || "active").replaceAll("_", " ") + " · " + formatDate(row.started_at),
+        tag: String(row.status || "active").replaceAll("_", " ")
       })),
       need: needRows,
       records: allCallRows.slice(0, 4).map(row => ({
