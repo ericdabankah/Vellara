@@ -214,6 +214,7 @@ export function mountCheckinPage(host: HTMLElement): void {
               try {
                 await navigator.clipboard.writeText(String(data.pass.manual_code));
                 copy.textContent = "Copied";
+                showMessage(host, "Guest access code copied. Share it privately with the checked-in guest.");
               } catch {
                 copy.textContent = "Copy unavailable";
               }
