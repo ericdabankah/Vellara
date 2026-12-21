@@ -156,7 +156,7 @@ begin
       select string_agg(distinct case p.method when 'momo' then 'Mobile Money' when 'card' then 'Card' else 'Desk' end, ', ')
       from public.payments p where p.folio_id = v_folio.id and p.status = 'paid'
     ), case when v_folio.deposit_held > 0 then 'Deposit / prepayment' else 'No payment required' end),
-    'total_paid', v_total,
+    'total_paid', v_paid,
     'status', 'paid',
     'completed', true
   )
