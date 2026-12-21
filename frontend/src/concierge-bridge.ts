@@ -1,5 +1,6 @@
 import "./owner-pages";
 import "./lib/supabase";
+import { mountDeskNavigation } from "./desk-navigation";
 
 const fragment = document.querySelector<HTMLElement>("#owner-desk[data-vellara-console-fragment]");
 const app = fragment
@@ -65,6 +66,7 @@ if (!settingsButton) {
 }
 settingsButton.classList.add("vellara-settings-nav");
 settingsButton.dataset.deskTab = "settings";
+mountDeskNavigation(nav);
 
 const conciergeStyle = document.createElement("style");
 conciergeStyle.textContent = fragmentMode ? `
