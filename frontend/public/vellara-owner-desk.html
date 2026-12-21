@@ -457,7 +457,7 @@ R.querySelectorAll('#ty button').forEach(b=>b.classList.toggle('a',b.dataset.t==
 $('th2').innerHTML=S.imgs.map((m,k)=>`<div style="background-image:url('${m.url}')">${k?'':'<em>Cover</em>'}<button data-r="${k}" aria-label="Remove photo">×</button></div>`).join('');$('st').textContent='Not saved yet'}
 $('ty').onclick=e=>{const t=e.target.dataset.t;if(t){S.type=t;pv()}};
 $('am').onclick=e=>{const a=e.target.dataset.a;if(a){S.am=S.am.includes(a)?S.am.filter(x=>x!==a):[...S.am,a];pv()}};
-R.querySelectorAll('.ap-st').forEach(w=>w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=w.dataset.k,d=b===w.children[0]?-1:1,mn=k==='cap'?1:0;S[k]=Math.min(30,Math.max(mn,S[k]+d));pv()});
+R.querySelectorAll('.ap-st').forEach(w=>w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=w.dataset.k,d=b===w.children[0]?-1:1,mn=0;S[k]=Math.min(30,Math.max(mn,S[k]+d));pv()});
 [['nm','name'],['lc','loc'],['ds','desc'],['sz','size'],['pr','price']].forEach(([i,k])=>$(i).oninput=e=>{S[k]=e.target.value;e.target.classList.remove('bad');const er=$('e-'+i);if(er)er.textContent='';pv()});
 $('av').onclick=()=>{S.avail=!S.avail;$('av').classList.toggle('on',S.avail);$('av').setAttribute('aria-pressed',S.avail);pv()};
 const dz=$('dz'),add=fs=>{[...fs].filter(f=>f.type.startsWith('image/')).forEach(f=>S.imgs.push({file:f,url:URL.createObjectURL(f)}));pv()};
