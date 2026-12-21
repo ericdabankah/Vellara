@@ -34,11 +34,81 @@ const callerInitials = (name?: string | null) => {
   return parts.slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("");
 };
 
+
+/** Use the approved desk's native orb, headline and buttons; no replacement overlay. */
+function mountNativeCallExperience(hero: HTMLElement, openCallRecord: (callId: string) => void): CallExperience {
+  const get = (id: string) => hero.querySelector<HTMLElement>("#" + id);
+  const set = (id: string, value: string) => { const el = get(id); if (el) el.textContent = value; };
+  let active: CallRow | null = null;
+  let terminal: CallRow | null = null;
+  let terminalUntil = 0;
+  const terminalStatuses = ["completed", "transferred", "missed", "failed"];
+  const labels: Record<string, string> = { queued: "Connecting", ringing: "Ringing", in_progress: "Live call", transferred: "Transferred", completed: "Ended", missed: "Missed", failed: "Failed" };
+  const states: Record<string, string> = { queued: "connecting", ringing: "incoming", in_progress: "live", transferred: "transferred", completed: "ended", missed: "missed", failed: "failed" };
+  const visualStates: Record<string, string> = { connecting: "connecting", incoming: "incoming", live: "guest", transferred: "human", ended: "ended", missed: "missed", failed: "missed" };
+  const button = (label: string, cls: string, onClick?: () => void) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = cls; b.textContent = label;
+    if (onClick) b.addEventListener("click", onClick);
+    else { b.disabled = true; b.title = "Unavailable until the voice provider is connected."; }
+    return b;
+  };
+  const timer = (call: CallRow) => {
+    const status = String(call.status || "");
+    if (terminalStatuses.includes(status)) {
+      const duration = call.duration_seconds ?? (call.ended_at && call.started_at ? (Date.parse(call.ended_at) - Date.parse(call.started_at)) / 1000 : null);
+      return duration != null && Number.isFinite(duration) ? formatElapsed(duration) : "—";
+    }
+    return call.started_at && Number.isFinite(Date.parse(call.started_at)) ? formatElapsed(elapsedSince(call.started_at)) : "—";
+  };
+  const idle = () => {
+    hero.dataset.s = "idle"; hero.dataset.callState = "idle"; document.body.dataset.live = "off";
+    set("chip", "Idle"); set("h1", "No active calls"); set("h2", ""); set("mt", ""); set("chips", "");
+    set("tn", ""); set("tl", ""); get("ac")?.replaceChildren();
+  };
+  const paint = (call: CallRow) => {
+    const status = String(call.status || "");
+    const state = states[status] || "idle";
+    hero.dataset.callState = state; hero.dataset.s = visualStates[state] || "idle";
+    document.body.dataset.live = terminalStatuses.includes(status) ? "off" : "on";
+    set("chip", labels[status] || "Call update");
+    set("h1", call.guest_name || (call.direction === "outbound" ? "Outgoing call" : "Unknown caller"));
+    set("h2", call.caller_e164 || call.called_e164 || "");
+    set("mt", terminalStatuses.includes(status) ? (call.summary || call.outcome || "") : "");
+    set("chips", ""); set("tn", timer(call)); set("tl", labels[status] || "Duration");
+    const ac = get("ac");
+    if (!ac) return;
+    ac.replaceChildren();
+    if (status === "ringing" && call.direction !== "outbound") ac.append(button("Answer call", "b p"), button("Decline", "b d"));
+    else if (status === "ringing" || status === "queued") ac.append(button("Cancel", "b d"));
+    else if (status === "in_progress") ac.append(button("Hold", "b"), button("Take over", "b w"), button("End call", "b d"));
+    else if (call.id) ac.append(button("View call record", "b w", () => openCallRecord(call.id!)));
+  };
+  const render = (activeCalls: CallRow[], latestCalls: CallRow[]) => {
+    const next = [...activeCalls].sort((a, b) => Date.parse(b.started_at || "") - Date.parse(a.started_at || ""))[0] || null;
+    if (next) { active = next; terminal = null; terminalUntil = 0; paint(next); return; }
+    if (active?.id) {
+      const ended = latestCalls.find(row => row.id === active?.id && terminalStatuses.includes(String(row.status || "")));
+      terminal = ended || null; terminalUntil = terminal ? Date.now() + 7000 : 0;
+    }
+    active = null;
+    if (!latestCalls.length) { terminal = null; terminalUntil = 0; }
+    if (terminal && Date.now() < terminalUntil) paint(terminal); else { terminal = null; idle(); }
+  };
+  window.setInterval(() => {
+    if (active) set("tn", timer(active));
+    else if (terminal && Date.now() >= terminalUntil) { terminal = null; idle(); }
+  }, 1000);
+  idle();
+  return { render };
+}
+
 export function mountCallExperience(
   hero: HTMLElement,
   summary: HTMLElement,
   openCallRecord: (callId: string) => void
 ): CallExperience {
+  if (hero.closest("[data-concierge-native]") && hero.querySelector("#orb")) return mountNativeCallExperience(hero, openCallRecord);
   const style = document.createElement("style");
   style.textContent = `
     .vellara-call-stage{position:absolute;inset:68px 0 0;z-index:3;display:flex;align-items:center;padding:10px 48px 24px;color:#F4F1EA;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(10px);transition:opacity .35s ease,transform .45s ease,visibility .35s}
