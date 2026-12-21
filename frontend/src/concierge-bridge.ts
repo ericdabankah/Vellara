@@ -21,12 +21,6 @@ root.dataset.conciergeNative = "true";
 main.id = "command-main";
 nav.id = "tabs";
 
-const pagesApi = (window as any).VP;
-const pagesRoot = document.getElementById("vp-root");
-if (pagesApi && pagesRoot && !pagesRoot.querySelector(".vp-pg")) {
-  pagesApi.mount(pagesRoot);
-}
-
 const tabForLabel: Record<string, string> = {
   console: "command",
   calls: "calls",
