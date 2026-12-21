@@ -1721,17 +1721,24 @@ document.head.append(propertyFormThemeStyles);
     return card;
   };
 
-  const paymentCard = () => {
+  const paymentCard = (payments: Row[] = [], available = false) => {
     const card = cardShell(116);
+    const pending = payments.filter(row => ["pending", "processing", "initiated", "awaiting_payment"].includes(String(row.status || "").toLowerCase()));
+    const failed = payments.filter(row => ["failed", "cancelled", "canceled", "reversed"].includes(String(row.status || "").toLowerCase()));
+    const needsReview = pending.length + failed.length;
     const layout = el("div", undefined, "height:100%;display:flex;align-items:center;gap:24px");
     const content = el("div", undefined, "flex:1;min-width:0");
     const top = el("div", undefined, "display:flex;align-items:center;gap:8px;flex-wrap:wrap");
-    top.append(el("span", "PAYMENT CHECK", "font-size:10px;font-weight:700;letter-spacing:.8px;color:#8A5A00"), pill("Not connected", "red"));
-    content.append(
-      top,
-      el("div", "Payment verification unavailable", "font-size:17px;font-weight:650;color:#14201C;margin-top:6px")
-    );
-    layout.append(content, actionButton("Check with provider"));
+    top.append(el("span", "PAYMENT CHECK", "font-size:10px;font-weight:700;letter-spacing:.8px;color:#8A5A00"),
+      pill(!available ? "Status unavailable" : failed.length ? "Failed payment" : pending.length ? "Pending" : "Clear", !available || failed.length ? "red" : pending.length ? "gold" : "green"));
+    const title = !available ? "Payment status unavailable"
+      : failed.length ? failed.length + " payment(s) need review"
+      : pending.length ? pending.length + " payment(s) awaiting confirmation"
+      : "No payment checks pending";
+    content.append(top, el("div", title, "font-size:17px;font-weight:650;color:#14201C;margin-top:6px"));
+    const action = actionButton(available && needsReview ? "Review bookings" : "No action required", !available || !needsReview);
+    if (available && needsReview) action.addEventListener("click", () => setActiveTab("bookings"));
+    layout.append(content, action);
     card.append(layout);
     return card;
   };
@@ -3869,6 +3876,21 @@ const openRoomForm = (preferredPropertyId?:string) => {
       if (!mediaResult.error) { allPropertyMedia = mediaResult.data || []; propertyMediaAvailable = true; }
       else console.warn("VELLARA property photo metadata is not available yet.",mediaResult.error);
     } catch (mediaError) { console.warn("VELLARA property photo metadata is not available yet.",mediaError); }
+    let allPaymentRows: Row[] = [];
+    let paymentStatusAvailable = false;
+    try {
+      const [paymentResult, folioResult] = await Promise.all([
+        db.from("payments").select("id,folio_id,status,amount,created_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(500),
+        db.from("folios").select("id,stay_id").eq("organization_id", orgId).limit(500)
+      ]);
+      if (paymentResult.error) throw paymentResult.error;
+      if (folioResult.error) throw folioResult.error;
+      const stayByFolio = new Map((folioResult.data || []).map((folio: Row) => [String(folio.id), String(folio.stay_id || "")]));
+      allPaymentRows = (paymentResult.data || []).map((payment: Row) => ({ ...payment, stay_id: stayByFolio.get(String(payment.folio_id)) || "" }));
+      paymentStatusAvailable = true;
+    } catch (paymentError) {
+      console.warn("VELLARA payment status is not available for desk summaries.", paymentError);
+    }
     if (activeTab !== "command" && !isNativeConcierge) {
       if (activeTab === "calls") renderCallWorkspace(allCallRows);
       if (activeTab === "inbox") renderGuestWorkspace();
@@ -3991,7 +4013,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const needs: HTMLElement[] = [
       reservationCard(reservationRows[0]),
       needsHumanCard(humanEvents[0]),
-      paymentCard()
+      paymentCard(allPaymentRows, paymentStatusAvailable)
     ];
 
     const liveCalls: Row[] = callRows;
@@ -4049,9 +4071,13 @@ const openRoomForm = (preferredPropertyId?:string) => {
     ].filter(row => row.id);
     const arrivalRows = todayArrivals.map(row => {
       const status = String(row.status || "").toLowerCase();
+      const linkedPayments = allPaymentRows.filter(payment => String(payment.stay_id || "") === String(row.id || ""));
+      const paymentNeedsCheck = linkedPayments.some(payment => ["pending", "processing", "initiated", "awaiting_payment", "failed", "cancelled", "canceled"].includes(String(payment.status || "").toLowerCase()));
+      const hasPaidPayment = linkedPayments.some(payment => ["paid", "success", "succeeded", "completed"].includes(String(payment.status || "").toLowerCase()));
       const tag = status === "checked_in" || status === "in_house" ? "In house"
-        : /payment/.test(status) ? "Check payment"
-        : status === "confirmed" ? "Arriving" : "Confirmed";
+        : paymentNeedsCheck || /payment/.test(status) ? "Check payment"
+        : status === "confirmed" ? (hasPaidPayment ? "Arriving" : "Confirmed")
+        : status.replaceAll("_", " ") || "Status unavailable";
       const guest = allGuestRows.find(item => item.id === row.guest_id);
       const room = allRoomRows.find(item => item.id === row.room_id);
       return {
@@ -4088,7 +4114,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       arrivals: arrivalRows,
       store: {
         calls: allCallRows, guests: allGuestRows, reservations: allReservationRows,
-        rooms: allRoomRows, properties: allPropertyRows, propertyMedia: allPropertyMedia
+        rooms: allRoomRows, properties: allPropertyRows, propertyMedia: allPropertyMedia, payments: allPaymentRows
       }
     });
     root!.querySelector(".vellara-runtime-error")?.remove();
@@ -4153,6 +4179,11 @@ const openRoomForm = (preferredPropertyId?:string) => {
     .on("postgres_changes", { event: "*", schema: "public", table: "activity_events" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "property_media" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "properties" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "folios" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "receipts" }, scheduleLiveRefresh)
+    .on("postgres_changes", { event: "*", schema: "public", table: "receipt_deliveries" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "guests" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "organization_phone_numbers" }, scheduleLiveRefresh)
     .on("postgres_changes", { event: "*", schema: "public", table: "phone_number_channels" }, scheduleLiveRefresh)
