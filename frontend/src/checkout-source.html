@@ -156,7 +156,6 @@ h1{font-size:28px}
         <p class="mut" style="font-size:12px">Needs the last 4 digits of the guest's phone too. Three wrong tries lock the code.</p>
         <button class="btn pri" type="submit">Verify code</button>
         <p class="err" id="err" role="alert"></p>
-        <button class="btn" type="button" id="demo">Load a sample pass (demo only)</button>
       </form>
     </section>
     <section class="card stage" aria-live="polite">
@@ -211,35 +210,14 @@ h1{font-size:28px}
    Everything below `api` is the real front end. Replace the bodies of `api` with calls to your
    database or server. Keep the return shapes the same and the UI needs no other change.
    The server, never this page, decides if a pass is valid, if a payment is paid, and what the seal is. */
-const DEMO = true;
+const DEMO = false;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const api = {
-  async verifyToken(token) {            // POST /v1/stays/checkout/request  { token | code+last4 }
-    await wait(700);
-    if (!token || token.trim().length < 4) throw new Error('This pass is not recognised. Ask the guest to open it again.');
-    return { stay: { id: 'stay_8f21', guest: 'Ama Mensah', unit: 'Room 12, Deluxe', checkIn: '28 Nov, 14:00', checkOut: '02 Dec, 11:00' },
-      seal: '7f3a91c4e2b86d05a1c97e3b44d8f260', risk: 4,
-      checks: [['Signature valid', 'server key', 1], ['Pass is fresh and not replayed', '12 s', 1], ['Stay is in house', 'checked in 28 Nov', 1],
-               ['Payment records match', 'mobile money', 1], ['Guest is on their registered phone', 'device bound', 1], ['Guest is on site', 'proximity ping', 1]] };
-  },
-  async getFolio(stayId) {              // GET /v1/stays/{id}/folio
-    await wait(300);
-    return { items: [['Room, 4 nights', 1840], ['Restaurant', 210], ['Laundry', 45], ['Service charge and tax', 312.5]], deposit: 500, paid: 0 };
-  },
-  async startPayment(stayId, method) {  // POST /v1/stays/{id}/checkout/settle
-    await wait(500); return { ref: 'pay_' + Date.now() };
-  },
-  async pollPayment(ref) {              // GET /v1/payments/{ref}   (paid status comes from the gateway webhook)
-    await wait(1800); return { status: 'paid' };
-  },
-  async complete(stayId, key) {         // POST /v1/stays/{id}/checkout/complete  (Idempotency-Key header)
-    await wait(600);
-    return { events: ['Stay marked completed', 'Bill closed and paid', 'Digital key switched off', 'Room set to Cleaning', 'Housekeeping messaged on WhatsApp', 'Final receipt issued'],
-      receipt: { no: 'VLR-7K4Q-92XA', seal: '7f3a91c4e2b86d05a1c97e3b44d8f260', url: 'https://velara.link/v/Qm7x9aTt3KpD2wLz' } };
-  },
-  async sendReceipt(stayId, channel) {  // POST /v1/receipts/send
-    await wait(500); return { ok: true };
-  }
+  async verifyToken() { throw new Error('The live checkout service is not connected. No sample guest or pass can be loaded.'); },
+  async getFolio() { throw new Error('The live folio service is not connected.'); },
+  async startPayment() { throw new Error('The live payment service is not connected.'); },
+  async paymentStatus() { throw new Error('The live payment status service is not connected.'); },
+  async complete() { throw new Error('The live checkout service is not connected.'); }
 };
 
 /* ===== HELPERS ===== */
@@ -351,7 +329,7 @@ async function complete() {
   const b = $('#done'); b.disabled = true;
   if ($('#dmg').checked) { $('#doneSt').textContent = 'Sent to the manager. The room stays blocked and the stay stays open until they resolve it.'; return; }
   try {
-    const r = await api.complete(S.stay.id, crypto.randomUUID(), { keyReturned: $('#key').checked, roomChecked: $('#room').checked }); S.receiptUrl = r.receipt.url; setStep(4);
+    const r = await api.complete(S.stay.id, window.__vellaraCheckoutIdempotencyKey(S.stay.id), { keyReturned: $('#key').checked, roomChecked: $('#room').checked }); S.receiptUrl = r.receipt.url; setStep(4);
     $('#tl').innerHTML = r.events.map(e => `<li><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5"/><path d="M6.5 11.5l3.2 3.2 6-6.4"/></svg>${esc(e)}</li>`).join('');
     $('#rd').innerHTML = [['Receipt', r.receipt.no], ['Guest', S.stay.guest], ['Unit', S.stay.unit], ['Paid in full', 'Yes']].map(([a, c]) => `<dt>${a}</dt><dd>${esc(c)}</dd>`).join('');
     $('#rseal').innerHTML = sealSVG(r.receipt.seal, 104); $('#rqr').innerHTML = qrSVG(r.receipt.url);
@@ -365,7 +343,6 @@ async function complete() {
 /* ===== EVENTS ===== */
 $('#camBtn').onclick = startCam;
 $('#manual').onsubmit = e => { e.preventDefault(); $('#err').textContent = ''; handle($('#code').value + ':' + $('#last4').value); };
-$('#demo').hidden = !DEMO; $('#demo').onclick = () => handle('vlr1.sample.pass');
 $('#idok').onchange = syncVerify;
 $('#toBill').onclick = loadBill; $('#pay').onclick = pay; $('#toHand').onclick = () => setStep(3);
 ['key', 'room', 'dmg'].forEach(i => $('#' + i).onchange = syncDone);
