@@ -3988,11 +3988,23 @@ const openRoomForm = (preferredPropertyId?:string) => {
         if (!businessProfile.error) businessDisplayName = String(businessProfile.data?.display_name || "");
         else console.warn("VELLARA business display name is not available for Settings.", businessProfile.error);
       } catch (profileError) { console.warn("VELLARA business display name is not available for Settings.", profileError); }
+      const callsTrendForPages = days.map(day => allCallRows.filter(row => String(row.started_at || "").slice(0, 10) === day.date).length);
+      const guestsTrendForPages = days.map(day => allGuestRows.filter(row => String(row.created_at || "").slice(0, 10) === day.date).length);
+      const bookingsTrendForPages = days.map(day => allReservationRows.filter(row => String(row.created_at || "").slice(0, 10) === day.date).length);
+      const occupancyTrendForPages = days.map(day => {
+        const occupiedOnDay = allRoomRows.filter(room => allReservationRows.some(row =>
+          row.room_id === room.id &&
+          ["confirmed", "checked_in", "in_house", "occupied"].includes(String(row.status || "").toLowerCase()) &&
+          String(row.arrival_date || "") <= day.date &&
+          String(row.departure_date || "") > day.date
+        )).length;
+        return allRoomRows.length ? Math.round(occupiedOnDay / allRoomRows.length * 100) : 0;
+      });
       const pageData: Row = {
         kpi:{
-          calls:[["Calls today",String(todayCount),"Saved call records",[]],["Answered by AI","—","Not tracked in call records",[]],["Avg pickup",avgPickup,pickupSamples.length?"From recorded answer timestamps":"Not tracked",[]],["Missed",String(missedCount),"Missed / failed records",[]]],
-          guests:[["Guests",String(allGuestRows.length),"Saved profiles",[]],["VIP",String(pageGuests.filter(guest=>guest.g==="vip").length),"Based on saved guest tags",[]],["Return rate",guestIds.size?String(Math.round(returningGuests/guestIds.size*100))+"%":"—","Derived from linked reservations",[]],["Guest spend","Not tracked","Paid payment totals are not available in this view",[]]],
-          bookings:[["Revenue · 7 days","Not tracked","Paid payment totals are not available in this view",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",[]],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
+          calls:[["Calls today",String(todayCount),"Saved call records",callsTrendForPages],["Answered by AI","—","Not tracked in call records",[]],["Avg pickup",avgPickup,pickupSamples.length?"From recorded answer timestamps":"Not tracked",[]],["Missed",String(missedCount),"Missed / failed records",[]]],
+          guests:[["Guests",String(allGuestRows.length),"Saved profiles",guestsTrendForPages],["VIP",String(pageGuests.filter(guest=>guest.g==="vip").length),"Based on saved guest tags",[]],["Return rate",guestIds.size?String(Math.round(returningGuests/guestIds.size*100))+"%":"—","Derived from linked reservations",[]],["Guest spend","Not tracked","Paid payment totals are not available in this view",[]]],
+          bookings:[["Revenue · 7 days","Not tracked","Paid payment totals are not available in this view",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",occupancyTrendForPages],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
         },
         calls:pageCalls,guests:pageGuests,rooms:pageRooms,reservations:allReservationRows.map(row=>({id:String(row.id||""),guest_id:String(row.guest_id||""),confirmation_code:String(row.confirmation_code||""),status:String(row.status||""),arrival_date:String(row.arrival_date||""),departure_date:String(row.departure_date||""),total_amount_minor:Number(row.total_amount_minor||0),currency:String(row.currency||"GHS"),guest_name:String(allGuestRows.find(guest=>guest.id===row.guest_id)?.full_name||"Guest details unavailable"),room_number:String(allRoomRows.find(room=>room.id===row.room_id)?.room_number||"Room not allocated")})),attn:pageAttention,props:pageProperties,days,settings:{id:String(activeReceptionist?.id||""),display_name:String(activeReceptionist?.display_name||""),status:String(activeReceptionist?.status||""),business_display_name:businessDisplayName,line_label:String(numberRows[0]?.label||numberRows[0]?.phone_e164||""),greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en")}
       };
