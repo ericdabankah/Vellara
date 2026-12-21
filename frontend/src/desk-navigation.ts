@@ -112,7 +112,6 @@ export function mountDeskNavigation(nav: HTMLElement): void {
     if (!(target instanceof Element)) return;
     const button = target.closest<HTMLButtonElement>("button[data-target-tab]");
     if (!button) return;
-    activate(button.dataset.targetTab || "");
     closeOperations();
   });
   document.addEventListener("click", event => {
