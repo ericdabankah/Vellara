@@ -3833,7 +3833,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       db.from("phone_number_channels").select("phone_number_id,channel,status,connected_at").eq("organization_id", orgId),
       db.from("activity_events").select("id,event_type,summary,entity_type,entity_id,created_at,metadata").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(40),
       db.from("rooms").select("id,property_id,room_type_id,room_number,room_type,status,nightly_rate_minor,currency,capacity").eq("organization_id", orgId).order("room_number", { ascending: true }),
-      db.from("reservations").select("id,room_id,status,arrival_date,departure_date,confirmation_code,guest_id,created_at").eq("organization_id", orgId).limit(250),
+      db.from("reservations").select("id,property_id,room_id,status,arrival_date,departure_date,confirmation_code,guest_id,created_at,total_amount_minor,currency").eq("organization_id", orgId).limit(250),
       db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).in("status", ["completed","missed","transferred","failed"]).order("started_at", { ascending: false }).limit(1),
       db.from("calls").select("id,guest_name,caller_e164,called_e164,direction,status,started_at,answered_at,ended_at,duration_seconds,summary,outcome").eq("organization_id", orgId).order("started_at", { ascending: false }).limit(100),
       db.from("guests").select("id,guest_code,full_name,phone_e164,email,notes,tags,source,last_seen_at,created_at,updated_at").eq("organization_id", orgId).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200),
