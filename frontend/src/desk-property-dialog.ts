@@ -7,7 +7,7 @@ type PropertyDraft = {
 type APanel = { value: () => PropertyDraft; onPublish?: (input: PropertyDraft) => Promise<void> };
 type VPApi = { setData?: (data: Record<string, unknown>) => void; go?: (page: string) => void };
 declare global {
-  interface Window { APanel?: APanel; VellaraAdapter?: any; VP?: VPApi; }
+  interface Window { APanel?: APanel; VP?: VPApi; }
 }
 const dialog = document.getElementById("apdlg") as HTMLDialogElement | null;
 const byId = (id: string) => document.getElementById(id);
@@ -27,7 +27,7 @@ if (draftButton) {
 }
 
 const publish = async (input: PropertyDraft) => {
-  const adapter = window.VellaraAdapter;
+  const adapter = (window as any).VellaraAdapter;
   if (!adapter?.properties?.create) throw new Error("The secure property service is not connected.");
   const created = await adapter.properties.create(input);
   if (!created?.ok) throw new Error(created?.why || "Property could not be published.");
@@ -37,22 +37,26 @@ const publish = async (input: PropertyDraft) => {
     const fresh = await adapter.vp.load();
     if (!fresh?.ok) throw new Error(fresh?.why || "Portfolio refresh failed.");
     const workspaceId = localStorage.getItem("vellara.activeWorkspaceId") || "";
-    const media = await supabase.from("property_media")
-      .select("property_id,storage_path,is_cover,display_order")
-      .eq("organization_id", workspaceId)
-      .is("room_id", null)
-      .is("real_estate_unit_id", null)
-      .order("display_order", { ascending: true })
-      .limit(500);
-    if (!media.error) {
-      const covers = new Map<string, string>();
-      (media.data || []).slice()
-        .sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || Number(a.display_order || 0) - Number(b.display_order || 0))
-        .forEach(item => { if (!covers.has(String(item.property_id || ""))) covers.set(String(item.property_id || ""), String(item.storage_path || "")); });
-      fresh.props = (fresh.props || []).map((property: unknown[]) => {
-        const id = String(property[9] || "");
-        return [...property.slice(0, 10), covers.get(id) || String(property[10] || "")];
-      });
+    if (supabase) {
+      const media = await supabase.from("property_media")
+        .select("property_id,storage_path,is_cover,display_order")
+        .eq("organization_id", workspaceId)
+        .is("room_id", null)
+        .is("real_estate_unit_id", null)
+        .order("display_order", { ascending: true })
+        .limit(500);
+      if (!media.error) {
+        const covers = new Map<string, string>();
+        (media.data || []).slice()
+          .sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover)) || Number(a.display_order || 0) - Number(b.display_order || 0))
+          .forEach(item => { if (!covers.has(String(item.property_id || ""))) covers.set(String(item.property_id || ""), String(item.storage_path || "")); });
+        fresh.props = (fresh.props || []).map((property: unknown[]) => {
+          const id = String(property[9] || "");
+          return [...property.slice(0, 10), covers.get(id) || String(property[10] || "")];
+        });
+      } else {
+        refreshNotice = " Photo previews will refresh when the portfolio reloads.";
+      }
     } else {
       refreshNotice = " Photo previews will refresh when the portfolio reloads.";
     }
