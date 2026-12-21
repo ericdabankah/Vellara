@@ -1,5 +1,6 @@
 import { supabase } from "./lib/supabase";
 import { updateVellaraDesk } from "./desk-data-bridge";
+import "./desk-property-dialog";
 import { mountCallExperience } from "./voice/call-experience";
 import { mountOwnerVoiceAssistant } from "./voice/owner-assistant";
 import { getBusinessTemplate } from "./business-template-registry";
