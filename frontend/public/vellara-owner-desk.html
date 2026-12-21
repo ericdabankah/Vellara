@@ -432,4 +432,45 @@ requestAnimationFrame(fxf)}requestAnimationFrame(fxf);
 :root[data-theme="dark"] .card{background:linear-gradient(rgba(255,255,255,.067),rgba(255,255,255,.035))!important;border-color:rgba(255,255,255,.09)!important;box-shadow:0 30px 60px -30px #000!important}
 :root[data-theme="dark"] .card:hover{border-color:rgba(214,176,106,.45)!important;background:radial-gradient(420px circle at 60% 0,rgba(214,176,106,.11),transparent 70%),linear-gradient(rgba(255,255,255,.067),rgba(255,255,255,.035))!important}
 :root[data-theme="dark"] #dock{background:rgba(255,255,255,.067)!important;backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%)}
-</style><script type="module" src="/concierge-bridge.js"></script></body></html>
+</style><dialog id="apdlg" class="apd"><div class="ap" role="dialog" aria-labelledby="aph">
+<div class="ap-l">
+<div class="ap-hd"><div><h1 class="serif" id="aph">Add a property</h1><p>Guests will see this on the booking site as soon as you publish.</p></div><button class="ap-x" aria-label="Close">×</button></div>
+<div class="ap-sec"><h2 class="serif"><i>1</i>Photos</h2><div class="ap-dz" id="dz" tabindex="0" role="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><b>Drop photos here or click to browse</b><span>JPG or PNG. The first photo becomes the cover.</span></div><input type="file" id="fi" accept="image/*" multiple hidden><div class="ap-th" id="th2"></div></div>
+<div class="ap-sec"><h2 class="serif"><i>2</i>Basics</h2><div class="ap-g"><div class="w"><label for="nm">Property name</label><input type="text" id="nm" placeholder="Garden Suite"><div class="er" id="e-nm"></div></div><div class="w"><span class="lb">Type</span><div class="ap-ch" id="ty"></div></div><div class="w"><label for="lc">Area</label><input type="text" id="lc" placeholder="East Legon, Accra"></div><div class="w"><label for="ds">Description</label><textarea id="ds" placeholder="What makes this place worth booking?"></textarea><span class="h">Two or three sentences work best.</span></div></div></div>
+<div class="ap-sec"><h2 class="serif"><i>3</i>Capacity and size</h2><div class="ap-g"><div><span class="lb">Guests</span><div class="ap-st" data-k="cap"><button aria-label="Fewer">−</button><b>2</b><button aria-label="More">+</button></div></div><div><span class="lb">Bedrooms</span><div class="ap-st" data-k="beds"><button aria-label="Fewer">−</button><b>1</b><button aria-label="More">+</button></div></div><div><span class="lb">Bathrooms</span><div class="ap-st" data-k="baths"><button aria-label="Fewer">−</button><b>1</b><button aria-label="More">+</button></div></div><div><label for="sz">Size</label><div class="ap-pre"><input type="number" id="sz" min="0" placeholder="0" style="padding-left:14px!important"></div><span class="h">In square metres</span></div></div></div>
+<div class="ap-sec"><h2 class="serif"><i>4</i>Price</h2><div class="ap-g"><div><label for="pr">Price per night</label><div class="ap-pre"><b>GHS</b><input type="number" id="pr" min="0" placeholder="0"></div><div class="er" id="e-pr"></div></div></div></div>
+<div class="ap-sec"><h2 class="serif"><i>5</i>Amenities</h2><div class="ap-ch" id="am"></div></div>
+<div class="ap-sec"><div class="ap-sw"><div><b>Available to book</b><small>Turn off to show it as booked out.</small></div><button class="ap-tg on" id="av" aria-pressed="true" aria-label="Available to book"></button></div></div>
+<div class="ap-ft"><span id="st">Not saved yet</span><button class="btn o" id="cn">Cancel</button><button class="btn o" id="dr">Save draft</button><button class="btn" id="pb">Publish property</button></div>
+</div>
+<div class="ap-r"><div class="ap-pv"><h3 class="serif">What guests will see</h3><small>Updates as you type</small><div class="ap-cd" id="cd"></div><div class="ap-ok" id="ok">Published. Guests can now find and book this property.</div></div></div>
+</div></dialog>
+<script>
+(()=>{
+const R=document.getElementById('apdlg'),$=i=>R.querySelector('#'+i),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TY=['Room','Studio','Suite','Apartment','Villa'],AM=['Wi-Fi','Air conditioning','Pool','Parking','Kitchen','Breakfast','Airport pickup','Generator','Security','Laundry'],GR=['#6B4A10,#C9A15B','#2B2315,#9A7428','#3A2E1B,#B8872F','#17120B,#7A5516','#7A5516,#E2BF77'];
+const S={name:'',type:'Room',loc:'',desc:'',cap:2,beds:1,baths:1,size:'',price:'',am:[],avail:true,imgs:[]};
+const M=n=>'GHS '+Math.round(n).toLocaleString('en-US');
+$('ty').innerHTML=TY.map(t=>`<button data-t="${t}">${t}</button>`).join('');$('am').innerHTML=AM.map(a=>`<button data-a="${a}" aria-pressed="false">${a}</button>`).join('');
+function pv(){const i=Math.max(0,TY.indexOf(S.type)),im=S.imgs[0];$('cd').innerHTML=`<div class="ap-cv" style="${im?`background-image:url('${im.url}')`:`background-image:linear-gradient(135deg,${GR[i]})`}">${im?'':`<i>${E((S.name||'N')[0])}</i>`}<span>${S.type}</span></div><div class="ap-cb"><h4 class="serif">${E(S.name)||'Property name'}</h4><small>${E(S.loc)||'Area, Accra'}</small><div class="ap-sp"><span>${S.cap} guests</span><span>${S.beds} bed${S.beds==1?'':'s'}</span><span>${S.baths} bath${S.baths==1?'':'s'}</span>${S.size?`<span>${+S.size} m²</span>`:''}</div><div class="ap-pr"><span><b>${S.price?M(S.price):'GHS 0'}</b> <small>a night</small></span>${S.avail?'':'<span class="ap-na">Booked out</span>'}</div>${S.am.length?`<div class="ap-tags">${S.am.slice(0,5).map(a=>`<span>${E(a)}</span>`).join('')}${S.am.length>5?`<span>+${S.am.length-5}</span>`:''}</div>`:''}</div>`;
+R.querySelectorAll('#ty button').forEach(b=>b.classList.toggle('a',b.dataset.t===S.type));R.querySelectorAll('#am button').forEach(b=>{const o=S.am.includes(b.dataset.a);b.classList.toggle('a',o);b.setAttribute('aria-pressed',o)});R.querySelectorAll('.ap-st').forEach(w=>w.children[1].textContent=S[w.dataset.k]);
+$('th2').innerHTML=S.imgs.map((m,k)=>`<div style="background-image:url('${m.url}')">${k?'':'<em>Cover</em>'}<button data-r="${k}" aria-label="Remove photo">×</button></div>`).join('');$('st').textContent='Not saved yet'}
+$('ty').onclick=e=>{const t=e.target.dataset.t;if(t){S.type=t;pv()}};
+$('am').onclick=e=>{const a=e.target.dataset.a;if(a){S.am=S.am.includes(a)?S.am.filter(x=>x!==a):[...S.am,a];pv()}};
+R.querySelectorAll('.ap-st').forEach(w=>w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=w.dataset.k,d=b===w.children[0]?-1:1,mn=k==='cap'?1:0;S[k]=Math.min(30,Math.max(mn,S[k]+d));pv()});
+[['nm','name'],['lc','loc'],['ds','desc'],['sz','size'],['pr','price']].forEach(([i,k])=>$(i).oninput=e=>{S[k]=e.target.value;e.target.classList.remove('bad');const er=$('e-'+i);if(er)er.textContent='';pv()});
+$('av').onclick=()=>{S.avail=!S.avail;$('av').classList.toggle('on',S.avail);$('av').setAttribute('aria-pressed',S.avail);pv()};
+const dz=$('dz'),add=fs=>{[...fs].filter(f=>f.type.startsWith('image/')).forEach(f=>S.imgs.push({file:f,url:URL.createObjectURL(f)}));pv()};
+dz.onclick=()=>$('fi').click();dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('fi').click()}};$('fi').onchange=e=>add(e.target.files);
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('o')};dz.ondragleave=()=>dz.classList.remove('o');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('o');add(e.dataTransfer.files)};
+$('th2').onclick=e=>{const r=e.target.dataset.r;if(r!==undefined){URL.revokeObjectURL(S.imgs[r].url);S.imgs.splice(+r,1);pv()}};
+const val=()=>{let ok=true;if(!S.name.trim()){$('nm').classList.add('bad');$('e-nm').textContent='Give the property a name.';ok=false}if(!(+S.price>0)){$('pr').classList.add('bad');$('e-pr').textContent='Add a price per night.';ok=false}return ok};
+const out=()=>({name:S.name.trim(),type:S.type,loc:S.loc.trim(),price:+S.price,cap:S.cap,beds:S.beds,baths:S.baths,size:+S.size||0,am:S.am,desc:S.desc.trim(),avail:S.avail,imgs:S.imgs.map(m=>m.file)});
+$('dr').disabled=true;$('dr').textContent='Draft unavailable';$('dr').title='Draft saving is not connected to a backend';
+/* Publishing is handled by the production TypeScript bridge. */
+window.APanel={value:out,onPublish:null,onCancel:null};$('cn').onclick=()=>R.close();
+R.querySelector('.ap-x').onclick=()=>R.close();
+pv();
+})();
+</script>
+<script type="module" src="/concierge-bridge.js"></script></body></html>
