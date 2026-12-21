@@ -4069,6 +4069,12 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const dailyCallTrend = recentDays.map(day => allCallRows.filter(row => String(row.started_at || "").slice(0, 10) === day).length);
     const dailyGuestTrend = recentDays.map(day => allGuestRows.filter(row => String(row.created_at || "").slice(0, 10) === day).length);
     const dailyBookingTrend = recentDays.map(day => allReservationRows.filter(row => String(row.created_at || "").slice(0, 10) === day).length);
+    const dailyPickupTrend = recentDays.map(day => {
+      const samples = allCallRows.filter(row => String(row.started_at || "").slice(0, 10) === day && row.started_at && row.answered_at)
+        .map(row => (Date.parse(row.answered_at) - Date.parse(row.started_at)) / 1000)
+        .filter(value => Number.isFinite(value) && value >= 0);
+      return samples.length ? samples.reduce((sum, value) => sum + value, 0) / samples.length : 0;
+    });
     const needRows = [
       ...reservationRows.map(row => ({
         id: String(row.id || ""), name: String(row.confirmation_code || "Reservation request"),
@@ -4104,7 +4110,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
         answered: "—",
         booked: "—",
         pickup: pickupAverage,
-        trends: { calls: dailyCallTrend, guests: dailyGuestTrend, bookings: dailyBookingTrend }
+        trends: { calls: dailyCallTrend, guests: dailyGuestTrend, bookings: dailyBookingTrend, pickup: dailyPickupTrend }
       },
       occupancy: {
         rate: allRoomRows.length ? Math.round(occupiedCount / allRoomRows.length * 100) : null,
