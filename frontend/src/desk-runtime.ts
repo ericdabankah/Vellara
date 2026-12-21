@@ -3990,7 +3990,6 @@ const openRoomForm = (preferredPropertyId?:string) => {
       } catch (profileError) { console.warn("VELLARA business display name is not available for Settings.", profileError); }
       const callsTrendForPages = days.map(day => allCallRows.filter(row => String(row.started_at || "").slice(0, 10) === day.date).length);
       const guestsTrendForPages = days.map(day => allGuestRows.filter(row => String(row.created_at || "").slice(0, 10) === day.date).length);
-      const bookingsTrendForPages = days.map(day => allReservationRows.filter(row => String(row.created_at || "").slice(0, 10) === day.date).length);
       const occupancyTrendForPages = days.map(day => {
         const occupiedOnDay = allRoomRows.filter(room => allReservationRows.some(row =>
           row.room_id === room.id &&
