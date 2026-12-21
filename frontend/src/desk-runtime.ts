@@ -1803,11 +1803,16 @@ document.head.append(propertyFormThemeStyles);
     activeOrgId = "";
     // Never bounce between the desk and sign-in page. A missing session on
     // the desk is shown as a blocking message with an explicit sign-in link.
-    renderConciergeDashboard([], [], [], [], [], []);
-    setMetric(0, "—", "live calls");
-    setMetric(1, "—", "bookings");
-    setMetric(2, "—", "guest profiles");
-    setMetric(3, "—", "properties");
+    if (isNativeConcierge) {
+      callExperience.render([], []);
+      updateVellaraDesk({ kpis: {}, occupancy: {}, volume: [], live: [], need: [], records: [], arrivals: [], store: {}, data: { calls: [], guests: [], rooms: [], reservations: [], attn: [], props: [], settings: {}, kpi: { calls: [["Calls today","—","",[]],["Answered by AI","—","",[]],["Avg pickup","—","",[]],["Missed","—","",[]]], guests: [["Guests","—","",[]],["VIP","—","",[]],["Return rate","—","",[]],["Guest spend","—","",[]]], bookings: [["Revenue · 7 days","—","",[]],["Occupancy","—","",[]],["Booked by AI","—","",[]],["Awaiting payment","—","",[]]] } } });
+    } else renderConciergeDashboard([], [], [], [], [], []);
+    if (!isNativeConcierge) {
+      setMetric(0, "—", "live calls");
+      setMetric(1, "—", "bookings");
+      setMetric(2, "—", "guest profiles");
+      setMetric(3, "—", "properties");
+    }
     mount([], []);
     let notice = root!.querySelector<HTMLElement>(".vellara-runtime-error");
     if (!notice) {
@@ -1832,11 +1837,16 @@ document.head.append(propertyFormThemeStyles);
   const showConnectionError = (error: unknown) => {
     console.error("VELLARA workspace data connection failed:", error);
     activeOrgId = "";
-    renderConciergeDashboard([], [], [], [], [], []);
-    setMetric(0, "—", "live calls");
-    setMetric(1, "—", "bookings");
-    setMetric(2, "—", "guest profiles");
-    setMetric(3, "—", "properties");
+    if (isNativeConcierge) {
+      callExperience.render([], []);
+      updateVellaraDesk({ kpis: {}, occupancy: {}, volume: [], live: [], need: [], records: [], arrivals: [], store: {}, data: { calls: [], guests: [], rooms: [], reservations: [], attn: [], props: [], settings: {}, kpi: { calls: [["Calls today","—","",[]],["Answered by AI","—","",[]],["Avg pickup","—","",[]],["Missed","—","",[]]], guests: [["Guests","—","",[]],["VIP","—","",[]],["Return rate","—","",[]],["Guest spend","—","",[]]], bookings: [["Revenue · 7 days","—","",[]],["Occupancy","—","",[]],["Booked by AI","—","",[]],["Awaiting payment","—","",[]]] } } });
+    } else renderConciergeDashboard([], [], [], [], [], []);
+    if (!isNativeConcierge) {
+      setMetric(0, "—", "live calls");
+      setMetric(1, "—", "bookings");
+      setMetric(2, "—", "guest profiles");
+      setMetric(3, "—", "properties");
+    }
     mount([], []);
     let notice = root!.querySelector<HTMLElement>(".vellara-runtime-error");
     if (!notice) {
@@ -4035,7 +4045,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const states:Record<string,[string,string]>={calls:[pageCalls.length?"":"empty","No call records have been saved yet."],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[propertyLoadError?"error":allPropertyRows.length?"":"empty",propertyLoadError?"Property records could not be loaded. Check workspace access and refresh.":"No active hospitality properties have been saved yet."],settings:["",""]};
       Object.entries(states).forEach(([key,value])=>vp.setState(key,value[0]||null,value[1]));
     }
-    renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || [], todayCallRows);
+    if (!isNativeConcierge) renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || [], todayCallRows);
     setMetric(0, String(todayCallRows.length), "Calls today");
     setMetric(1, "—", "Answered by AI");
     setMetric(2, "—", "Booked via calls");
@@ -4080,8 +4090,8 @@ const openRoomForm = (preferredPropertyId?:string) => {
       String(room.status || "").toLowerCase() === "occupied" || occupiedRoomIds.has(String(room.id))
     ).length;
     const todayArrivals = allReservationRows.filter(row => String(row.arrival_date || "") === todayKey);
-    const hourVolume = Array.from({ length: 13 }, (_, index) =>
-      todayCallRows.filter(row => row.started_at && new Date(row.started_at).getHours() === index + 6).length
+    const hourVolume = Array.from({ length: 24 }, (_, index) =>
+      todayCallRows.filter(row => row.started_at && new Date(row.started_at).getHours() === index).length
     );
     const recentDays = Array.from({ length: 7 }, (_, index) => {
       const day = new Date();
@@ -4096,7 +4106,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const samples = allCallRows.filter(row => String(row.started_at || "").slice(0, 10) === day && row.started_at && row.answered_at)
         .map(row => (Date.parse(row.answered_at) - Date.parse(row.started_at)) / 1000)
         .filter(value => Number.isFinite(value) && value >= 0);
-      return samples.length ? samples.reduce((sum, value) => sum + value, 0) / samples.length : 0;
+      return samples.length ? samples.reduce((sum, value) => sum + value, 0) / samples.length : null;
     });
     const needRows = [
       ...reservationRows.map(row => ({
