@@ -2874,7 +2874,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const testPanel=el("section",undefined,"vellara-knowledge-test"),testHead=el("div",undefined,"vellara-knowledge-panel-head");testHead.append(el("strong","Test AI receptionist"),el("span","Groq · verified knowledge"));
     const testForm=el("form",undefined,"vellara-knowledge-test-form") as HTMLFormElement,q=el("input") as HTMLInputElement;q.className="vellara-workspace-input";q.style.width="100%";q.placeholder="Ask a business question, e.g. What time do you close?";q.minLength=2;q.maxLength=500;q.required=true;
     const testButton=el("button","Generate AI answer","vellara-desk-action") as HTMLButtonElement;testButton.type="submit";const testResult=el("div","Ask a business question to see how the Groq-powered receptionist answers using saved, verified facts.","vellara-knowledge-test-result");testResult.setAttribute("aria-live","polite");testForm.append(q,testButton);testPanel.append(testHead,testForm,testResult);
-    grid.append(editor,listPanel);tabWorkspace.replaceChildren(header,grid,testPanel);
+    grid.append(editor,listPanel);target.replaceChildren(header,grid,testPanel);
     let api=(window as any).VellaraAdapter;
     try { if(!api?.kb) { await (window as any).__vellaraAdapterReady; api=(window as any).VellaraAdapter; } } catch {}
     if(!api?.kb){status.textContent="The live knowledge service is not connected. Refresh the desk and try again.";save.disabled=true;return;}
