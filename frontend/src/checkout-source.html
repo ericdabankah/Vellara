@@ -156,7 +156,6 @@ h1{font-size:28px}
         <p class="mut" style="font-size:12px">Needs the last 4 digits of the guest's phone too. Three wrong tries lock the code.</p>
         <button class="btn pri" type="submit">Verify code</button>
         <p class="err" id="err" role="alert"></p>
-        <button class="btn" type="button" id="demo">Load a sample pass (demo only)</button>
       </form>
     </section>
     <section class="card stage" aria-live="polite">
@@ -365,7 +364,6 @@ async function complete() {
 /* ===== EVENTS ===== */
 $('#camBtn').onclick = startCam;
 $('#manual').onsubmit = e => { e.preventDefault(); $('#err').textContent = ''; handle($('#code').value + ':' + $('#last4').value); };
-$('#demo').hidden = !DEMO; $('#demo').onclick = () => handle('vlr1.sample.pass');
 $('#idok').onchange = syncVerify;
 $('#toBill').onclick = loadBill; $('#pay').onclick = pay; $('#toHand').onclick = () => setStep(3);
 ['key', 'room', 'dmg'].forEach(i => $('#' + i).onchange = syncDone);
