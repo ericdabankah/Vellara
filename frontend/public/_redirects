@@ -1,3 +1,6 @@
-/desk /desk-production.html 200
-/workspace-setup /desk-production.html 301
-/workspace-setup/ /desk-production.html 301
+/desk /vellara-owner-desk.html 200
+/desk/ /vellara-owner-desk.html 200
+/desk-production /vellara-owner-desk.html 200
+/desk-production/ /vellara-owner-desk.html 200
+/workspace-setup /vellara-owner-desk.html 301
+/workspace-setup/ /vellara-owner-desk.html 301
