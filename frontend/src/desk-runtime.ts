@@ -4161,7 +4161,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     if (detail.action !== "need.open" || !detail.id) return;
     const id = String(detail.id);
     const reservation = allReservationRows.find(row => String(row.id) === id);
-    if (reservation) { selectedReservationId = id; (window as any).VP?.openReservation?.(id); setActiveTab("bookings"); return; }
+    if (reservation) { selectedReservationId = id; (window as any).VP?.selectReservation?.(id); setActiveTab("bookings"); return; }
     const call = allCallRows.find(row => String(row.id) === id);
     if (call) { selectedCallId = id; setActiveTab("calls"); return; }
     const guest = allGuestRows.find(row => String(row.id) === id);
