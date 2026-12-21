@@ -1,4 +1,5 @@
 import { supabase } from "./lib/supabase";
+import { updateVellaraDesk } from "./desk-data-bridge";
 import { mountCallExperience } from "./voice/call-experience";
 import { mountOwnerVoiceAssistant } from "./voice/owner-assistant";
 import { getBusinessTemplate } from "./business-template-registry";
@@ -55,7 +56,6 @@ if (!root) {
     if (number) number.textContent = value;
     if (caption) caption.textContent = label;
     item.querySelector(".dl")?.remove();
-    item.querySelector("svg")?.remove();
   };
 
   const motionStyles = document.createElement("style");
@@ -3966,22 +3966,23 @@ const openRoomForm = (preferredPropertyId?:string) => {
         if (!businessProfile.error) businessDisplayName = String(businessProfile.data?.display_name || "");
         else console.warn("VELLARA business display name is not available for Settings.", businessProfile.error);
       } catch (profileError) { console.warn("VELLARA business display name is not available for Settings.", profileError); }
-      vp.setData({
+      const pageData: Row = {
         kpi:{
           calls:[["Calls today",String(todayCount),"Saved call records",[]],["Answered by AI","—","Not tracked in call records",[]],["Avg pickup",avgPickup,pickupSamples.length?"From recorded answer timestamps":"Not tracked",[]],["Missed",String(missedCount),"Missed / failed records",[]]],
           guests:[["Guests",String(allGuestRows.length),"Saved profiles",[]],["VIP",String(pageGuests.filter(guest=>guest.g==="vip").length),"Based on saved guest tags",[]],["Return rate",guestIds.size?String(Math.round(returningGuests/guestIds.size*100))+"%":"—","Derived from linked reservations",[]],["Guest spend","Not tracked","Paid payment totals are not available in this view",[]]],
           bookings:[["Revenue · 7 days","Not tracked","Paid payment totals are not available in this view",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",[]],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
         },
         calls:pageCalls,guests:pageGuests,rooms:pageRooms,reservations:allReservationRows.map(row=>({id:String(row.id||""),guest_id:String(row.guest_id||""),confirmation_code:String(row.confirmation_code||""),status:String(row.status||""),arrival_date:String(row.arrival_date||""),departure_date:String(row.departure_date||""),total_amount_minor:Number(row.total_amount_minor||0),currency:String(row.currency||"GHS"),guest_name:String(allGuestRows.find(guest=>guest.id===row.guest_id)?.full_name||"Guest details unavailable"),room_number:String(allRoomRows.find(room=>room.id===row.room_id)?.room_number||"Room not allocated")})),attn:pageAttention,props:pageProperties,days,settings:{id:String(activeReceptionist?.id||""),display_name:String(activeReceptionist?.display_name||""),status:String(activeReceptionist?.status||""),business_display_name:businessDisplayName,line_label:String(numberRows[0]?.label||numberRows[0]?.phone_e164||""),greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en")}
-      });
+      };
+      updateVellaraDesk({ data: pageData });
       const states:Record<string,[string,string]>={calls:[pageCalls.length?"":"empty","No call records have been saved yet."],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[propertyLoadError?"error":allPropertyRows.length?"":"empty",propertyLoadError?"Property records could not be loaded. Check workspace access and refresh.":"No active hospitality properties have been saved yet."],settings:["",""]};
       Object.entries(states).forEach(([key,value])=>vp.setState(key,value[0]||null,value[1]));
     }
     renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || [], todayCallRows);
-    setMetric(0, String(todayCallRows.length), "calls today");
-    setMetric(1, String(allBookings.count || 0), "bookings");
-    setMetric(2, String(guests.data?.length || 0), "guest profiles");
-    setMetric(3, String(allPropertyRows.length), "properties");
+    setMetric(0, String(todayCallRows.length), "Calls today");
+    setMetric(1, "—", "Answered by AI");
+    setMetric(2, "—", "Booked via calls");
+    setMetric(3, "—", "Avg pickup");
     const workspaceName=root!.querySelector("[data-workspace-name]");if(workspaceName)workspaceName.textContent=String((window as any).__vellaraWorkspaceName||"Your workspace");
     const topWorkspaceName=root!.querySelector(".top h2");if(topWorkspaceName)topWorkspaceName.textContent=String((window as any).__vellaraWorkspaceName||"Your workspace");
     const status=root!.querySelector("#workspace-status");if(status)status.lastChild!.textContent="Workspace connected";
@@ -4006,6 +4007,90 @@ const openRoomForm = (preferredPropertyId?:string) => {
     live.push(backgroundCard(backgroundEvents));
     
     mount(needs, live);
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const pickupValues = allCallRows
+      .filter(row => row.started_at && row.answered_at)
+      .map(row => (Date.parse(row.answered_at) - Date.parse(row.started_at)) / 1000)
+      .filter(value => Number.isFinite(value) && value >= 0);
+    const pickupAverage = pickupValues.length
+      ? (pickupValues.reduce((sum, value) => sum + value, 0) / pickupValues.length).toFixed(1) + "s"
+      : "—";
+    const occupiedRoomIds = new Set(allReservationRows
+      .filter(row => row.room_id && ["confirmed", "checked_in", "in_house", "occupied"].includes(String(row.status || "").toLowerCase()) &&
+        String(row.arrival_date || "") <= todayKey && (!row.departure_date || String(row.departure_date) > todayKey))
+      .map(row => String(row.room_id)));
+    const occupiedCount = allRoomRows.filter(room =>
+      String(room.status || "").toLowerCase() === "occupied" || occupiedRoomIds.has(String(room.id))
+    ).length;
+    const todayArrivals = allReservationRows.filter(row => String(row.arrival_date || "") === todayKey);
+    const hourVolume = Array.from({ length: 13 }, (_, index) =>
+      todayCallRows.filter(row => row.started_at && new Date(row.started_at).getHours() === index + 6).length
+    );
+    const recentDays = Array.from({ length: 7 }, (_, index) => {
+      const day = new Date();
+      day.setHours(0, 0, 0, 0);
+      day.setDate(day.getDate() - (6 - index));
+      return day.toISOString().slice(0, 10);
+    });
+    const dailyCallTrend = recentDays.map(day => allCallRows.filter(row => String(row.started_at || "").slice(0, 10) === day).length);
+    const dailyGuestTrend = recentDays.map(day => allGuestRows.filter(row => String(row.created_at || "").slice(0, 10) === day).length);
+    const dailyBookingTrend = recentDays.map(day => allReservationRows.filter(row => String(row.created_at || "").slice(0, 10) === day).length);
+    const needRows = [
+      ...reservationRows.map(row => ({
+        id: String(row.id || ""), name: String(row.confirmation_code || "Reservation request"),
+        detail: String(row.status || "pending").replaceAll("_", " ") + " · " + String(row.arrival_date || "Arrival date unavailable"),
+        button: "Open booking", kind: "reservation"
+      })),
+      ...humanEvents.map(row => ({
+        id: String(row.entity_id || ""), name: String(row.summary || row.event_type || "Needs review"),
+        detail: String(row.entity_type || "Activity") + " · " + formatDate(row.created_at),
+        button: "Review", kind: String(row.entity_type || "activity")
+      }))
+    ].filter(row => row.id);
+    const arrivalRows = todayArrivals.map(row => {
+      const status = String(row.status || "").toLowerCase();
+      const tag = status === "checked_in" || status === "in_house" ? "In house"
+        : /payment/.test(status) ? "Check payment"
+        : status === "confirmed" ? "Arriving" : "Confirmed";
+      const guest = allGuestRows.find(item => item.id === row.guest_id);
+      const room = allRoomRows.find(item => item.id === row.room_id);
+      return {
+        id: String(row.id || ""), tag, time: String(row.arrival_date || ""),
+        name: String(guest?.full_name || row.confirmation_code || "Guest arrival"),
+        detail: String(room?.room_number || "Room not allocated") + " · " + status.replaceAll("_", " ")
+      };
+    });
+    updateVellaraDesk({
+      kpis: {
+        calls: String(todayCallRows.length),
+        answered: "—",
+        booked: "—",
+        pickup: pickupAverage,
+        trends: { calls: dailyCallTrend, guests: dailyGuestTrend, bookings: dailyBookingTrend }
+      },
+      occupancy: {
+        rate: allRoomRows.length ? Math.round(occupiedCount / allRoomRows.length * 100) : null,
+        rooms: allRoomRows.length ? occupiedCount + "/" + allRoomRows.length : "—",
+        adr: "—",
+        arrivals: String(todayArrivals.length)
+      },
+      volume: hourVolume,
+      live: callRows.map(row => ({
+        id: String(row.id || ""), name: String(row.guest_name || row.caller_e164 || "Unknown caller"),
+        detail: String(row.status || "active").replaceAll("_", " ") + " · " + formatDate(row.started_at)
+      })),
+      need: needRows,
+      records: allCallRows.slice(0, 4).map(row => ({
+        id: String(row.id || ""), name: String(row.guest_name || row.caller_e164 || "Unknown caller"),
+        detail: formatDate(row.started_at) + " · " + String(row.summary || row.outcome || row.status || "Call record"),
+        tag: String(row.status || "recorded").replaceAll("_", " ")
+      })),
+      arrivals: arrivalRows,
+      store: {
+        calls: allCallRows, guests: allGuestRows, reservations: allReservationRows,
+        rooms: allRoomRows, properties: allPropertyRows, propertyMedia: allPropertyMedia
+      }
+    });
     root!.querySelector(".vellara-runtime-error")?.remove();
     document.documentElement.classList.remove("vellara-auth-pending");
   }
@@ -4025,6 +4110,19 @@ const openRoomForm = (preferredPropertyId?:string) => {
       showConnectionError(error);
     }
   }
+
+  document.addEventListener("vellara:action", (event: Event) => {
+    const detail = (event as CustomEvent<{ action?: string; id?: string }>).detail || {};
+    if (detail.action !== "need.open" || !detail.id) return;
+    const id = String(detail.id);
+    const reservation = allReservationRows.find(row => String(row.id) === id);
+    if (reservation) { selectedReservationId = id; setActiveTab("bookings"); return; }
+    const call = allCallRows.find(row => String(row.id) === id);
+    if (call) { selectedCallId = id; setActiveTab("calls"); return; }
+    const guest = allGuestRows.find(row => String(row.id) === id);
+    if (guest) { selectedGuestId = id; setActiveTab("inbox"); return; }
+    setActiveTab("calls");
+  });
 
   // The original Concierge theme control owns theme persistence; do not attach a second toggle.
   void boot();
