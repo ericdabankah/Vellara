@@ -353,6 +353,7 @@ main{min-width:0}
 
 </div></div>
 </div><section id="pg-dk" hidden><div class="vd wk ck vdx" id="dk-root"><div id="dk-v"></div></div><div class="ck-toast" id="toast" role="status"></div></section>
+<section id="pg-vp" hidden><div class="vd vdx"><div id="pk-bar" hidden class="vp-tb"><div class="vp-seg" id="pk-t"><button data-p="pf" class="a">Portfolio</button><button data-p="ai">AI knowledge</button></div></div><div id="vp-root"></div><div id="pk-ai" hidden></div></div></section>
 </main></div>
 <script>
 const $=i=>document.getElementById(i),fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'),ini=n=>n.split(/[ .]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('');
@@ -473,4 +474,5 @@ R.querySelector('.ap-x').onclick=()=>R.close();
 pv();
 })();
 </script>
-<script type="module" src="/concierge-bridge.js"></script></body></html>
+<script type="module" src="/concierge-bridge.js"></script><dialog id="kbd" class="apd" style="width:min(640px,94vw)"></dialog>
+</body></html>
