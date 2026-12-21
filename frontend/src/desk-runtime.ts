@@ -1936,27 +1936,41 @@ document.head.append(propertyFormThemeStyles);
     tabWorkspace.style.minWidth = "0";
   }
   main.after(tabWorkspace);
-  const ownerPagesRoot = document.createElement('div');
-  ownerPagesRoot.id = 'vp-root';
-  ownerPagesRoot.className = 'vp';
+  // Reuse the exact page shell supplied by the approved Desk HTML.
+  const ownerPagesRoot = (document.getElementById("pg-vp") as HTMLElement | null) || document.createElement("section");
+  if (!ownerPagesRoot.id) ownerPagesRoot.id = "pg-vp";
+  const ownerPagesMountRoot = (ownerPagesRoot.querySelector("#vp-root") as HTMLElement | null) || document.createElement("div");
+  if (!ownerPagesMountRoot.id) ownerPagesMountRoot.id = "vp-root";
+  ownerPagesMountRoot.classList.add("vp");
+  if (!ownerPagesMountRoot.parentElement) ownerPagesRoot.append(ownerPagesMountRoot);
+  const knowledgeRoot = ownerPagesRoot.querySelector("#pk-ai") as HTMLElement | null;
+  const portfolioBar = ownerPagesRoot.querySelector("#pk-bar") as HTMLElement | null;
+  const portfolioTabs = ownerPagesRoot.querySelector("#pk-t") as HTMLElement | null;
   ownerPagesRoot.hidden = true;
+  ownerPagesMountRoot.hidden = false;
+  if (knowledgeRoot) knowledgeRoot.hidden = true;
   if (isNativeConcierge) {
-    // The production shell extracts only the Console hero and dashboard grid.
-    // It deliberately does not include the legacy .top header, so anchoring
-    // this page root to .top leaves it detached and every non-Console route blank.
-    // Keep the live page renderer beside the Console grid in the same main.
-    const consoleGrid = main.querySelector<HTMLElement>(".grid");
-    if (consoleGrid) consoleGrid.after(ownerPagesRoot);
-    else main.append(ownerPagesRoot);
+    if (!ownerPagesRoot.isConnected) {
+      const consoleGrid = main.querySelector<HTMLElement>(".grid");
+      if (consoleGrid) consoleGrid.after(ownerPagesRoot);
+      else main.append(ownerPagesRoot);
+    }
 
-    // Mount only after the root is attached. VP.go() expects every .vp-pg
-    // destination to exist inside this exact root before navigation begins.
+    // Mount the live page renderer inside the original Portfolio container.
     const pagesApi = (window as any).VP;
     if (pagesApi && typeof pagesApi.mount === "function") {
-      pagesApi.mount(ownerPagesRoot);
+      if (!ownerPagesMountRoot.querySelector(".vp-pg")) pagesApi.mount(ownerPagesMountRoot);
     } else {
       console.error("VELLARA owner pages renderer is unavailable; workspace pages cannot be mounted.");
     }
+
+    portfolioTabs?.addEventListener("click", (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-p]");
+      if (!button) return;
+      window.dispatchEvent(new CustomEvent("vellara:desk-navigate", {
+        detail: { tab: button.dataset.p === "ai" ? "knowledge" : "properties" }
+      }));
+    });
 
     ownerPagesRoot.addEventListener("click", (event) => {
       const button = (event.target as HTMLElement).closest("button");
@@ -2837,7 +2851,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     if(fi)fi.addEventListener("change",()=>renderPropertiesWorkspace());
   };
 
-  const renderKnowledgeWorkspace = async () => {
+  const renderKnowledgeWorkspace = async (target: HTMLElement = tabWorkspace) => {
     const header=el("div",undefined,"vellara-workspace-head"),heading=el("div"),tools=el("div",undefined,"vellara-workspace-tools");
     heading.append(el("div","AI RECEPTIONIST · BUSINESS KNOWLEDGE","vellara-workspace-kicker"),el("h1","Knowledge base","vellara-workspace-title"),el("p","Give the receptionist verified details about your business. Only saved, active entries are eligible for retrieval.","vellara-workspace-subtitle"));
     const reload=el("button","Refresh","vellara-desk-action secondary") as HTMLButtonElement;reload.type="button";tools.append(reload);header.append(heading,tools);
@@ -3697,9 +3711,17 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const isWhatsApp = tab === "whatsapp";
       const isSms = tab === "sms";
       const isDelivery = tab === "delivery";
-      ownerPagesRoot.hidden = isCommand || isKnowledge || isWhatsApp || isSms || isDelivery;
-      tabWorkspace.hidden = !(isKnowledge || isWhatsApp || isSms || isDelivery);
-      if (isKnowledge) void renderKnowledgeWorkspace();
+      ownerPagesRoot.hidden = isCommand || isWhatsApp || isSms || isDelivery;
+      ownerPagesMountRoot.hidden = isKnowledge;
+      if (knowledgeRoot) knowledgeRoot.hidden = !isKnowledge;
+      if (portfolioBar) portfolioBar.hidden = !(tab === "properties" || isKnowledge);
+      if (portfolioTabs) {
+        portfolioTabs.querySelectorAll<HTMLButtonElement>("[data-p]").forEach((button) => {
+          button.classList.toggle("a", button.dataset.p === (isKnowledge ? "ai" : "pf"));
+        });
+      }
+      tabWorkspace.hidden = !(isWhatsApp || isSms || isDelivery);
+      if (isKnowledge) void renderKnowledgeWorkspace(knowledgeRoot || tabWorkspace);
       else if (isWhatsApp) void renderWhatsAppWorkspace();
       else if (isSms) void renderSmsWorkspace();
       else if (isDelivery) void renderDeliveryReviewWorkspace();
