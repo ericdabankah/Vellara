@@ -88,6 +88,7 @@ conciergeStyle.textContent = fragmentMode ? `
   .app{grid-template-columns:84px minmax(0,1fr);align-items:start}
   .rail{position:fixed!important;inset:0 auto 0 0;width:84px;height:100vh;min-height:100vh;z-index:60;overflow-y:auto;overscroll-behavior:contain}
   main{grid-column:2;min-width:0;max-width:none;width:100%;box-sizing:border-box}
+  body[data-nav="dock"] main{grid-column:1;min-width:0}
   .hero[hidden],.grid[hidden],.vellara-workspace[hidden],.vp[hidden]{display:none!important}
   #vp-root.vp{grid-column:1/-1;width:100%;max-width:none;min-width:0;margin:0;padding:24px clamp(24px,3vw,52px) 80px;box-sizing:border-box}
   #vp-root .vp-pg{width:100%;min-width:0}
@@ -155,18 +156,7 @@ if (fragmentMode) {
   new MutationObserver(syncShellActiveState).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"] });
   syncShellActiveState();
 } else {
-  const themeButton = document.getElementById("th");
-  themeButton?.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try { window.localStorage.setItem("vl-theme", next); } catch { /* Storage can be unavailable in private contexts. */ }
-  });
-  try {
-    window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", (event) => {
-      if (!window.localStorage.getItem("vl-theme")) document.documentElement.dataset.theme = event.matches ? "light" : "dark";
-    });
-  } catch { /* Older browsers may not support media-query change listeners. */ }
-
+  // The approved HTML owns the standalone theme switch; a second listener would toggle it twice.
   const workspaceTitle = document.querySelector<HTMLElement>(".top h2");
   if (workspaceTitle) workspaceTitle.textContent = "Your workspace";
   const receptionistStatus = document.querySelector<HTMLElement>(".top .tr > .pill:last-child");
@@ -193,7 +183,9 @@ for (const id of ["ln", "nn", "cvn"]) {
   const node = root.querySelector<HTMLElement>(`#${id}`);
   if (node) node.textContent = "";
 }
-root.querySelectorAll<HTMLElement>(".kp .dl, .kp svg").forEach((node) => node.remove());
+// Clear prototype trend content, but keep the approved SVG hosts for actual data.
+root.querySelectorAll<SVGElement>(".kp svg").forEach((node) => node.replaceChildren());
+root.querySelectorAll<HTMLElement>(".kp .dl").forEach((node) => { node.textContent = ""; });
 
 const occupancyRate = root.querySelector<HTMLElement>(".gauge .v");
 if (occupancyRate) { occupancyRate.id = "occupancy-rate"; occupancyRate.textContent = "—"; }
