@@ -1817,7 +1817,7 @@ document.head.append(propertyFormThemeStyles);
     // the desk is shown as a blocking message with an explicit sign-in link.
     if (isNativeConcierge) {
       callExperience.render([], []);
-      updateVellaraDesk({ kpis: {}, occupancy: {}, volume: [], live: [], need: [], records: [], arrivals: [], store: {}, data: { calls: [], guests: [], rooms: [], reservations: [], attn: [], props: [], settings: {}, kpi: { calls: [["Calls today","—","",[]],["Answered by AI","—","",[]],["Avg pickup","—","",[]],["Missed","—","",[]]], guests: [["Guests","—","",[]],["VIP","—","",[]],["Return rate","—","",[]],["Guest spend","—","",[]]], bookings: [["Revenue · 7 days","—","",[]],["Occupancy","—","",[]],["Booked by AI","—","",[]],["Awaiting payment","—","",[]]] } } });
+      updateVellaraDesk({ kpis: {}, occupancy: {}, volume: [], live: [], need: [], records: [], arrivals: [], store: {}, data: { calls: [], guests: [], rooms: [], reservations: [], attn: [], props: [], settings: {}, kpi: { calls: [["Calls today","—","",[]],["Answered by AI","—","",[]],["Avg pickup","—","",[]],["Missed","—","",[]]], guests: [["Guests","—","",[]],["VIP","—","",[]],["Return rate","—","",[]],["Guest spend","—","",[]]], bookings: [["Revenue this week","—","",[]],["Occupancy","—","",[]],["Booked by AI","—","",[]],["Awaiting payment","—","",[]]] } } });
     } else renderConciergeDashboard([], [], [], [], [], []);
     if (!isNativeConcierge) {
       setMetric(0, "—", "live calls");
@@ -1851,7 +1851,7 @@ document.head.append(propertyFormThemeStyles);
     activeOrgId = "";
     if (isNativeConcierge) {
       callExperience.render([], []);
-      updateVellaraDesk({ kpis: {}, occupancy: {}, volume: [], live: [], need: [], records: [], arrivals: [], store: {}, data: { calls: [], guests: [], rooms: [], reservations: [], attn: [], props: [], settings: {}, kpi: { calls: [["Calls today","—","",[]],["Answered by AI","—","",[]],["Avg pickup","—","",[]],["Missed","—","",[]]], guests: [["Guests","—","",[]],["VIP","—","",[]],["Return rate","—","",[]],["Guest spend","—","",[]]], bookings: [["Revenue · 7 days","—","",[]],["Occupancy","—","",[]],["Booked by AI","—","",[]],["Awaiting payment","—","",[]]] } } });
+      updateVellaraDesk({ kpis: {}, occupancy: {}, volume: [], live: [], need: [], records: [], arrivals: [], store: {}, data: { calls: [], guests: [], rooms: [], reservations: [], attn: [], props: [], settings: {}, kpi: { calls: [["Calls today","—","",[]],["Answered by AI","—","",[]],["Avg pickup","—","",[]],["Missed","—","",[]]], guests: [["Guests","—","",[]],["VIP","—","",[]],["Return rate","—","",[]],["Guest spend","—","",[]]], bookings: [["Revenue this week","—","",[]],["Occupancy","—","",[]],["Booked by AI","—","",[]],["Awaiting payment","—","",[]]] } } });
     } else renderConciergeDashboard([], [], [], [], [], []);
     if (!isNativeConcierge) {
       setMetric(0, "—", "live calls");
@@ -4001,11 +4001,14 @@ const openRoomForm = (preferredPropertyId?:string) => {
       });
       const pageRooms = allRoomRows.map(room=>{
         const bookingsForRoom=allReservationRows.filter(row=>row.room_id===room.id).map(row=>{
-          const arrival=new Date(String(row.arrival_date||row.created_at||"").slice(0,10)+"T00:00:00Z");
-          const departure=new Date(String(row.departure_date||row.arrival_date||"").slice(0,10)+"T00:00:00Z");
+          const status=String(row.status||"").toLowerCase();
+          if(["canceled","cancelled","checked_out","no_show","inquiry"].includes(status))return null;
+          const arrival=new Date(String(row.arrival_date||"").slice(0,10)+"T00:00:00Z");
+          const departure=new Date(String(row.departure_date||"").slice(0,10)+"T00:00:00Z");
+          if(!Number.isFinite(arrival.getTime())||!Number.isFinite(departure.getTime())||departure.getTime()<=arrival.getTime())return null;
           const start=Math.max(0,Math.floor((arrival.getTime()-weekStart.getTime())/dayMs));
-          const end=Math.min(7,Math.max(start+1,Math.ceil((departure.getTime()-weekStart.getTime())/dayMs)));
-          if(!Number.isFinite(arrival.getTime())||!Number.isFinite(departure.getTime())||end<=0||start>=7)return null;
+          const end=Math.min(7,Math.ceil((departure.getTime()-weekStart.getTime())/dayMs));
+          if(end<=start||start>=7)return null;
           const guest=allGuestRows.find(item=>item.id===row.guest_id);
           const label=guest?.full_name||row.confirmation_code||"Reserved";
           const pending=/payment/i.test(String(row.status||""));
