@@ -3974,10 +3974,11 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const shortMoney = (minor: number) => Number.isFinite(minor) ? (minor / 100).toLocaleString("en-GH", { maximumFractionDigits: 0 }) : "0";
       const dateLabel = (value: string) => value ? new Date(value + (value.length === 10 ? "T00:00:00" : "")).toLocaleDateString("en-GH", { day: "numeric", month: "short" }) : "—";
       const timeLabel = (value: string) => value ? new Date(value).toLocaleTimeString("en-GH", { hour: "2-digit", minute: "2-digit" }) : "—";
-      const weekStart = new Date(); weekStart.setHours(0,0,0,0); weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+      const todayDate = new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Accra"});
+      // The supplied Desk prototype shows a rolling seven-day calendar beginning today.
+      const weekStart = new Date(todayDate + "T00:00:00Z");
       const dayMs = 86400000;
-      const todayDate = new Date().toISOString().slice(0,10);
-      const days = Array.from({length:7},(_,i)=>{const d=new Date(weekStart.getTime()+i*dayMs);return {date:d.toISOString().slice(0,10),label:d.toLocaleDateString("en-GH",{weekday:"short",day:"numeric"})};});
+      const days = Array.from({length:7},(_,i)=>{const d=new Date(weekStart.getTime()+i*dayMs);return {date:d.toISOString().slice(0,10),label:d.toLocaleDateString("en-GH",{weekday:"short",day:"numeric",timeZone:"UTC"})};});
       const reservationsForGuest = (guestId:string) => allReservationRows.filter(row=>row.guest_id===guestId);
       const pageCalls = allCallRows.map(row=>{
         const status=String(row.status||"unknown").toLowerCase();
@@ -4000,8 +4001,8 @@ const openRoomForm = (preferredPropertyId?:string) => {
       });
       const pageRooms = allRoomRows.map(room=>{
         const bookingsForRoom=allReservationRows.filter(row=>row.room_id===room.id).map(row=>{
-          const arrival=new Date(String(row.arrival_date||row.created_at||"").slice(0,10)+"T00:00:00");
-          const departure=new Date(String(row.departure_date||row.arrival_date||"").slice(0,10)+"T00:00:00");
+          const arrival=new Date(String(row.arrival_date||row.created_at||"").slice(0,10)+"T00:00:00Z");
+          const departure=new Date(String(row.departure_date||row.arrival_date||"").slice(0,10)+"T00:00:00Z");
           const start=Math.max(0,Math.floor((arrival.getTime()-weekStart.getTime())/dayMs));
           const end=Math.min(7,Math.max(start+1,Math.ceil((departure.getTime()-weekStart.getTime())/dayMs)));
           if(!Number.isFinite(arrival.getTime())||!Number.isFinite(departure.getTime())||end<=0||start>=7)return null;
@@ -4057,12 +4058,12 @@ const openRoomForm = (preferredPropertyId?:string) => {
         kpi:{
           calls:[["Calls today",String(todayCount),"Saved call records",callsTrendForPages],["Answered by AI","—","Not tracked in call records",[]],["Avg pickup",avgPickup,pickupSamples.length?"From recorded answer timestamps":"Not tracked",[]],["Missed",String(missedCount),"Missed / failed records",[]]],
           guests:[["Guests",String(allGuestRows.length),"Saved profiles",guestsTrendForPages],["VIP",String(pageGuests.filter(guest=>guest.g==="vip").length),"Based on saved guest tags",[]],["Return rate",guestIds.size?String(Math.round(returningGuests/guestIds.size*100))+"%":"—","Derived from linked reservations",[]],["Guest spend","Not tracked","Paid payment totals are not available in this view",[]]],
-          bookings:[["Revenue · 7 days","Not tracked","Paid payment totals are not available in this view",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",occupancyTrendForPages],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
+          bookings:[["Revenue this week","Not tracked","Paid payment totals are not available in this view",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",occupancyTrendForPages],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
         },
         calls:pageCalls,guests:pageGuests,rooms:pageRooms,reservations:allReservationRows.map(row=>({id:String(row.id||""),guest_id:String(row.guest_id||""),confirmation_code:String(row.confirmation_code||""),status:String(row.status||""),arrival_date:String(row.arrival_date||""),departure_date:String(row.departure_date||""),total_amount_minor:Number(row.total_amount_minor||0),currency:String(row.currency||"GHS"),guest_name:String(allGuestRows.find(guest=>guest.id===row.guest_id)?.full_name||"Guest details unavailable"),room_number:String(allRoomRows.find(room=>room.id===row.room_id)?.room_number||"Room not allocated")})),attn:pageAttention,props:pageProperties,days,settings:{id:String(activeReceptionist?.id||""),display_name:String(activeReceptionist?.display_name||""),status:String(activeReceptionist?.status||""),business_display_name:businessDisplayName,line_label:String(numberRows[0]?.label||numberRows[0]?.phone_e164||""),greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en")}
       };
       updateVellaraDesk({ data: pageData });
-      const states:Record<string,[string,string]>={calls:[pageCalls.length?"":"empty","No call records have been saved yet."],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[propertyLoadError?"error":allPropertyRows.length?"":"empty",propertyLoadError?"Property records could not be loaded. Check workspace access and refresh.":"No active hospitality properties have been saved yet."],settings:["",""]};
+      const states:Record<string,[string,string]>={calls:["",""],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[propertyLoadError?"error":allPropertyRows.length?"":"empty",propertyLoadError?"Property records could not be loaded. Check workspace access and refresh.":"No active hospitality properties have been saved yet."],settings:["",""]};
       Object.entries(states).forEach(([key,value])=>vp.setState(key,value[0]||null,value[1]));
     }
     if (!isNativeConcierge) renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || [], todayCallRows);
