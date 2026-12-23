@@ -46,6 +46,7 @@ if (!root) {
   const isNativeConcierge = root.hasAttribute("data-concierge-native");
   const callExperience = mountCallExperience(hero, summary, (callId) => {
     selectedCallId = callId;
+    (window as any).VP?.selectCall?.(callId);
     setActiveTab("calls");
   });
   mountOwnerVoiceAssistant(hero, summary);
@@ -620,7 +621,13 @@ if (!root) {
       }
     }
   `;
-  document.head.append(motionStyles);
+  if (!isNativeConcierge) document.head.append(motionStyles);
+  else {
+    // Preserve the supplied desk card/navigation appearance. Retain styles used by unrelated operational panels.
+    const nativeMotion = motionStyles.textContent.split("/* Shared interaction polish")[0];
+    motionStyles.textContent = nativeMotion;
+    document.head.append(motionStyles);
+  }
   if (!document.documentElement.dataset.vellaraScrollPerf) {
     document.documentElement.dataset.vellaraScrollPerf = "1";
     let scrollEndTimer: number | undefined;
@@ -1331,15 +1338,17 @@ document.head.append(propertyFormThemeStyles);
 
 
   // Stable hooks let the Pro Max design system cover the command center as well as every workspace.
-  hero.classList.add("vellara-desk-hero");
-  summary.classList.add("vellara-desk-summary");
-  stats.classList.add("vellara-desk-stats");
-  main.classList.add("vellara-desk-main");
+  if (!isNativeConcierge) {
+    hero.classList.add("vellara-desk-hero");
+    summary.classList.add("vellara-desk-summary");
+    stats.classList.add("vellara-desk-stats");
+    main.classList.add("vellara-desk-main");
+  }
   needsColumn.classList.add("vellara-desk-column", "vellara-desk-needs");
   liveColumn.classList.add("vellara-desk-column", "vellara-desk-live");
   needsHeading.classList.add("vellara-desk-column-heading");
   liveHeading.classList.add("vellara-desk-column-heading");
-  Array.from(stats.children).forEach((item) => item.classList.add("vellara-desk-stat"));
+  if (!isNativeConcierge) Array.from(stats.children).forEach((item) => item.classList.add("vellara-desk-stat"));
 
   const commandNav = root.querySelector("#tabs") as HTMLElement | null;
   // Delivery review belongs in the always-visible primary rail, not the secondary command tabs.
@@ -1358,7 +1367,7 @@ document.head.append(propertyFormThemeStyles);
     else primaryRail.append(railButton);
   }
   if (commandNav) {
-    commandNav.classList.add("vellara-command-nav");
+    if (!isNativeConcierge) commandNav.classList.add("vellara-command-nav");
     // Front Desk is one destination. Check-in, Check-out and Receipts live inside it.
     Array.from(commandNav.querySelectorAll<HTMLElement>("[data-desk-tab]")).forEach((tab) => {
       if (["checkin", "check-in", "checkout", "check-out", "receipts"].includes(String(tab.dataset.deskTab || "").toLowerCase())) tab.remove();
@@ -1817,7 +1826,7 @@ document.head.append(propertyFormThemeStyles);
     // the desk is shown as a blocking message with an explicit sign-in link.
     if (isNativeConcierge) {
       callExperience.render([], []);
-      updateVellaraDesk({ kpis: {}, occupancy: {}, volume: [], live: [], need: [], records: [], arrivals: [], store: {}, data: { calls: [], guests: [], rooms: [], reservations: [], attn: [], props: [], settings: {}, kpi: { calls: [["Calls today","—","",[]],["Answered by AI","—","",[]],["Avg pickup","—","",[]],["Missed","—","",[]]], guests: [["Guests","—","",[]],["VIP","—","",[]],["Return rate","—","",[]],["Guest spend","—","",[]]], bookings: [["Revenue this week","—","",[]],["Occupancy","—","",[]],["Booked by AI","—","",[]],["Awaiting payment","—","",[]]] } } });
+      updateVellaraDesk({ kpis: {}, occupancy: {}, volume: [], live: [], need: [], records: [], arrivals: [], store: {}, data: { workspaceReady: false, workspaceId: "", paymentStatusAvailable: false, payments: [], roomRows: [], calls: [], guests: [], rooms: [], reservations: [], attn: [], props: [], settings: {}, kpi: { calls: [["Calls today","—","",[]],["Answered by AI","—","",[]],["Avg pickup","—","",[]],["Missed","—","",[]]], guests: [["Guests","—","",[]],["VIP","—","",[]],["Return rate","—","",[]],["Guest spend","—","",[]]], bookings: [["Revenue this week","—","",[]],["Occupancy","—","",[]],["Booked by AI","—","",[]],["Awaiting payment","—","",[]]] } } });
     } else renderConciergeDashboard([], [], [], [], [], []);
     if (!isNativeConcierge) {
       setMetric(0, "—", "live calls");
@@ -1851,7 +1860,7 @@ document.head.append(propertyFormThemeStyles);
     activeOrgId = "";
     if (isNativeConcierge) {
       callExperience.render([], []);
-      updateVellaraDesk({ kpis: {}, occupancy: {}, volume: [], live: [], need: [], records: [], arrivals: [], store: {}, data: { calls: [], guests: [], rooms: [], reservations: [], attn: [], props: [], settings: {}, kpi: { calls: [["Calls today","—","",[]],["Answered by AI","—","",[]],["Avg pickup","—","",[]],["Missed","—","",[]]], guests: [["Guests","—","",[]],["VIP","—","",[]],["Return rate","—","",[]],["Guest spend","—","",[]]], bookings: [["Revenue this week","—","",[]],["Occupancy","—","",[]],["Booked by AI","—","",[]],["Awaiting payment","—","",[]]] } } });
+      updateVellaraDesk({ kpis: {}, occupancy: {}, volume: [], live: [], need: [], records: [], arrivals: [], store: {}, data: { workspaceReady: false, workspaceId: "", paymentStatusAvailable: false, payments: [], roomRows: [], calls: [], guests: [], rooms: [], reservations: [], attn: [], props: [], settings: {}, kpi: { calls: [["Calls today","—","",[]],["Answered by AI","—","",[]],["Avg pickup","—","",[]],["Missed","—","",[]]], guests: [["Guests","—","",[]],["VIP","—","",[]],["Return rate","—","",[]],["Guest spend","—","",[]]], bookings: [["Revenue this week","—","",[]],["Occupancy","—","",[]],["Booked by AI","—","",[]],["Awaiting payment","—","",[]]] } } });
     } else renderConciergeDashboard([], [], [], [], [], []);
     if (!isNativeConcierge) {
       setMetric(0, "—", "live calls");
@@ -3730,7 +3739,11 @@ const openRoomForm = (preferredPropertyId?:string) => {
       const consoleGrid = main.querySelector(".grid") as HTMLElement | null;
       if (consoleHero) consoleHero.hidden = !isCommand;
       if (consoleGrid) consoleGrid.hidden = !isCommand;
-      main.style.display = "grid";
+      main.style.display = "block";
+      const route = tab === "command" ? "console" : tab === "inbox" ? "guests" : tab;
+      if ((location.hash || "").slice(1).split("/")[0] !== route) {
+        try { history.replaceState(null, "", "#" + route); } catch {}
+      }
       const isKnowledge = tab === "knowledge";
       const isWhatsApp = tab === "whatsapp";
       const isSms = tab === "sms";
@@ -3793,7 +3806,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
   if (sidebar) {
     sidebar.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
       const label = button.getAttribute("aria-label") || button.getAttribute("title") || button.dataset.vTooltip || "";
-      if (label) { button.dataset.vTooltip = label; button.removeAttribute("title"); }
+      if (label && !isNativeConcierge) { button.dataset.vTooltip = label; button.removeAttribute("title"); }
     });
   }
 
@@ -3893,7 +3906,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
       db.from("guests").select("id,guest_code,full_name,phone_e164,email,notes,tags,source,last_seen_at,created_at,updated_at").eq("organization_id", orgId).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200),
       db.from("reservations").select("id,guest_id,confirmation_code,status,arrival_date,departure_date,created_at").eq("organization_id", orgId).not("guest_id","is",null).order("created_at", { ascending: false }).limit(250),
       db.from("reservations").select("id,guest_id,room_id,property_id,confirmation_code,status,source,arrival_date,departure_date,adults,children,total_amount_minor,currency,special_requests,created_at,updated_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(500),
-      db.from("calls").select("id,started_at,status").eq("organization_id",orgId).gte("started_at",new Date(new Date().setHours(0,0,0,0)).toISOString()).lt("started_at",new Date(new Date().setHours(24,0,0,0)).toISOString()).order("started_at",{ascending:true}),
+      db.from("calls").select("id,started_at,status").eq("organization_id",orgId).gte("started_at",new Date(new Date().toISOString().slice(0,10)+"T00:00:00Z").toISOString()).lt("started_at",new Date(Date.parse(new Date().toISOString().slice(0,10)+"T00:00:00Z")+86400000).toISOString()).order("started_at",{ascending:true}),
       db.from("receptionist_instances").select("id,display_name,status,greeting,language_code,timezone,configuration").eq("organization_id",orgId).order("created_at",{ascending:true}).limit(1)
     ]);
     for (const result of [calls, bookings, allBookings, numbers, channels, events, rooms, allocationReservations, recentCalls, allCalls, guests, guestReservations, workspaceReservations, todayCalls, receptionistInstances]) {
@@ -3934,14 +3947,14 @@ const openRoomForm = (preferredPropertyId?:string) => {
     let paymentStatusAvailable = false;
     try {
       const [paymentResult, folioResult] = await Promise.all([
-        db.from("payments").select("id,folio_id,status,amount,created_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(500),
-        db.from("folios").select("id,stay_id").eq("organization_id", orgId).limit(500)
+        db.from("payments").select("id,folio_id,method,status,amount,created_at").eq("organization_id", orgId).order("created_at", { ascending: false }).limit(500),
+        db.from("folios").select("id,stay_id,currency").eq("organization_id", orgId).limit(500)
       ]);
       if (paymentResult.error) throw paymentResult.error;
       if (folioResult.error) throw folioResult.error;
-      const stayByFolio = new Map((folioResult.data || []).map((folio: Row) => [String(folio.id), String(folio.stay_id || "")]));
-      allPaymentRows = (paymentResult.data || []).map((payment: Row) => ({ ...payment, stay_id: stayByFolio.get(String(payment.folio_id)) || "" }));
-      paymentStatusAvailable = true;
+      const folioById = new Map<string, Row>((folioResult.data || []).map((folio: Row) => [String(folio.id), folio]));
+      allPaymentRows = (paymentResult.data || []).map((payment: Row) => ({ ...payment, stay_id: folioById.get(String(payment.folio_id))?.stay_id || "", currency: folioById.get(String(payment.folio_id))?.currency || "" }));
+      paymentStatusAvailable = (paymentResult.data || []).length < 500 && (folioResult.data || []).length < 500 && allReservationRows.length < 500;
     } catch (paymentError) {
       console.warn("VELLARA payment status is not available for desk summaries.", paymentError);
     }
@@ -4058,15 +4071,16 @@ const openRoomForm = (preferredPropertyId?:string) => {
         return allRoomRows.length ? Math.round(occupiedOnDay / allRoomRows.length * 100) : 0;
       });
       const pageData: Row = {
+        workspaceReady: true, workspaceId: orgId, paymentStatusAvailable, payments: allPaymentRows, roomRows: allRoomRows,
         kpi:{
           calls:[["Calls today",String(todayCount),"Saved call records",callsTrendForPages],["Answered by AI","—","Not tracked in call records",[]],["Avg pickup",avgPickup,pickupSamples.length?"From recorded answer timestamps":"Not tracked",[]],["Missed",String(missedCount),"Missed / failed records",[]]],
           guests:[["Guests",String(allGuestRows.length),"Saved profiles",guestsTrendForPages],["VIP",String(pageGuests.filter(guest=>guest.g==="vip").length),"Based on saved guest tags",[]],["Return rate",guestIds.size?String(Math.round(returningGuests/guestIds.size*100))+"%":"—","Derived from linked reservations",[]],["Guest spend","Not tracked","Paid payment totals are not available in this view",[]]],
           bookings:[["Revenue this week","Not tracked","Paid payment totals are not available in this view",[]],["Occupancy",allRoomRows.length?String(Math.round(occupiedNow/allRoomRows.length*100))+"%":"—","From room and reservation dates",occupancyTrendForPages],["Booked by AI","—","Booking source is not recorded",[]],["Awaiting payment",String(awaitingPayment),"Reservations marked for payment",[]]]
         },
-        calls:pageCalls,guests:pageGuests,rooms:pageRooms,reservations:allReservationRows.map(row=>({id:String(row.id||""),guest_id:String(row.guest_id||""),confirmation_code:String(row.confirmation_code||""),status:String(row.status||""),arrival_date:String(row.arrival_date||""),departure_date:String(row.departure_date||""),total_amount_minor:Number(row.total_amount_minor||0),currency:String(row.currency||"GHS"),guest_name:String(allGuestRows.find(guest=>guest.id===row.guest_id)?.full_name||"Guest details unavailable"),room_number:String(allRoomRows.find(room=>room.id===row.room_id)?.room_number||"Room not allocated")})),attn:pageAttention,props:pageProperties,days,settings:{id:String(activeReceptionist?.id||""),display_name:String(activeReceptionist?.display_name||""),status:String(activeReceptionist?.status||""),business_display_name:businessDisplayName,line_label:String(numberRows[0]?.label||numberRows[0]?.phone_e164||""),greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en")}
+        calls:pageCalls,guests:pageGuests,rooms:pageRooms,reservations:allReservationRows.map(row=>({...row,id:String(row.id||""),guest_id:String(row.guest_id||""),confirmation_code:String(row.confirmation_code||""),status:String(row.status||""),arrival_date:String(row.arrival_date||""),departure_date:String(row.departure_date||""),total_amount_minor:row.total_amount_minor==null?null:Number(row.total_amount_minor),currency:String(row.currency||"GHS"),guest_name:String(allGuestRows.find(guest=>guest.id===row.guest_id)?.full_name||"Guest details unavailable"),room_number:String(allRoomRows.find(room=>room.id===row.room_id)?.room_number||"Room not allocated")})),attn:pageAttention,props:pageProperties,days,settings:{id:String(activeReceptionist?.id||""),display_name:String(activeReceptionist?.display_name||""),status:String(activeReceptionist?.status||""),business_display_name:businessDisplayName,line_label:String(numberRows[0]?.label||numberRows[0]?.phone_e164||""),greeting:String(activeReceptionist?.greeting||""),language_code:String(activeReceptionist?.language_code||"en")}
       };
       updateVellaraDesk({ data: pageData });
-      const states:Record<string,[string,string]>={calls:["",""],guests:[pageGuests.length?"":"empty","No guest profiles have been saved yet."],bookings:[allReservationRows.length?"":"empty","No reservations have been saved yet."],properties:[propertyLoadError?"error":allPropertyRows.length?"":"empty",propertyLoadError?"Property records could not be loaded. Check workspace access and refresh.":"No active hospitality properties have been saved yet."],settings:["",""]};
+      const states:Record<string,[string,string]>={calls:["",""],guests:["",""],bookings:["",""],properties:[propertyLoadError?"error":allPropertyRows.length?"":"empty",propertyLoadError?"Property records could not be loaded. Check workspace access and refresh.":"No active hospitality properties have been saved yet."],settings:["",""]};
       Object.entries(states).forEach(([key,value])=>vp.setState(key,value[0]||null,value[1]));
     }
     if (!isNativeConcierge) renderConciergeDashboard(callRows, bookings.data || [], allCalls.data || [], humanEvents, rooms.data || [], workspaceReservations.data || [], todayCallRows);
@@ -4098,7 +4112,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
     live.push(backgroundCard(backgroundEvents));
     
     mount(needs, live);
-    const todayKey = new Date().toISOString().slice(0, 10);
+    const todayKey = new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Accra"});
     const pickupValues = allCallRows
       .filter(row => row.started_at && row.answered_at)
       .map(row => (Date.parse(row.answered_at) - Date.parse(row.started_at)) / 1000)
@@ -4113,9 +4127,9 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const occupiedCount = allRoomRows.filter(room =>
       String(room.status || "").toLowerCase() === "occupied" || occupiedRoomIds.has(String(room.id))
     ).length;
-    const todayArrivals = allReservationRows.filter(row => String(row.arrival_date || "") === todayKey);
+    const todayArrivals = allReservationRows.filter(row => String(row.arrival_date || "") === todayKey && !["canceled","cancelled","no_show","checked_out","rejected","inquiry"].includes(String(row.status||"").toLowerCase()));
     const hourVolume = Array.from({ length: 24 }, (_, index) =>
-      todayCallRows.filter(row => row.started_at && new Date(row.started_at).getHours() === index).length
+      todayCallRows.filter(row => row.started_at && new Date(row.started_at).getUTCHours() === index).length
     );
     const recentDays = Array.from({ length: 7 }, (_, index) => {
       const day = new Date();
@@ -4147,8 +4161,9 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const arrivalRows = todayArrivals.map(row => {
       const status = String(row.status || "").toLowerCase();
       const linkedPayments = allPaymentRows.filter(payment => String(payment.stay_id || "") === String(row.id || ""));
-      const paymentNeedsCheck = linkedPayments.some(payment => ["pending", "processing", "initiated", "awaiting_payment", "failed", "cancelled", "canceled"].includes(String(payment.status || "").toLowerCase()));
-      const hasPaidPayment = linkedPayments.some(payment => ["paid", "success", "succeeded", "completed"].includes(String(payment.status || "").toLowerCase()));
+      const paidMinor=linkedPayments.filter(payment=>String(payment.status||"").toLowerCase()==="paid").reduce((n,p)=>n+Math.round(Number(p.amount||0)*100),0);
+      const paymentNeedsCheck = paymentStatusAvailable && row.total_amount_minor!=null && Number(row.total_amount_minor)>paidMinor;
+      const hasPaidPayment = linkedPayments.some(payment => String(payment.status || "").toLowerCase()==="paid");
       const tag = status === "checked_in" || status === "in_house" ? "In house"
         : paymentNeedsCheck || /payment/.test(status) ? "Check payment"
         : status === "confirmed" ? (hasPaidPayment ? "Arriving" : "Confirmed")
@@ -4220,11 +4235,13 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const reservation = allReservationRows.find(row => String(row.id) === id);
     if (reservation) { selectedReservationId = id; (window as any).VP?.selectReservation?.(id); setActiveTab("bookings"); return; }
     const call = allCallRows.find(row => String(row.id) === id);
-    if (call) { selectedCallId = id; setActiveTab("calls"); return; }
+    if (call) { selectedCallId = id; (window as any).VP?.selectCall?.(id); setActiveTab("calls"); return; }
     const guest = allGuestRows.find(row => String(row.id) === id);
-    if (guest) { selectedGuestId = id; setActiveTab("inbox"); return; }
+    if (guest) { selectedGuestId = id; (window as any).VP?.selectGuest?.(id); setActiveTab("inbox"); return; }
     setActiveTab("calls");
   });
+
+  (window as any).__vellaraRefreshDesk = async () => { if (activeOrgId) await refreshDesk(); };
 
   // The original Concierge theme control owns theme persistence; do not attach a second toggle.
   void boot();

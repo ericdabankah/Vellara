@@ -356,7 +356,7 @@ main{min-width:0}
 </main></div>
 <script>
 const $=i=>document.getElementById(i),fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'),ini=n=>n.split(/[ .]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('');
-$('date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+$('date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Africa/Accra'}).toUpperCase();
 const setTheme=(v,keep)=>{document.documentElement.dataset.theme=v;if(keep)try{localStorage.setItem('vl-theme',v)}catch(e){}};
 $('th').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true);
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',e=>{if(!localStorage.getItem('vl-theme'))setTheme(e.matches?'light':'dark')})}catch(e){}

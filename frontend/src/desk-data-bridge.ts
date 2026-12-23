@@ -91,8 +91,8 @@ const drawVolume = (values?: number[]) => {
   chart.replaceChildren();
   const series = values || [];
   const total = series.reduce((sum, value) => sum + value, 0);
-  setText("cvn", total ? total + " calls" : "");
-  if (!series.length || !total) { chart.append(element("small", "No calls today")); return; }
+  setText("cvn", series.length ? total + " calls" : "");
+  if (!series.length) { chart.append(element("small", "Call volume unavailable")); return; }
   const w = Math.max(220, chart.clientWidth || 700), h = 230;
   const max = Math.max(1, ...series) * 1.15;
   const padded = 18, floor = h - 29;
@@ -108,6 +108,10 @@ const drawVolume = (values?: number[]) => {
   const gradient = svgEl("linearGradient", { id: "desk-volume-fill", x1: "0", y1: "0", x2: "0", y2: "1" });
   gradient.append(svgEl("stop", { offset: "0%", "stop-color": "var(--gold)", "stop-opacity": 0.26 }), svgEl("stop", { offset: "100%", "stop-color": "var(--gold)", "stop-opacity": 0.02 }));
   defs.append(gradient); svg.append(defs);
+  for (const fraction of [0, 0.33, 0.66, 1]) {
+    const gridY = floor - fraction * (h - 55);
+    svg.append(svgEl("line", { x1: padded, x2: w - padded, y1: gridY, y2: gridY, stroke: "var(--line)", "stroke-width": 1, "stroke-dasharray": "3 6" }));
+  }
   svg.append(svgEl("path", { d: `${d} L${x(series.length - 1)} ${floor} L${padded} ${floor}Z`, fill: "url(#desk-volume-fill)" }));
   const line = svgEl("path", { d, fill: "none", stroke: "var(--gold)", "stroke-width": 2.5, "stroke-linecap": "round" });
   line.style.filter = "drop-shadow(0 0 5px var(--gold))";
@@ -127,6 +131,8 @@ const drawVolume = (values?: number[]) => {
     }
   });
   chart.append(svg);
+  if (!total) chart.setAttribute("aria-label", "No calls today");
+  else chart.removeAttribute("aria-label");
 };
 const update = (payload: DeskUpdate = {}) => {
   if (payload.data && window.VP?.setData) window.VP.setData(payload.data);
