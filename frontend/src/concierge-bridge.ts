@@ -68,6 +68,25 @@ settingsButton.classList.add("vellara-settings-nav");
 settingsButton.dataset.deskTab = "settings";
 mountDeskNavigation(nav);
 
+const syncDeskChrome = () => {
+  nav.querySelectorAll<HTMLButtonElement>("button[title],button[aria-label]").forEach((button) => {
+    const label = (button.title || button.getAttribute("aria-label") || button.textContent || "").trim();
+    if (label) button.dataset.vTooltip = label;
+  });
+  const active = nav.querySelector<HTMLButtonElement>("button[data-desk-tab].on")?.dataset.deskTab || "command";
+  const workspaceHeading = main.querySelector<HTMLElement>(".top h2");
+  if (workspaceHeading) workspaceHeading.hidden = active !== "command";
+  document.body.dataset.activeDeskTab = active;
+};
+syncDeskChrome();
+nav.addEventListener("click", () => requestAnimationFrame(syncDeskChrome));
+new MutationObserver(syncDeskChrome).observe(nav, {
+  subtree: true,
+  childList: true,
+  attributes: true,
+  attributeFilter: ["class", "title", "aria-label"],
+});
+
 const conciergeStyle = document.createElement("style");
 conciergeStyle.textContent = fragmentMode ? `
   #owner-desk .app{display:block!important;grid-template-columns:minmax(0,1fr)!important;min-height:0!important;width:100%!important}
@@ -86,6 +105,8 @@ conciergeStyle.textContent = fragmentMode ? `
   @media(max-width:720px){#owner-desk #vp-root.vp{padding:18px 0 24px}#owner-desk #vp-root .vp-k{grid-template-columns:repeat(2,minmax(0,1fr))}#owner-desk #vp-root .vp-ms,#owner-desk #vp-root .vp-bl,#owner-desk #vp-root .vp-sl{grid-template-columns:1fr}}
 ` : `
   #owner-desk main{min-width:0;box-sizing:border-box}
+  #owner-desk .rail{border-right:0!important;box-shadow:none!important}
+  #owner-desk .top h2[hidden]{display:none!important}
   #owner-desk .hero[hidden],#owner-desk .grid[hidden],#owner-desk .vellara-workspace[hidden],#owner-desk .vp[hidden],#owner-desk #pg-dk[hidden],#owner-desk #pg-vp[hidden]{display:none!important}
   #owner-desk #vp-root.vp{min-width:0;width:100%;box-sizing:border-box}
   @media(max-width:720px){body:not([data-nav="dock"]) #owner-desk .rail{display:flex;position:fixed;z-index:60;inset:auto 12px 12px;height:62px;width:auto;flex-direction:row;justify-content:flex-start;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:18px;background:var(--s0);overflow-x:auto;overflow-y:hidden}body:not([data-nav="dock"]) #owner-desk .rail .logo{display:none}body:not([data-nav="dock"]) #owner-desk .rail button{flex:0 0 40px;width:40px}body:not([data-nav="dock"]) #owner-desk main{padding-bottom:96px}}
