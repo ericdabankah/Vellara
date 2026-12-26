@@ -4130,8 +4130,14 @@ const openRoomForm = (preferredPropertyId?:string) => {
       ? (pickupValues.reduce((sum, value) => sum + value, 0) / pickupValues.length).toFixed(1) + "s"
       : "—";
     const occupiedRoomIds = new Set(allReservationRows
-      .filter(row => row.room_id && ["confirmed", "checked_in", "in_house", "occupied"].includes(String(row.status || "").toLowerCase()) &&
-        String(row.arrival_date || "") <= todayKey && (!row.departure_date || String(row.departure_date) > todayKey))
+      .filter(row => {
+        const status = String(row.status || "").toLowerCase();
+        return row.room_id && (
+          ["checked_in", "in_house", "occupied"].includes(status) ||
+          (status === "confirmed" && String(row.arrival_date || "") <= todayKey &&
+            (!row.departure_date || String(row.departure_date) > todayKey))
+        );
+      })
       .map(row => String(row.room_id)));
     const occupiedCount = allRoomRows.filter(room =>
       String(room.status || "").toLowerCase() === "occupied" || occupiedRoomIds.has(String(room.id))
@@ -4139,9 +4145,9 @@ const openRoomForm = (preferredPropertyId?:string) => {
     const todayArrivals = allReservationRows.filter(row => String(row.arrival_date || "") === todayKey && !["canceled","cancelled","no_show","checked_out","rejected","inquiry"].includes(String(row.status||"").toLowerCase()));
     const inHouseArrivals = allReservationRows.filter(row => {
       const status = String(row.status || "").toLowerCase();
+      // A checked-in stay remains in-house until an actual check-out changes its status.
       return ["checked_in","in_house","occupied"].includes(status) &&
-        String(row.arrival_date || "") <= todayKey &&
-        (!row.departure_date || String(row.departure_date) > todayKey);
+        String(row.arrival_date || "") <= todayKey;
     });
     const inHouseIds = new Set(inHouseArrivals.map(row => String(row.id || "")));
     const arrivalDisplayRows = [...inHouseArrivals, ...todayArrivals.filter(row => !inHouseIds.has(String(row.id || "")))].slice(0, 4);
@@ -4196,10 +4202,15 @@ const openRoomForm = (preferredPropertyId?:string) => {
         : "Today";
       const roomLabel = String(room?.room_type || room?.room_number || "Room not allocated");
       const request = String(row.special_requests || "").trim();
+      const departureDate = String(row.departure_date || "");
+      const overdueCheckout = isInHouse && departureDate && departureDate <= todayKey;
+      const overdueLabel = overdueCheckout
+        ? "Checkout overdue since " + new Date(departureDate + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+        : "";
       return {
         id: String(row.id || ""), tag, time: isInHouse ? "Since " + arrivalLabel : "Today",
         name: String(guest?.full_name || row.confirmation_code || "Guest arrival"),
-        detail: request ? roomLabel + " · " + request : roomLabel
+        detail: [roomLabel, request, overdueLabel].filter(Boolean).join(" · ")
       };
     });
     updateVellaraDesk({
