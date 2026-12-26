@@ -26,6 +26,15 @@ const kpiGrid=arr=>`<div class="vp-kv">${arr.map(([v,l])=>`<div><b>${E(v)}</b><s
 const css=`
 #owner-desk .approved-page .vp-h p{display:block!important}
 #owner-desk #vp-pg-calls.approved-page .vp-h p{display:none!important}
+#owner-desk #vp-pg-guests.approved-page .vp-h p,
+#owner-desk #vp-pg-bookings.approved-page .vp-h p{display:none!important}
+#owner-desk .approved-page .vp-week-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:-2px 0 12px}
+#owner-desk .approved-page .vp-week-controls strong{color:var(--mut);font-size:12px;font-weight:650;min-width:120px;text-align:center}
+#owner-desk .approved-page .vp-week-controls button{min-width:36px;min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--s0);color:var(--tx);font:600 12px/1 Manrope,system-ui,sans-serif;cursor:pointer}
+#owner-desk .approved-page .vp-week-controls button:hover{border-color:var(--gold);color:var(--gold)}
+#owner-desk .approved-page .vp-bk{position:relative;z-index:4;pointer-events:auto;cursor:pointer}
+#owner-desk .approved-page .vp-bk:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#owner-desk .approved-page .vp-gt .c{pointer-events:none}
 #owner-desk .approved-page .vp-r.approved-row{width:100%;text-align:left;font:inherit;color:var(--tx);background:transparent}
 #owner-desk .approved-page .vp-r.approved-row:hover,#owner-desk .approved-page .vp-r.approved-row.s{background:var(--glow)}
 #owner-desk .approved-page .approved-row>div,#owner-desk .approved-page .approved-row>span{min-width:0}
@@ -52,7 +61,7 @@ const css=`
 `;
 
 export function registerApprovedDeskPages(vp, getData, actions) {
-  const states={calls:{tab:'log',q:'',f:'all',id:''},guests:{tab:'dir',q:'',f:'all',id:''},bookings:{tab:'tl',q:'',f:'all',id:''}};
+  const states={calls:{tab:'log',q:'',f:'all',id:''},guests:{tab:'dir',q:'',f:'all',id:''},bookings:{tab:'tl',q:'',f:'all',id:'',weekStart:dateKey()}};
   const d=()=>getData()||{};
   const R=()=>d().reservations||[];
   const G=()=>d().guests||[];
@@ -130,14 +139,15 @@ export function registerApprovedDeskPages(vp, getData, actions) {
   }
   function renderBookings(el,s){
     const today=dateKey(),res=R(),rs=rooms(),active=res.filter(r=>!closed(r)),payments=paidPayments();
-    const days=Array.from({length:7},(_,i)=>{const day=new Date(today+'T00:00:00Z');day.setUTCDate(day.getUTCDate()+i);return {key:day.toISOString().slice(0,10),label:day.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',timeZone:'UTC'})}});
+    const weekStart=s.weekStart||today;const days=Array.from({length:7},(_,i)=>{const day=new Date(weekStart+'T00:00:00Z');day.setUTCDate(day.getUTCDate()+i);return {key:day.toISOString().slice(0,10),label:day.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',timeZone:'UTC'})}});
     const header=sub=>head('Revenue','Bookings',sub,seg(opts.bookings,s.tab,'data-sub'));
+    const weekControls=`<div class="vp-week-controls"><button type="button" data-week-step="-7" aria-label="Previous seven days" title="Previous seven days">‹</button><strong>${E(dateLabel(weekStart))} – ${E(dateLabel(days[6].key))}</strong><button type="button" data-week-step="7" aria-label="Next seven days" title="Next seven days">›</button><button type="button" data-week-today title="Return to today">Today</button></div>`;
     const unpaid=active.filter(r=>due(r)>0);
     const occ=rs.filter(r=>String(r.status).toLowerCase()==='occupied').length;
     if(s.tab==='tl'){
-      const grid=`<div class="vp-gt"><span></span>${days.map((d,i)=>`<span class="d ${i?'':'t'}">${d.label}</span>`).join('')}${rs.map((r,i)=>`<span class="rn" style="grid-row:${i+2}">${E(r.room_number||r.room_type||'Room')}</span>`+days.map((_,k)=>`<span class="c ${k?'t0':'t'}" style="grid-row:${i+2};grid-column:${k+2}"></span>`).join('')+active.filter(b=>b.room_id===r.id).map(b=>{const a=daysBetween(today,b.arrival_date),z=daysBetween(today,b.departure_date);if(!Number.isFinite(a)||!Number.isFinite(z)||z<=a||z<=0||a>=7)return '';const from=Math.max(0,a),to=Math.min(7,z),name=b.guest_name||b.confirmation_code||'Reservation';return `<button type="button" class="vp-bk ${b.source==='walk_in'?'ai':''} ${b.status==='pending'||due(b)>0?'p':''}" title="${E(name)}" data-booking="${E(b.id)}" style="grid-row:${i+2};grid-column:${from+2}/${to+2}">${E(name)}</button>`}).join('')).join('')}</div>`;
+      const grid=`<div class="vp-gt"><span></span>${days.map((d,i)=>`<span class="d ${i?'':'t'}">${d.label}</span>`).join('')}${rs.map((r,i)=>`<span class="rn" style="grid-row:${i+2}">${E(r.room_number||r.room_type||'Room')}</span>`+days.map((_,k)=>`<span class="c ${k?'t0':'t'}" style="grid-row:${i+2};grid-column:${k+2}"></span>`).join('')+active.filter(b=>b.room_id===r.id).map(b=>{const a=daysBetween(weekStart,b.arrival_date),z=daysBetween(weekStart,b.departure_date);if(!Number.isFinite(a)||!Number.isFinite(z)||z<=a||z<=0||a>=7)return '';const from=Math.max(0,a),to=Math.min(7,z),name=b.guest_name||b.confirmation_code||'Reservation';return `<button type="button" class="vp-bk ${b.source==='walk_in'?'ai':''} ${b.status==='pending'||due(b)>0?'p':''}" title="Open reservation: ${E(name)}" aria-label="Open reservation details for ${E(name)}" data-booking="${E(b.id)}" style="grid-row:${i+2};grid-column:${from+2}/${to+2}">${E(name)}</button>`}).join('')).join('')}</div>`;
       const attention=active.filter(r=>r.status==='pending'||due(r)>0||r.arrival_date===today);
-      el.innerHTML=header('Seven days by room, and what needs attention')+kp([['Revenue today',totalMoney(payments.filter(p=>String(p.created_at||'').slice(0,10)===today).reduce((n,p)=>n+payAmount(p),0)),'Paid payments'],['Occupied rooms',ready()?occ+' of '+rs.length:'—','Right now'],['Arrivals today',count(res.filter(r=>r.arrival_date===today&&['confirmed','pending'].includes(r.status)).length),'Confirmed or pending'],['Unpaid balances',payReady()?unpaid.length:'—',totalMoney(unpaid.reduce((n,r)=>n+due(r),0))]])+`<div class="vp-bl">${panel(grid+(rs.length?'':empty('No room records.'))+'<div class="vp-lg"><span><i></i>Reservation</span><span><i class="ai"></i>Walk-in</span><span><i class="p"></i>Pending or unpaid</span></div>')}${panel('<h3 class="serif">Needs attention</h3>'+(attention.map(r=>`<button class="vp-r approved-row" type="button" style="grid-template-columns:1fr" data-booking="${E(r.id)}"><div><b>${E(r.guest_name)} · ${E(r.room_number)}</b><small>${r.status==='pending'?'Pending, not yet confirmed':due(r)>0?'Balance due '+E(money(due(r),r.currency)):'Arrives today'}</small></div></button>`).join('')||empty('Nothing needs attention.')))}</div>`;
+      el.innerHTML=header('')+weekControls+kp([['Revenue today',totalMoney(payments.filter(p=>String(p.created_at||'').slice(0,10)===today).reduce((n,p)=>n+payAmount(p),0)),'Paid payments'],['Occupied rooms',ready()?occ+' of '+rs.length:'—','Right now'],['Arrivals today',count(res.filter(r=>r.arrival_date===today&&['confirmed','pending'].includes(r.status)).length),'Confirmed or pending'],['Unpaid balances',payReady()?unpaid.length:'—',totalMoney(unpaid.reduce((n,r)=>n+due(r),0))]])+`<div class="vp-bl">${panel(grid+(rs.length?'':empty('No room records.'))+'<div class="vp-lg"><span><i></i>Reservation</span><span><i class="ai"></i>Walk-in</span><span><i class="p"></i>Pending or unpaid</span></div>')}${panel('<h3 class="serif">Needs attention</h3>'+(attention.map(r=>`<button class="vp-r approved-row" type="button" style="grid-template-columns:1fr" data-booking="${E(r.id)}"><div><b>${E(r.guest_name)} · ${E(r.room_number)}</b><small>${r.status==='pending'?'Pending, not yet confirmed':due(r)>0?'Balance due '+E(money(due(r),r.currency)):'Arrives today'}</small></div></button>`).join('')||empty('Nothing needs attention.')))}</div>`;
     }else if(s.tab==='wi'){
       // Mount the existing production booking form, without replacing entered data during realtime updates.
       if(el.querySelector('[data-inline-walkin]')?.dataset.workspace===String(d().workspaceId||'')&&ready())return;
@@ -167,6 +177,8 @@ export function registerApprovedDeskPages(vp, getData, actions) {
       el.onclick=async e=>{
         const b=e.target.closest('button');if(!b)return;
         const a=b.dataset;
+        if(a.weekStep){const next=new Date((s.weekStart||dateKey())+'T00:00:00Z');next.setUTCDate(next.getUTCDate()+Number(a.weekStep));s.weekStart=next.toISOString().slice(0,10);pages[key](el,s);return}
+        if('weekToday' in a){s.weekStart=dateKey();pages[key](el,s);return}
         if(a.sub){e.stopPropagation();setTab(key,a.sub);pages[key](el,s);return}
         if(a.filter){e.stopPropagation();s.f=a.filter;pages[key](el,s);return}
         if(a.row){e.stopPropagation();s.id=a.row;pages[key](el,s);return}
