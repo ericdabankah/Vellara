@@ -255,7 +255,7 @@ The inspected owner membership records showed an owner membership for the connec
 
 The property under VELLARA Developer Workspace is named **VELLARA TEST ONLY - PAYMENT QA**. Its description explicitly says it is an internal test property, not a real hotel, and must not be published or accept guest bookings. It is marked unavailable and has internal test/temporary QA room fixtures. It must not be repurposed as guest-facing inventory.
 
-A separate, dedicated test hotel is still required. A possible name, **Amanson Box Rooms**, was raised but has NOT been confirmed by the owner. Do not create it or assume that name until the owner confirms the name and intended test setup.
+A separate, dedicated test hotel is still required. The owner confirmed **Amanson Box Rooms** as the dedicated internal test hotel on 2026-12-26. Its isolated organization tenant has been created (see the setup record below). It is explicitly labelled internal test only and must not be published or accept guest bookings.
 
 ### Edge Function observations
 
@@ -313,10 +313,10 @@ The repository `ericdabankah/Vellara` was located and is accessible with push pe
 
 ### Immediate next action
 
-1. Obtain the owner's confirmation of the dedicated test hotel's name and intended test setup. The proposed name **Amanson Box Rooms** is unconfirmed.
-2. Plan the minimum isolated test-hotel setup using existing schema and permissions. Do not create or modify anything until the intended test identity and setup are clear.
-3. Create only the approved test fixtures after confirmation, keeping them clearly labelled and unavailable to the public.
-4. Run and record safe Phase Zero smoke tests, including tenant isolation and owner access. Do not claim tests passed without evidence.
+1. Owner confirmed the test hotel name **Amanson Box Rooms**.
+2. Created a dedicated organization tenant, hotel business profile, owner membership for the connected account, and enabled the existing hospitality module. No schema changes or migrations were needed.
+3. Still required: create a clearly labelled internal-only property and test room fixtures, with all guest-facing availability disabled. This is held until the minimum property/test inventory details are agreed.
+4. Run and record safe Phase Zero smoke tests, including owner access through the authenticated application and tenant isolation. Do not claim tests passed without evidence.
 5. Present the Phase Zero results and request explicit approval to begin Phase 1.
 
 ### Known blockers
@@ -338,7 +338,9 @@ The repository `ericdabankah/Vellara` was located and is accessible with push pe
 | 2026-12-26 | Complete one phase, test it, report evidence, and wait for owner approval before the next phase. | Non-negotiable |
 | 2026-12-26 | Supabase project `iztktfglrvdpnwtvefdw` confirmed as VELLARA. | Audit finding |
 | 2026-12-26 | Existing VELLARA payment QA property must remain internal and unavailable to guest bookings. | Safety constraint |
-| 2026-12-26 | Proposed test hotel name “Amanson Box Rooms” requires owner confirmation. | Pending |
+| 2026-12-26 | Owner confirmed “Amanson Box Rooms” as the dedicated internal test hotel. | Confirmed |
+| 2026-12-26 | Created isolated organization `32c43bc7-7fa2-4715-9072-ae93976cadcc`, hotel business profile, active owner membership for the connected account, and enabled `hospitality` module. | Verified by read-back query |
+| 2026-12-26 | Test tenant description explicitly marks it internal-only and prohibits publication or guest bookings. No property, rooms, reservations, payments, or receptionist instance created yet. | Safety boundary |
 
 ## 9. Session handoff template
 
@@ -402,3 +404,21 @@ The GitHub repository was re-inspected after this handoff was created.
 ### Updated Phase Zero assessment
 
 The source tree and frontend stack are now verified at repository level. Phase Zero remains **OPEN / NOT PASSED** because a dedicated test hotel has not been confirmed/created and the baseline owner-access and tenant-isolation smoke tests have not been executed. Live channel and provider tests also remain outstanding.
+
+
+## 11. Phase Zero test-hotel tenant setup (2026-12-26)
+
+Owner confirmed the name **Amanson Box Rooms**. The following records were created in the existing VELLARA Supabase project using existing tables; no migration, schema change, deployment, or provider configuration was performed:
+
+- Organization: `Amanson Box Rooms`
+- Organization ID: `32c43bc7-7fa2-4715-9072-ae93976cadcc`
+- Organization status: `active`
+- Business profile: `hotel`, display name `Amanson Box Rooms`
+- Description: `INTERNAL TEST HOTEL ONLY. Not a real hotel. Do not publish or accept guest bookings.`
+- Country / timezone / currency: `GH` / `Africa/Accra` / `GHS`
+- Owner membership: active `owner` role for the connected user account
+- Organization module: `hospitality`, enabled
+
+A read-back query confirmed the organization, profile, owner membership, and hospitality module all exist and are linked to the same organization ID.
+
+**Not yet created:** property record, room type, room fixtures, receptionist instance, knowledge entries, guest records, reservations, or payment records. These require a deliberately internal-only inventory setup and safe test details. No guest-facing availability is enabled. This tenant creation alone does not prove authenticated UI owner access or cross-tenant RLS isolation; those tests remain outstanding.
