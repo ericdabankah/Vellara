@@ -307,21 +307,21 @@ The repository `ericdabankah/Vellara` was located and is accessible with push pe
 ## 7. Current checkpoint and next action
 
 **Current phase:** Phase 0 — Audit, environment confirmation, and safe test-hotel setup.  
-**Audit portion:** Completed (read-only).  
-**Phase 0 overall:** OPEN / NOT PASSED.  
+**Audit portion:** Completed. Dedicated internal test inventory created and verified by database read-back.  
+**Phase 0 overall:** OPEN / NOT PASSED. Authenticated UI access and tenant-isolation tests are still outstanding.  
 **Phase 1:** NOT STARTED and NOT AUTHORIZED.
 
 ### Immediate next action
 
 1. Owner selected **Aurelia Grand Hotel** as the final test-hotel name, replacing the initially confirmed Amanson Box Rooms.
 2. Created a dedicated organization tenant, hotel business profile, owner membership for the connected account, and enabled the existing hospitality module. The tenant and profile were renamed in place. No schema changes or migrations were needed.
-3. Still required: create a clearly labelled internal-only property and test room fixtures, with all guest-facing availability disabled. This is held until the minimum property/test inventory details are agreed.
-4. Run and record safe Phase Zero smoke tests, including owner access through the authenticated application and tenant isolation. Do not claim tests passed without evidence.
-5. Present the Phase Zero results and request explicit approval to begin Phase 1.
+3. Completed: created the internal-only property and one room type/room fixture for Aurelia Grand Hotel. Database read-back verified the owner membership and all test-only inventory flags.
+4. Still required: verify owner access through the authenticated application and execute tenant-isolation smoke tests. Do not claim these tests passed based on service-role SQL read-back.
+5. Present the Phase Zero results and request explicit approval to begin Phase 1 only after the remaining tests and audit blockers are addressed.
 
 ### Known blockers
 
-- Test-hotel property and room fixture setup, authenticated owner access, and tenant-isolation smoke tests remain outstanding.
+- Authenticated owner access through the application and tenant-isolation smoke tests remain outstanding.
 - Live provider/channel configuration and end-to-end tests remain unverified.
 - The active development branch and open PR require reconciliation with the intended next implementation target before any code changes.
 
@@ -341,6 +341,7 @@ The repository `ericdabankah/Vellara` was located and is accessible with push pe
 | 2026-12-26 | Owner initially confirmed “Amanson Box Rooms”, then selected “Aurelia Grand Hotel” as the replacement test-hotel name. | Renamed in place |
 | 2026-12-26 | Created isolated organization `32c43bc7-7fa2-4715-9072-ae93976cadcc`, hotel business profile, active owner membership for the connected account, and enabled `hospitality` module. | Verified by read-back query |
 | 2026-12-26 | Renamed the test tenant and business profile from “Amanson Box Rooms” to “Aurelia Grand Hotel” without changing its organization ID or membership. | Verified by read-back query |
+| 2026-12-26 | Created internal-only QA property, Standard QA Room type, and QA-001 room under Aurelia Grand Hotel. Property availability is false, room is out of service, and all inventory is marked not for guest booking. | Verified by database read-back; authenticated UI/RLS tests still pending |
 | 2026-12-26 | Test tenant description explicitly marks it internal-only and prohibits publication or guest bookings. No property, rooms, reservations, payments, or receptionist instance created yet. | Safety boundary |
 
 ## 9. Session handoff template
@@ -428,3 +429,26 @@ A read-back query confirmed the organization, profile, owner membership, and hos
 ## 12. Test-hotel name update (2026-12-26)
 
 The owner selected **Aurelia Grand Hotel** as the replacement name for the dedicated internal test hotel. The existing organization and business profile were renamed in place from `Amanson Box Rooms` to `Aurelia Grand Hotel`; the organization ID remains `32c43bc7-7fa2-4715-9072-ae93976cadcc`. The business profile description now states that this is a fictional internal test property and must not be published or accept guest bookings. No new organization was created, no schema or migrations were changed, and no property, rooms, reservations, or payments were added.
+
+
+## 13. Internal QA property and inventory created (2026-12-26)
+
+The owner approved the proposed test-only defaults. The following inventory fixtures were created under Aurelia Grand Hotel in the existing Supabase project:
+
+- Property: `Aurelia Grand Hotel QA Property`
+- Property ID: `a901e335-820d-43d6-af46-46274ba78fff`
+- Vertical / type: `hospitality` / `hotel`
+- Property status: `active` (required by the existing hospitality inventory constraint)
+- Guest-facing availability: `false`
+- Property markers: `INTERNAL_TEST_ONLY`, `NOT_FOR_GUEST_BOOKING`
+- Description explicitly states it is a fictional internal QA fixture with no real address and must not be published, advertised, or accept guest bookings.
+- Room type: `Standard QA Room`, ID `464fe527-03f6-4ce4-af35-b951b151b8d0`, active because the existing database constraint requires a room to reference an active room type.
+- Room type default nightly rate: 0 minor units (GHS 0.00 test fixture only).
+- Room: `QA-001`, ID `93a3fc93-2eec-40c7-8612-dc79fc1f30fc`.
+- Room status: `out_of_service`; nightly rate 0 minor units; notes explicitly say it is not a real room and must never be assigned to a guest.
+
+The existing database constraint `private.enforce_hospitality_property()` requires a hospitality property to have status `active`, so the property uses status active while its separate `is_available=false` flag keeps it unavailable. The existing `private.enforce_active_room_type()` constraint requires the room type to be active, so the room itself is kept `out_of_service`. No constraint was bypassed or modified.
+
+A follow-up database read-back verified the property, room type, room, and active owner membership all belong to organization `32c43bc7-7fa2-4715-9072-ae93976cadcc`. A separate query returned zero guest-bookable properties under this tenant. These were database-level checks using the connected administrative SQL tool; they do **not** prove that the owner can access the records through the authenticated frontend or that cross-tenant RLS isolation passes. Those tests remain outstanding.
+
+No schema changes, migrations, deployments, provider configuration changes, guest records, reservations, payments, or public listings were created.
