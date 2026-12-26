@@ -14,7 +14,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:99;op
 .serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
 button{font:inherit;cursor:pointer;color:inherit}button:focus-visible{outline:2px solid var(--g2);outline-offset:3px}
 .app{display:grid;grid-template-columns:84px 1fr;min-height:100vh}
-.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 0}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 0;border-right:1px solid var(--line)}
 .logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin-bottom:22px;background:linear-gradient(145deg,#1b1a15,#0a0b09);border:1px solid rgba(214,176,106,.35);box-shadow:0 0 30px -6px rgba(214,176,106,.5)}
 .rail button{width:46px;height:46px;border-radius:15px;border:1px solid transparent;background:none;color:var(--mut);display:grid;place-items:center;transition:.25s}
 .rail button:hover{color:var(--tx);background:var(--s1)}.rail button.on{color:var(--gold);background:var(--s1);border-color:var(--line);box-shadow:0 0 24px -8px var(--gold)}
