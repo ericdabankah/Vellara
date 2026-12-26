@@ -1,0 +1,359 @@
+# VELLARA Project Source of Truth
+
+> **Purpose:** This document is the canonical handoff and execution record for VELLARA. Read it before making project changes or continuing work in a new ChatGPT conversation, coding-agent session, or contributor handoff.
+>
+> **Repository:** https://github.com/ericdabankah/Vellara  
+> **Current branch for this document:** `main`  
+> **Last recorded update:** 2026-12-26  
+> **Project state:** Phase 0 audit completed; Phase 0 setup/acceptance is still open. Phase 1 is NOT authorized.
+
+---
+
+## 1. How every future session must work
+
+1. Start by reading this file from the repository's current working branch.
+2. Read the latest relevant commits, open pull requests, and changed files before editing code. Do not assume this document is newer than the code or vice versa.
+3. Read the specific implementation files related to the task. This document is a handoff and roadmap, not a substitute for inspecting the live code.
+4. Reconcile this file with verified repository, Supabase, Cloudflare, and provider state. If facts conflict, report the conflict and investigate; do not silently guess.
+5. Update this file whenever a phase status, decision, architecture, test result, blocker, or next action changes. Record evidence and commit references where possible.
+6. At the end of each work session, update the **Current checkpoint** and **Decision / change log** before handing off.
+7. Never claim a task, deployment, migration, payment, message, or test succeeded unless the relevant system returned evidence and the result was checked.
+8. A new conversation does not automatically read this file. The person or agent resuming work must explicitly open this file first. Keep this file easy to find and linked from the repository README.
+
+## 2. Product definition
+
+VELLARA is a 24/7 AI hotel receptionist and digital operations workforce. It serves hotel guests across WhatsApp, SMS, and phone; answers hotel questions; checks live availability; manages room holds and reservations; creates payment links; verifies payments; sends confirmations and receipts; handles follow-ups; and hands exceptions to hotel staff.
+
+The hotel owner and staff supervise operations through the VELLARA Owner Desk. Humans primarily handle physical walk-in guests and exceptional or sensitive cases. VELLARA should autonomously complete routine tasks within hotel-approved policies, not merely chat about tasks it cannot perform.
+
+The initial product focus is hotels and hospitality. The broader platform may later support real estate and other business categories, but this roadmap is for the hotel receptionist product.
+
+### Core outcomes
+
+- Guests receive accurate, timely answers and can complete routine booking journeys.
+- The AI can take real actions through controlled server-side tools.
+- Owners can see and manage the hotel's actual operational records.
+- Payments go directly to the hotel through its configured provider. VELLARA must never hold guest funds.
+- Staff can take over conversations and receive clear escalations.
+- The same trusted business logic is reused across chat, SMS, and voice channels.
+
+## 3. Approved technology and architecture constraints
+
+Keep the existing project stack and reuse working infrastructure:
+
+- Frontend: Vite, TypeScript, HTML, CSS, and vanilla JavaScript where already used.
+- Backend/data: Supabase (PostgreSQL, Auth, RLS, Edge Functions).
+- Hosting: Cloudflare Pages.
+- AI: Groq.
+- Payments: Paystack, including supported Mobile Money flows.
+- WhatsApp: Meta WhatsApp Cloud API.
+- SMS: provider adapter; mNotify has been considered as an initial provider, but the design must not hard-code one SMS vendor.
+- Phone: intended MTN SIP trunk, with LiveKit or Pipecat as the possible SIP/media runtime. This is not yet connected or approved as a final implementation choice.
+
+Do not introduce a new frontend framework, replace providers, create a new Supabase project, create a Supabase development branch, or change the production architecture without explicit approval. Do not assume local Supabase CLI or Docker is available.
+
+### Non-negotiable architecture rules
+
+1. **Tool-mediated AI:** The model may act only through explicitly approved server-side tools. It must never access the database directly, generate arbitrary SQL, or invent RPC calls.
+2. **Tenant isolation:** Every hotel can access only its own data. Enforce this on the server and database, not merely in the UI.
+3. **Secret handling:** Provider keys and privileged credentials stay server-side. Never expose them in browser code, logs, prompts, or client responses.
+4. **Source of truth:** Prices, room inventory, availability, booking state, and payment state come from trusted server-side functions/database records, not model memory or user-supplied claims.
+5. **Booking confirmation:** Confirm a booking only after server-side payment verification, unless an explicitly configured hotel policy permits pay-later.
+6. **Payments:** Verify transactions with the payment provider. A screenshot or guest claim is not proof of payment. Funds go directly to the hotel.
+7. **Idempotency:** Webhooks, payment application, message processing, booking creation, and retries must resist duplicate delivery and repeated actions.
+8. **Auditability:** Record important agent actions, payment events, booking changes, handovers, and failures with tenant context and traceable identifiers.
+9. **Human handover:** Escalate uncertainty, complaints or sensitive situations, policy exceptions, provider failures, and requests outside the agent's approved authority.
+10. **No fabricated completion:** The AI must not say a booking, payment, message, refund, cancellation, or staff transfer is complete until the relevant tool confirms it.
+
+## 4. Delivery rules and phase gates
+
+- Work on **one phase at a time**.
+- Do not start the next phase until the current phase's deliverables are implemented, tested against real services or controlled test fixtures as appropriate, evidence is recorded, and the owner explicitly approves the phase gate.
+- A code review, a successful deployment, or a visual demo alone does not prove an end-to-end feature works.
+- Distinguish clearly between **implemented**, **deployed**, **configured**, and **verified end-to-end**.
+- Never modify production data, apply migrations, deploy, or change provider configuration without the required explicit approval.
+- Keep test data clearly labelled and isolated. Never turn internal QA fixtures into public guest inventory.
+- If a test cannot be run because credentials, provider access, a phone number, a webhook, or owner input is missing, mark it **BLOCKED / NOT TESTED**, not passed.
+- Preserve existing working code and UI. Make the smallest safe change that satisfies the approved phase.
+
+---
+
+## 5. Phased roadmap
+
+### Phase 0 — Audit, environment confirmation, and safe test-hotel setup
+
+**Goal:** Establish exactly what exists, what works, what is broken, and a safe environment for real testing before building further.
+
+Deliverables:
+- Confirm the correct Supabase project and account.
+- Inventory existing schema, RLS, migrations, Edge Functions, secrets/configuration presence (never reveal secret values), provider connections, frontend, deployment, and current branches.
+- Identify existing reusable features and gaps.
+- Establish a separate, clearly labelled test hotel with safe tenant isolation and owner access. Do not repurpose an internal QA property as live inventory without explicit approval.
+- Define a repeatable test plan and baseline evidence.
+
+**Acceptance gate:**
+- Project identity and target environment are verified.
+- Existing code and infrastructure are mapped.
+- Test hotel is safely isolated and owner-accessible.
+- Risks and blockers are documented.
+- Baseline smoke tests are run and their results recorded.
+- Owner reviews the report and explicitly approves Phase 1.
+
+### Phase 1 — Hotel knowledge and configuration
+
+**Goal:** Give each hotel owner control over the verified information the receptionist needs.
+
+Deliverables:
+- Editable hotel profile, location, directions, contact details, check-in/check-out rules.
+- Room types, room descriptions, photos, occupancy/capacity, amenities, rates, and availability rules.
+- Hotel policies: deposits, cancellation, refunds, children, pets, visitors, quiet hours, payment options, and other hotel-specific rules.
+- Common questions and approved answers.
+- Staff contacts, escalation routes, operating hours, and handover rules.
+- Tenant-scoped knowledge retrieval and clear owner preview.
+
+**Acceptance gate:** Owner can create, edit, and remove knowledge; the correct hotel retrieves only its own current information; AI answers are grounded in that information and safely says when information is missing.
+
+### Phase 2 — Unified agent loop and approved tools
+
+**Goal:** Build one controlled receptionist brain shared by all channels.
+
+Required server-side tools:
+- Search hotel information and policies.
+- Check live availability and pricing.
+- Create, inspect, extend, and release temporary room holds.
+- Create payment links.
+- Verify payment status with the provider.
+- Confirm a reservation only when policy and verified payment allow it.
+- Find, change, and cancel reservations under hotel policy.
+- Send approved guest communications and receipts.
+- Escalate to staff and record handover.
+- Retrieve conversation context and maintain tenant-scoped session memory.
+
+**Acceptance gate:** Tool calls are authorized, validated, tenant-scoped, logged, idempotent where needed, and tested for failures, retries, malicious instructions, and cross-tenant access. The model cannot bypass tools.
+
+### Phase 3 — WhatsApp guest channel
+
+**Goal:** Deliver the agent through the hotel's approved WhatsApp number.
+
+Deliverables:
+- Meta webhook verification and secure inbound processing.
+- Text, voice notes, and image handling where supported and safely interpreted.
+- Interactive buttons and approved message templates.
+- Conversation continuity, delivery status, retries, and duplicate protection.
+- Staff takeover and return-to-agent controls.
+- Guest booking journey that can hand off to the mini booking website.
+
+**Acceptance gate:** Real inbound and outbound WhatsApp tests pass, including failed delivery, duplicate webhook, unsupported content, template restrictions, staff takeover, and tenant isolation.
+
+### Phase 4 — Mini booking website and payment journey
+
+**Goal:** Let a guest move from a WhatsApp conversation to a secure booking and payment experience.
+
+Deliverables:
+- Secure, expiring or otherwise protected guest link.
+- Hotel-branded mini booking page showing verified room types, rates, capacity, and availability.
+- Date, guest-count, and room filters.
+- Server-side room holds with expiry and safe release of unpaid holds.
+- Paystack card and supported Mobile Money checkout.
+- Server-side payment verification and idempotent booking confirmation.
+- Prevention of double booking and duplicate payment application.
+- Guest confirmation and receipt delivery.
+
+**Acceptance gate:** Complete real test bookings for successful, failed, abandoned, delayed, duplicated, and invalid payment cases. Confirm no booking is marked paid without provider verification and no inventory is double-booked.
+
+### Phase 5 — SMS channel
+
+**Goal:** Provide reliable SMS notifications and supported guest interactions.
+
+Deliverables:
+- Provider-neutral SMS adapter.
+- Booking confirmations, payment/booking updates, reminders, follow-ups, and operational alerts as approved.
+- Delivery receipts, retry/reconciliation, rate limits, and failure handling.
+- Opt-out and consent handling appropriate to the applicable rules.
+- Tenant-specific sender/configuration and audit records.
+
+**Acceptance gate:** Real SMS send, delivery/failure, retry, opt-out, and tenant-isolation tests pass.
+
+### Phase 6 — Owner Desk and staff operations
+
+**Goal:** Give owners and staff a reliable live control center for hotel operations.
+
+Deliverables:
+- Arrivals, departures, reservations, rooms, guests, and occupancy.
+- Payments and reconciliation status.
+- Conversations, AI actions, call records, escalations, and staff handover.
+- Alerts, daily summaries, and operational trends.
+- Staff roles and permissions.
+- Responsive mobile layout and consistent dark/light themes.
+- Real records only. No fake demo data or misleading placeholder statuses.
+
+**Acceptance gate:** Desk actions work against real tenant-scoped backend records; permissions are verified; key workflows are tested on desktop and mobile; payment and booking states match backend truth.
+
+### Phase 7 — Phone receptionist through MTN SIP
+
+**Goal:** Add inbound and approved outbound voice calls using the same agent brain and server tools.
+
+Deliverables:
+- Confirm MTN SIP trunk provisioning, routing, credentials, costs, and requirements.
+- Select and implement the approved SIP/media runtime (LiveKit or Pipecat) after a technical decision.
+- Real-time speech recognition and speech generation.
+- Natural turn-taking, interruptions, latency handling, and recovery from silence/noise.
+- Ghanaian English/accent robustness testing.
+- Staff transfer and fallback routing.
+- Necessary outbound calls only within approved policies.
+- Clear caller disclosure that they are speaking with AI and whether calls are recorded.
+
+**Acceptance gate:** Real calls through the intended MTN route pass end-to-end tests, including interruptions, poor network, misrecognition, transfer, failed transfer, disclosure, and logging.
+
+### Phase 8 — Security hardening, pilot, and launch
+
+**Goal:** Prove the system is safe and reliable for a controlled hotel pilot.
+
+Deliverables:
+- Adversarial tests: prompt injection, fake payment screenshots, false payment claims, malformed inputs, abuse, and cross-tenant attempts.
+- Rate limits, quotas, spending caps, and provider-failure controls.
+- Monitoring, alerting, audit review, backups, and recovery procedures.
+- Data protection, retention, consent, and access review.
+- End-to-end regression suite across all enabled channels.
+- Pilot runbook, staff training, support process, and rollback plan.
+- One-hotel controlled pilot before broader rollout.
+
+**Acceptance gate:** All critical tests pass, no unresolved critical security issues remain, operational owners approve the pilot, and the rollback/recovery plan is usable.
+
+---
+
+## 6. Phase Zero audit record (2026-12-26)
+
+**Audit method:** Read-only inspection of the connected Supabase project, database records, deployed Edge Function inventory/source, and available security/performance advisor output. No database writes, migrations, deployments, or provider configuration changes were made during the audit.
+
+### Supabase project identity
+
+- Project name: `VELLARA`
+- Project ref: `iztktfglrvdpnwtvefdw`
+- Status: `ACTIVE_HEALTHY`
+- Region: EU West (Ireland)
+- PostgreSQL: 17.12
+- Applied migrations: 59
+- Supabase development branches: 0
+- Active Edge Functions: 17
+- Correct connected account was identified as the account associated with the user's project access. Do not expose or store credential values in this document.
+
+### Existing organization data
+
+1. **VELLARA Developer Workspace**
+   - Organization ID: `6c8de980-25c4-4697-acbc-54c5dece0903`
+   - Active; business type `hotel`
+   - At audit time: 1 property, 3 rooms, 2 guests, 6 reservations, 3 payments, 5 conversations, 80 messages, 0 calls, 0 knowledge entries, and 0 SMS outbox records.
+2. **Dark Dev**
+   - Organization ID: `57957190-5fe5-43fc-ac6c-a6a88ce394b0`
+   - Active; business type `company`
+   - No hotel records in the inspected data.
+
+The inspected owner membership records showed an owner membership for the connected user in each organization.
+
+### Existing QA property warning
+
+The property under VELLARA Developer Workspace is named **VELLARA TEST ONLY - PAYMENT QA**. Its description explicitly says it is an internal test property, not a real hotel, and must not be published or accept guest bookings. It is marked unavailable and has internal test/temporary QA room fixtures. It must not be repurposed as guest-facing inventory.
+
+A separate, dedicated test hotel is still required. A possible name, **Amanson Box Rooms**, was raised but has NOT been confirmed by the owner. Do not create it or assume that name until the owner confirms the name and intended test setup.
+
+### Edge Function observations
+
+The following deployed functions were inspected at source/inventory level:
+
+- `receptionist-ai-reply`: Uses Groq and conversation/knowledge context. The inspected implementation did not show a complete model tool-calling execution loop for operational actions.
+- `receptionist-voice`: Supports audio transcription through Groq Whisper and text-to-speech through Groq Orpheus. This is not proof of a live real-time phone receptionist.
+- `engine-whatsapp-webhook`: Contains Meta webhook signature verification and duplicate/retry/reply-intent handling, plus deterministic booking-turn logic. This is not proof that a hotel's live WhatsApp number is configured and working end-to-end.
+- `checkout-payment-start`: Payment-start flow with duplicate protection in the inspected implementation.
+- `checkout-verify`: Checkout/payment verification flow.
+- `paystack-webhook`: Inspected code verifies the Paystack webhook signature, calls Paystack transaction verification, and applies payment through a server-side database function.
+- `engine-sms-reconcile`: SMS delivery recovery/reconciliation infrastructure; live end-to-end SMS was not demonstrated.
+
+Other deployed functions cover guest passes, receipts, catalog/checkout, delivery recovery, knowledge context, and manager review/status. Treat these as existing implementation to validate, not as proof that the full guest journey works.
+
+### Channels and knowledge readiness
+
+- No live phone-number channel configuration was found in the inspected channel data.
+- Calls table count was zero at audit time.
+- No receptionist instance was found for VELLARA Developer Workspace in the inspected query.
+- One receptionist instance existed for Dark Dev, in draft status, with business type company and knowledge not ready.
+- Knowledge entries were empty for both inspected organizations.
+- SMS outbox was empty.
+- Meta WhatsApp webhook code exists, but a configured live hotel WhatsApp number and successful end-to-end test were not established.
+
+### Security and performance advisor observations
+
+- 10 tables had RLS enabled but no policies. These may be intentionally service-only; each table and access path needs review before classifying as a vulnerability.
+- Leaked password protection was disabled at audit time.
+- 50 foreign keys lacked covering indexes.
+- 37 indexes were reported unused.
+- No database health lints were returned by the inspected advisor.
+- These are audit findings, not authorization to change settings or schema.
+
+Reference: https://supabase.com/docs/guides/database/database-linter
+
+### Repository and frontend inspection status
+
+The repository `ericdabankah/Vellara` was located and is accessible with push permission on the connected GitHub account. This handoff file is being added to its `main` branch. The frontend package/build configuration was not independently verified as part of the Phase Zero Supabase audit; inspect the actual repository files before relying on assumptions about scripts or deployment settings.
+
+### Phase Zero limitations
+
+- No end-to-end guest booking, WhatsApp, SMS, phone, or real payment test was executed during the read-only audit.
+- The audit does not prove that deployed functions are correctly configured with production secrets or external provider accounts.
+- No migrations, data mutations, secret changes, deployments, or provider changes were made.
+
+---
+
+## 7. Current checkpoint and next action
+
+**Current phase:** Phase 0 — Audit, environment confirmation, and safe test-hotel setup.  
+**Audit portion:** Completed (read-only).  
+**Phase 0 overall:** OPEN / NOT PASSED.  
+**Phase 1:** NOT STARTED and NOT AUTHORIZED.
+
+### Immediate next action
+
+1. Obtain the owner's confirmation of the dedicated test hotel's name and intended test setup. The proposed name **Amanson Box Rooms** is unconfirmed.
+2. Plan the minimum isolated test-hotel setup using existing schema and permissions. Do not create or modify anything until the intended test identity and setup are clear.
+3. Create only the approved test fixtures after confirmation, keeping them clearly labelled and unavailable to the public.
+4. Run and record safe Phase Zero smoke tests, including tenant isolation and owner access. Do not claim tests passed without evidence.
+5. Present the Phase Zero results and request explicit approval to begin Phase 1.
+
+### Known blockers
+
+- Test hotel name and setup confirmation are pending.
+- Live provider/channel configuration and end-to-end tests remain unverified.
+- Frontend repository configuration still needs direct inspection.
+
+---
+
+## 8. Decision and change log
+
+| Date | Decision / finding | Status |
+|---|---|---|
+| 2026-12-26 | Use this repository document as the canonical VELLARA project handoff and roadmap. | Recorded |
+| 2026-12-26 | Keep the existing Vite, TypeScript, Supabase, Cloudflare Pages, Groq, and Paystack stack; reuse existing working code. | Owner requirement |
+| 2026-12-26 | AI actions must run only through approved server-side tools; enforce tenant isolation and keep secrets server-side. | Non-negotiable |
+| 2026-12-26 | Payment confirmation must be provider-verified; VELLARA does not hold guest funds. | Non-negotiable |
+| 2026-12-26 | Complete one phase, test it, report evidence, and wait for owner approval before the next phase. | Non-negotiable |
+| 2026-12-26 | Supabase project `iztktfglrvdpnwtvefdw` confirmed as VELLARA. | Audit finding |
+| 2026-12-26 | Existing VELLARA payment QA property must remain internal and unavailable to guest bookings. | Safety constraint |
+| 2026-12-26 | Proposed test hotel name “Amanson Box Rooms” requires owner confirmation. | Pending |
+
+## 9. Session handoff template
+
+Append or update this section at the end of each work session:
+
+- **Date:**
+- **Phase:**
+- **Task performed:**
+- **Files / functions / database objects inspected or changed:**
+- **Branch and commit / PR:**
+- **Deployment or migration performed:** (yes/no; include evidence)
+- **Tests run:** (exact commands or test cases)
+- **Results:** (pass/fail/blocked; include evidence)
+- **Risks / unresolved questions:**
+- **Owner decision required:**
+- **Next permitted action:**
+
+Do not erase earlier decision history. Add a new dated entry when a decision changes, explaining what changed and why.
