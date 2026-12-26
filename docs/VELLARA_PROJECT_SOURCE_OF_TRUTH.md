@@ -294,7 +294,7 @@ Reference: https://supabase.com/docs/guides/database/database-linter
 
 ### Repository and frontend inspection status
 
-The repository `ericdabankah/Vellara` was located and is accessible with push permission on the connected GitHub account. This handoff file is being added to its `main` branch. The frontend package/build configuration was not independently verified as part of the Phase Zero Supabase audit; inspect the actual repository files before relying on assumptions about scripts or deployment settings.
+The repository `ericdabankah/Vellara` was located and is accessible with push permission on the connected GitHub account. This handoff file is being added to its `main` branch. The frontend package/build configuration was subsequently inspected on the active development branches (see the follow-up repository audit below). The `main` branch itself currently contains only the project README and `docs/` handoff; application source is maintained on development branches.
 
 ### Phase Zero limitations
 
@@ -323,7 +323,7 @@ The repository `ericdabankah/Vellara` was located and is accessible with push pe
 
 - Test hotel name and setup confirmation are pending.
 - Live provider/channel configuration and end-to-end tests remain unverified.
-- Frontend repository configuration still needs direct inspection.
+- The active development branch and open PR require reconciliation with the intended next implementation target before any code changes.
 
 ---
 
@@ -357,3 +357,48 @@ Append or update this section at the end of each work session:
 - **Next permitted action:**
 
 Do not erase earlier decision history. Add a new dated entry when a decision changes, explaining what changed and why.
+
+
+## 10. Follow-up repository audit (2026-12-26)
+
+The GitHub repository was re-inspected after this handoff was created.
+
+### Branch layout
+
+- The repository default branch is `main`. At this inspection, its root contains `README.md` and `docs/`; the canonical project handoff is on this branch.
+- Application code is present on development branches, including `feat/production-desk-shell-migration` and `feat/reservation-details-light-design-system`.
+- The inspected development branch contains `frontend/`, `supabase/`, and `.github/workflows/`.
+- Do not assume that `main` is the current deployable application branch. Confirm the intended branch and deployment source before any code changes or deployments.
+
+### Frontend configuration verified on `feat/production-desk-shell-migration`
+
+- Frontend package is `frontend/package.json`, not repository-root `package.json`.
+- Vite and TypeScript are used; `@supabase/supabase-js` is the frontend dependency.
+- Scripts include `dev`, `build` (TypeScript check then Vite build), `preview`, and `typecheck`.
+- Frontend README specifies Node.js 22.12 or newer.
+- Supabase browser configuration uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; it explicitly warns never to put service-role or secret keys in Vite variables.
+- Frontend README describes the authenticator at `/` and owner desk at `/desk.html`, with supplied HTML as visual source of truth and no React replacement.
+- The frontend README warns that the desk prototype still contains sample/demo content and that sample values must not be represented as live business data.
+- The Vite configuration exists at `frontend/vite.config.ts`.
+
+### Supabase and CI configuration verified on `feat/production-desk-shell-migration`
+
+- Supabase config is at `supabase/config.toml`.
+- It includes function JWT verification settings for WhatsApp and SMS webhook/worker/owner endpoints. Each endpoint still requires runtime and provider-level validation; config alone does not prove secure end-to-end behavior.
+- GitHub Actions includes frontend CI (Node.js 22.12, install, type-check/build, desk HTML hash) and database migration verification (isolated local Supabase, migration replay, database tests, PostgreSQL lint).
+- CI workflow definitions exist; their existence is not proof that the latest relevant commit passed all checks. Check the exact PR commit's check runs before relying on CI status.
+
+### Open PR 87
+
+- PR: https://github.com/ericdabankah/Vellara/pull/87
+- Title: **Apply Reservation Details Light design system**
+- Head branch: `feat/reservation-details-light-design-system`
+- Base branch: `feat/production-desk-shell-migration`
+- Status at inspection: open, not merged.
+- PR description says frontend CI and database migration verification passed for commit `ecd1e0d`; authenticated desktop/browser acceptance checks remain pending.
+- The PR description says its database migration has not been applied remotely and requests keeping the PR in draft until authenticated desktop acceptance checks pass.
+- Do not merge, apply the migration, or deploy this PR as part of Phase Zero without separate explicit owner approval.
+
+### Updated Phase Zero assessment
+
+The source tree and frontend stack are now verified at repository level. Phase Zero remains **OPEN / NOT PASSED** because a dedicated test hotel has not been confirmed/created and the baseline owner-access and tenant-isolation smoke tests have not been executed. Live channel and provider tests also remain outstanding.
