@@ -255,7 +255,7 @@ The inspected owner membership records showed an owner membership for the connec
 
 The property under VELLARA Developer Workspace is named **VELLARA TEST ONLY - PAYMENT QA**. Its description explicitly says it is an internal test property, not a real hotel, and must not be published or accept guest bookings. It is marked unavailable and has internal test/temporary QA room fixtures. It must not be repurposed as guest-facing inventory.
 
-A separate, dedicated test hotel is still required. The owner confirmed **Amanson Box Rooms** as the dedicated internal test hotel on 2026-12-26. Its isolated organization tenant has been created (see the setup record below). It is explicitly labelled internal test only and must not be published or accept guest bookings.
+A separate, dedicated test hotel is still required. The owner initially confirmed **Amanson Box Rooms**, then selected **Aurelia Grand Hotel** as the replacement name. The existing isolated organization tenant was renamed in place; its organization ID and owner membership remain unchanged. It is explicitly labelled internal test only and must not be published or accept guest bookings.
 
 ### Edge Function observations
 
@@ -313,15 +313,15 @@ The repository `ericdabankah/Vellara` was located and is accessible with push pe
 
 ### Immediate next action
 
-1. Owner confirmed the test hotel name **Amanson Box Rooms**.
-2. Created a dedicated organization tenant, hotel business profile, owner membership for the connected account, and enabled the existing hospitality module. No schema changes or migrations were needed.
+1. Owner selected **Aurelia Grand Hotel** as the final test-hotel name, replacing the initially confirmed Amanson Box Rooms.
+2. Created a dedicated organization tenant, hotel business profile, owner membership for the connected account, and enabled the existing hospitality module. The tenant and profile were renamed in place. No schema changes or migrations were needed.
 3. Still required: create a clearly labelled internal-only property and test room fixtures, with all guest-facing availability disabled. This is held until the minimum property/test inventory details are agreed.
 4. Run and record safe Phase Zero smoke tests, including owner access through the authenticated application and tenant isolation. Do not claim tests passed without evidence.
 5. Present the Phase Zero results and request explicit approval to begin Phase 1.
 
 ### Known blockers
 
-- Test hotel name and setup confirmation are pending.
+- Test-hotel property and room fixture setup, authenticated owner access, and tenant-isolation smoke tests remain outstanding.
 - Live provider/channel configuration and end-to-end tests remain unverified.
 - The active development branch and open PR require reconciliation with the intended next implementation target before any code changes.
 
@@ -338,8 +338,9 @@ The repository `ericdabankah/Vellara` was located and is accessible with push pe
 | 2026-12-26 | Complete one phase, test it, report evidence, and wait for owner approval before the next phase. | Non-negotiable |
 | 2026-12-26 | Supabase project `iztktfglrvdpnwtvefdw` confirmed as VELLARA. | Audit finding |
 | 2026-12-26 | Existing VELLARA payment QA property must remain internal and unavailable to guest bookings. | Safety constraint |
-| 2026-12-26 | Owner confirmed “Amanson Box Rooms” as the dedicated internal test hotel. | Confirmed |
+| 2026-12-26 | Owner initially confirmed “Amanson Box Rooms”, then selected “Aurelia Grand Hotel” as the replacement test-hotel name. | Renamed in place |
 | 2026-12-26 | Created isolated organization `32c43bc7-7fa2-4715-9072-ae93976cadcc`, hotel business profile, active owner membership for the connected account, and enabled `hospitality` module. | Verified by read-back query |
+| 2026-12-26 | Renamed the test tenant and business profile from “Amanson Box Rooms” to “Aurelia Grand Hotel” without changing its organization ID or membership. | Verified by read-back query |
 | 2026-12-26 | Test tenant description explicitly marks it internal-only and prohibits publication or guest bookings. No property, rooms, reservations, payments, or receptionist instance created yet. | Safety boundary |
 
 ## 9. Session handoff template
@@ -408,13 +409,13 @@ The source tree and frontend stack are now verified at repository level. Phase Z
 
 ## 11. Phase Zero test-hotel tenant setup (2026-12-26)
 
-Owner confirmed the name **Amanson Box Rooms**. The following records were created in the existing VELLARA Supabase project using existing tables; no migration, schema change, deployment, or provider configuration was performed:
+The owner first confirmed **Amanson Box Rooms**, then chose **Aurelia Grand Hotel** as the replacement name. The existing tenant was renamed in place. The following records were created in the existing VELLARA Supabase project using existing tables; no migration, schema change, deployment, or provider configuration was performed:
 
-- Organization: `Amanson Box Rooms`
+- Organization: `Aurelia Grand Hotel` (formerly `Amanson Box Rooms`)
 - Organization ID: `32c43bc7-7fa2-4715-9072-ae93976cadcc`
 - Organization status: `active`
-- Business profile: `hotel`, display name `Amanson Box Rooms`
-- Description: `INTERNAL TEST HOTEL ONLY. Not a real hotel. Do not publish or accept guest bookings.`
+- Business profile: `hotel`, display name `Aurelia Grand Hotel`
+- Description: `INTERNAL TEST HOTEL ONLY. Fictional test property. Do not publish or accept guest bookings.`
 - Country / timezone / currency: `GH` / `Africa/Accra` / `GHS`
 - Owner membership: active `owner` role for the connected user account
 - Organization module: `hospitality`, enabled
@@ -422,3 +423,8 @@ Owner confirmed the name **Amanson Box Rooms**. The following records were creat
 A read-back query confirmed the organization, profile, owner membership, and hospitality module all exist and are linked to the same organization ID.
 
 **Not yet created:** property record, room type, room fixtures, receptionist instance, knowledge entries, guest records, reservations, or payment records. These require a deliberately internal-only inventory setup and safe test details. No guest-facing availability is enabled. This tenant creation alone does not prove authenticated UI owner access or cross-tenant RLS isolation; those tests remain outstanding.
+
+
+## 12. Test-hotel name update (2026-12-26)
+
+The owner selected **Aurelia Grand Hotel** as the replacement name for the dedicated internal test hotel. The existing organization and business profile were renamed in place from `Amanson Box Rooms` to `Aurelia Grand Hotel`; the organization ID remains `32c43bc7-7fa2-4715-9072-ae93976cadcc`. The business profile description now states that this is a fictional internal test property and must not be published or accept guest bookings. No new organization was created, no schema or migrations were changed, and no property, rooms, reservations, or payments were added.
