@@ -1426,6 +1426,15 @@ document.head.append(propertyFormThemeStyles);
     }
   }
 
+  primaryRail?.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
+    const label = (button.dataset.vTooltip || button.title || button.getAttribute("aria-label") || button.textContent || "").trim().replace(/\s+/g, " ");
+    if (label) {
+      button.dataset.vTooltip = label;
+      if (!button.getAttribute("aria-label")) button.setAttribute("aria-label", label);
+    }
+    button.removeAttribute("title");
+  });
+
   const staffBar = document.querySelector<HTMLElement>(".tr");
   if (staffBar && !staffBar.querySelector("[data-vellara-staff-profile]")) {
     const profileStyles = document.createElement("style");
@@ -4128,6 +4137,14 @@ const openRoomForm = (preferredPropertyId?:string) => {
       String(room.status || "").toLowerCase() === "occupied" || occupiedRoomIds.has(String(room.id))
     ).length;
     const todayArrivals = allReservationRows.filter(row => String(row.arrival_date || "") === todayKey && !["canceled","cancelled","no_show","checked_out","rejected","inquiry"].includes(String(row.status||"").toLowerCase()));
+    const inHouseArrivals = allReservationRows.filter(row => {
+      const status = String(row.status || "").toLowerCase();
+      return ["checked_in","in_house","occupied"].includes(status) &&
+        String(row.arrival_date || "") <= todayKey &&
+        (!row.departure_date || String(row.departure_date) > todayKey);
+    });
+    const inHouseIds = new Set(inHouseArrivals.map(row => String(row.id || "")));
+    const arrivalDisplayRows = [...inHouseArrivals, ...todayArrivals.filter(row => !inHouseIds.has(String(row.id || "")))].slice(0, 4);
     const hourVolume = Array.from({ length: 24 }, (_, index) =>
       todayCallRows.filter(row => row.started_at && new Date(row.started_at).getUTCHours() === index).length
     );
@@ -4158,22 +4175,31 @@ const openRoomForm = (preferredPropertyId?:string) => {
         button: "Review", kind: String(row.entity_type || "activity")
       }))
     ].filter(row => row.id);
-    const arrivalRows = todayArrivals.map(row => {
+    const arrivalRows = arrivalDisplayRows.map(row => {
       const status = String(row.status || "").toLowerCase();
+      const isInHouse = inHouseIds.has(String(row.id || ""));
       const linkedPayments = allPaymentRows.filter(payment => String(payment.stay_id || "") === String(row.id || ""));
-      const paidMinor=linkedPayments.filter(payment=>String(payment.status||"").toLowerCase()==="paid").reduce((n,p)=>n+Math.round(Number(p.amount||0)*100),0);
-      const paymentNeedsCheck = paymentStatusAvailable && row.total_amount_minor!=null && Number(row.total_amount_minor)>paidMinor;
-      const hasPaidPayment = linkedPayments.some(payment => String(payment.status || "").toLowerCase()==="paid");
-      const tag = status === "checked_in" || status === "in_house" ? "In house"
+      const paidMinor = linkedPayments.filter(payment => String(payment.status || "").toLowerCase() === "paid")
+        .reduce((n, payment) => n + Math.round(Number(payment.amount || 0) * 100), 0);
+      const paymentNeedsCheck = paymentStatusAvailable && row.total_amount_minor != null && Number(row.total_amount_minor) > paidMinor;
+      const hasPaidPayment = linkedPayments.some(payment => String(payment.status || "").toLowerCase() === "paid");
+      const tag = isInHouse ? "In house"
         : paymentNeedsCheck || /payment/.test(status) ? "Check payment"
         : status === "confirmed" ? (hasPaidPayment ? "Arriving" : "Confirmed")
+        : status === "pending" ? "Pending"
         : status ? status.replaceAll("_", " ") : "Status unavailable";
       const guest = allGuestRows.find(item => item.id === row.guest_id);
       const room = allRoomRows.find(item => item.id === row.room_id);
+      const arrivalDate = String(row.arrival_date || "");
+      const arrivalLabel = arrivalDate
+        ? new Date(arrivalDate + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+        : "Today";
+      const roomLabel = String(room?.room_type || room?.room_number || "Room not allocated");
+      const request = String(row.special_requests || "").trim();
       return {
-        id: String(row.id || ""), tag, time: String(row.arrival_date || ""),
+        id: String(row.id || ""), tag, time: isInHouse ? "Since " + arrivalLabel : "Today",
         name: String(guest?.full_name || row.confirmation_code || "Guest arrival"),
-        detail: String(room?.room_number || "Room not allocated") + " · " + status.replaceAll("_", " ")
+        detail: request ? roomLabel + " · " + request : roomLabel
       };
     });
     updateVellaraDesk({
@@ -4188,7 +4214,7 @@ const openRoomForm = (preferredPropertyId?:string) => {
         rate: allRoomRows.length ? Math.round(occupiedCount / allRoomRows.length * 100) : null,
         rooms: allRoomRows.length ? occupiedCount + "/" + allRoomRows.length : "—",
         adr: "—",
-        arrivals: String(todayArrivals.length)
+        arrivals: String(arrivalRows.length)
       },
       volume: hourVolume,
       live: callRows.map(row => ({
@@ -4233,7 +4259,17 @@ const openRoomForm = (preferredPropertyId?:string) => {
     if (detail.action !== "need.open" || !detail.id) return;
     const id = String(detail.id);
     const reservation = allReservationRows.find(row => String(row.id) === id);
-    if (reservation) { selectedReservationId = id; (window as any).VP?.selectReservation?.(id); setActiveTab("bookings"); return; }
+    if (reservation) {
+      selectedReservationId = id;
+      const openReservation = (window as any).VellaraOwnerPages?.openReservation;
+      if (typeof openReservation === "function") {
+        void openReservation(id).catch((error: unknown) => window.alert(error instanceof Error ? error.message : "Reservation could not be opened."));
+      } else {
+        (window as any).VP?.selectReservation?.(id);
+        setActiveTab("bookings");
+      }
+      return;
+    }
     const call = allCallRows.find(row => String(row.id) === id);
     if (call) { selectedCallId = id; (window as any).VP?.selectCall?.(id); setActiveTab("calls"); return; }
     const guest = allGuestRows.find(row => String(row.id) === id);
