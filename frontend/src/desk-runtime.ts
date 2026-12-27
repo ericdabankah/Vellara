@@ -1931,15 +1931,18 @@ document.head.append(propertyFormThemeStyles);
         role: String(membershipRow?.role || "member")
       };
     });
-    const defaultWorkspace = workspaceOptions.find((item: Row) =>
-      String(item.name).trim().toLowerCase() === "vellara developer workspace"
-    ) || workspaceOptions.find((item: Row) => item.businessType === "hotel");
-    const defaultOrganization = defaultWorkspace
-      ? activeOrganizations.find((item: Row) => item.id === defaultWorkspace.id)
-      : null;
-    // VELLARA Developer Workspace is the only active test desk in this phase.
-    // Dark Dev remains stored and isolated, but is not selectable from this UI.
-    const organization = defaultOrganization || activeOrganizations[0];
+    // Phase Zero's dedicated test tenant is Aurelia Grand Hotel.
+    // Select it explicitly so this desk preview cannot silently fall back to
+    // the older VELLARA Developer Workspace or another tenant.
+    const testWorkspaceId = "32c43bc7-7fa2-4715-9072-ae93976cadcc";
+    const testWorkspace = workspaceOptions.find((item: Row) => item.id === testWorkspaceId);
+    if (!testWorkspace) {
+      throw new Error("Aurelia Grand Hotel is not available to this signed-in account. Confirm its active owner membership before opening the test desk.");
+    }
+    const organization = activeOrganizations.find((item: Row) => item.id === testWorkspace.id);
+    if (!organization) {
+      throw new Error("Aurelia Grand Hotel is not an active workspace for this account.");
+    }
     window.localStorage.setItem("vellara.activeWorkspaceId", organization.id);
     const businessProfile: any = profileByOrganization.get(organization.id);
     if (!businessProfile) throw new Error("The selected workspace has no business profile. Contact VELLARA support.");
