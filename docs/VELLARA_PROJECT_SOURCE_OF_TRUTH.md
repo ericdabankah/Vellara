@@ -316,12 +316,12 @@ The repository `ericdabankah/Vellara` was located and is accessible with push pe
 1. Owner selected **Aurelia Grand Hotel** as the final test-hotel name, replacing the initially confirmed Amanson Box Rooms.
 2. Created a dedicated organization tenant, hotel business profile, owner membership for the connected account, and enabled the existing hospitality module. The tenant and profile were renamed in place. No schema changes or migrations were needed.
 3. Completed: created the internal-only property and one room type/room fixture for Aurelia Grand Hotel. Database read-back verified the owner membership and all test-only inventory flags.
-4. Still required: verify owner access through the authenticated application and execute tenant-isolation smoke tests. Do not claim these tests passed based on service-role SQL read-back.
+4. Still required: verify owner access through the authenticated application and execute tenant-isolation smoke tests. Do not claim these tests passed based on service-role SQL read-back. The desk preview code has now been corrected to select Aurelia Grand Hotel explicitly; see section 14.
 5. Present the Phase Zero results and request explicit approval to begin Phase 1 only after the remaining tests and audit blockers are addressed.
 
 ### Known blockers
 
-- Authenticated owner access through the application and tenant-isolation smoke tests remain outstanding.
+- Authenticated owner access through the application and tenant-isolation smoke tests remain outstanding. The Aurelia workspace-selection code fix is committed to the preview branch, but its build/deployment and browser acceptance are pending.
 - Live provider/channel configuration and end-to-end tests remain unverified.
 - The active development branch and open PR require reconciliation with the intended next implementation target before any code changes.
 
@@ -428,7 +428,7 @@ A read-back query confirmed the organization, profile, owner membership, and hos
 
 ## 12. Test-hotel name update (2026-12-26)
 
-The owner selected **Aurelia Grand Hotel** as the replacement name for the dedicated internal test hotel. The existing organization and business profile were renamed in place from `Amanson Box Rooms` to `Aurelia Grand Hotel`; the organization ID remains `32c43bc7-7fa2-4715-9072-ae93976cadcc`. The business profile description now states that this is a fictional internal test property and must not be published or accept guest bookings. No new organization was created, no schema or migrations were changed, and no property, rooms, reservations, or payments were added.
+The owner selected **Aurelia Grand Hotel** as the replacement name for the dedicated internal test hotel. The existing organization and business profile were renamed in place from `Amanson Box Rooms` to `Aurelia Grand Hotel`; the organization ID remains `32c43bc7-7fa2-4715-9072-ae93976cadcc`. The business profile description now states that this is a fictional internal test property and must not be published or accept guest bookings. No new organization was created and no schema or migrations were changed. Property and room fixtures were created later, as documented in section 13.
 
 
 ## 13. Internal QA property and inventory created (2026-12-26)
@@ -452,3 +452,34 @@ The existing database constraint `private.enforce_hospitality_property()` requir
 A follow-up database read-back verified the property, room type, room, and active owner membership all belong to organization `32c43bc7-7fa2-4715-9072-ae93976cadcc`. A separate query returned zero guest-bookable properties under this tenant. These were database-level checks using the connected administrative SQL tool; they do **not** prove that the owner can access the records through the authenticated frontend or that cross-tenant RLS isolation passes. Those tests remain outstanding.
 
 No schema changes, migrations, deployments, provider configuration changes, guest records, reservations, payments, or public listings were created.
+
+
+## 14. Aurelia Grand Hotel desk-preview workspace selection fix (2026-12-27)
+
+The owner reported that the full desk preview at `https://fdc55722.vellara-37a.pages.dev/vellara-owner-desk#console` continued to show the old VELLARA Developer Workspace rather than Aurelia Grand Hotel.
+
+### Root cause
+
+Inspection of `frontend/src/desk-runtime.ts` on `feat/vellara-full-desk-integration` found that `loadWorkspace()` explicitly preferred the workspace named `VELLARA Developer Workspace`, then fell back to the first hotel organization. The workspace switcher was also removed from the desk. This meant the newly created Aurelia tenant could exist in Supabase but never be selected by this preview.
+
+### Change made
+
+- Updated `loadWorkspace()` to select the dedicated Aurelia Grand Hotel organization ID `32c43bc7-7fa2-4715-9072-ae93976cadcc`.
+- Removed the silent fallback to VELLARA Developer Workspace or another tenant. If Aurelia is not available to the signed-in account, the desk now shows an explicit workspace-membership error instead of silently opening the wrong tenant.
+- Existing property loading already queries active properties by the selected organization ID and does not filter out `is_available=false`; the QA property status is active, so the current Properties data path should include it when authenticated reads are permitted.
+- No database changes, migrations, provider changes, or production deployment were made.
+
+### Git and preview status
+
+- Branch: `feat/vellara-full-desk-integration`
+- Commit: `c0f85256b243cbd716eeead49aac67c07cec29fd`
+- Changed file: `frontend/src/desk-runtime.ts`
+- Cloudflare Pages build check was observed as `in_progress` immediately after the commit. The new preview URL and final build/deployment result are not yet verified.
+- Existing preview `fdc55722` remains the previous commit `a308b533`; it is not updated in place. A new deployment URL is expected after Cloudflare finishes the new branch build.
+
+### Verification still required
+
+- Confirm Cloudflare build and preview deployment succeed for commit `c0f85256b243cbd716eeead49aac67c07cec29fd`.
+- Open the new preview while signed in and confirm the desk heading identifies Aurelia Grand Hotel.
+- Confirm Properties shows `Aurelia Grand Hotel QA Property` and QA-001 remains out of service / not guest-bookable.
+- Treat authenticated owner access and tenant isolation as unverified until exercised through the real authenticated frontend context.
