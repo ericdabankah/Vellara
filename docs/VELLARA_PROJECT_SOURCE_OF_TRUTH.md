@@ -474,8 +474,11 @@ Inspection of `frontend/src/desk-runtime.ts` on `feat/vellara-full-desk-integrat
 - Branch: `feat/vellara-full-desk-integration`
 - Commit: `c0f85256b243cbd716eeead49aac67c07cec29fd`
 - Changed file: `frontend/src/desk-runtime.ts`
-- Cloudflare Pages build check was observed as `in_progress` immediately after the commit. The new preview URL and final build/deployment result are not yet verified.
-- Existing preview `fdc55722` remains the previous commit `a308b533`; it is not updated in place. A new deployment URL is expected after Cloudflare finishes the new branch build.
+- Cloudflare Pages build and deploy completed successfully for commit `c0f85256b243cbd716eeead49aac67c07cec29fd`.
+- New immutable preview URL: `https://1823aa63.vellara-37a.pages.dev`.
+- Branch alias: `https://feat-vellara-full-desk-integ.vellara-37a.pages.dev`.
+- Previous preview `fdc55722` remains on commit `a308b533`; it is not updated in place.
+- Deployment success proves the frontend build and asset deployment completed. It does not yet prove authenticated owner reads or browser-level display of Aurelia's property.
 
 ### Verification still required
 
