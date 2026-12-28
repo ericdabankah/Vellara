@@ -1931,17 +1931,21 @@ document.head.append(propertyFormThemeStyles);
         role: String(membershipRow?.role || "member")
       };
     });
-    // Phase Zero's dedicated test tenant is Aurelia Grand Hotel.
-    // Select it explicitly so this desk preview cannot silently fall back to
-    // the older VELLARA Developer Workspace or another tenant.
-    const testWorkspaceId = "32c43bc7-7fa2-4715-9072-ae93976cadcc";
-    const testWorkspace = workspaceOptions.find((item: Row) => item.id === testWorkspaceId);
-    if (!testWorkspace) {
-      throw new Error("Aurelia Grand Hotel is not available to this signed-in account. Confirm its active owner membership before opening the test desk.");
+    // Prefer a previously selected workspace only when this signed-in user
+    // is an active member. Otherwise open the Phase Zero Aurelia tenant for
+    // the primary test account, or the sole workspace for an independent
+    // account. Never force an account into a tenant it does not belong to.
+    const savedWorkspaceId = window.localStorage.getItem("vellara.activeWorkspaceId") || "";
+    const aureliaWorkspaceId = "32c43bc7-7fa2-4715-9072-ae93976cadcc";
+    const selectedWorkspace = workspaceOptions.find((item: Row) => item.id === savedWorkspaceId)
+      || workspaceOptions.find((item: Row) => item.id === aureliaWorkspaceId)
+      || (workspaceOptions.length === 1 ? workspaceOptions[0] : null);
+    if (!selectedWorkspace) {
+      throw new Error("Your account has access to multiple workspaces. Select the workspace you want to open, then refresh the desk.");
     }
-    const organization = activeOrganizations.find((item: Row) => item.id === testWorkspace.id);
+    const organization = activeOrganizations.find((item: Row) => item.id === selectedWorkspace.id);
     if (!organization) {
-      throw new Error("Aurelia Grand Hotel is not an active workspace for this account.");
+      throw new Error("The selected workspace is not active. Choose another active workspace or contact VELLARA support.");
     }
     window.localStorage.setItem("vellara.activeWorkspaceId", organization.id);
     const businessProfile: any = profileByOrganization.get(organization.id);
