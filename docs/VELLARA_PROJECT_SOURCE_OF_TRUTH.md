@@ -4,7 +4,7 @@
 >
 > **Repository:** https://github.com/ericdabankah/Vellara  
 > **Current branch for this document:** `main`  
-> **Last recorded update:** 2026-12-26  
+> **Last recorded update:** 2026-12-28  
 > **Project state:** Phase 0 audit completed; Phase 0 setup/acceptance is still open. Phase 1 is NOT authorized.
 
 ---
@@ -564,3 +564,46 @@ Cloudflare Pages project `vellara`, preview environment:
 Open the new preview URL while signed in as `ericdabankah23@gmail.com`. Confirm that the desk opens `VELLARA Isolation QA Workspace` rather than showing the Aurelia membership error. Then test actual cross-tenant API access in both directions using the two authenticated browser sessions. A successful preview build alone does not prove RLS isolation.
 
 Phase Zero remains open until the authenticated second-account workspace load and cross-tenant read/write denial checks pass. Do not begin Phase One before those tests pass.
+
+
+## 17. Walk-in availability guard and public catalog hardening (2026-12-28)
+
+The owner approved implementing both fixes and deploying them to production only after isolated CI verification passed.
+
+### Changes and CI evidence
+
+- Added migration `20261228120000_require_bookable_property_for_walkin.sql` on `feat/vellara-full-desk-integration`. It adds a database trigger that rejects `source='walk_in'` reservations unless the associated property belongs to the organization, is hospitality, has active status, and has `is_available=true`. Non-walk-in reservation sources are not changed by this trigger.
+- Added pgTAP coverage in `supabase/tests/019_walkin_property_availability.test.sql` for unavailable-property rejection, available-property acceptance, and non-walk-in unaffected behavior.
+- The public catalog Edge Function source was corrected to filter properties by both `status='active'` and `is_available=true`; signed media IDs are derived only from the filtered rows.
+- CI workflow: [Database migration verification](https://github.com/ericdabankah/Vellara/actions/runs/52295786323), run ID `52295786323`, commit `731566eb7cc06d11001a98f55930dce0036a454d`.
+- Result: **SUCCESS**. All 11 workflow steps completed successfully, including fresh isolated database startup, baseline migration replay, legacy inventory seed, all remaining migration replay, database tests, PostgreSQL function lint, and stack shutdown.
+
+### Production rollout and verification
+
+The owner had explicitly authorized production rollout once tests passed. Following the successful CI result:
+
+- Applied production migration version `20261228123547`, name `require_bookable_property_for_walkin`, to Supabase project `iztktfglrvdpnwtvefdw`.
+- Production database read-back confirmed trigger `reservations_require_bookable_property_for_walkin` exists on `public.reservations`, invokes `private.enforce_walkin_property_availability`, and is enabled.
+- Ran a production SQL transactional guard check using the internal-only Aurelia property `a901e335-820d-43d6-af46-46274ba78fff`, which has `is_available=false`. The attempted walk-in insert was rejected with the expected message: `Walk-in bookings require an active, guest-bookable hotel property.` The exception was caught inside a PL/pgSQL test block; no reservation was committed.
+- Deployed `public-property-catalog` to production as Edge Function version **5**, status `ACTIVE`, `verify_jwt=false` retained. Read-back of deployed function source confirms the query includes `.eq("is_available", true)` alongside `.eq("status", "active")`.
+- The public endpoint's live HTTP response could not be fetched from the execution environment because outbound DNS resolution was unavailable. Therefore, endpoint-level response verification remains **BLOCKED / NOT TESTED**. Do not claim the live public catalog response has been verified yet.
+- No guest-facing availability was enabled for Aurelia QA property. No guest reservation or payment was created.
+
+### Current Phase Zero checkpoint
+
+- CI migration replay, pgTAP tests, and PostgreSQL function lint: **PASS**.
+- Production walk-in guard migration and trigger: **DEPLOYED; production transactional rejection check PASS**.
+- Public catalog availability filter: **DEPLOYED as Edge Function v5; deployed source verified**.
+- Live public catalog HTTP response test: **BLOCKED / NOT TESTED** due execution-environment DNS resolution failure.
+- The separate-account tenant isolation SQL simulations previously passed for the tested owner/workspace/property read paths in both directions, but they are not a full authenticated browser/API penetration test.
+- Other channel/provider end-to-end tests (WhatsApp, SMS, phone, real payment) remain unverified.
+- Leaked password protection remains unavailable on the current Supabase plan; Supabase returned an explicit message that HaveIBeenPwned-based protection requires Pro or above. No upgrade was made.
+- **Phase Zero remains OPEN. Phase 1 is NOT authorized.** Continue Phase Zero verification only. Next useful check is a live HTTP request to the public catalog endpoint from a network that can resolve the Supabase project host, confirming Aurelia's unavailable QA property is absent from the returned `properties` array.
+
+### Relevant source references
+
+- Migration: `supabase/migrations/20261228120000_require_bookable_property_for_walkin.sql`
+- Database test: `supabase/tests/019_walkin_property_availability.test.sql`
+- Edge Function: `supabase/functions/public-property-catalog/index.ts`
+- Feature branch: `feat/vellara-full-desk-integration`
+- CI run: https://github.com/ericdabankah/Vellara/actions/runs/52295786323
