@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
   if (!business) return json({ error: "This business website is not available." }, 404);
   const { data: rows, error: propertyError } = await admin.from("properties")
     .select("id,name,listing_type,description,city,region,address_line_1,nightly_price_minor,guest_capacity,bedrooms,bathrooms,size_sqm,amenities,is_available,created_at,currency_override")
-    .eq("organization_id", organizationId).eq("status", "active").order("created_at", { ascending: false });
+    .eq("organization_id", organizationId).eq("status", "active").eq("is_available", true).order("created_at", { ascending: false });
   if (propertyError) return json({ error: "Published properties could not be loaded." }, 500);
   const ids = (rows || []).map((row: Record<string, unknown>) => String(row.id));
   let media: Record<string, unknown>[] = [];
