@@ -607,3 +607,40 @@ The owner had explicitly authorized production rollout once tests passed. Follow
 - Edge Function: `supabase/functions/public-property-catalog/index.ts`
 - Feature branch: `feat/vellara-full-desk-integration`
 - CI run: https://github.com/ericdabankah/Vellara/actions/runs/52295786323
+
+
+## 18. Follow-up Phase Zero isolation and advisor recheck (2026-12-28)
+
+### Cross-tenant write-denial simulations
+
+Additional read-only/rollback-only PostgreSQL role simulations were run against production using the two test identities:
+
+- Second account `7f06838b-a03a-41dd-a17c-32f1cbb9f4e0` attempted a no-op update of Aurelia Grand Hotel's QA property under role `authenticated`. The RLS-filtered UPDATE returned **0 affected rows**.
+- Primary account `1f12e648-453d-48a8-bf56-cc742c1bae28` attempted a no-op update of the second account's organization row under role `authenticated`. The RLS-filtered UPDATE returned **0 affected rows**.
+- Both checks used transactions and were rolled back. No row was changed.
+
+These results extend the earlier cross-tenant SELECT simulations to UPDATE denial for these specific property/organization paths. They are still SQL role simulations, not signed-JWT browser/API penetration tests and do not prove every table, RPC, Edge Function, or storage path.
+
+### Advisor recheck after production rollout
+
+Supabase security, performance, and health checks all returned status `complete`. Findings remained:
+
+- Leaked password protection disabled (warning; Supabase plan restriction previously confirmed).
+- 10 RLS-enabled tables with no policies (info; ordinary client privileges on the previously inspected public tables were absent; private service-only paths still warrant review).
+- 50 unindexed foreign keys (info).
+- 35 unused indexes (info).
+- No new critical issue was reported in the returned findings.
+
+No advisor remediation, index changes, grants, policies, or Auth configuration changes were made.
+
+### Public catalog request status
+
+No Edge Function invocation logs were found for `public-property-catalog` in the inspected log window, so there is no live request result available from logs. A direct HTTP request from the current execution environment also failed before reaching Supabase because DNS resolution failed. The function's deployed version/source and database QA property's `is_available=false` state are verified, but the actual public HTTP payload is still **NOT TESTED**.
+
+### Current next action
+
+The remaining practical Phase Zero browser checks are:
+1. Open `https://7592a355.vellara-37a.pages.dev/vellara-owner-desk#console` while signed in as `ericdabankah23@gmail.com` and confirm it opens `VELLARA Isolation QA Workspace`.
+2. From a network/browser that can reach Supabase, open the public catalog endpoint for Aurelia using organization ID `32c43bc7-7fa2-4715-9072-ae93976cadcc` and confirm the response's `properties` array does not contain `Aurelia Grand Hotel QA Property` (ID `a901e335-820d-43d6-af46-46274ba78fff`).
+
+Phase Zero remains OPEN; Phase One remains unauthorized.
