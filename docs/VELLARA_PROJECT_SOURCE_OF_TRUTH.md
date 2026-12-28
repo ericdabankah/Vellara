@@ -520,3 +520,47 @@ Using a transaction with PostgreSQL role `authenticated` and the Supabase JWT su
 - A separate authenticated test account with membership in a different test organization is still needed to prove real cross-tenant isolation in both directions through the frontend/API.
 - The attempted combined read against a no-policy table was rejected with PostgreSQL permission denied, consistent with the catalog privilege check; no grant was added.
 - Phase Zero remains open. Do not begin Phase One until the separate-account tenant-isolation test and remaining Phase Zero checks pass.
+
+
+## 16. Tenant-aware workspace selection for independent Phase Zero account (2026-12-28)
+
+The second independent test identity was created in Supabase Auth and signed in successfully:
+
+- Email: `ericdabankah23@gmail.com`
+- Auth user ID: `7f06838b-a03a-41dd-a17c-32f1cbb9f4e0`
+- Independent workspace: `VELLARA Isolation QA Workspace`
+- Organization ID: `83c8934a-4e7e-48ab-8ace-788b36c13223`
+- Membership: active owner
+- Subscription rows: zero; no paid plan was created.
+- Aurelia Grand Hotel membership: none.
+
+The user then opened the desk while signed in with this second account. The deployed preview showed the expected error because the previous workspace loader hardcoded Aurelia Grand Hotel. This confirmed the loader was not tenant-aware.
+
+### Code correction
+
+Updated `frontend/src/desk-runtime.ts` on `feat/vellara-full-desk-integration`:
+
+- Honor a saved workspace ID only if it belongs to the current user's active workspace options.
+- Otherwise prefer Aurelia Grand Hotel only when the current user is actually a member.
+- If the user has exactly one active workspace, select that workspace.
+- If the user has multiple workspaces and no valid saved selection, stop with an explicit selection error rather than silently selecting a tenant.
+- The existing hidden workspace switcher behavior is unchanged. This correction does not yet implement a visible multi-workspace picker.
+
+Commit: `045d268683ef2e7c2b6fd4307423d443f6f33618`.
+
+### Preview deployment
+
+Cloudflare Pages project `vellara`, preview environment:
+
+- Deployment ID: `7592a355-9c80-4cda-a192-e37fcc35a8fc`
+- Preview URL: `https://7592a355.vellara-37a.pages.dev`
+- Source branch: `feat/vellara-full-desk-integration`
+- Source commit: `045d268683ef2e7c2b6fd4307423d443f6f33618`
+- Queued, initialize, clone, build, and deploy stages all reported success.
+- No production deployment, migration, schema change, or additional database write was made as part of this code correction.
+
+### Next verification
+
+Open the new preview URL while signed in as `ericdabankah23@gmail.com`. Confirm that the desk opens `VELLARA Isolation QA Workspace` rather than showing the Aurelia membership error. Then test actual cross-tenant API access in both directions using the two authenticated browser sessions. A successful preview build alone does not prove RLS isolation.
+
+Phase Zero remains open until the authenticated second-account workspace load and cross-tenant read/write denial checks pass. Do not begin Phase One before those tests pass.
