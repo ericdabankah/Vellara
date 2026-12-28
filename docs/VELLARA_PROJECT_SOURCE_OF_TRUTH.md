@@ -492,3 +492,31 @@ Inspection of `frontend/src/desk-runtime.ts` on `feat/vellara-full-desk-integrat
 - Exercise tenant-isolation tests through authenticated frontend contexts, including confirming the Aurelia session cannot read or modify another organization's records and vice versa.
 - Confirm QA-001's out-of-service state in the live desk UI if the room detail surface exposes it. Do not enable guest availability.
 - Phase Zero remains open until the remaining security/tenant-isolation checks are completed.
+
+
+## 15. Phase Zero RLS review and limited access simulation (2026-12-27)
+
+A read-only review was performed against the existing production Supabase project. No policies, grants, functions, tables, migrations, or data were changed.
+
+### Policy review
+
+- Organization-scoped read/write policies on the core tables inspected generally call `private.is_organization_member`, `private.has_organization_role`, or `private.has_property_role`.
+- These helper functions are `SECURITY DEFINER`, use an empty search path, and resolve the caller through `auth.uid()`; their definitions check active memberships and the required organization/property role.
+- Seven public RLS-enabled tables with no policies were checked: `audit_log`, `pass_tokens`, `receipt_links`, `receptionist_channel_events`, `sms_outbox`, `sms_outbox_resolution_events`, and `whatsapp_outbox_resolution_events`. Neither `anon` nor `authenticated` has SELECT privilege on these tables. This is restrictive by default, not evidence of public exposure.
+- Other private-schema RLS tables with no policies were also observed. They remain inaccessible to ordinary clients unless privileges or server-side service-role paths allow access; those paths need separate review before launch.
+
+### Limited authenticated-role simulation
+
+Using a transaction with PostgreSQL role `authenticated` and the Supabase JWT subject setting:
+
+- The known Aurelia owner user could read the Aurelia organization, QA property, and QA-001 room (one row each).
+- A synthetic UUID with no membership could read zero Aurelia organization, property, and room rows.
+- The role simulation was read-only and rolled back. It did not modify data.
+
+### Limitations and outstanding work
+
+- This is a database-role simulation, not a test using a real second user's signed JWT through the deployed frontend.
+- The current owner account is an active owner of three organizations, including Aurelia, VELLARA Developer Workspace, and Dark Dev. Therefore, this account cannot serve as the non-member/other-tenant test identity.
+- A separate authenticated test account with membership in a different test organization is still needed to prove real cross-tenant isolation in both directions through the frontend/API.
+- The attempted combined read against a no-policy table was rejected with PostgreSQL permission denied, consistent with the catalog privilege check; no grant was added.
+- Phase Zero remains open. Do not begin Phase One until the separate-account tenant-isolation test and remaining Phase Zero checks pass.
