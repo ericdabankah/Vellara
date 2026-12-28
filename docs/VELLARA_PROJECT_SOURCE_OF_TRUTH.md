@@ -480,9 +480,15 @@ Inspection of `frontend/src/desk-runtime.ts` on `feat/vellara-full-desk-integrat
 - Previous preview `fdc55722` remains on commit `a308b533`; it is not updated in place.
 - Deployment success proves the frontend build and asset deployment completed. It does not yet prove authenticated owner reads or browser-level display of Aurelia's property.
 
+### Verification results
+
+- Cloudflare build and preview deployment succeeded for commit `c0f85256b243cbd716eeead49aac67c07cec29fd`.
+- The owner opened the new preview while signed in and confirmed the desk identifies Aurelia Grand Hotel.
+- The owner confirmed that Properties displays `Aurelia Grand Hotel QA Property`.
+- This is user-confirmed authenticated frontend visibility for the Aurelia workspace and property. QA-001 remains configured as `out_of_service`, and the property remains `is_available=false` in the previously verified database state.
+
 ### Verification still required
 
-- Confirm Cloudflare build and preview deployment succeed for commit `c0f85256b243cbd716eeead49aac67c07cec29fd`.
-- Open the new preview while signed in and confirm the desk heading identifies Aurelia Grand Hotel.
-- Confirm Properties shows `Aurelia Grand Hotel QA Property` and QA-001 remains out of service / not guest-bookable.
-- Treat authenticated owner access and tenant isolation as unverified until exercised through the real authenticated frontend context.
+- Exercise tenant-isolation tests through authenticated frontend contexts, including confirming the Aurelia session cannot read or modify another organization's records and vice versa.
+- Confirm QA-001's out-of-service state in the live desk UI if the room detail surface exposes it. Do not enable guest availability.
+- Phase Zero remains open until the remaining security/tenant-isolation checks are completed.
