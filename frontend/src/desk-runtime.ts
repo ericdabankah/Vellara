@@ -1931,14 +1931,14 @@ document.head.append(propertyFormThemeStyles);
         role: String(membershipRow?.role || "member")
       };
     });
-    // Prefer a previously selected workspace only when this signed-in user
-    // is an active member. Otherwise open the Phase Zero Aurelia tenant for
-    // the primary test account, or the sole workspace for an independent
-    // account. Never force an account into a tenant it does not belong to.
+    // Prefer the Aurelia Phase Zero tenant whenever this signed-in user is
+    // an active member. Only use a saved workspace for accounts that are not
+    // members of Aurelia. This prevents stale browser state from reopening
+    // VELLARA Developer Workspace for the primary test account.
     const savedWorkspaceId = window.localStorage.getItem("vellara.activeWorkspaceId") || "";
     const aureliaWorkspaceId = "32c43bc7-7fa2-4715-9072-ae93976cadcc";
-    const selectedWorkspace = workspaceOptions.find((item: Row) => item.id === savedWorkspaceId)
-      || workspaceOptions.find((item: Row) => item.id === aureliaWorkspaceId)
+    const selectedWorkspace = workspaceOptions.find((item: Row) => item.id === aureliaWorkspaceId)
+      || workspaceOptions.find((item: Row) => item.id === savedWorkspaceId)
       || (workspaceOptions.length === 1 ? workspaceOptions[0] : null);
     if (!selectedWorkspace) {
       throw new Error("Your account has access to multiple workspaces. Select the workspace you want to open, then refresh the desk.");
