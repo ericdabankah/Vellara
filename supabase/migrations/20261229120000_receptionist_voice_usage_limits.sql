@@ -139,7 +139,7 @@ as $$
 declare
   v_updated integer;
 begin
-  if p_outcome not in ('success', 'upstream_error', 'empty_response') then
+  if p_outcome is null or p_outcome not in ('success', 'upstream_error', 'empty_response') then
     raise exception 'Invalid voice usage outcome.' using errcode = '22023';
   end if;
 
