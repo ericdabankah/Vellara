@@ -20,6 +20,7 @@ on:
   push:
     paths:
       - "supabase/functions/_shared/engine/**"
+      - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/engine-sms-dispatch/**"
       - "supabase/functions/engine-sms-webhook/**"
       - "supabase/functions/engine-sms-inbound/**"
