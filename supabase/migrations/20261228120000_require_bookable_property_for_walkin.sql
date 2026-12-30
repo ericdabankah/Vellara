@@ -1,5 +1,6 @@
 -- Prevent staff walk-in reservations from using unpublished or inactive hotel properties.
 -- This is enforced at the database boundary so RPC and direct authorized inserts share the same rule.
+-- Validation is covered by supabase/tests/019_walkin_property_availability.test.sql.
 
 create or replace function private.enforce_walkin_property_availability()
 returns trigger
