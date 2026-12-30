@@ -44,7 +44,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_now timestamptz := clock_timestamp();
+  v_now timestamptz := now();
   v_minute_start timestamptz;
   v_day_start timestamptz;
   v_minute_limit integer;
