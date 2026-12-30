@@ -138,7 +138,14 @@ Deno.serve(async (req: Request) => {
         await completeVoiceUsage(admin, usageId, "upstream_error", `groq_${result.status}`);
         return response(result.status === 429 ? 429 : 502, { error: "Groq could not transcribe that recording. Please try again." }, origin);
       }
-      const data = await result.json();
+      let data: { text?: unknown };
+      try {
+        data = await result.json();
+      } catch (error) {
+        console.error("Groq transcription response was invalid JSON", error);
+        await completeVoiceUsage(admin, usageId, "upstream_error", "invalid_groq_response");
+        return response(502, { error: "Groq could not transcribe that recording. Please try again." }, origin);
+      }
       const transcript = typeof data?.text === "string" ? data.text.trim().slice(0, 500) : "";
       if (!transcript) {
         await completeVoiceUsage(admin, usageId, "empty_response", "empty_transcript");
@@ -183,7 +190,14 @@ Deno.serve(async (req: Request) => {
         await completeVoiceUsage(admin, usageId, "upstream_error", `groq_${result.status}`);
         return response(result.status === 429 ? 429 : 502, { error: "Groq could not generate speech right now." }, origin);
       }
-      const audio = new Uint8Array(await result.arrayBuffer());
+      let audio: Uint8Array;
+      try {
+        audio = new Uint8Array(await result.arrayBuffer());
+      } catch (error) {
+        console.error("Groq speech response could not be read", error);
+        await completeVoiceUsage(admin, usageId, "upstream_error", "unreadable_groq_response");
+        return response(502, { error: "Groq could not generate speech right now." }, origin);
+      }
       if (!audio.length || audio.length > 8 * 1024 * 1024) {
         await completeVoiceUsage(admin, usageId, "upstream_error", "invalid_audio_size");
         return response(502, { error: "The generated audio was empty or too large." }, origin);
