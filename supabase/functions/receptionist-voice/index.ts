@@ -37,6 +37,29 @@ function publishableKey(): string {
   throw new Error("Supabase publishable key is not configured.");
 }
 
+async function consumeVoiceQuota(admin: ReturnType<typeof createClient>, userId: string, action: "transcribe" | "speak") {
+  const { data, error } = await admin.schema("private").rpc("consume_receptionist_voice_quota", {
+    p_user_id: userId,
+    p_action: action,
+  });
+  if (error) throw new Error("Voice usage limiter is unavailable.");
+  return data as { allowed: boolean; retry_after_seconds?: number; usage_id?: string };
+}
+
+async function completeVoiceUsage(
+  admin: ReturnType<typeof createClient>,
+  usageId: string,
+  outcome: "success" | "upstream_error" | "empty_response",
+  detailCode?: string,
+) {
+  const { error } = await admin.schema("private").rpc("complete_receptionist_voice_usage", {
+    p_usage_id: usageId,
+    p_outcome: outcome,
+    p_detail_code: detailCode ?? null,
+  });
+  if (error) console.error("Could not finalize voice usage event", error.message);
+}
+
 function toBase64(bytes: Uint8Array): string {
   let binary = "";
   const chunkSize = 0x8000;
@@ -69,6 +92,12 @@ Deno.serve(async (req: Request) => {
     const { data: auth, error: authError } = await client.auth.getUser(token);
     if (authError || !auth.user) return response(401, { error: "Your session is invalid or expired. Sign in again." }, origin);
 
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceRoleKey) return response(503, { error: "Voice usage protection is not configured." }, origin);
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
     const form = await req.formData();
     const action = String(form.get("action") || "");
     if (action === "transcribe") {
@@ -79,6 +108,11 @@ Deno.serve(async (req: Request) => {
       if (audio.type && !allowedTypes.some((type) => audio.type.toLowerCase().startsWith(type))) {
         return response(415, { error: "This audio format is not supported. Use WebM, OGG, WAV, MP3 or M4A." }, origin);
       }
+      const quota = await consumeVoiceQuota(admin, auth.user.id, "transcribe");
+      if (!quota.allowed) {
+        return response(429, { error: "You've reached the voice transcription limit. Please try again later." , retry_after_seconds: quota.retry_after_seconds ?? 60 }, origin);
+      }
+      const usageId = quota.usage_id!;
       const upstream = new FormData();
       upstream.append("file", audio, audio.name || "vellara-question.webm");
       upstream.append("model", "whisper-large-v3-turbo");
@@ -94,11 +128,16 @@ Deno.serve(async (req: Request) => {
       if (!result.ok) {
         const detail = await result.text().catch(() => "");
         console.error("Groq transcription failed", result.status, detail.slice(0, 800));
+        await completeVoiceUsage(admin, usageId, "upstream_error", `groq_${result.status}`);
         return response(result.status === 429 ? 429 : 502, { error: "Groq could not transcribe that recording. Please try again." }, origin);
       }
       const data = await result.json();
       const transcript = typeof data?.text === "string" ? data.text.trim().slice(0, 500) : "";
-      if (!transcript) return response(422, { error: "No clear speech was detected. Please record your question again." }, origin);
+      if (!transcript) {
+        await completeVoiceUsage(admin, usageId, "empty_response", "empty_transcript");
+        return response(422, { error: "No clear speech was detected. Please record your question again." }, origin);
+      }
+      await completeVoiceUsage(admin, usageId, "success");
       return response(200, { ok: true, text: transcript, model: "whisper-large-v3-turbo" }, origin);
     }
 
@@ -108,6 +147,11 @@ Deno.serve(async (req: Request) => {
       const allowedVoices = ["autumn", "diana", "hannah", "austin", "daniel", "troy"];
       if (!text || text.length > 200) return response(400, { error: "Speech text must contain between 1 and 200 characters." }, origin);
       if (!allowedVoices.includes(voice)) return response(400, { error: "Choose a supported English voice." }, origin);
+      const quota = await consumeVoiceQuota(admin, auth.user.id, "speak");
+      if (!quota.allowed) {
+        return response(429, { error: "You've reached the speech generation limit. Please try again later.", retry_after_seconds: quota.retry_after_seconds ?? 60 }, origin);
+      }
+      const usageId = quota.usage_id!;
       const result = await fetch("https://api.groq.com/openai/v1/audio/speech", {
         method: "POST",
         headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
@@ -122,10 +166,15 @@ Deno.serve(async (req: Request) => {
       if (!result.ok) {
         const detail = await result.text().catch(() => "");
         console.error("Groq speech generation failed", result.status, detail.slice(0, 800));
+        await completeVoiceUsage(admin, usageId, "upstream_error", `groq_${result.status}`);
         return response(result.status === 429 ? 429 : 502, { error: "Groq could not generate speech right now." }, origin);
       }
       const audio = new Uint8Array(await result.arrayBuffer());
-      if (!audio.length || audio.length > 8 * 1024 * 1024) return response(502, { error: "The generated audio was empty or too large." }, origin);
+      if (!audio.length || audio.length > 8 * 1024 * 1024) {
+        await completeVoiceUsage(admin, usageId, "upstream_error", "invalid_audio_size");
+        return response(502, { error: "The generated audio was empty or too large." }, origin);
+      }
+      await completeVoiceUsage(admin, usageId, "success");
       return response(200, { ok: true, audio_base64: toBase64(audio), mime_type: "audio/wav", model: "canopylabs/orpheus-v1-english", voice }, origin);
     }
 
