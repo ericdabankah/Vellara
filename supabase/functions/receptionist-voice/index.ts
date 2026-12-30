@@ -119,12 +119,19 @@ Deno.serve(async (req: Request) => {
       upstream.append("response_format", "json");
       upstream.append("language", "en");
       upstream.append("temperature", "0");
-      const result = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${groqKey}` },
-        body: upstream,
-        signal: AbortSignal.timeout(45000),
-      });
+      let result: Response;
+      try {
+        result = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${groqKey}` },
+          body: upstream,
+          signal: AbortSignal.timeout(45000),
+        });
+      } catch (error) {
+        console.error("Groq transcription request failed", error);
+        await completeVoiceUsage(admin, usageId, "upstream_error", "groq_network_error");
+        return response(502, { error: "Groq could not transcribe that recording. Please try again." }, origin);
+      }
       if (!result.ok) {
         const detail = await result.text().catch(() => "");
         console.error("Groq transcription failed", result.status, detail.slice(0, 800));
@@ -152,17 +159,24 @@ Deno.serve(async (req: Request) => {
         return response(429, { error: "You've reached the speech generation limit. Please try again later.", retry_after_seconds: quota.retry_after_seconds ?? 60 }, origin);
       }
       const usageId = quota.usage_id!;
-      const result = await fetch("https://api.groq.com/openai/v1/audio/speech", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "canopylabs/orpheus-v1-english",
-          input: text,
-          voice,
-          response_format: "wav",
-        }),
-        signal: AbortSignal.timeout(45000),
-      });
+      let result: Response;
+      try {
+        result = await fetch("https://api.groq.com/openai/v1/audio/speech", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${groqKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "canopylabs/orpheus-v1-english",
+            input: text,
+            voice,
+            response_format: "wav",
+          }),
+          signal: AbortSignal.timeout(45000),
+        });
+      } catch (error) {
+        console.error("Groq speech request failed", error);
+        await completeVoiceUsage(admin, usageId, "upstream_error", "groq_network_error");
+        return response(502, { error: "Groq could not generate speech right now." }, origin);
+      }
       if (!result.ok) {
         const detail = await result.text().catch(() => "");
         console.error("Groq speech generation failed", result.status, detail.slice(0, 800));
