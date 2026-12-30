@@ -644,3 +644,50 @@ The remaining practical Phase Zero browser checks are:
 2. From a network/browser that can reach Supabase, open the public catalog endpoint for Aurelia using organization ID `32c43bc7-7fa2-4715-9072-ae93976cadcc` and confirm the response's `properties` array does not contain `Aurelia Grand Hotel QA Property` (ID `a901e335-820d-43d6-af46-46274ba78fff`).
 
 Phase Zero remains OPEN; Phase One remains unauthorized.
+
+
+## 19. Live public catalog check and voice usage limiter rollout (2026-12-30)
+
+### Public property catalog live response
+
+The owner manually opened the deployed public-property-catalog endpoint for Aurelia Grand Hotel and supplied the actual JSON response. It returned the Aurelia business profile with owner:false and an empty properties array. This confirmed the unavailable internal QA property was not exposed by the public catalog. The owner also tested a malformed workspace UUID and received: {"error":"A valid workspace ID is required."}
+
+These are owner-confirmed live endpoint checks, superseding the earlier not-tested status in sections 17 and 18.
+
+### Voice quota implementation and CI
+
+The owner approved implementing per-user usage limits for the authenticated receptionist-voice utility endpoint. The feature-branch migration and Edge Function source implement:
+
+- Transcription: 5 requests per minute and 100 per UTC day per user.
+- Speech generation: 10 requests per minute and 200 per UTC day per user.
+- Atomic quota consumption serialized by user and action.
+- Separate private quota buckets and usage-event records. Audio and transcript content are not stored in these records.
+- Service-role-only table and RPC access; RLS enabled on both private tables.
+- HTTP 429 responses with retry guidance when a quota is exceeded.
+- Usage outcomes recorded for successful, empty, and upstream-failure results.
+- The Edge Function authenticates the user before consuming quota and does not call Groq when the quota is denied.
+
+The migration and pgTAP test are on feat/vellara-full-desk-integration. Isolated database CI run 52696567288 passed all 11 workflow steps. PR #94 was merged into the feature branch only; this was not a merge to main.
+
+### Production rollout
+
+After the owner explicitly approved both production actions:
+
+- Applied migration 20261230064513_receptionist_voice_usage_limits to production Supabase project iztktfglrvdpnwtvefdw.
+- Read-back confirmed both private tables and both quota RPCs exist.
+- Read-back confirmed service_role can execute the consume RPC, authenticated cannot execute it, authenticated cannot read the usage table, and RLS is enabled on the usage table.
+- Ran a rollback-only production RPC behavior test under role service_role: five transcription requests were allowed and the sixth was denied; ten speech requests were allowed and the eleventh was denied. The transaction was rolled back, so no test quota usage or usage events were retained.
+- Deployed receptionist-voice as Edge Function version 4, status ACTIVE, with verify_jwt=true retained.
+- Read back deployed source and confirmed it contains both quota RPC calls, HTTP 429 handling, and the existing authenticated-user check.
+
+No Groq credentials were changed. No production hotel data, reservations, payments, or guest records were created or modified.
+
+### Current Phase Zero checkpoint
+
+- Public catalog live response and malformed-ID rejection: OWNER-CONFIRMED PASS.
+- Voice quota migration: PRODUCTION APPLIED; schema and privilege read-back PASS.
+- Voice quota behavior: PRODUCTION ROLLBACK-ONLY RPC TEST PASS for the minute limits.
+- receptionist-voice version 4: ACTIVE; deployed source read-back PASS.
+- A full signed-in browser request to receptionist-voice and an actual Groq transcription/speech request have not yet been performed after deployment. End-to-end voice functionality and real HTTP 429 behavior remain NOT TESTED.
+- Cross-tenant signed-JWT/API penetration tests, storage upload/read denial tests, webhook signature/replay tests, and real booking/payment E2E remain outstanding.
+- Phase Zero remains OPEN. Phase 1 is NOT authorized. Continue Phase Zero only.
