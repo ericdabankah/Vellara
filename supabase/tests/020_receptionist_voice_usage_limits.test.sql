@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 select is(
   public.consume_receptionist_voice_quota('91000000-0000-4000-8000-000000000001','transcribe')->>'allowed',
@@ -57,7 +57,7 @@ select ok(
 
 
 select lives_ok(
-  $do $
+  $test$ do $body$
   declare
     i integer;
     v_result jsonb;
@@ -69,7 +69,7 @@ select lives_ok(
       end if;
     end loop;
   end;
-  $ language plpgsql$,
+  $body$ language plpgsql $test$,
   'first ten speech requests are allowed in the minute window'
 );
 select is(
