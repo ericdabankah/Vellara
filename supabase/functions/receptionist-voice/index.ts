@@ -38,7 +38,7 @@ function publishableKey(): string {
 }
 
 async function consumeVoiceQuota(admin: ReturnType<typeof createClient>, userId: string, action: "transcribe" | "speak") {
-  const { data, error } = await admin.schema("private").rpc("consume_receptionist_voice_quota", {
+  const { data, error } = await admin.rpc("consume_receptionist_voice_quota", {
     p_user_id: userId,
     p_action: action,
   });
@@ -52,7 +52,7 @@ async function completeVoiceUsage(
   outcome: "success" | "upstream_error" | "empty_response",
   detailCode?: string,
 ) {
-  const { error } = await admin.schema("private").rpc("complete_receptionist_voice_usage", {
+  const { error } = await admin.rpc("complete_receptionist_voice_usage", {
     p_usage_id: usageId,
     p_outcome: outcome,
     p_detail_code: detailCode ?? null,
