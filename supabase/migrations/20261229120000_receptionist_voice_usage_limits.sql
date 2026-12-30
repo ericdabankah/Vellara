@@ -1,3 +1,4 @@
+-- CI trigger: migration coverage is in supabase/tests/020_receptionist_voice_usage_limits.test.sql.
 -- Atomic per-user limits for the authenticated voice utility endpoint.
 begin;
 
