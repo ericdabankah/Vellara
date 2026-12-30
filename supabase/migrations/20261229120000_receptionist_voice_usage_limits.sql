@@ -34,7 +34,7 @@ revoke all on private.receptionist_voice_usage_events from public, anon, authent
 grant all on private.receptionist_voice_quota_buckets to service_role;
 grant all on private.receptionist_voice_usage_events to service_role;
 
-create or replace function private.consume_receptionist_voice_quota(
+create or replace function public.consume_receptionist_voice_quota(
   p_user_id uuid,
   p_action text
 )
@@ -54,7 +54,7 @@ declare
   v_retry_after integer;
   v_usage_id uuid;
 begin
-  if p_user_id is null or p_action not in ('transcribe', 'speak') then
+  if p_user_id is null or p_action is null or p_action not in ('transcribe', 'speak') then
     raise exception 'Invalid voice quota request.' using errcode = '22023';
   end if;
 
@@ -126,7 +126,7 @@ begin
 end;
 $$;
 
-create or replace function private.complete_receptionist_voice_usage(
+create or replace function public.complete_receptionist_voice_usage(
   p_usage_id uuid,
   p_outcome text,
   p_detail_code text default null
@@ -155,9 +155,9 @@ begin
 end;
 $$;
 
-revoke all on function private.consume_receptionist_voice_quota(uuid, text) from public, anon, authenticated;
-revoke all on function private.complete_receptionist_voice_usage(uuid, text, text) from public, anon, authenticated;
-grant execute on function private.consume_receptionist_voice_quota(uuid, text) to service_role;
-grant execute on function private.complete_receptionist_voice_usage(uuid, text, text) to service_role;
+revoke all on function public.consume_receptionist_voice_quota(uuid, text) from public, anon, authenticated;
+revoke all on function public.complete_receptionist_voice_usage(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.consume_receptionist_voice_quota(uuid, text) to service_role;
+grant execute on function public.complete_receptionist_voice_usage(uuid, text, text) to service_role;
 
 commit;
