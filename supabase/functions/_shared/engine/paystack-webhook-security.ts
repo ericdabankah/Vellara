@@ -30,7 +30,7 @@ export async function verifyPaystackWebhookSignature(
     if (!webhookSecret) return false;
     const parts = modernHeader.split(",").map((part) => part.trim());
     const timestamp = parts.find((part) => part.startsWith("t="))?.slice(2);
-    if (!timestamp || !/^\\d{10,13}$/.test(timestamp)) return false;
+    if (!timestamp || !/^\d{10,13}$/.test(timestamp)) return false;
     const seconds = Number(timestamp.length === 13 ? Math.floor(Number(timestamp) / 1000) : timestamp);
     if (!Number.isFinite(seconds) || Math.abs(nowMs / 1000 - seconds) > 300) return false;
     const expected = await hmac(webhookSecret, timestamp + "." + rawBody);
