@@ -7,7 +7,7 @@ Deno.serve(async(req:Request)=>{
  try{
   const url=Deno.env.get("SUPABASE_URL"),paystackKey=Deno.env.get("PAYSTACK_SECRET_KEY");if(!url||!paystackKey)return json(503,{error:"Payment webhook is not configured."});
   const raw=await req.text();if(raw.length>1024*1024)return json(413,{error:"Webhook payload too large."});
-  const valid=await verifyPaystackWebhookSignature(req.headers.get("paystack-signature"),req.headers.get("x-paystack-signature"),raw,Deno.env.get("PAYSTACK_WEBHOOK_SECRET"),paystackKey);
+  const valid=await verifyPaystackWebhookSignature(req.headers.get("paystack-signature"),req.headers.get("x-paystack-signature"),raw,Deno.env.get("PAYSTACK_WEBHOOK_SECRET")??null,paystackKey);
   if(!valid)return json(401,{error:"Invalid Paystack webhook signature."});
   const event=JSON.parse(raw);
   if(event?.event!=="charge.success")return json(200,{received:true,ignored:true});
