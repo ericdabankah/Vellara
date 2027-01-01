@@ -11,6 +11,7 @@ on:
       - "supabase/functions/_shared/engine/paystack-webhook-security.ts"
       - "supabase/functions/_shared/engine/whatsapp-security.ts"
       - "supabase/tests/edge_auth_http.sh"
+      - "supabase/tests/edge_knowledge_scope_http.sh"
       - ".github/workflows/edge-auth-http-tests.yml"
   push:
     branches:
@@ -46,6 +47,12 @@ jobs:
 
       - name: Start disposable local Supabase
         run: supabase start
+
+      - name: Apply local migrations
+        run: supabase db reset --no-seed
+
+      - name: Install PostgreSQL client for authenticated fixtures
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
       - name: Configure fake provider secrets
         run: |
@@ -87,6 +94,9 @@ jobs:
 
       - name: Run Edge Function HTTP security tests
         run: EDGE_TEST_MODE=all bash supabase/tests/edge_auth_http.sh
+
+      - name: Run authenticated Phase One knowledge scope tests
+        run: bash supabase/tests/edge_knowledge_scope_http.sh
 
       - name: Show Edge Runtime logs on failure
         if: failure()
