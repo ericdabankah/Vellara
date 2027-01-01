@@ -51,7 +51,7 @@ jobs:
 
       - name: Start isolated local Supabase stack
         run: |
-          supabase start --exclude realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          supabase start --exclude realtime,storage-api,imgproxy,kong,mailpit,inbucket,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Replay baseline migrations from an empty database
         run: supabase db reset --version 20261125174736 --no-seed
