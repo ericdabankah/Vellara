@@ -26,6 +26,8 @@ if [[ "${EDGE_TEST_MODE:-all}" != "whatsapp" ]]; then
   assert_status 401 "voice rejects invalid JWT" -X POST "$FUNCTIONS_URL/receptionist-voice" -H "Authorization: Bearer not-a-real-jwt" -F "action=speak" -F "text=CI auth test"
   assert_status 401 "AI reply rejects missing JWT" -X POST "$FUNCTIONS_URL/receptionist-ai-reply" -H "Content-Type: application/json" --data '{"organization_id":"32c43bc7-7fa2-4715-9072-ae93976cadcc","query":"hello"}'
   assert_status 401 "AI reply rejects invalid JWT" -X POST "$FUNCTIONS_URL/receptionist-ai-reply" -H "Authorization: Bearer not-a-real-jwt" -H "Content-Type: application/json" --data '{"organization_id":"32c43bc7-7fa2-4715-9072-ae93976cadcc","query":"hello"}'
+  assert_status 401 "knowledge context rejects missing JWT" -X POST "$FUNCTIONS_URL/receptionist-knowledge-context" -H "Content-Type: application/json" --data '{"organization_id":"32c43bc7-7fa2-4715-9072-ae93976cadcc","query":"hotel policies"}'
+  assert_status 401 "knowledge context rejects invalid JWT" -X POST "$FUNCTIONS_URL/receptionist-knowledge-context" -H "Authorization: Bearer not-a-real-jwt" -H "Content-Type: application/json" --data '{"organization_id":"32c43bc7-7fa2-4715-9072-ae93976cadcc","query":"hotel policies"}'
 
   # Invalid provider signatures must be rejected before external calls or tenant writes.
   assert_status 401 "Paystack webhook rejects invalid signature" -X POST "$FUNCTIONS_URL/paystack-webhook" -H "Content-Type: application/json" -H "x-paystack-signature: invalid" --data '{"event":"charge.success","data":{"reference":"VLR-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}'
