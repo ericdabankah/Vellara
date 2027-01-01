@@ -25,6 +25,7 @@ on:
       - "supabase/functions/_shared/engine/paystack-webhook-security.ts"
       - "supabase/functions/_shared/engine/whatsapp-security.ts"
       - "supabase/tests/edge_auth_http.sh"
+      - "supabase/tests/edge_knowledge_scope_http.sh"
       - ".github/workflows/edge-auth-http-tests.yml"
   workflow_dispatch:
 
