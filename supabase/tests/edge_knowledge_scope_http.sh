@@ -4,6 +4,7 @@ set -euo pipefail
 FUNCTIONS_URL="http://127.0.0.1:54321/functions/v1"
 PROPERTY_A="42000000-0000-4000-8000-000000000001"
 PROPERTY_B="42000000-0000-4000-8000-000000000002"
+PROPERTY_INACTIVE="42000000-0000-4000-8000-000000000003"
 ORG_ID="32000000-0000-4000-8000-000000000001"
 ROOM_TYPE_A="52000000-0000-4000-8000-000000000001"
 KNOWLEDGE_A="62000000-0000-4000-8000-000000000001"
@@ -48,8 +49,12 @@ values
  ('42000000-0000-4000-8000-000000000001','32000000-0000-4000-8000-000000000001','hospitality','Assigned Property','phase-one-edge-assigned',null),
  ('42000000-0000-4000-8000-000000000002','32000000-0000-4000-8000-000000000001','hospitality','Unassigned Property','phase-one-edge-unassigned',null);
 
+insert into public.properties (id,organization_id,vertical,name,slug,status,created_by)
+values ('42000000-0000-4000-8000-000000000003','32000000-0000-4000-8000-000000000001','hospitality','Inactive Property','phase-one-edge-inactive','inactive',null);
+
 insert into public.property_staff_assignments (organization_id,property_id,user_id,granted_by)
-values ('32000000-0000-4000-8000-000000000001','42000000-0000-4000-8000-000000000001', :'user_id'::uuid, :'user_id'::uuid);
+values ('32000000-0000-4000-8000-000000000001','42000000-0000-4000-8000-000000000001', :'user_id'::uuid, :'user_id'::uuid),
+ ('32000000-0000-4000-8000-000000000001','42000000-0000-4000-8000-000000000003', :'user_id'::uuid, :'user_id'::uuid);
 
 insert into public.room_types (id,organization_id,property_id,name,description,default_capacity)
 values
@@ -106,6 +111,7 @@ jq -e --arg property "$PROPERTY_A" \
 echo "PASS: Property A response contains only assigned property facts and knowledge."
 
 request_context "$PROPERTY_B" "404" "unassigned property is denied"
+request_context "$PROPERTY_INACTIVE" "404" "inactive property is denied"
 request_context "" "403" "foreign tenant workspace is denied" "32000000-0000-4000-8000-000000000099"
 request_context "" "200" "organization-only context"
 jq -e '.property_id == null and
