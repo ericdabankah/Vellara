@@ -1,0 +1,76 @@
+name: Edge Function HTTP security checks
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/receptionist-voice/**"
+      - "supabase/functions/receptionist-ai-reply/**"
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/_shared/engine/paystack-webhook-security.ts"
+      - "supabase/tests/edge_auth_http.sh"
+      - ".github/workflows/edge-auth-http-tests.yml"
+  push:
+    branches:
+      - feat/vellara-full-desk-integration
+    paths:
+      - "supabase/functions/receptionist-voice/**"
+      - "supabase/functions/receptionist-ai-reply/**"
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/_shared/engine/paystack-webhook-security.ts"
+      - "supabase/tests/edge_auth_http.sh"
+      - ".github/workflows/edge-auth-http-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  edge-http-security:
+    name: Local Edge Function HTTP rejection tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.119.0
+
+      - name: Start disposable local Supabase
+        run: supabase start
+
+      - name: Configure fake provider secret for rejection-path tests
+        run: |
+          cat > .env.edge-test <<'EOF'
+          GROQ_API_KEY=ci-dummy-groq-key
+          PAYSTACK_SECRET_KEY=sk_test_ci_dummy_not_real
+          PAYSTACK_WEBHOOK_SECRET=ci-dummy-paystack-webhook-secret
+          EOF
+
+      - name: Serve local Edge Functions without gateway JWT enforcement
+        run: |
+          supabase functions serve --no-verify-jwt --env-file .env.edge-test > /tmp/vellara-edge-runtime.log 2>&1 &
+          echo $! > /tmp/vellara-edge-runtime.pid
+          for attempt in $(seq 1 60); do
+            if curl --silent --output /dev/null http://127.0.0.1:54321/functions/v1/receptionist-ai-reply; then
+              break
+            fi
+            sleep 2
+          done
+          if ! kill -0 "$(cat /tmp/vellara-edge-runtime.pid)" 2>/dev/null; then
+            cat /tmp/vellara-edge-runtime.log
+            exit 1
+          fi
+
+      - name: Run HTTP auth and webhook rejection tests
+        run: bash supabase/tests/edge_auth_http.sh
+
+      - name: Show Edge Runtime logs on failure
+        if: failure()
+        run: cat /tmp/vellara-edge-runtime.log || true
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop
