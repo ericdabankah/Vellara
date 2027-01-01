@@ -21,9 +21,9 @@ The feature branch already contains these relevant data sources:
 | Data source | Current responsibility | Phase One treatment |
 |---|---|---|
 | `organizations` / `business_profiles` | Tenant identity and business-level settings | Canonical organization identity and defaults |
-| `properties` | Hotel/property identity, description, address, city, region, country, timezone and currency overrides | Canonical property profile |
+| `properties` | Property identity, vertical/type, address, city, region, country code, timezone/currency overrides, description, amenities and existing listing fields | Canonical property profile; distinguish hospitality properties from other verticals |
 | `room_types` | Room type name, description, capacity, bed configuration, amenities, default nightly rate, active/archive state | Canonical room-category facts |
-| `rooms` | Individual room number, room type, floor, capacity, status, nightly rate and currency | Canonical operational room facts; not guest availability |
+| `rooms` | Individual room number, room type text plus `room_type_id`, floor label, capacity, status, optional nightly rate and currency | Canonical operational room facts; not guest availability |
 | `property_media` + private `property-assets` bucket | Property, room and other property-linked media metadata and storage paths | Canonical media inventory |
 | `receptionist_knowledge_entries` | Owner-authored free-text facts, FAQs, policies and other knowledge | Canonical source for facts that do not have a structured field |
 | `property_staff_assignments` | Staff membership and property role assignment | Authorization only; not a public staff directory |
@@ -50,11 +50,11 @@ Do not copy the organization display name into every property or knowledge entry
 Source: `properties`, with `receptionist_knowledge_entries.property_id = null` reserved for truly organization-wide unstructured facts.
 
 Use `properties` for:
-- Property name, description and vertical.
-- Address lines, city, region, postal code and country.
-- Property timezone and currency overrides.
-- Property status and bookability flags already present in the schema.
-- Any other structured property field already defined in the live schema.
+- Property name, description, `vertical` and `property_type`.
+- Address lines, city, region, postal code and `country_code`.
+- `timezone_override` and `currency_override`, with organization defaults from `business_profiles`.
+- Existing status and `is_available` bookability flags.
+- Existing structured property listing fields such as guest capacity, bedrooms, bathrooms, size and amenities, while keeping real-estate-specific semantics out of hotel answers.
 
 Use knowledge entries for property-specific details that have no structured field, for example:
 - Directions from a landmark, airport pickup instructions and arrival guidance.
@@ -71,10 +71,10 @@ Source: `room_types`.
 Canonical fields include:
 - Name and description.
 - Default capacity.
-- Bed configuration.
-- Amenities.
+- Bed configuration (jsonb).
+- Amenities (text array).
 - Default nightly rate in minor currency units.
-- Active and archived state.
+- is_active and archived_at lifecycle fields.
 
 Room-type data describes the category, not a promise that a room is available for a requested date.
 
@@ -83,10 +83,11 @@ Room-type data describes the category, not a promise that a room is available fo
 Source: `rooms`.
 
 Canonical fields include:
-- Room number/label and floor.
-- Room type relationship.
-- Capacity and any room-level nightly rate override.
+- Room number/label and floor label.
+- room_type_id relationship plus the legacy/display room_type text field.
+- Capacity, optional room-level nightly rate and currency.
 - Operational status.
+- Internal notes, which must not be sent to guests without explicit guest-visibility rules.
 
 Room status is an operational state. It is not, by itself, a date-range availability answer. Availability must come from the reservation/availability backend logic.
 
@@ -98,11 +99,11 @@ Canonical metadata includes the tenant/property relationship, optional room or u
 
 Rules:
 - Storage remains private. Never expose raw storage paths as guest image URLs.
-- Generate signed URLs server-side after verifying tenant, property and media authorization.
+- For Owner Desk previews, signed URLs may be created with the authenticated user's session only after RLS-protected metadata access; the existing desk currently calls Storage createSignedUrl from the browser. For guest-facing delivery, generate short-lived signed URLs server-side after verifying tenant, selected property and media authorization.
 - Only return media belonging to the selected active property and valid linked room/type context.
 - Confirm that media metadata and the storage object path agree on organization/property/object identifiers.
 - Do not introduce a public bucket as a shortcut.
-- Existing policies do not provide a general authenticated DELETE path. Do not add direct deletion casually. Prefer a reviewed archive/hide lifecycle or a narrowly scoped server-side cleanup design.
+- The live property_media table has no is_active, archived_at or deleted_at column, and its RLS policies provide no DELETE policy. A soft-hide/archive lifecycle is therefore not currently implemented. Do not describe media archival as existing behavior; propose and review the smallest safe lifecycle before implementing removal.
 - Guest-facing image retrieval must not expose unrelated property photos, internal filenames or staff-only media.
 
 ### 3.6 Free-text knowledge facts
@@ -229,7 +230,7 @@ Existing RLS policy behavior is the baseline to preserve and test:
 - Organization-wide knowledge: owner/manager can insert, update and delete.
 - Property-scoped knowledge: property owner/manager can insert, update and delete, subject to active membership/property role checks.
 - Knowledge reads are organization-member scoped; property-scoped reads require an authorized property role.
-- Property and room-type access must continue to respect existing property roles.
+- properties and room_types / rooms use property-role checks. Current room_types and rooms SELECT/INSERT/UPDATE policies permit owner, manager and operations roles; do not assume verification users have these permissions.
 - Storage and media access must continue to use the private bucket and role checks.
 - Do not broaden access for convenience or move service-role credentials into the browser.
 - The Owner Desk must present read-only behavior or a clear permission error for users who can view but cannot edit.
@@ -250,9 +251,9 @@ Until a visibility field or equivalent explicit policy exists and is tested, tre
 
 ## 10. Freshness, archival and lifecycle
 
-- Structured records use their existing `updated_at`, active/status and archive fields.
+- Structured records use their existing updated_at, active/status and archive fields. room_types has is_active and archived_at; properties has status/bookability flags. The inspected rooms and property_media tables do not expose a general archive flag.
 - Knowledge entries must be active to appear in retrieval.
-- Media must be linked to an active, in-scope property and remain accessible in private storage.
+- Media must be linked to an active, in-scope property and remain accessible in private storage; a media archive/hide state still needs a product and schema decision.
 - Editing a fact must update its timestamp and invalidate or bypass stale caches.
 - Archiving a property, room type, room, media record or knowledge entry must remove it from guest-facing retrieval immediately or within a defined, tested cache invalidation window.
 - Never use an archived record as fallback current truth.
@@ -357,3 +358,59 @@ Phase One is ready for implementation review when:
 - The Owner Desk reads and edits the same canonical facts without duplicate sources.
 - All unresolved decisions are documented, and any proposed migration is separately reviewed.
 - CI evidence is available and no production changes have occurred without explicit approval.
+
+## 16. Verified Phase One baseline audit (2027-01-01)
+
+This section records the current live Supabase schema/policy inspection and feature-branch code review. It is an evidence snapshot, not a claim that Phase One is implemented or end-to-end tested.
+
+### 16.1 Live schema facts confirmed
+
+The live project was inspected read-only. Relevant verified details:
+
+- business_profiles contains organization display/legal names, description, contact email/phone, website, country code, timezone, currency, address lines, city and region.
+- properties contains vertical, property_type, name, description, address fields, country_code, timezone_override, currency_override, status, is_available, and additional listing fields including guest capacity, bedrooms, bathrooms, size and amenities.
+- room_types contains property/organization scope, name, description, default capacity, bed configuration, amenities, default nightly rate, is_active and archived_at.
+- rooms contains property/organization scope, room_type_id, a separate room_type text field, room number, floor label, capacity, status, optional nightly rate, currency and notes. The separate text field and foreign key must be kept consistent by the write path; Phase One must not silently treat the text field as the canonical relationship.
+- property_media contains property/organization scope, optional room or real-estate-unit relationship, bucket, storage path, MIME type, file size, alt text, display order, cover flag, uploader and creation time. There is no media archive/deletion timestamp or active flag in the inspected schema.
+- receptionist_knowledge_entries contains tenant and optional property scope, category/title/body, source type/reference, metadata, tags, active flag, creator/updater, timestamps and generated full-text search document.
+
+### 16.2 RLS facts confirmed
+
+- Knowledge SELECT is tenant-member scoped; property-scoped rows additionally require one of owner, manager, operations or verification property roles.
+- Knowledge INSERT/UPDATE/DELETE is restricted to organization owner/manager for organization-wide entries and property owner/manager for property-scoped entries. INSERT checks created_by = auth.uid(); UPDATE checks updated_by = auth.uid().
+- Properties SELECT uses owner/manager/operations/verification property roles; INSERT is organization owner/manager; UPDATE is property owner/manager.
+- Room types and rooms currently allow owner/manager/operations property roles for SELECT/INSERT/UPDATE.
+- Property media SELECT allows owner/manager/operations/verification; INSERT allows owner/manager/operations and checks uploader identity; UPDATE allows owner/manager/operations. No authenticated DELETE policy was returned.
+- These policy facts were read from the live pg_policies catalog. They do not, by themselves, prove every browser/API path or storage-object operation is safe; existing database and storage test suites remain required.
+
+### 16.3 Feature-branch code facts confirmed
+
+- receptionist-knowledge-context authenticates the bearer token, validates UUID-shaped organization/property IDs, and queries active knowledge entries under the supplied organization. With a property ID it searches organization-wide and selected-property entries; without one it searches organization-wide entries only. The query is full-text only and returns a rendered context plus entry metadata. RLS remains an additional access boundary.
+- The function does not retrieve structured property, room-type or room facts. It therefore does not yet satisfy the complete Phase One retrieval contract.
+- The Owner Desk kb.load() query loads active entries for the active organization without an explicit property filter. RLS still applies, but the UI should make property scope explicit and must not rely on a broad load as the future guest retrieval model.
+- The current knowledge test UI calls kb.ask(), which invokes receptionist-ai-reply. That endpoint is the private Owner Desk assistant path, not proof of a separate guest-facing receptionist flow. Keep owner and guest conversation histories/prompts separated.
+- The current knowledge editor supports add, edit and archive-by-setting is_active=false for knowledge entries. It offers organization-wide or property-specific scope. This is existing functionality, not proof that structured property/room facts are edited through the same workflow.
+- The current Owner Desk room photo preview calls Storage createSignedUrl in the browser using the authenticated Supabase client. This can remain an owner-side preview path subject to RLS. It is not an approved guest-facing media delivery contract.
+
+### 16.4 Confirmed gaps and implementation order
+
+1. No unified typed fact read model yet. Define the server-side source envelope and retrieval boundary before wiring new UI or AI behavior.
+2. Structured retrieval is missing. Add selected-property profile and room-type facts to the retrieval service with database-enforced tenant/property filters. Do not load all properties and filter only in the browser.
+3. Guest visibility is unresolved. Knowledge entries have no dedicated guest/internal visibility column. Until a reviewed policy exists, the guest retrieval path must fail closed for ambiguous entries and all personal staff contact details.
+4. Media lifecycle is unresolved. property_media has no archive flag and no DELETE policy. Do not implement destructive removal or claim archive behavior exists until a reviewed design and tests exist.
+5. Rate semantics are unresolved. The schema exposes both room-type default and room-level optional rates, but this audit does not establish an authoritative date/occupancy quote operation or prove the override semantics. Keep rates informational only until that is verified.
+6. Owner/guest assistant separation needs an explicit test. The current desk knowledge test uses the private owner assistant endpoint. It must not be represented as guest-channel end-to-end validation.
+7. Property selection for guest channels must be explicit. A tenant with multiple properties must have a trusted routing/selection source before guest retrieval is called.
+
+### 16.5 Phase One test sequence
+
+The first implementation pass should add or extend tests in this order:
+
+1. Database/RLS: owner, manager, operations, verification and unrelated-tenant users; organization-wide vs property-scoped knowledge; cross-tenant property IDs; room/room-type/media policy boundaries.
+2. Retrieval unit tests: no-property scope; selected-property scope; other-property exclusion; inactive/archive filtering; stable source IDs; structured fields returned without matching FAQ text; missing/ambiguous facts fail closed.
+3. Edge Function tests: missing/invalid JWT; mismatched organization/property; bounded query/limit; malformed payload; retrieval response excludes staff-only fields and storage paths; knowledge prompt-injection content cannot alter authorization.
+4. Media tests: authenticated Owner Desk signed preview; cross-tenant/property denial; missing object behavior; guest response never exposes raw storage path; guest URL issuance only through the approved server path.
+5. Frontend regression: existing knowledge create/edit/archive and test UI; role-based read-only behavior; explicit property scope; existing property/room/media workflows and unchanged design.
+6. CI and review: record commit SHA, workflow run, job/test names and result. Any unrun test is BLOCKED / NOT TESTED.
+
+No migration is justified by this audit alone. First implement the read contract against existing tables and prove scope behavior. Only then propose the smallest schema change for guest visibility or media lifecycle if code and tests show it is necessary. No production migration, deploy, merge or main-branch update is authorized by this section.
