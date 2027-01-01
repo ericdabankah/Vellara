@@ -175,9 +175,9 @@ Deno.serve(async (req: Request) => {
     const context = [
       renderStructuredContext(structuredSources),
       safeEntries.map((entry, index) =>
-        `[${index + 1}] ${entry.category.toUpperCase()}: ${entry.title}\\n${entry.body}`
-      ).join("\\n\\n"),
-    ].filter(Boolean).join("\\n\\n");
+        `[${index + 1}] ${entry.category.toUpperCase()}: ${entry.title}\n${entry.body}`
+      ).join("\n\n"),
+    ].filter(Boolean).join("\n\n");
 
     return respond(200, {
       ok: true,
