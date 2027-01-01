@@ -55,17 +55,30 @@ jobs:
           WHATSAPP_VERIFY_TOKEN=ci-dummy-whatsapp-verify-token
           EOF
 
-      - name: Serve only the WhatsApp webhook for isolated diagnosis
+      - name: Serve only the WhatsApp webhook and wait for handler readiness
         run: |
           supabase --debug functions serve engine-whatsapp-webhook --no-verify-jwt --env-file .env.edge-test > /tmp/vellara-edge-runtime.log 2>&1 &
           echo $! > /tmp/vellara-edge-runtime.pid
+          ready=false
           for attempt in $(seq 1 60); do
-            if curl --silent --output /dev/null http://127.0.0.1:54321/functions/v1/engine-whatsapp-webhook; then
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:54321/functions/v1/engine-whatsapp-webhook || true)"
+            # The function's GET verification path returns 403 without a valid
+            # subscription challenge. That proves the handler, not just Kong,
+            # is responding. A gateway 502 is not a readiness signal.
+            if [[ "$status" == "403" ]]; then
+              ready=true
+              echo "WhatsApp Edge Function handler ready (HTTP $status)."
               break
+            fi
+            if ! kill -0 "$(cat /tmp/vellara-edge-runtime.pid)" 2>/dev/null; then
+              echo "Supabase functions serve exited before the handler became ready."
+              cat /tmp/vellara-edge-runtime.log
+              exit 1
             fi
             sleep 2
           done
-          if ! kill -0 "$(cat /tmp/vellara-edge-runtime.pid)" 2>/dev/null; then
+          if [[ "$ready" != "true" ]]; then
+            echo "WhatsApp Edge Function did not become ready within 120 seconds."
             cat /tmp/vellara-edge-runtime.log
             exit 1
           fi
