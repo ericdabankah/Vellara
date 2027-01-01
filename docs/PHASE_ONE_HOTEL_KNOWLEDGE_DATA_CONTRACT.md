@@ -431,11 +431,12 @@ No migration is justified by this audit alone. First implement the read contract
 - Individual room records, room notes, media storage paths, staff contacts, reservations, payments and date-specific availability are deliberately excluded from this read model.
 - The Owner Desk adapter now preserves the typed source envelope instead of discarding it.
 - The private `receptionist-ai-reply` path now receives structured business/property/room-type facts alongside matching owner knowledge entries. Its prompt explicitly distinguishes structured facts from untrusted free-text entries and warns that configured rates are not final quotes.
+- Both `receptionist-knowledge-context` and `receptionist-ai-reply` now explicitly verify an active workspace membership before proceeding. The owner assistant also checks that the member role is owner, manager or operations, matching the conversation insert policy.
 
 ### Test evidence
 
 - Deno read-model unit tests cover organization-only scope, selected-property scope, source identity, exclusion of room notes/media paths, conversation property-scope continuity and bounded room-type results.
-- GitHub Actions run **#53152420193** on commit `c8ed092a8a676a353b42bdd6c5908e10f1a0c417` passed the Deno read-model tests, Phase One Edge Function type-check, fresh migration replay from an empty local database, full pgTAP suite (including the new property-scope test), room-assignment concurrency test and PostgreSQL function lint.
+- GitHub Actions run **#53153082734** on commit `d7498d775d170452d52e199115265bc2b5e9c431` passed the Deno read-model tests, Phase One Edge Function type-check, fresh migration replay from an empty local database, full pgTAP suite (including the new property-scope test), room-assignment concurrency test and PostgreSQL function lint.
 - GitHub Actions run **#53152242045** on commit `880f6b8121bcf898966bbb509564ebd2ab1d9037` passed the full local Edge Function HTTP rejection suite. This run includes missing/invalid JWT checks for voice, Owner Desk AI reply and knowledge context, plus invalid Paystack and WhatsApp signatures. This is rejection-path validation, not authenticated end-to-end retrieval.
 - Existing pgTAP tenant isolation tests cover organization-level separation. Added `supabase/tests/022_phase_one_hotel_knowledge_scope.test.sql` to prove assigned-property vs unassigned-property visibility for properties, room types and knowledge entries.
 - Frontend CI run **#53152524030** passed on commit `b92c4ecbeb2ce0845b6367c3fa692eda4b44501e`: dependency install, TypeScript check, Vite production build and production desk baseline hash all succeeded.
