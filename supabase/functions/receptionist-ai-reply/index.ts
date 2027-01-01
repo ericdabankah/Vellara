@@ -1,4 +1,4 @@
-import { buildStructuredSources, renderStructuredContext, resolveConversationPropertyId } from "../_shared/hotel-knowledge-read-model.ts";
+import { boundRoomTypes, buildStructuredSources, renderStructuredContext, resolveConversationPropertyId } from "../_shared/hotel-knowledge-read-model.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 
@@ -195,6 +195,7 @@ Deno.serve(async (req: Request) => {
 
     let selectedProperty: Record<string, unknown> | null = null;
     let roomTypes: Record<string, unknown>[] = [];
+    let roomTypesTruncated = false;
     if (propertyId) {
       const { data: propertyRow, error: propertyError } = await client
         .from("properties")
@@ -216,9 +217,11 @@ Deno.serve(async (req: Request) => {
         .eq("is_active", true)
         .is("archived_at", null)
         .order("name", { ascending: true })
-        .limit(100);
+        .limit(101);
       if (roomTypeError) throw roomTypeError;
-      roomTypes = (roomTypeRows || []) as Record<string, unknown>[];
+      const bounded = boundRoomTypes((roomTypeRows || []) as Record<string, unknown>[], 100);
+      roomTypes = bounded.rows;
+      roomTypesTruncated = bounded.truncated;
     }
 
     const structuredSources = buildStructuredSources({
@@ -323,6 +326,7 @@ Deno.serve(async (req: Request) => {
       sources: safeEntries.map((entry) => ({ id: entry.id, category: entry.category, title: entry.title })),
       needs_human: /cannot confirm|not confirmed|team member|human handover/i.test(answer),
       model,
+      room_types_truncated: roomTypesTruncated,
     }, origin);
   } catch (error) {
     console.error("receptionist-ai-reply failed", error);
