@@ -1,4 +1,4 @@
-import { buildStructuredSources, renderStructuredContext } from "./read-model.ts";
+import { buildStructuredSources, renderStructuredContext } from "../_shared/hotel-knowledge-read-model.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
