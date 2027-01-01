@@ -51,7 +51,7 @@ jobs:
           version: 2.119.0
 
       - name: Start disposable local Supabase
-        run: supabase start
+        run: supabase start --exclude mailpit,inbucket
 
       - name: Apply local migrations
         run: supabase db reset --no-seed
