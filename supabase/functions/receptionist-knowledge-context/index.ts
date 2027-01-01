@@ -1,4 +1,4 @@
-import { buildStructuredSources, renderStructuredContext } from "./read-model.ts";
+import { buildStructuredSources, renderStructuredContext } from "../_shared/hotel-knowledge-read-model.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 
