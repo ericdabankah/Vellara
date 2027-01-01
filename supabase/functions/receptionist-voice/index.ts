@@ -50,7 +50,7 @@ async function consumeVoiceQuota(admin: AdminClient, userId: string, action: "tr
 }
 
 async function completeVoiceUsage(
-  admin: ReturnType<typeof createClient>,
+  admin: AdminClient,
   usageId: string,
   outcome: "success" | "upstream_error" | "empty_response",
   detailCode?: string,
@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
     const headers = new Headers(corsHeaders);
-    if (allowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
+    if (origin && allowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
     return new Response(null, { status: 204, headers });
   }
   if (req.method !== "POST") return response(405, { error: "Method not allowed." }, origin);
