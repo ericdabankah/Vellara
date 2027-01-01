@@ -1,4 +1,4 @@
-import { buildStructuredSources, renderStructuredContext } from "../_shared/hotel-knowledge-read-model.ts";
+import { buildStructuredSources, renderStructuredContext, resolveConversationPropertyId } from "../_shared/hotel-knowledge-read-model.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -60,4 +60,17 @@ Deno.test("structured context retains source identity and does not expose room n
   assert(rendered.includes("Selected property [name]: Aurelia QA"), "Property fact was not rendered.");
   assert(rendered.includes("Room type: Deluxe [default_capacity]: 3"), "Room type fact was not rendered.");
   assert(!rendered.includes("storage_path") && !rendered.includes("notes"), "Internal room notes or storage paths must not be rendered.");
+});
+
+
+Deno.test("existing owner conversation keeps its original property scope when a follow-up omits property_id", () => {
+  const result = resolveConversationPropertyId("property-a", null);
+  assert(result.ok && result.propertyId === "property-a", "Follow-up must inherit the conversation property.");
+});
+
+Deno.test("existing owner conversation rejects a changed or newly injected property scope", () => {
+  assert(!resolveConversationPropertyId("property-a", "property-b").ok, "A conversation must not switch to another property.");
+  assert(!resolveConversationPropertyId(null, "property-a").ok, "An unscoped conversation must not gain a property scope midstream.");
+  const unscoped = resolveConversationPropertyId(null, null);
+  assert(unscoped.ok && unscoped.propertyId === null, "An unscoped conversation must remain unscoped.");
 });
