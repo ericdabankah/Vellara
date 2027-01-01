@@ -44,6 +44,12 @@ jobs:
       - name: Run database tests
         run: supabase test db
 
+      - name: Install PostgreSQL client for concurrency test
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Verify concurrent room assignment protection
+        run: bash supabase/tests/reservation_room_concurrency.sh
+
       - name: Run PostgreSQL function lint
         run: supabase db lint --level error
 
