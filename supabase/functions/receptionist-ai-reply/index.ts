@@ -1,4 +1,4 @@
-import { buildStructuredSources, renderStructuredContext } from "../_shared/hotel-knowledge-read-model.ts";
+import { buildStructuredSources, renderStructuredContext, resolveConversationPropertyId } from "../_shared/hotel-knowledge-read-model.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 
@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
     const payload = await req.json().catch(() => null);
     const organizationId = payload?.organization_id;
     const query = typeof payload?.query === "string" ? payload.query.trim() : "";
-    const propertyId = payload?.property_id || null;
+    let propertyId = payload?.property_id || null;
     const requestedConversationId = payload?.conversation_id || null;
     const action = payload?.action === "record_turn" ? "record_turn" : "reply";
     const responseMode = payload?.response_mode === "voice" ? "voice" : "text";
@@ -109,9 +109,11 @@ Deno.serve(async (req: Request) => {
       if (!existing || existing.status !== "open") {
         return respond(404, { error: "That conversation is no longer available. Start a new conversation." }, origin);
       }
-      if (propertyId && existing.property_id && existing.property_id !== propertyId) {
+      const propertyScope = resolveConversationPropertyId(existing.property_id ?? null, propertyId);
+      if (!propertyScope.ok) {
         return respond(403, { error: "This conversation belongs to a different property context." }, origin);
       }
+      propertyId = propertyScope.propertyId;
     } else {
       const { data: created, error: createError } = await client
         .from("receptionist_conversations")
