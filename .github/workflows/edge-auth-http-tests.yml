@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/functions/receptionist-voice/**"
       - "supabase/functions/receptionist-ai-reply/**"
+      - "supabase/functions/receptionist-knowledge-context/**"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/engine-whatsapp-webhook/**"
       - "supabase/functions/_shared/engine/paystack-webhook-security.ts"
@@ -55,9 +56,9 @@ jobs:
           WHATSAPP_VERIFY_TOKEN=ci-dummy-whatsapp-verify-token
           EOF
 
-      - name: Serve only the WhatsApp webhook and wait for handler readiness
+      - name: Serve Edge Functions and wait for handler readiness
         run: |
-          supabase --debug functions serve engine-whatsapp-webhook --no-verify-jwt --env-file .env.edge-test > /tmp/vellara-edge-runtime.log 2>&1 &
+          supabase --debug functions serve --no-verify-jwt --env-file .env.edge-test > /tmp/vellara-edge-runtime.log 2>&1 &
           echo $! > /tmp/vellara-edge-runtime.pid
           ready=false
           for attempt in $(seq 1 60); do
