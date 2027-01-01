@@ -58,6 +58,7 @@ begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','$USER_ID',true);
 select public.manage_reservation_lifecycle('assign_room','$RES_A',null,null,null,null,null,'$ROOM_ID');
+\\! touch $WORK_DIR/session-a-holds-lock
 select pg_sleep(2);
 commit;
 SQL
@@ -73,7 +74,15 @@ SQL
 set +e
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$WORK_DIR/session-a.sql" >"$WORK_DIR/a.log" 2>&1 &
 PID_A=$!
-sleep 0.25
+for _ in $(seq 1 100); do
+  [[ -f "$WORK_DIR/session-a-holds-lock" ]] && break
+  sleep 0.05
+done
+if [[ ! -f "$WORK_DIR/session-a-holds-lock" ]]; then
+  echo "Session A did not reach the lock-holding point."
+  cat "$WORK_DIR/a.log"
+  exit 1
+fi
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$WORK_DIR/session-b.sql" >"$WORK_DIR/b.log" 2>&1 &
 PID_B=$!
 wait "$PID_A"; STATUS_A=$?
