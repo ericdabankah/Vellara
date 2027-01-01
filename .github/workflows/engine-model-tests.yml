@@ -6,6 +6,7 @@ on:
       - "supabase/functions/_shared/engine/**"
       - "supabase/functions/engine-whatsapp-webhook/**"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/receptionist-voice/**"
       - "supabase/functions/engine-whatsapp-connect/**"
       - "supabase/functions/engine-whatsapp-retry/**"
       - "supabase/functions/engine-sms-connect/**"
@@ -21,6 +22,7 @@ on:
     paths:
       - "supabase/functions/_shared/engine/**"
       - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/receptionist-voice/**"
       - "supabase/functions/engine-sms-dispatch/**"
       - "supabase/functions/engine-sms-webhook/**"
       - "supabase/functions/engine-sms-inbound/**"
@@ -46,6 +48,8 @@ jobs:
         run: deno check supabase/functions/engine-whatsapp-webhook/index.ts
       - name: Type-check Paystack webhook
         run: deno check supabase/functions/paystack-webhook/index.ts
+      - name: Type-check authenticated receptionist voice endpoint
+        run: deno check supabase/functions/receptionist-voice/index.ts
       - name: Type-check atomic WhatsApp booking session adapter
         run: deno check supabase/functions/_shared/engine/whatsapp-booking-session-store.ts
       - name: Type-check WhatsApp connection endpoint
