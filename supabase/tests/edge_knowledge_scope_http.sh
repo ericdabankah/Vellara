@@ -79,9 +79,9 @@ cleanup() { rm -f "$response_file"; }
 trap cleanup EXIT
 
 request_context() {
-  local property_id="$1" expected_status="$2" label="$3"
+  local property_id="$1" expected_status="$2" label="$3" org_id="${4:-$ORG_ID}"
   local body status
-  body="$(jq -nc --arg org "$ORG_ID" --arg property "$property_id" '{organization_id:$org,property_id:($property == "" ? null : $property),query:"check-in",limit:6}')"
+  body="$(jq -nc --arg org "$org_id" --arg property "$property_id" '{organization_id:$org,property_id:($property == "" ? null : $property),query:"check-in",limit:6}')"
   status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
     -X POST "$FUNCTIONS_URL/receptionist-knowledge-context" \
     -H "Authorization: Bearer $ACCESS_TOKEN" \
@@ -106,6 +106,7 @@ jq -e --arg property "$PROPERTY_A" \
 echo "PASS: Property A response contains only assigned property facts and knowledge."
 
 request_context "$PROPERTY_B" "404" "unassigned property is denied"
+request_context "" "403" "foreign tenant workspace is denied" "32000000-0000-4000-8000-000000000099"
 request_context "" "200" "organization-only context"
 jq -e '.property_id == null and
   ([.structured_sources[] | select(.source_kind == "property" or .source_kind == "room_type")] | length == 0) and
