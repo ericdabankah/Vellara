@@ -5,8 +5,10 @@ on:
     paths:
       - "supabase/functions/receptionist-voice/**"
       - "supabase/functions/receptionist-ai-reply/**"
-      - "supabase/functions/paystack-webhook/**"\n      - "supabase/functions/engine-whatsapp-webhook/**"\n      - "supabase/functions/_shared/engine/whatsapp-security.ts"
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/engine-whatsapp-webhook/**"
       - "supabase/functions/_shared/engine/paystack-webhook-security.ts"
+      - "supabase/functions/_shared/engine/whatsapp-security.ts"
       - "supabase/tests/edge_auth_http.sh"
       - ".github/workflows/edge-auth-http-tests.yml"
   push:
@@ -15,8 +17,10 @@ on:
     paths:
       - "supabase/functions/receptionist-voice/**"
       - "supabase/functions/receptionist-ai-reply/**"
-      - "supabase/functions/paystack-webhook/**"\n      - "supabase/functions/engine-whatsapp-webhook/**"\n      - "supabase/functions/_shared/engine/whatsapp-security.ts"
+      - "supabase/functions/paystack-webhook/**"
+      - "supabase/functions/engine-whatsapp-webhook/**"
       - "supabase/functions/_shared/engine/paystack-webhook-security.ts"
+      - "supabase/functions/_shared/engine/whatsapp-security.ts"
       - "supabase/tests/edge_auth_http.sh"
       - ".github/workflows/edge-auth-http-tests.yml"
   workflow_dispatch:
@@ -41,12 +45,14 @@ jobs:
       - name: Start disposable local Supabase
         run: supabase start
 
-      - name: Configure fake provider secret for rejection-path tests
+      - name: Configure fake provider secrets
         run: |
           cat > .env.edge-test <<'EOF'
           GROQ_API_KEY=ci-dummy-groq-key
           PAYSTACK_SECRET_KEY=sk_test_ci_dummy_not_real
-          PAYSTACK_WEBHOOK_SECRET=ci-dummy-paystack-webhook-secret\n          WHATSAPP_APP_SECRET=ci-dummy-whatsapp-app-secret\n          WHATSAPP_VERIFY_TOKEN=ci-dummy-whatsapp-verify-token
+          PAYSTACK_WEBHOOK_SECRET=ci-dummy-paystack-webhook-secret
+          WHATSAPP_APP_SECRET=ci-dummy-whatsapp-app-secret
+          WHATSAPP_VERIFY_TOKEN=ci-dummy-whatsapp-verify-token
           EOF
 
       - name: Serve local Edge Functions without gateway JWT enforcement
