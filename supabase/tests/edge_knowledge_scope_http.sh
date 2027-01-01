@@ -81,7 +81,7 @@ trap cleanup EXIT
 request_context() {
   local property_id="$1" expected_status="$2" label="$3" org_id="${4:-$ORG_ID}"
   local body status
-  body="$(jq -nc --arg org "$org_id" --arg property "$property_id" '{organization_id:$org,property_id:($property == "" ? null : $property),query:"check-in",limit:6}')"
+  body="$(jq -nc --arg org "$org_id" --arg property "$property_id" '{organization_id:$org,property_id:(if $property == "" then null else $property end),query:"check-in",limit:6}')"
   status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
     -X POST "$FUNCTIONS_URL/receptionist-knowledge-context" \
     -H "Authorization: Bearer $ACCESS_TOKEN" \
