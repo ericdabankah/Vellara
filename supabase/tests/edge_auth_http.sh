@@ -53,4 +53,4 @@ assert_status 401 "Paystack webhook rejects invalid signature" \
   -H "x-paystack-signature: invalid" \
   --data '{"event":"charge.success","data":{"reference":"VLR-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}'
 
-echo "All local Edge Function HTTP security checks passed."
+# Meta HMAC is checked against raw bytes before Supabase credentials or tenant data are read.\nassert_status 401 "WhatsApp webhook rejects invalid signature" \\\n  -X POST "$FUNCTIONS_URL/engine-whatsapp-webhook" \\\n  -H "Content-Type: application/json" \\\n  -H "X-Hub-Signature-256: sha256=0000000000000000000000000000000000000000000000000000000000000000" \\\n  --data '{"object":"whatsapp_business_account","entry":[]}'\n\necho "All local Edge Function HTTP security checks passed."
