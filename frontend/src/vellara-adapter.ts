@@ -334,7 +334,7 @@ const adapter = {
         return { ok: false, why: message(error, "Business knowledge could not be saved.") };
       }
     },
-    async search(query: string, options: Row = {}): Promise<Result<{ context: string; entries: Row[]; matched_count: number }>> {
+    async search(query: string, options: Row = {}): Promise<Result<{ context: string; entries: Row[]; matched_count: number; sources: Row[]; structured_sources: Row[]; audience: string }>> {
       try {
         const ctx = await workspace();
         const question = String(query || "").trim();
@@ -345,7 +345,15 @@ const adapter = {
         });
         if (error) throw error;
         if (!data?.ok) throw new Error(String(data?.error || "Business knowledge could not be retrieved."));
-        return { ok: true, context: String(data.context || ""), entries: Array.isArray(data.entries) ? data.entries : [], matched_count: Number(data.matched_count || 0) };
+        return {
+          ok: true,
+          context: String(data.context || ""),
+          entries: Array.isArray(data.entries) ? data.entries : [],
+          matched_count: Number(data.matched_count || 0),
+          sources: Array.isArray(data.sources) ? data.sources : [],
+          structured_sources: Array.isArray(data.structured_sources) ? data.structured_sources : [],
+          audience: String(data.audience || "owner_context")
+        };
       } catch (error) {
         return { ok: false, why: message(error, "Business knowledge could not be retrieved.") };
       }
