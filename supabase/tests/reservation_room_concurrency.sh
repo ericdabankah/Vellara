@@ -15,18 +15,8 @@ RES_A="71000000-0000-4000-8000-000000000091"
 RES_B="71000000-0000-4000-8000-000000000092"
 WORK_DIR="$(mktemp -d)"
 cleanup() {
-  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 >/dev/null <<SQL
-delete from public.reservations where id in ('$RES_A','$RES_B');
-delete from public.audit_log where organization_id='$ORG_ID';
-delete from public.rooms where id='$ROOM_ID';
-delete from public.room_types where id='$ROOM_TYPE_ID';
-delete from public.properties where id='$PROPERTY_ID';
-delete from public.organization_modules where organization_id='$ORG_ID';
-delete from public.business_profiles where organization_id='$ORG_ID';
-delete from public.organization_memberships where organization_id='$ORG_ID';
-delete from public.organizations where id='$ORG_ID';
-delete from auth.users where id='$USER_ID';
-SQL
+  # The CI database is disposable and is stopped after this test. Do not
+  # delete append-only audit records produced by the lifecycle RPC.
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
