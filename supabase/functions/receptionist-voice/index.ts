@@ -1,4 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.0";
+
+type AdminClient = SupabaseClient<any, "public", any>;
 
 const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -20,7 +23,7 @@ function allowedOrigin(origin: string | null): boolean {
 
 function response(status: number, body: Record<string, unknown>, origin: string | null) {
   const headers = new Headers({ ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" });
-  if (allowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
+  if (origin && allowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
   return new Response(JSON.stringify(body), { status, headers });
 }
 
@@ -37,7 +40,7 @@ function publishableKey(): string {
   throw new Error("Supabase publishable key is not configured.");
 }
 
-async function consumeVoiceQuota(admin: ReturnType<typeof createClient>, userId: string, action: "transcribe" | "speak") {
+async function consumeVoiceQuota(admin: AdminClient, userId: string, action: "transcribe" | "speak") {
   const { data, error } = await admin.rpc("consume_receptionist_voice_quota", {
     p_user_id: userId,
     p_action: action,
