@@ -19,14 +19,20 @@ assert_status() {
   rm -f "$response_file"
 }
 
-# Function-level JWT checks run behind the local gateway with gateway JWT verification disabled.
-assert_status 401 "voice rejects missing JWT" -X POST "$FUNCTIONS_URL/receptionist-voice" -F "action=speak" -F "text=CI auth test"
-assert_status 401 "voice rejects invalid JWT" -X POST "$FUNCTIONS_URL/receptionist-voice" -H "Authorization: Bearer not-a-real-jwt" -F "action=speak" -F "text=CI auth test"
-assert_status 401 "AI reply rejects missing JWT" -X POST "$FUNCTIONS_URL/receptionist-ai-reply" -H "Content-Type: application/json" --data '{"organization_id":"32c43bc7-7fa2-4715-9072-ae93976cadcc","query":"hello"}'
-assert_status 401 "AI reply rejects invalid JWT" -X POST "$FUNCTIONS_URL/receptionist-ai-reply" -H "Authorization: Bearer not-a-real-jwt" -H "Content-Type: application/json" --data '{"organization_id":"32c43bc7-7fa2-4715-9072-ae93976cadcc","query":"hello"}'
+# Set EDGE_TEST_MODE=whatsapp to isolate the Meta webhook worker during diagnosis.
+if [[ "${EDGE_TEST_MODE:-all}" != "whatsapp" ]]; then
+  # Function-level JWT checks run behind the local gateway with gateway JWT verification disabled.
+  assert_status 401 "voice rejects missing JWT" -X POST "$FUNCTIONS_URL/receptionist-voice" -F "action=speak" -F "text=CI auth test"
+  assert_status 401 "voice rejects invalid JWT" -X POST "$FUNCTIONS_URL/receptionist-voice" -H "Authorization: Bearer not-a-real-jwt" -F "action=speak" -F "text=CI auth test"
+  assert_status 401 "AI reply rejects missing JWT" -X POST "$FUNCTIONS_URL/receptionist-ai-reply" -H "Content-Type: application/json" --data '{"organization_id":"32c43bc7-7fa2-4715-9072-ae93976cadcc","query":"hello"}'
+  assert_status 401 "AI reply rejects invalid JWT" -X POST "$FUNCTIONS_URL/receptionist-ai-reply" -H "Authorization: Bearer not-a-real-jwt" -H "Content-Type: application/json" --data '{"organization_id":"32c43bc7-7fa2-4715-9072-ae93976cadcc","query":"hello"}'
 
-# Invalid provider signatures must be rejected before external calls or tenant writes.
-assert_status 401 "Paystack webhook rejects invalid signature" -X POST "$FUNCTIONS_URL/paystack-webhook" -H "Content-Type: application/json" -H "x-paystack-signature: invalid" --data '{"event":"charge.success","data":{"reference":"VLR-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}'
-assert_status 401 "WhatsApp webhook rejects invalid signature" -X POST "$FUNCTIONS_URL/engine-whatsapp-webhook" -H "Content-Type: application/json" -H "X-Hub-Signature-256: sha256=0000000000000000000000000000000000000000000000000000000000000000" --data '{"object":"whatsapp_business_account","entry":[]}'
+  # Invalid provider signatures must be rejected before external calls or tenant writes.
+  assert_status 401 "Paystack webhook rejects invalid signature" -X POST "$FUNCTIONS_URL/paystack-webhook" -H "Content-Type: application/json" -H "x-paystack-signature: invalid" --data '{"event":"charge.success","data":{"reference":"VLR-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}'
+fi
 
-echo "All local Edge Function HTTP security checks passed."
+if [[ "${EDGE_TEST_MODE:-all}" == "all" || "${EDGE_TEST_MODE:-all}" == "whatsapp" ]]; then
+  assert_status 401 "WhatsApp webhook rejects invalid signature" -X POST "$FUNCTIONS_URL/engine-whatsapp-webhook" -H "Content-Type: application/json" -H "X-Hub-Signature-256: sha256=0000000000000000000000000000000000000000000000000000000000000000" --data '{"object":"whatsapp_business_account","entry":[]}'
+fi
+
+echo "Local Edge Function HTTP security checks passed for mode: ${EDGE_TEST_MODE:-all}."
