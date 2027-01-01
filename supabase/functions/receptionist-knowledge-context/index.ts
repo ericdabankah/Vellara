@@ -74,6 +74,16 @@ Deno.serve(async (req: Request) => {
     if (typeof organizationId !== "string" || !uuidPattern.test(organizationId)) {
       return respond(400, { error: "A valid organization_id is required." }, origin);
     }
+
+    const { data: membership, error: membershipError } = await client
+      .from("organization_memberships")
+      .select("organization_id")
+      .eq("organization_id", organizationId)
+      .eq("user_id", auth.user.id)
+      .eq("status", "active")
+      .maybeSingle();
+    if (membershipError) throw membershipError;
+    if (!membership) return respond(403, { error: "You do not have access to this workspace." }, origin);
     if (query.length < 2 || query.length > 500) {
       return respond(400, { error: "Search questions must be between 2 and 500 characters." }, origin);
     }
