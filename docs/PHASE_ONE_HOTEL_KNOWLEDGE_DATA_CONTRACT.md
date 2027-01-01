@@ -414,3 +414,36 @@ The first implementation pass should add or extend tests in this order:
 6. CI and review: record commit SHA, workflow run, job/test names and result. Any unrun test is BLOCKED / NOT TESTED.
 
 No migration is justified by this audit alone. First implement the read contract against existing tables and prove scope behavior. Only then propose the smallest schema change for guest visibility or media lifecycle if code and tests show it is necessary. No production migration, deploy, merge or main-branch update is authorized by this section.
+
+
+## 17. Phase One implementation progress (feature branch)
+
+**Status snapshot:** 2027-01-01. Feature branch only.
+
+### Implemented in code
+
+- Added a shared typed source model in `supabase/functions/_shared/hotel-knowledge-read-model.ts`.
+- The read model emits source envelopes with source kind, source ID, tenant ID, property scope, field key, native value, freshness timestamp, owner-context visibility and a readable source label.
+- `receptionist-knowledge-context` now combines organization business-profile facts, an explicitly selected active hospitality property's structured facts, its active/non-archived room types, and matching active free-text knowledge entries.
+- No property selected means organization-level facts only; it does not load every property's inventory.
+- A selected property is validated against the supplied tenant, hospitality vertical and active status before its room types are queried.
+- Room types are constrained by both organization and selected property, and inactive/archived room types are excluded.
+- Individual room records, room notes, media storage paths, staff contacts, reservations, payments and date-specific availability are deliberately excluded from this read model.
+- The Owner Desk adapter now preserves the typed source envelope instead of discarding it.
+- The private `receptionist-ai-reply` path now receives structured business/property/room-type facts alongside matching owner knowledge entries. Its prompt explicitly distinguishes structured facts from untrusted free-text entries and warns that configured rates are not final quotes.
+
+### Test evidence
+
+- Added Deno unit tests for organization-only scope, selected-property scope, source identity and exclusion of room notes/media paths.
+- GitHub Actions run **#544** executed the Deno read-model test step successfully on commit `e1dc99055eb82920ceb2e6fa9064b11fefb44e11`.
+- The broader database migration verification in that run was still in progress at the time of this documentation update. Its result must be reported separately; it is not evidence that Edge Functions were deployed or that live authenticated retrieval was end-to-end tested.
+
+### Remaining before calling this slice complete
+
+- Add Edge Function request/response tests for invalid JWT, cross-tenant organization/property IDs, inactive property, no-property behavior and bounded room-type results.
+- Confirm whether the current private owner assistant should use a selected property from the active conversation when the request omits `property_id`; do not infer a property from tenant membership when multiple properties exist.
+- Add a test for free-text property scope, including proving that Property B knowledge cannot appear in Property A context.
+- Validate Edge Function type-check/bundle and frontend type-check in CI.
+- Review the guest visibility policy before any guest-facing endpoint consumes these owner-context sources.
+
+No production migration, Edge Function deployment, main-branch update or merge was performed.
