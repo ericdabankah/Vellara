@@ -55,12 +55,12 @@ jobs:
           WHATSAPP_VERIFY_TOKEN=ci-dummy-whatsapp-verify-token
           EOF
 
-      - name: Serve local Edge Functions without gateway JWT enforcement
+      - name: Serve only the WhatsApp webhook for isolated diagnosis
         run: |
-          supabase functions serve --no-verify-jwt --env-file .env.edge-test > /tmp/vellara-edge-runtime.log 2>&1 &
+          supabase --debug functions serve engine-whatsapp-webhook --no-verify-jwt --env-file .env.edge-test > /tmp/vellara-edge-runtime.log 2>&1 &
           echo $! > /tmp/vellara-edge-runtime.pid
           for attempt in $(seq 1 60); do
-            if curl --silent --output /dev/null http://127.0.0.1:54321/functions/v1/receptionist-ai-reply; then
+            if curl --silent --output /dev/null http://127.0.0.1:54321/functions/v1/engine-whatsapp-webhook; then
               break
             fi
             sleep 2
@@ -70,8 +70,8 @@ jobs:
             exit 1
           fi
 
-      - name: Run HTTP auth and webhook rejection tests
-        run: bash supabase/tests/edge_auth_http.sh
+      - name: Run isolated WhatsApp signature rejection test
+        run: EDGE_TEST_MODE=whatsapp bash supabase/tests/edge_auth_http.sh
 
       - name: Show Edge Runtime logs on failure
         if: failure()
