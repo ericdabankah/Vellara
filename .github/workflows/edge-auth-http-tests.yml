@@ -80,7 +80,7 @@ jobs:
           cat /tmp/vellara-edge-runtime.log || true
           echo '--- Edge runtime containers ---'
           docker ps -a --format '{{.Names}} {{.Status}}' | grep -E 'edge|supabase' || true
-          for container in $(docker ps -a --format '{{.Names}}' | grep 'edge-runtime' || true); do
+          for container in $(docker ps -a --format '{{.Names}}' | grep 'edge_runtime' || true); do
             echo "--- docker logs: $container ---"
             docker logs "$container" 2>&1 || true
           done
