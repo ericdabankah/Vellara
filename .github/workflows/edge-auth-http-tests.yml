@@ -18,6 +18,7 @@ on:
     paths:
       - "supabase/functions/receptionist-voice/**"
       - "supabase/functions/receptionist-ai-reply/**"
+      - "supabase/functions/receptionist-knowledge-context/**"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/engine-whatsapp-webhook/**"
       - "supabase/functions/_shared/engine/paystack-webhook-security.ts"
@@ -84,8 +85,8 @@ jobs:
             exit 1
           fi
 
-      - name: Run isolated WhatsApp signature rejection test
-        run: EDGE_TEST_MODE=whatsapp bash supabase/tests/edge_auth_http.sh
+      - name: Run Edge Function HTTP security tests
+        run: EDGE_TEST_MODE=all bash supabase/tests/edge_auth_http.sh
 
       - name: Show Edge Runtime logs on failure
         if: failure()
