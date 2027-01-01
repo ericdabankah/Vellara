@@ -85,6 +85,16 @@ export function buildStructuredSources(input: {
   return sources;
 }
 
+export function resolveConversationPropertyId(
+  existingPropertyId: string | null,
+  requestedPropertyId: string | null,
+): { ok: true; propertyId: string | null } | { ok: false } {
+  if (requestedPropertyId !== null && requestedPropertyId !== existingPropertyId) {
+    return { ok: false };
+  }
+  return { ok: true, propertyId: existingPropertyId };
+}
+
 export function renderStructuredContext(sources: KnowledgeSource[]): string {
   const lines: string[] = [];
   for (const source of sources) {
