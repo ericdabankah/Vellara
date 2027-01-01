@@ -58,7 +58,7 @@ begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','$USER_ID',true);
 select public.manage_reservation_lifecycle('assign_room','$RES_A',null,null,null,null,null,'$ROOM_ID');
-\\! touch $WORK_DIR/session-a-holds-lock
+\! touch $WORK_DIR/session-a-holds-lock
 select pg_sleep(2);
 commit;
 SQL
