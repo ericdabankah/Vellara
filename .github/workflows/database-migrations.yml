@@ -1,6 +1,12 @@
 name: Database migration verification
 
 on:
+  push:
+    branches:
+      - feat/vellara-full-desk-integration
+    paths:
+      - "supabase/**"
+      - ".github/workflows/database-migrations.yml"
   pull_request:
     paths:
       - "supabase/**"
