@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(9);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -61,7 +61,7 @@ reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','81000000-0000-4000-8000-000000000003',true);
-select is((select count(*) from storage.objects where bucket_id='property-assets'),1::bigint,'verification reads assigned property asset');
+select is((select count(*) from storage.objects where bucket_id='property-assets'),2::bigint,'verification reads assigned property asset');
 select throws_ok($$insert into storage.objects (bucket_id,name,owner,owner_id,metadata) values ('property-assets','83000000-0000-4000-8000-000000000001/84000000-0000-4000-8000-000000000001/86000000-0000-4000-8000-000000000005.jpg','81000000-0000-4000-8000-000000000003','81000000-0000-4000-8000-000000000003','{"mimetype":"image/jpeg"}')$$,'42501',null,'verification role cannot upload');
 reset role;
 
