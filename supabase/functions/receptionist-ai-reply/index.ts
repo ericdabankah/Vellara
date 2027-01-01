@@ -22,7 +22,7 @@ function isAllowedOrigin(origin: string | null): boolean {
 
 function respond(status: number, body: Record<string, unknown>, origin: string | null) {
   const headers = new Headers({ ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" });
-  if (isAllowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
+  if (origin && isAllowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
   return new Response(JSON.stringify(body), { status, headers });
 }
 
@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
     const headers = new Headers(corsHeaders);
-    if (isAllowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
+    if (origin && isAllowedOrigin(origin)) headers.set("Access-Control-Allow-Origin", origin);
     return new Response(null, { status: 204, headers });
   }
   if (req.method !== "POST") return respond(405, { error: "Method not allowed." }, origin);
