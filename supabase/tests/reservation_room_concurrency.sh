@@ -17,6 +17,7 @@ WORK_DIR="$(mktemp -d)"
 cleanup() {
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 >/dev/null <<SQL
 delete from public.reservations where id in ('$RES_A','$RES_B');
+delete from public.audit_log where organization_id='$ORG_ID';
 delete from public.rooms where id='$ROOM_ID';
 delete from public.room_types where id='$ROOM_TYPE_ID';
 delete from public.properties where id='$PROPERTY_ID';
