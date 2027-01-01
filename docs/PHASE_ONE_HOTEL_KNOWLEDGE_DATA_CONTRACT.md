@@ -255,7 +255,7 @@ Until a visibility field or equivalent explicit policy exists and is tested, tre
 - Knowledge entries must be active to appear in retrieval.
 - Media must be linked to an active, in-scope property and remain accessible in private storage; a media archive/hide state still needs a product and schema decision.
 - Editing a fact must update its timestamp and invalidate or bypass stale caches.
-- Archiving a property, room type, room, media record or knowledge entry must remove it from guest-facing retrieval immediately or within a defined, tested cache invalidation window.
+- Archiving a property, room type or knowledge entry must remove it from guest-facing retrieval immediately or within a defined, tested cache invalidation window. Room and media removal behavior must be explicitly designed because the inspected tables do not currently expose a general archive flag.
 - Never use an archived record as fallback current truth.
 - Preserve auditability of edits and archive actions. Do not hard-delete records as a convenience where existing relationships or audit requirements make that unsafe.
 
