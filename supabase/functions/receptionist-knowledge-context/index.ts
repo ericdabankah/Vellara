@@ -1,4 +1,4 @@
-import { buildStructuredSources, renderStructuredContext } from "../_shared/hotel-knowledge-read-model.ts";
+import { boundRoomTypes, buildStructuredSources, renderStructuredContext } from "../_shared/hotel-knowledge-read-model.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 
@@ -119,6 +119,7 @@ Deno.serve(async (req: Request) => {
 
     let property: Record<string, unknown> | null = null;
     let roomTypes: Record<string, unknown>[] = [];
+    let roomTypesTruncated = false;
     if (propertyId) {
       const { data: propertyRow, error: propertyError } = await client
         .from("properties")
@@ -140,9 +141,11 @@ Deno.serve(async (req: Request) => {
         .eq("is_active", true)
         .is("archived_at", null)
         .order("name", { ascending: true })
-        .limit(100);
+        .limit(101);
       if (roomTypeError) throw roomTypeError;
-      roomTypes = (roomTypeRows || []) as Record<string, unknown>[];
+      const bounded = boundRoomTypes((roomTypeRows || []) as Record<string, unknown>[], 100);
+      roomTypes = bounded.rows;
+      roomTypesTruncated = bounded.truncated;
     }
 
     const safeEntries = (entries || []).map((entry) => ({
@@ -186,6 +189,7 @@ Deno.serve(async (req: Request) => {
       property_id: propertyId,
       matched_count: safeEntries.length,
       source_count: structuredSources.length + knowledgeSources.length,
+      room_types_truncated: roomTypesTruncated,
       entries: safeEntries,
       structured_sources: structuredSources,
       sources: [...structuredSources, ...knowledgeSources],
