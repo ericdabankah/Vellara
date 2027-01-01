@@ -80,13 +80,13 @@ Deno.serve(async (req: Request) => {
 
     const { data: membership, error: membershipError } = await client
       .from("organization_memberships")
-      .select("organization_id")
+      .select("organization_id,role")
       .eq("organization_id", organizationId)
       .eq("user_id", auth.user.id)
       .eq("status", "active")
       .maybeSingle();
     if (membershipError) throw membershipError;
-    if (!membership) return respond(403, { error: "You do not have access to this workspace." }, origin);
+    if (!membership || !["owner", "manager", "operations"].includes(membership.role)) return respond(403, { error: "You do not have permission to use the Owner Desk assistant in this workspace." }, origin);
     if (action === "reply" && (query.length < 2 || query.length > 500)) {
       return respond(400, { error: "Questions must be between 2 and 500 characters." }, origin);
     }
