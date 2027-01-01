@@ -99,7 +99,7 @@ request_context "$PROPERTY_A" "200" "assigned property context"
 jq -e --arg property "$PROPERTY_A" \
   '.property_id == $property and
    ([.structured_sources[] | select(.field_key == "name" and .value == "Assigned Property")] | length == 1) and
-   ([.structured_sources[] | select(.source_kind == "room_type" and .value.name == "Assigned Standard")] | length == 1) and
+   ([.structured_sources[] | select(.source_kind == "room_type" and .field_key == "name" and .value == "Assigned Standard")] | length == 1) and
    ([.entries[] | select(.title == "Assigned property check-in")] | length == 1) and
    ([.entries[] | select(.title == "Unassigned property check-in")] | length == 0) and
    (.context | contains("Unassigned Property") | not)' "$response_file" >/dev/null
