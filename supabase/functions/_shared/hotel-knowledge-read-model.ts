@@ -85,6 +85,13 @@ export function buildStructuredSources(input: {
   return sources;
 }
 
+export function boundRoomTypes<T>(rows: T[], limit = 100): { rows: T[]; truncated: boolean } {
+  return {
+    rows: rows.slice(0, limit),
+    truncated: rows.length > limit,
+  };
+}
+
 export function resolveConversationPropertyId(
   existingPropertyId: string | null,
   requestedPropertyId: string | null,
