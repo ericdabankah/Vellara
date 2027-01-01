@@ -434,16 +434,17 @@ No migration is justified by this audit alone. First implement the read contract
 
 ### Test evidence
 
-- Added Deno unit tests for organization-only scope, selected-property scope, source identity and exclusion of room notes/media paths.
-- GitHub Actions run **#544** executed the Deno read-model test step successfully on commit `e1dc99055eb82920ceb2e6fa9064b11fefb44e11`.
-- The broader database migration verification in that run was still in progress at the time of this documentation update. Its result must be reported separately; it is not evidence that Edge Functions were deployed or that live authenticated retrieval was end-to-end tested.
+- Deno read-model unit tests cover organization-only scope, selected-property scope, source identity, exclusion of room notes/media paths, conversation property-scope continuity and bounded room-type results.
+- GitHub Actions run **#53152420193** on commit `c8ed092a8a676a353b42bdd6c5908e10f1a0c417` has passed the Deno read-model tests and Phase One Edge Function type-check. Its fresh local Supabase migration replay and pgTAP suite are still running; the new SQL property-scope test is included in that run.
+- GitHub Actions run **#53152242045** on commit `880f6b8121bcf898966bbb509564ebd2ab1d9037` passed the full local Edge Function HTTP rejection suite. This run includes missing/invalid JWT checks for voice, Owner Desk AI reply and knowledge context, plus invalid Paystack and WhatsApp signatures. This is rejection-path validation, not authenticated end-to-end retrieval.
+- Existing pgTAP tenant isolation tests cover organization-level separation. Added `supabase/tests/022_phase_one_hotel_knowledge_scope.test.sql` to prove assigned-property vs unassigned-property visibility for properties, room types and knowledge entries.
+- Frontend CI was enabled for this feature branch. Its build/type-check run is queued separately.
 
 ### Remaining before calling this slice complete
 
-- Add Edge Function request/response tests for invalid JWT, cross-tenant organization/property IDs, inactive property, no-property behavior and bounded room-type results.
-- Confirm whether the current private owner assistant should use a selected property from the active conversation when the request omits `property_id`; do not infer a property from tenant membership when multiple properties exist.
-- Add a test for free-text property scope, including proving that Property B knowledge cannot appear in Property A context.
-- Validate Edge Function type-check/bundle and frontend type-check in CI.
+- Confirm the fresh migration replay and pgTAP result, including the new property-scope test.
+- Confirm frontend type-check and production desk build on this branch.
+- Add authenticated Edge Function integration coverage for valid-session cross-tenant and cross-property requests; the current HTTP suite checks missing/invalid JWT only, while pgTAP independently proves database RLS boundaries.
 - Review the guest visibility policy before any guest-facing endpoint consumes these owner-context sources.
 
 No production migration, Edge Function deployment, main-branch update or merge was performed.
