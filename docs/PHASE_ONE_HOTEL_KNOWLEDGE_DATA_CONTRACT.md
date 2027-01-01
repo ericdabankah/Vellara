@@ -438,7 +438,7 @@ No migration is justified by this audit alone. First implement the read contract
 - GitHub Actions run **#53152420193** on commit `c8ed092a8a676a353b42bdd6c5908e10f1a0c417` has passed the Deno read-model tests and Phase One Edge Function type-check. Its fresh local Supabase migration replay and pgTAP suite are still running; the new SQL property-scope test is included in that run.
 - GitHub Actions run **#53152242045** on commit `880f6b8121bcf898966bbb509564ebd2ab1d9037` passed the full local Edge Function HTTP rejection suite. This run includes missing/invalid JWT checks for voice, Owner Desk AI reply and knowledge context, plus invalid Paystack and WhatsApp signatures. This is rejection-path validation, not authenticated end-to-end retrieval.
 - Existing pgTAP tenant isolation tests cover organization-level separation. Added `supabase/tests/022_phase_one_hotel_knowledge_scope.test.sql` to prove assigned-property vs unassigned-property visibility for properties, room types and knowledge entries.
-- Frontend CI was enabled for this feature branch. Its build/type-check run is queued separately.
+- Frontend CI run **#53152524030** passed on commit `b92c4ecbeb2ce0845b6367c3fa692eda4b44501e`: dependency install, TypeScript check, Vite production build and production desk baseline hash all succeeded.
 
 ### Remaining before calling this slice complete
 
