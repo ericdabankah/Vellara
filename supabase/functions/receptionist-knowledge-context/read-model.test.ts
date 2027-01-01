@@ -1,4 +1,4 @@
-import { buildStructuredSources, renderStructuredContext, resolveConversationPropertyId } from "../_shared/hotel-knowledge-read-model.ts";
+import { boundRoomTypes, buildStructuredSources, renderStructuredContext, resolveConversationPropertyId } from "../_shared/hotel-knowledge-read-model.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -73,4 +73,14 @@ Deno.test("existing owner conversation rejects a changed or newly injected prope
   assert(!resolveConversationPropertyId(null, "property-a").ok, "An unscoped conversation must not gain a property scope midstream.");
   const unscoped = resolveConversationPropertyId(null, null);
   assert(unscoped.ok && unscoped.propertyId === null, "An unscoped conversation must remain unscoped.");
+});
+
+
+Deno.test("room type retrieval is bounded and reports truncation", () => {
+  const rows = Array.from({ length: 101 }, (_, index) => ({ id: index }));
+  const bounded = boundRoomTypes(rows, 100);
+  assert(bounded.rows.length === 100, "At most 100 room types should enter owner context.");
+  assert(bounded.truncated, "The caller must be told when additional room types exist.");
+  const complete = boundRoomTypes(rows.slice(0, 100), 100);
+  assert(!complete.truncated, "Exactly 100 rows should not be marked truncated.");
 });
