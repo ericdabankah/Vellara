@@ -25,6 +25,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run Phase One hotel knowledge read-model tests
+        run: deno test supabase/functions/receptionist-knowledge-context/read-model.test.ts
+
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
         with:
