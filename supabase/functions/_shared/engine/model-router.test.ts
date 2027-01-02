@@ -40,6 +40,22 @@ Deno.test("conversation requests use Gemini Flash by default", async () => {
   assert(!result.fell_back, "Primary response should not be marked as fallback");
 });
 
+Deno.test("missing Gemini credentials fail closed without making a provider request", async () => {
+  let calls = 0;
+  const router = createModelRouter(env({}), async () => {
+    calls++;
+    return jsonResponse({ choices: [{ message: { content: "must not be reached" } }] });
+  });
+  let message = "";
+  try {
+    await router.complete("conversation", request);
+  } catch (error) {
+    message = error instanceof Error ? error.message : String(error);
+  }
+  assert(message.includes("GEMINI_API_KEY is not configured"), "Expected a clear missing-secret error");
+  assert(calls === 0, "Provider must not be called without its credential");
+});
+
 Deno.test("conversation requests do not fail over to an unselected provider", async () => {
   const calls: string[] = [];
   const router = createModelRouter(env({ CEREBRAS_API_KEY: "must-not-be-used", GEMINI_API_KEY: "test-gemini" }), async (input, init) => {
