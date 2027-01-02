@@ -88,8 +88,9 @@ Deno.test("Owner Desk loop has a bounded iteration count", async () => {
   const output = await runOwnerDeskAgentLoop({
     messages: [{ role: "user", content: "Keep calling tools." }],
     context,
-    complete: async () => {
+    complete: async (_task, request) => {
       call++;
+      if (request.tool_choice === "none") return result({ text: "I have completed the bounded lookup." });
       return result({
         tool_calls: [{
           id: "call_" + call,
