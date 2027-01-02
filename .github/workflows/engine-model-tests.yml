@@ -24,6 +24,7 @@ on:
       - "supabase/functions/_shared/engine/**"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/receptionist-voice/**"
+      - "supabase/functions/receptionist-ai-reply/**"
       - "supabase/functions/engine-sms-dispatch/**"
       - "supabase/functions/engine-sms-webhook/**"
       - "supabase/functions/engine-sms-inbound/**"
