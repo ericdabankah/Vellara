@@ -49,6 +49,30 @@ followed by one tool-free final response. It fails closed if the model still
 does not produce a final answer. Tests cover successful tool round-trips,
 unsupported tool rejection, and the iteration cap.
 
+## Owner Desk endpoint integration
+
+`receptionist-ai-reply` now calls the shared Gemini model router and bounded
+agent loop after verifying the bearer token, active organization membership,
+and Owner Desk role. It loads tool context through the authenticated Supabase
+client, so RLS determines which property rows are visible. Non-owner roles get
+an explicit property allowlist derived from those visible rows. Active
+knowledge is loaded for the same organization and filtered again by the
+executor for tenant and property scope.
+
+The endpoint persists only the final assistant answer. Tool-call messages and
+tool results remain in the request-local model conversation. The endpoint
+returns model/provider and bounded tool execution counters for diagnostics.
+Guest channel handlers are not changed, and no mutation tools are registered.
+
+## Remaining verification
+
+- Run Edge Function HTTP security checks and type checks against the integrated
+  endpoint.
+- Verify Gemini tool-call round-trips with the configured provider in a safe
+  non-production environment.
+- Add live record tools only after each tool has a dedicated authorization,
+  tenant-scope, and audit design.
+
 ## Integration sequence
 
 1. Resolve the signed-in user, active organization membership, role, and
