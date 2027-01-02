@@ -148,7 +148,7 @@ Deno.serve(async (req: Request) => {
       const assistantTurn = String(payload.assistant_message).trim();
       const { error: insertError } = await client.from("receptionist_conversation_messages").insert([
         { conversation_id: conversationId, organization_id: organizationId, role: "user", content: userTurn },
-        { conversation_id: conversationId, organization_id: organizationId, role: "assistant", content: assistantTurn },
+        { conversation_id: conversationId, organization_id: organizationId, role: "assistant", content: assistantTurn, metadata: { source: "client_recorded" } },
       ]);
       if (insertError) throw insertError;
       const { error: updateError } = await client.from("receptionist_conversations")
@@ -160,14 +160,14 @@ Deno.serve(async (req: Request) => {
 
     const { data: priorMessages, error: historyError } = await client
       .from("receptionist_conversation_messages")
-      .select("role,content")
+      .select("role,content,metadata")
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(12);
     if (historyError) throw historyError;
     const conversationHistory = (priorMessages || []).reverse()
-      .filter((item: any) => ["user", "assistant"].includes(item.role))
+      .filter((item: any) => item.role === "user" || (item.role === "assistant" && item.metadata?.source === "server_model"))
       .map((item: any) => ({ role: item.role, content: String(item.content).slice(0, 1500) }));
 
     const { error: userMessageError } = await client.from("receptionist_conversation_messages").insert({
@@ -331,6 +331,7 @@ Deno.serve(async (req: Request) => {
 
     const { error: assistantMessageError } = await client.from("receptionist_conversation_messages").insert({
       conversation_id: conversationId, organization_id: organizationId, role: "assistant", content: finalAnswer,
+      metadata: { source: "server_model" },
     });
     if (assistantMessageError) throw assistantMessageError;
     const { error: touchError } = await client.from("receptionist_conversations").update({
