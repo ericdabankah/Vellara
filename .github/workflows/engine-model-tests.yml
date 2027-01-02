@@ -7,6 +7,7 @@ on:
       - "supabase/functions/engine-whatsapp-webhook/**"
       - "supabase/functions/paystack-webhook/**"
       - "supabase/functions/receptionist-voice/**"
+      - "supabase/functions/receptionist-ai-reply/**"
       - "supabase/functions/engine-whatsapp-connect/**"
       - "supabase/functions/engine-whatsapp-retry/**"
       - "supabase/functions/engine-sms-connect/**"
@@ -50,6 +51,8 @@ jobs:
         run: deno check supabase/functions/paystack-webhook/index.ts
       - name: Type-check authenticated receptionist voice endpoint
         run: deno check supabase/functions/receptionist-voice/index.ts
+      - name: Type-check authenticated Owner Desk AI endpoint
+        run: deno check supabase/functions/receptionist-ai-reply/index.ts
       - name: Type-check atomic WhatsApp booking session adapter
         run: deno check supabase/functions/_shared/engine/whatsapp-booking-session-store.ts
       - name: Type-check WhatsApp connection endpoint
