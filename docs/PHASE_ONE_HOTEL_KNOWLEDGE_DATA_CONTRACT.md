@@ -1,6 +1,6 @@
 # Phase One: Hotel Knowledge Data Contract
 
-**Status:** Proposed contract for review  
+**Status:** Implemented and CI-verified on feature branch; awaiting product review and separate release approval  
 **Scope:** Hotel / hospitality knowledge only  
 **Target branch:** `feat/vellara-full-desk-integration`  
 **Database changes:** None in this document  
@@ -442,11 +442,27 @@ No migration is justified by this audit alone. First implement the read contract
 - Existing pgTAP tenant isolation tests cover organization-level separation. Added `supabase/tests/022_phase_one_hotel_knowledge_scope.test.sql` to prove assigned-property vs unassigned-property visibility for properties, room types and knowledge entries.
 - Frontend CI run **#53152524030** passed on commit `b92c4ecbeb2ce0845b6367c3fa692eda4b44501e`: dependency install, TypeScript check, Vite production build and production desk baseline hash all succeeded.
 
-### Remaining before calling this slice complete
+### Final Phase One verification (2027-01-02)
 
-- Confirm the fresh migration replay and pgTAP result, including the new property-scope test.
-- Confirm frontend type-check and production desk build on this branch.
-- Extend authenticated Edge Function integration coverage to the Owner Desk AI role boundary and additional inactive-property and malformed-payload cases. Current valid-session integration proves knowledge retrieval tenant/property isolation; broader AI conversation actions still need dedicated authenticated tests.
-- Review the guest visibility policy before any guest-facing endpoint consumes these owner-context sources.
+The implementation and verification gates for the **private Owner Desk hotel-knowledge read model** are complete on the feature branch.
 
-No production migration, Edge Function deployment, main-branch update or merge was performed.
+- GitHub Actions run **#53247796402** on commit `eefb5ad21691c90eabbd4dfb59de61b5c73d9deb` passed the complete database verification workflow: Deno read-model tests, Edge Function type-check, fresh baseline migration replay, legacy inventory seed and remaining migration replay, full database test suite, concurrent room-assignment protection and PostgreSQL function lint.
+- GitHub Actions run **#53247796369** on the same commit passed the Edge Function HTTP security suite and authenticated Phase One knowledge integration suite.
+- The authenticated suite verifies assigned-property retrieval, exclusion of another property, rejection of unassigned and inactive properties (404), rejection of a non-member tenant (403), and organization-only retrieval excluding property-scoped facts.
+- The expanded HTTP checks verify malformed organization and property UUIDs, too-short and missing query payloads return 400.
+- The Owner Desk AI role-boundary test verifies an authenticated user with the `verification` role is denied access to the private Owner Desk AI endpoint with HTTP 403 before any model request.
+- Earlier frontend CI run **#53152524030** passed TypeScript validation, Vite production build and production desk baseline hash. No frontend source was changed in the final security-test commit.
+
+### Completion boundary and deferred decisions
+
+The completed Phase One deliverable is the **internal, owner-context hotel knowledge foundation**: structured organization/property/room-type facts, scoped active knowledge retrieval, source identity, bounded retrieval, authenticated membership/role enforcement, and CI coverage. The existing Owner Desk editor continues to create, edit, test and archive knowledge entries against the existing tables.
+
+The following remain intentionally outside this completed internal read-model phase and are release blockers for any guest-facing knowledge endpoint:
+- Guest/internal visibility classification for knowledge and staff contacts.
+- Guest-facing signed media delivery and media lifecycle.
+- Trusted date/occupancy quote semantics and property selection for multi-property guest channels.
+- A separate guest-receptionist end-to-end workflow and guest-history isolation tests.
+
+These are documented product/security decisions, not silently assumed capabilities. They must be resolved and tested before guest channels consume owner-context sources.
+
+No production migration, Edge Function deployment, main-branch update or merge was performed. Production remains untouched; release requires a separate explicit approval.
