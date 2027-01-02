@@ -10,6 +10,8 @@ ROOM_TYPE_A="52000000-0000-4000-8000-000000000001"
 KNOWLEDGE_A="62000000-0000-4000-8000-000000000001"
 EMAIL="phase-one-edge-manager@example.invalid"
 PASSWORD="$(openssl rand -hex 24)"
+VERIFIER_EMAIL="phase-one-edge-verifier@example.invalid"
+VERIFIER_PASSWORD="$(openssl rand -hex 24)"
 
 # Read only the disposable local stack credentials. Never print them.
 eval "$(supabase status -o env)"
@@ -30,13 +32,27 @@ if [[ -z "$USER_ID" ]]; then
   exit 1
 fi
 
+verifier_response="$(curl --silent --show-error --fail \
+  -X POST "$API_URL/auth/v1/admin/users" \
+  -H "apikey: $SERVICE_ROLE_KEY" \
+  -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+  -H "Content-Type: application/json" \
+  --data "$(jq -nc --arg email "$VERIFIER_EMAIL" --arg password "$VERIFIER_PASSWORD" '{email:$email,password:$password,email_confirm:true}')")"
+VERIFIER_ID="$(jq -r '.id // empty' <<<"$verifier_response")"
+if [[ -z "$VERIFIER_ID" ]]; then
+  echo "FAIL: could not create local verification-role test user."
+  exit 1
+fi
+
 # Fixture writes happen only against the disposable local database.
-psql "$DB_URL" -v ON_ERROR_STOP=1 -v user_id="$USER_ID" <<'SQL'
+psql "$DB_URL" -v ON_ERROR_STOP=1 -v user_id="$USER_ID" -v verifier_id="$VERIFIER_ID" <<'SQL'
 insert into public.organizations (id,name,status)
 values ('32000000-0000-4000-8000-000000000001','Phase One Edge Scope Test','active');
 
 insert into public.organization_memberships (organization_id,user_id,role,status)
-values ('32000000-0000-4000-8000-000000000001', :'user_id'::uuid,'manager','active');
+values
+ ('32000000-0000-4000-8000-000000000001', :'user_id'::uuid,'manager','active'),
+ ('32000000-0000-4000-8000-000000000001', :'verifier_id'::uuid,'verification','active');
 
 insert into public.business_profiles (organization_id,business_type,display_name)
 values ('32000000-0000-4000-8000-000000000001','hotel','Phase One Edge Test Hotel');
@@ -119,4 +135,48 @@ jq -e '.property_id == null and
   ([.entries[] | select(.property_id != null)] | length == 0)' "$response_file" >/dev/null
 echo "PASS: organization-only response excludes all property-scoped data."
 
-echo "Authenticated Phase One knowledge scope integration checks passed."
+request_raw() {
+  local body="$1" expected_status="$2" label="$3"
+  local status
+  status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+    -X POST "$FUNCTIONS_URL/receptionist-knowledge-context" \
+    -H "Authorization: Bearer $ACCESS_TOKEN" \
+    -H "Content-Type: application/json" \
+    --data "$body")"
+  if [[ "$status" != "$expected_status" ]]; then
+    echo "FAIL: $label expected HTTP $expected_status, got $status"
+    cat "$response_file"
+    exit 1
+  fi
+  echo "PASS: $label returned HTTP $status"
+}
+
+request_raw '{"organization_id":"not-a-uuid","query":"check-in"}' "400" "malformed organization UUID"
+request_raw "$(jq -nc --arg org "$ORG_ID" '{organization_id:$org,property_id:"not-a-uuid",query:"check-in"}')" "400" "malformed property UUID"
+request_raw "$(jq -nc --arg org "$ORG_ID" '{organization_id:$org,query:"x"}')" "400" "query below minimum length"
+request_raw "$(jq -nc --arg org "$ORG_ID" '{organization_id:$org}')" "400" "missing query"
+
+verifier_auth="$(curl --silent --show-error --fail \
+  -X POST "$API_URL/auth/v1/token?grant_type=password" \
+  -H "apikey: $ANON_KEY" \
+  -H "Content-Type: application/json" \
+  --data "$(jq -nc --arg email "$VERIFIER_EMAIL" --arg password "$VERIFIER_PASSWORD" '{email:$email,password:$password}')")"
+VERIFIER_TOKEN="$(jq -r '.access_token // empty' <<<"$verifier_auth")"
+if [[ -z "$VERIFIER_TOKEN" ]]; then
+  echo "FAIL: could not obtain verification-role test JWT."
+  exit 1
+fi
+
+ai_status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+  -X POST "$FUNCTIONS_URL/receptionist-ai-reply" \
+  -H "Authorization: Bearer $VERIFIER_TOKEN" \
+  -H "Content-Type: application/json" \
+  --data "$(jq -nc --arg org "$ORG_ID" '{organization_id:$org,query:"Check the hotel policy"}')")"
+if [[ "$ai_status" != "403" ]]; then
+  echo "FAIL: verification role expected Owner Desk AI HTTP 403, got $ai_status"
+  cat "$response_file"
+  exit 1
+fi
+echo "PASS: verification role is denied private Owner Desk AI access (HTTP 403)."
+
+echo "Authenticated Phase One knowledge scope, malformed payload and AI role checks passed."
