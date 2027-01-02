@@ -2,9 +2,10 @@
 
 ## Status
 
-Initial tool-contract and executor foundation implemented on
-`feat/vellara-full-desk-integration`. This is not yet a connected agent loop
-and does not change guest-facing channels or production.
+Read-only tool executor and bounded Owner Desk agent-loop foundation implemented
+on `feat/vellara-full-desk-integration`. The loop is a tested shared module but
+is not yet connected to `receptionist-ai-reply`, guest-facing channels, or
+production.
 
 ## Initial allowlist
 
@@ -37,6 +38,16 @@ authenticated Edge Function before the executor is called.
 - No mutation tool is exposed. Booking, payment, cancellation, refunds, SMS,
   WhatsApp, and phone actions remain unavailable until separate authorization,
   confirmation, idempotency, audit, and delivery contracts are implemented.
+
+## Agent loop foundation
+
+`runOwnerDeskAgentLoop` coordinates the shared model router and read-only
+executor through an injected model-completion function. It preserves model tool
+call IDs, appends structured tool results to the conversation, rejects unknown
+tools through the executor, and enforces a maximum of three tool iterations
+followed by one tool-free final response. It fails closed if the model still
+does not produce a final answer. Tests cover successful tool round-trips,
+unsupported tool rejection, and the iteration cap.
 
 ## Integration sequence
 
