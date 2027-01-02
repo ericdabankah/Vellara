@@ -3,6 +3,7 @@ import { boundRoomTypes, buildStructuredSources, renderStructuredContext, resolv
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 import { createModelRouter } from "../_shared/engine/model-router.ts";
 import { runOwnerDeskAgentLoop } from "../_shared/engine/owner-desk-agent-loop.ts";
+import { trustedOwnerDeskHistory } from "../_shared/engine/owner-desk-conversation-history.ts";
 import type { ModelMessage } from "../_shared/engine/model-types.ts";
 
 const corsHeaders = {
@@ -166,9 +167,8 @@ Deno.serve(async (req: Request) => {
       .order("id", { ascending: false })
       .limit(12);
     if (historyError) throw historyError;
-    const conversationHistory = (priorMessages || []).reverse()
-      .filter((item: any) => item.role === "user" || (item.role === "assistant" && item.metadata?.source === "server_model"))
-      .map((item: any) => ({ role: item.role, content: String(item.content).slice(0, 1500) }));
+    // Persisted assistant rows are client-writable under Owner Desk RLS. Replay user turns only.
+    const conversationHistory = trustedOwnerDeskHistory((priorMessages || []).reverse());
 
     const { error: userMessageError } = await client.from("receptionist_conversation_messages").insert({
       conversation_id: conversationId, organization_id: organizationId, role: "user", content: query,
